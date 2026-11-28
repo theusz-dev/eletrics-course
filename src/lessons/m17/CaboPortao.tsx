@@ -60,6 +60,12 @@ export default function CaboPortao() {
           <span className="portao__barra-cheia" />
           <span className="portao__barra-limite" />
         </span>
+        <span className="portao__legenda" aria-hidden="true">
+          <span className="num">
+            Corrente na fechadura: {pressed ? `${n(r.current, 2)} A` : '0 A (botão solto)'}
+          </span>
+          <span className="num">mínimo {n(LOCK.release)} A</span>
+        </span>
       </div>
       <div className="lw__body m17-duas">
         <div className="lw__controls">

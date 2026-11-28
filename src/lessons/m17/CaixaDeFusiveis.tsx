@@ -80,7 +80,7 @@ export default function CaixaDeFusiveis() {
                 ))}
               </div>
               <p className="fusiveis__resposta" aria-live="polite">
-                {verdict ? TEXT[verdict] : ' '}
+                {verdict ? TEXT[verdict] : null}
                 {showWork && (
                   <>
                     {' '}

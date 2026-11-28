@@ -267,6 +267,14 @@
 [data-open='true'] .portao__barra-cheia {
   background: #2e8b57;
 }
+.portao__legenda {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
 .portao__barra-limite {
   position: absolute;
   top: -0.25rem;
@@ -340,8 +348,10 @@
     inset 0 -0.35rem 0 rgb(255 255 255 / 25%),
     0 0.35rem 0 -0.15rem #b9bbbe;
 }
+.fusiveis__resposta:empty {
+  display: none;
+}
 .fusiveis__resposta {
-  min-height: 1.4em;
   margin: 0.4rem 0 0;
   font-size: 0.9rem;
 }
@@ -436,6 +446,9 @@
   font-size: 0.9rem;
 }
 .esp-lampada__saida {
+  position: sticky;
+  top: 5rem;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: center;

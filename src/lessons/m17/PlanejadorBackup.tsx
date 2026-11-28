@@ -88,13 +88,15 @@ export default function PlanejadorBackup() {
               <span className="lw__value">{n(p.surge)} W</span>
             </div>
             <div>
-              <span className="lw__value-label">Inversor</span>
+              <span className="lw__value-label">Inversor (potência)</span>
               <span className="lw__value">
-                {p.inverter === null
-                  ? 'Grande demais: use um gerador'
-                  : p.running
-                    ? `${n(p.inverter)} W (nobreak de ${n(p.nobreakVA!)} VA)`
-                    : '—'}
+                {p.inverter === null ? 'Use um gerador' : p.running ? `${n(p.inverter)} W` : '—'}
+              </span>
+            </div>
+            <div>
+              <span className="lw__value-label">Ou nobreak de</span>
+              <span className="lw__value">
+                {p.nobreakVA !== null && p.running ? `${n(p.nobreakVA)} VA` : '—'}
               </span>
             </div>
             <div>
