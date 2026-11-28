@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type ElementHandle, type Locator, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './helpers';
 
 const LESSONS = [
@@ -20,7 +20,9 @@ async function scrollThrough(page: Page) {
   // Element handles stay valid after hydration; scrollIntoView skips the
   // stability wait that stalls on animated 3D views. Islands are
   // `display: contents`, so scroll their first child, which has a box.
-  for (const island of await page.locator('astro-island[ssr]').elementHandles()) {
+  for (const island of (await page
+    .locator('astro-island[ssr]')
+    .elementHandles()) as ElementHandle<Element>[]) {
     await island.evaluate((el) =>
       (el.firstElementChild ?? el).scrollIntoView({ block: 'center', behavior: 'instant' }),
     );
