@@ -1,10 +1,12 @@
 ---
 /*
- * Placeholder created by the Fundação. The Bancada front replaces this file
- * with the real wiring exercise; the props are the public API used by lessons
- * (docs/plano/02-arquitetura.md, section 4.3).
+ * <WiringExercise scenario="m16/troca-central" />: a wiring exercise on the
+ * bench (docs/plano/02-arquitetura.md, section 8). Each scenario is a pure
+ * model in src/lessons/mNN/scenarios plus an island here. Scenarios that are
+ * not built yet keep the "em construção" placeholder.
  */
 import UnderConstruction from '../components/UnderConstruction.astro';
+import TrocaCentral from './TrocaCentral';
 
 export interface Props {
   /** Scenario id, the path under src/lessons without `.ts`: "m16/troca-central". */
@@ -15,9 +17,13 @@ export interface Props {
 const { scenario, height = 480 } = Astro.props;
 ---
 
-<UnderConstruction
-  component="WiringExercise"
-  label="Exercício de ligação"
-  detail={scenario}
-  height={height}
-/>
+{scenario === 'm16/troca-central' ? (
+  <TrocaCentral client:visible />
+) : (
+  <UnderConstruction
+    component="WiringExercise"
+    label="Exercício de ligação"
+    detail={scenario}
+    height={height}
+  />
+)}

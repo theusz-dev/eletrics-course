@@ -215,3 +215,73 @@ test.describe('on a phone', () => {
     });
   }
 });
+
+test.describe('3D gate scene', () => {
+  test('the photocell reverses the gate while it closes', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(lesson('05-seguranca-e-acessorios'));
+    const scene = await island(page, '.portao3d');
+    const readings = scene.locator('.portao3d__leituras');
+    await scene.getByRole('button', { name: 'Apertar o controle remoto' }).click();
+    await expect(readings).toContainText('Fechando');
+    await scene.getByLabel('Pôr um obstáculo no feixe da fotocélula').check();
+    await expect(scene.locator('.portao3d__evento')).toContainText('a central inverte e reabre');
+    await expect(readings).toContainText('Abrindo');
+    errors.expectClean();
+  });
+
+  test('the close-up of the motor shows the limit switch it reaches', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(lesson('04-fim-de-curso-e-sensores'));
+    const scene = await island(page, '.portao3d');
+    await scene.getByRole('button', { name: 'Apertar o controle remoto' }).click();
+    await expect(scene.locator('.portao3d__evento')).toContainText('Fim de curso de abertura', {
+      timeout: 15_000,
+    });
+    errors.expectClean();
+  });
+});
+
+test.describe('wiring bench: the new central', () => {
+  const chip = (bench: Locator, name: string) => bench.locator('.bancada__chip', { hasText: name });
+  const terminal = (bench: Locator, name: string) =>
+    bench.getByRole('button', { name: new RegExp(`^Borne ${name}`) });
+
+  test('wired right, the first command opens the gate', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(lesson('07-trocar-motor-e-central'));
+    const bench = await island(page, '.bancada');
+    const steps: [string, string][] = [
+      ['terra da rede', 'terra'],
+      ['terra do motor', 'terra'],
+      ['fio C do motor', 'COM'],
+      ['fio A do motor', 'ABRE'],
+      ['fio F do motor', 'FECHA'],
+      ['primeiro fio do capacitor', 'CAP \\(primeiro'],
+      ['segundo fio do capacitor', 'CAP \\(segundo'],
+      ['fase da rede', 'F \\(fase'],
+      ['neutro da rede', 'N \\(neutro'],
+    ];
+    for (const [wire, to] of steps) {
+      await chip(bench, wire).click();
+      await terminal(bench, to).click();
+    }
+    await bench.getByRole('button', { name: 'Ligar o disjuntor' }).click();
+    await bench.getByRole('button', { name: 'Dar o primeiro comando' }).click();
+    await expect(bench.locator('.bancada__resultado')).toContainText('O portão abriu');
+    await expect(bench.locator('.bancada__resultado')).toContainText('Montagem completa');
+    await expectAccessible(page);
+    errors.expectClean();
+  });
+
+  test('touching a wire with the breaker on gives a shock and restarts', async ({ page }) => {
+    await page.goto(lesson('07-trocar-motor-e-central'));
+    const bench = await island(page, '.bancada');
+    await chip(bench, 'terra da rede').click();
+    await terminal(bench, 'terra').click();
+    await bench.getByRole('button', { name: 'Ligar o disjuntor' }).click();
+    await chip(bench, 'fase da rede').click();
+    await expect(bench.locator('.bancada__msg')).toContainText('Choque!');
+    await expect(chip(bench, 'terra da rede')).toContainText('solto');
+  });
+});
