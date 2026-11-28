@@ -225,8 +225,15 @@ test.describe('3D gate scene', () => {
     await scene.getByRole('button', { name: 'Apertar o controle remoto' }).click();
     await expect(readings).toContainText('Fechando');
     await scene.getByLabel('Pôr um obstáculo no feixe da fotocélula').check();
-    await expect(scene.locator('.portao3d__evento')).toContainText('a central inverte e reabre');
-    await expect(readings).toContainText('Abrindo');
+    // It reverses at once; from near the top it may already be back at the limit.
+    await expect(scene.locator('.portao3d__evento')).toHaveText(
+      /a central inverte e reabre|Fim de curso de abertura/,
+    );
+    await expect(readings).not.toContainText('Fechando');
+    // With the beam still cut, the remote cannot close it.
+    await expect(readings).toContainText('Abertura100 %', { timeout: 15_000 });
+    await scene.getByRole('button', { name: 'Apertar o controle remoto' }).click();
+    await expect(scene.locator('.portao3d__evento')).toContainText('não deixa fechar');
     errors.expectClean();
   });
 

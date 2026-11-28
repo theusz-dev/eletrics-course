@@ -15,6 +15,12 @@ async function scrollThrough(page: Page) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   });
+  // A 3D island can take several seconds to mount on software WebGL: give
+  // each one still waiting its own scroll and time.
+  for (const island of await page.locator('astro-island').all()) {
+    await island.scrollIntoViewIfNeeded();
+    await expect(island).not.toHaveAttribute('ssr', { timeout: 20_000 });
+  }
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 }
