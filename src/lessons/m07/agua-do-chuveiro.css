@@ -1,0 +1,117 @@
+/* Lesson 7.8: shower water temperature. Site tokens plus the water colour. */
+
+.chuveiro-agua__corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  gap: 1rem;
+  align-items: start;
+}
+
+.chuveiro-agua__controles {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.chuveiro-agua__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.chuveiro-agua__saida {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.chuveiro-agua__saida > div {
+  display: grid;
+}
+
+.chuveiro-agua__saida .lw__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 40rem) {
+  .chuveiro-agua__corpo {
+    grid-template-columns: 1fr;
+  }
+
+  .chuveiro-agua__svg {
+    max-width: 16rem;
+    margin: 0 auto;
+  }
+
+  .chuveiro-agua__saida {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chuveiro-agua__cano {
+  fill: none;
+  stroke: var(--fg-subtle);
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.chuveiro-agua__corpo-chuveiro {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+
+.chuveiro-agua__crivo {
+  fill: var(--border-strong);
+}
+
+.chuveiro-agua__gota {
+  stroke: var(--agua);
+  stroke-width: 3;
+  stroke-linecap: round;
+  animation: chuveiro-agua-cai var(--queda) linear infinite;
+}
+
+@keyframes chuveiro-agua-cai {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  to {
+    transform: translateY(130px);
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chuveiro-agua__gota {
+    animation: none;
+  }
+}
+
+.chuveiro-agua__termo {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.chuveiro-agua__mercurio {
+  fill: var(--agua);
+  transition:
+    y 0.3s,
+    height 0.3s,
+    fill 0.3s;
+}
+
+.chuveiro-agua__escala {
+  stroke: var(--fg-subtle);
+  stroke-width: 1.2;
+}
+
+.chuveiro-agua__escala-txt {
+  fill: var(--fg-muted);
+  font-size: 11px;
+}

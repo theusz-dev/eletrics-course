@@ -110,4 +110,15 @@ test.describe('módulo 7: iluminação e chuveiro', () => {
     await expect(reading(sim, 'I')).toContainText(/34,1\sA/, { timeout: 10_000 });
     errors.expectClean();
   });
+  test('the shower water of lesson 7.8 comes out cooler with more flow', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`${MODULE}08-chuveiro-eletrico/`);
+    const box = await widget(page, '.chuveiro-agua');
+    const out = box.locator('.chuveiro-agua__saida');
+    await expect(out).toContainText('47 °C');
+    await expect(out).toContainText('+26,9 °C');
+    await box.getByRole('slider', { name: /Vazão/ }).fill('8');
+    await expect(out).toContainText('+13,4 °C');
+    errors.expectClean();
+  });
 });
