@@ -20,6 +20,7 @@ rascunho: false
 
 import { reactanceCurves } from '../../../lessons/m06/reatancia';
 import ImpedanceTriangle from '../../../lessons/m06/figures/ImpedanceTriangle.astro';
+import TrianguloImpedancia from '../../../lessons/m06/TrianguloImpedancia';
 import CapacitiveDropper from '../../../lessons/m06/figures/CapacitiveDropper.astro';
 
 Abra uma lâmpada LED das mais baratas ou uma luz noturna de tomada e você vai achar uma plaquinha sem transformador nenhum. Entre a rede de 127 V e os LEDs, quem limita a corrente é um capacitor amarelo, do tamanho de uma unha. Ele fica frio. Um resistor fazendo o mesmo serviço esquentaria uns 2 W, o bastante para amolecer o plástico em volta.
@@ -116,6 +117,8 @@ Com bobina e capacitor no mesmo ramo em série, as reatâncias se descontam: $X 
 </Figure>
 
 A lei de Ohm de CA é $V = Z \cdot I$. É a mesma conta da aula <LinkAula id="m01-eletricidade-do-zero/04-lei-de-ohm" />, só que com a impedância no lugar da resistência. A impedância muda com a frequência, porque a reatância muda.
+
+<TrianguloImpedancia client:visible />
 
 <DeepDive title="De onde vêm as fórmulas da reatância">
 
