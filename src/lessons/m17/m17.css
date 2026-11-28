@@ -1,0 +1,170 @@
+/* Module 17 widgets: shared layout and the per-widget details. */
+
+@media (min-width: 52rem) {
+  .m17-duas {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+}
+
+.m17-valores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.m17-valores > div {
+  display: grid;
+  gap: 0.125rem;
+}
+
+/* 17.2: staircase planner */
+
+.planejador__pecas,
+.planejador__fios {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+.planejador__fios {
+  list-style: none;
+  padding-left: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.planejador__fios li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.planejador__cor {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--fg-muted);
+}
+
+/* Usual colours in Brazil (NBR 5410 fixes neutral and earth only). */
+.planejador__cor--fase {
+  background: #c4231c;
+}
+.planejador__cor--neutro {
+  background: #4aa3df;
+}
+.planejador__cor--terra {
+  background: repeating-linear-gradient(90deg, #2e9a4a 0 6px, #f0c419 6px 12px);
+}
+.planejador__cor--retorno {
+  background: #222;
+}
+.planejador__cor--viajante {
+  background: #f2f2f2;
+  outline: 1px solid var(--border);
+}
+
+.planejador__tabela {
+  overflow-x: auto;
+}
+
+.planejador__tabela table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.planejador__tabela :where(th, td) {
+  padding: 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.planejador__tabela .num {
+  white-space: nowrap;
+}
+
+/* 17.3: LED strip */
+
+.fita__desenho {
+  --fita-a: 1;
+  --fita-m: 1;
+  --fita-b: 1;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 1rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #15171b;
+  overflow: hidden;
+}
+
+.fita__fonte {
+  flex: none;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.375rem;
+  background: #3a3d44;
+  color: #e9eaee;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.fita__cabo {
+  flex: 0 0 1.75rem;
+  height: 0.375rem;
+  background: linear-gradient(#c4231c 0 50%, #111 50% 100%);
+}
+
+.fita__cabo--volta {
+  flex-basis: 0.75rem;
+}
+
+.fita__tira {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 1rem;
+  padding: 0 0.25rem;
+  border-radius: 0.125rem;
+  background: #f1efe8;
+  /* The light falls along the strip: start, middle, end. */
+  --glow: linear-gradient(
+    90deg,
+    rgb(255 236 190 / calc(var(--fita-a) * 0.9)),
+    rgb(255 236 190 / calc(var(--fita-m) * 0.9)),
+    rgb(255 236 190 / calc(var(--fita-b) * 0.9))
+  );
+  box-shadow: 0 0 1.25rem 0.375rem rgb(255 230 170 / calc(var(--fita-m) * 0.45));
+  background-image: var(--glow);
+  transition: box-shadow 0.25s;
+}
+
+.fita__led {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 0.125rem;
+  background: #fffdf3;
+  box-shadow: 0 0 0.375rem 0.125rem rgb(255 240 200 / 0.9);
+}
+
+.fita__led:nth-child(n + 9) {
+  opacity: calc(0.35 + 0.65 * var(--fita-m));
+}
+
+.fita__led:nth-child(-n + 8) {
+  opacity: calc(0.35 + 0.65 * var(--fita-a));
+}
+
+.fita__led:nth-child(n + 17) {
+  opacity: calc(0.35 + 0.65 * var(--fita-b));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fita__tira {
+    transition: none;
+  }
+}
