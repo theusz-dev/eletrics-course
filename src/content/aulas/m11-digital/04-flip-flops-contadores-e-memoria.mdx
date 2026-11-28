@@ -120,6 +120,17 @@ Aqui um clock de onda quadrada alimenta um contador de 4 bits. Os LEDs mostram a
 
 O LED de Q0 troca a cada segundo, o de Q3 a cada 8 segundos. Com a contagem em 5, acendem Q2 e Q0: $4 + 1 = 5$, ou 0101 em binário. Depois de 15 (1111, todos acesos), a contagem volta a 0 e o gráfico vira uma escada que recomeça a cada 16 pulsos.
 
+### Mostrando a contagem: o display de 7 segmentos
+
+Para uma pessoa ler a contagem, os 4 bits viram um algarismo num **display de 7 segmentos**: sete LEDs em forma de barra (de *a* a *g*) e um ponto. Um chip **decodificador**, como o CD4511, fica entre o contador e o display e acende os segmentos certos para cada número de 0 a 9. O 5, por exemplo, é *a*, *f*, *g*, *c* e *d*.
+
+<Model3D
+  part="seven-segment"
+  props={{ digit: '5' }}
+  annotations
+  caption="Display de 7 segmentos de catodo comum mostrando o 5: cada barra é um LED, e todos os catodos se juntam num pino comum."
+/>
+
 ## Exemplo resolvido: o segundo do relógio de quartzo
 
 **Problema.** Um relógio de pulso tem um cristal de quartzo que oscila em 32.768 Hz. O ponteiro dos segundos precisa de 1 pulso por segundo. Quantos estágios de divisão por 2 o chip do relógio precisa? E qual a frequência depois de 14 estágios?

@@ -110,7 +110,7 @@ export const meta: PartMeta = {
   category: 'semicondutores',
   summary:
     'Circuito integrado de montagem em superfície, QFP com terminais nos quatro lados ou SOIC com duas fileiras, solto ou soldado numa placa.',
-  defaults: { package: 'qfp', pins: 32, code: 'ATMEGA328P', dateCode: '2318', onBoard: false },
+  defaults: { package: 'qfp', pins: 32, code: 'MCU-32P', dateCode: '2318', onBoard: false },
   controls: {
     package: {
       kind: 'select',
