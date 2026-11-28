@@ -12,9 +12,14 @@ interface Props {
   credit?: string;
   /** Uses the whole content column instead of the reading width. */
   wide?: boolean;
+  /**
+   * The drawing keeps a minimum width and scrolls sideways on phones: the
+   * scroll area takes keyboard focus so it can be scrolled with the arrows.
+   */
+  scroll?: boolean;
 }
 
-const { src, alt, caption, credit, wide = false } = Astro.props;
+const { src, alt, caption, credit, wide = false, scroll = false } = Astro.props;
 
 if (src !== undefined && (alt === undefined || alt.trim() === '')) {
   throw new Error(
@@ -32,7 +37,12 @@ const url = typeof src === 'string' ? (src.startsWith('/') ? withBase(src) : src
 
 <figure class:list={['figure', { breakout: wide }]}>
   {src === undefined ? (
-    <div class="figure__media" role={alt ? 'img' : undefined} aria-label={alt}>
+    <div
+      class="figure__media"
+      role={alt ? 'img' : undefined}
+      aria-label={alt}
+      tabindex={scroll ? 0 : undefined}
+    >
       <slot />
     </div>
   ) : (
