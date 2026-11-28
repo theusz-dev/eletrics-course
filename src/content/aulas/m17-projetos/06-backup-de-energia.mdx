@@ -1,0 +1,175 @@
+---
+titulo: Backup de energia
+modulo: m17-projetos
+ordem: 6
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Listar o que precisa ficar ligado numa falta de energia e calcular a potência e a energia
+  - Dimensionar o inversor (ou nobreak) pela potência e pelo pico de partida dos motores
+  - Dimensionar o banco de baterias pela energia, pela profundidade de descarga e pela perda do inversor
+  - Escolher entre nobreak, inversor com baterias e gerador
+  - Ligar um gerador sem mandar tensão de volta para a rede
+prerequisitos:
+  - m10-fontes/03-baterias-e-nobreak
+  - m06-corrente-alternada/05-potencia-e-fator-de-potencia
+  - m07-instalacoes/01-da-rua-ate-a-tomada
+tags: [backup, nobreak, inversor, bateria, gerador, falta de energia, projeto]
+seguranca: rede
+---
+
+import PlanejadorBackup from '../../../lessons/m17/PlanejadorBackup.tsx';
+
+A luz acaba às oito da noite e só volta de madrugada. A internet cai junto com o roteador, as câmeras param de gravar, a geladeira esquenta e a casa fica no escuro. Um <Term id="nobreak">nobreak</Term> de computador no roteador resolve uma parte. Para o resto, é preciso um projeto: decidir o que fica ligado, por quanto tempo, e fazer duas contas, a da **potência** e a da **energia**.
+
+Na aula <LinkAula id="m10-fontes/03-baterias-e-nobreak" /> você viu a bateria e o nobreak por dentro. Aqui eles viram um sistema para a casa.
+
+## As duas contas
+
+**A potência** escolhe o <Term id="inversor">inversor</Term>, o aparelho que transforma os 12 V da bateria em 127 V ou 220 V CA. Ele precisa aguentar tudo o que estiver ligado **ao mesmo tempo**, com folga (uns 25 %), e também o **pico de partida** dos motores. Uma geladeira consome uns 150 W com o compressor ligado, mas na partida puxa de 5 a 8 vezes isso por uma fração de segundo. Os inversores aguentam por pouco tempo cerca do dobro da potência nominal.
+
+**A energia** escolhe as baterias. Ela é a potência média vezes as horas:
+
+$$
+E = P_\text{média} \cdot t
+$$
+
+A geladeira não fica com o compressor ligado o tempo todo: ele liga e desliga, e fica ligado uns 40 % do tempo. Na média, ela gasta uns 60 W. Já a bateria entrega menos do que a conta simples sugere, por três motivos que você já conhece:
+
+1. O inversor perde uns 15 % (eficiência de uns 85 %).
+2. A bateria de chumbo-ácido só deve ser usada até a metade, para durar anos.
+3. Com correntes altas, ela rende menos (lei de Peukert).
+
+## Planejar: o que fica ligado
+
+<PlanejadorBackup client:visible />
+
+1. Com o modem, as luzes e as câmeras por 4 horas, de que inversor e de quantas baterias você precisa?
+2. Acrescente a geladeira. Por que o inversor aumenta tanto, se ela consome só 150 W?
+3. Ponha a bomba d'água na lista. O que acontece com o inversor?
+4. Aumente para 12 horas só com o modem, as luzes e as câmeras. O que muda, o inversor ou as baterias?
+
+Com o modem, as luzes e as câmeras, são 83 W: um inversor de 300 W e uma bateria de 105 Ah, que nem chega à metade em 4 horas. Com a geladeira, o pico de partida (quase 950 W) pede um inversor de 600 W, mesmo com a média baixa. A bomba d'água, com 2.000 W na partida, pede pelo menos 1.000 W. E com mais horas, o inversor fica o mesmo: só aumentam as baterias. **Potência escolhe o inversor; energia escolhe as baterias.**
+
+## Exemplo resolvido: modem, luzes e geladeira por 8 horas
+
+A lista: modem e roteador (12 W), quatro lâmpadas LED de 9 W (36 W) e a geladeira (150 W ligada, partida de 900 W, ligada 40 % do tempo).
+
+**O inversor.** Tudo ligado ao mesmo tempo: $12 + 36 + 150 = 198\ \text{W}$; com 25 % de folga, 248 W. Na partida do compressor: $198 - 150 + 900 = 948\ \text{W}$, que o inversor aguenta se tiver pelo menos metade disso, 474 W. O que manda é a partida: **inversor de 600 W, de onda senoidal pura** (por causa do motor).
+
+**A energia.** A média: $12 + 36 + 150 \times 0{,}4 = 108\ \text{W}$. Em 8 horas, $E = 108 \times 8 = 864\ \text{Wh}$.
+
+**A bateria.** A corrente que sai da bateria de 12 V, com a perda do inversor:
+
+$$
+I = \frac{108\ \text{W}}{12\ \text{V} \times 0{,}85} \approx 10{,}6\ \text{A}
+$$
+
+Em 8 horas, $10{,}6 \times 8 \approx 85\ \text{Ah}$. Como só se usa a metade, o banco precisa de uns 170 Ah: **duas baterias estacionárias de 105 Ah em paralelo**.
+
+Compare: um nobreak de computador de 1.200 VA, com uma bateria de 7 Ah, daria uns 20 minutos com essa carga, e a onda aproximada dele faria o compressor esquentar.
+
+## Nobreak, inversor ou gerador
+
+| Opção | Bom para | Cuidados |
+| --- | --- | --- |
+| **Nobreak de computador** | Roteador, computador, câmeras: minutos a uma hora | Bateria pequena, onda aproximada: não ligue motores |
+| **Inversor com baterias estacionárias** | Horas de luzes, internet, TV e geladeira | Inversor de onda senoidal pura para motores; baterias num lugar ventilado |
+| **Gerador a combustível** | Faltas longas e cargas grandes (bomba, chuveiro) | Barulho, fumaça (nunca em lugar fechado) e a **chave de transferência** |
+
+Para o roteador sozinho, existe uma opção ainda mais simples: um "nobreak de 12 V" (uma fonte com bateria) que alimenta o roteador direto em corrente contínua, sem inversor e sem a perda dele.
+
+## O gerador e a chave de transferência
+
+<RealCase title="O gerador na tomada">
+
+Na falta de energia, alguém liga o gerador numa tomada da casa com um cabo de dois plugues macho. A casa acende, e a tensão também vai pelo quadro, pelo padrão de entrada e pelo transformador do poste, que a eleva para milhares de volts na rede da rua. O eletricista da concessionária, que desligou a rede para consertá-la, leva o choque. O cabo de dois machos ainda deixa os pinos do plugue livre energizados na mão de quem o manuseia.
+
+</RealCase>
+
+O gerador **nunca** pode estar ligado à rede da concessionária. A ligação certa usa uma <Term id="chave-de-transferencia">chave de transferência</Term>, instalada no quadro por um profissional: na posição "rede", a casa recebe a concessionária; na posição "gerador", a casa recebe só o gerador; e no meio, nenhum dos dois. A mecânica da chave impede as duas fontes juntas.
+
+## Erros comuns e segurança
+
+- **Dimensionar o inversor pela média.** A geladeira gasta 60 W na média, mas a partida passa de 900 W. Use o pico.
+- **Dimensionar as baterias pela potência.** Mais horas não pedem um inversor maior, e sim mais baterias.
+- **Motor em nobreak de onda aproximada.** O motor esquenta, zumbe e dura menos. Para motores, onda senoidal pura.
+- **Baterias de carro como banco de backup.** Elas são feitas para dar um pico curto na partida, não para descargas longas, e duram pouco nesse uso. Use baterias estacionárias.
+- **Baterias em lugar fechado.** Na carga, elas soltam hidrogênio. Deixe o banco num lugar ventilado, longe de faíscas.
+- **Gerador ligado numa tomada.** Manda tensão de volta para a rede e pode matar quem trabalha nela. Só com chave de transferência.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Você quer o mesmo backup aguentando o dobro de horas. O que precisa aumentar?',
+      options: [
+        {
+          text: 'As baterias',
+          correct: true,
+          feedback: 'A energia dobra com o tempo; a potência dos aparelhos é a mesma. Inversor igual, baterias em dobro.',
+        },
+        {
+          text: 'O inversor',
+          feedback: 'O inversor é escolhido pela potência dos aparelhos ligados ao mesmo tempo, que não muda com as horas.',
+        },
+        {
+          text: 'Os dois',
+          feedback: 'Só a energia aumenta com o tempo. A potência, que escolhe o inversor, continua a mesma.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma carga média de 60 W fica ligada por 10 horas. Quanta energia ela gasta, em Wh?',
+      answer: 600,
+      tolerance: 0,
+      unit: 'Wh',
+      explanation: 'E = P · t = 60 W × 10 h = 600 Wh.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um inversor de 12 V com 85 % de eficiência alimenta 102 W. Qual a corrente na bateria, em ampères?',
+      answer: 10,
+      tolerance: 0.1,
+      unit: 'A',
+      explanation: 'I = P / (V × eficiência) = 102 / (12 × 0,85) = 10 A.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Uma geladeira que consome 150 W com o compressor ligado funciona bem num inversor de 200 W.',
+      answer: false,
+      explanation: 'Na partida, o compressor puxa várias vezes a potência nominal (uns 900 W). Um inversor de 200 W desarma a cada partida.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que não se liga um gerador numa tomada da casa com um cabo de dois plugues macho?',
+      options: [
+        {
+          text: 'Ele manda tensão de volta para a rede da rua e deixa os pinos do outro plugue energizados',
+          correct: true,
+          feedback: 'O transformador do poste eleva essa tensão, e quem trabalha na rede pode levar choque. Só com chave de transferência.',
+        },
+        {
+          text: 'Porque o gerador não aguenta a tomada',
+          feedback: 'O problema não é a tomada: é a energia voltando para a rede e os pinos expostos.',
+        },
+        {
+          text: 'Porque a tensão do gerador é contínua',
+          feedback: 'Geradores domésticos entregam corrente alternada, como a rede. O perigo é a ligação.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- **Potência** (tudo ligado junto e o pico de partida dos motores) escolhe o **inversor**.
+- **Energia** (potência média × horas) escolhe as **baterias**, contando a perda do inversor e usando só a metade da carga.
+- Motores pedem inversor de **onda senoidal pura**; baterias de backup são **estacionárias**, num lugar ventilado.
+- Gerador só com **chave de transferência**: nunca numa tomada.
+
+Na última aula do módulo, a lâmpada ganha um cérebro: <LinkAula id="m17-projetos/07-lampada-com-esp32" />.

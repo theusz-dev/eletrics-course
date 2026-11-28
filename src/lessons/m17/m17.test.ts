@@ -4,6 +4,7 @@ import { checkGoal } from '../../engine/analysis/goals';
 import { Simulator } from '../../engine/analysis/simulator';
 import { validateCircuit } from '../../engine/format/validate';
 import escadaSensor from './escada-sensor.circuit';
+import porteiro from './porteiro.circuit';
 import ventilador from './ventilador.circuit';
 
 /**
@@ -21,7 +22,7 @@ function settle(doc: CircuitDoc, settings: Record<string, ParamValue> = {}, seco
   return sim.frame({ samples: false });
 }
 
-const quasiStatic: CircuitDoc[] = [ventilador, escadaSensor];
+const quasiStatic: CircuitDoc[] = [ventilador, escadaSensor, porteiro];
 
 for (const doc of quasiStatic) {
   describe(doc.id, () => {

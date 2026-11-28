@@ -1,0 +1,192 @@
+---
+titulo: Fechadura elétrica e porteiro eletrônico
+modulo: m17-projetos
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como a fechadura elétrica trava e destrava a lingueta
+  - Ligar o porteiro eletrônico, a fechadura e um botão de saída em paralelo
+  - Calcular a queda de tensão no cabo até o portão e escolher o cabo
+  - Diagnosticar a fechadura que "dá um tranco" e não abre
+prerequisitos:
+  - m05-magnetismo/02-eletroimas-e-solenoides
+  - m05-magnetismo/04-transformadores
+  - m07-instalacoes/04-fios-e-cabos
+tags: [fechadura elétrica, porteiro eletrônico, interfone, queda de tensão, cabo, projeto]
+seguranca: rede
+---
+
+import CaboPortao from '../../../lessons/m17/CaboPortao.tsx';
+
+O interfone toca, você aperta o botão no monofone e ouve, lá do portão, um "trec" seco. Mas o portão não abre: a <Term id="fechadura-eletrica">fechadura elétrica</Term> só deu um tranco. Quem instalou usou o cabo de interfone mais fino que tinha, por 40 metros de jardim, e a fechadura recebe pouco mais da metade da tensão que precisa.
+
+Nesta aula você monta o sistema inteiro: a fechadura no portão, o porteiro eletrônico dentro de casa, um botão de saída no jardim, e o cabo que liga tudo, com a conta certa.
+
+## Como a fechadura destrava
+
+<Model3D
+  part="electric-lock"
+  explode
+  annotations
+  caption="Fechadura elétrica de sobrepor em vista explodida: a caixa sobe e mostra a bobina com o êmbolo de aço e a trava que segura a cauda da lingueta."
+/>
+
+A fechadura tem duas partes que importam:
+
+- **A lingueta chanfrada.** Ela sai pela testa da fechadura e entra no batente da coluna. O chanfro fica do lado em que o portão fecha: quando você bate o portão, a coluna empurra o chanfro, a lingueta recua e volta sozinha pela mola. Por isso o portão tranca sem chave.
+- **A trava e a bobina.** Por dentro, uma trava de aço apoia na cauda da lingueta e não deixa que ela recue pelo lado reto. É um <Term id="solenoide">solenoide</Term> (aula <LinkAula id="m05-magnetismo/02-eletroimas-e-solenoides" />): com corrente, a bobina puxa o êmbolo, o êmbolo gira a trava e a lingueta fica livre. Aí basta empurrar o portão.
+
+Em muitos modelos a trava **fica solta** depois do pulso, até o portão abrir. É o "trec" que você ouve: dá para soltar o botão e ainda abrir o portão alguns segundos depois. O cilindro da chave move a mesma trava por fora, sem energia: é o jeito de abrir quando falta luz.
+
+A bobina é feita para **pulsos**. Ligada direto por minutos, ela esquenta e queima. Por isso o comando é sempre um botão que se solta (um pulsador), nunca um interruptor.
+
+## O porteiro eletrônico e os botões
+
+O porteiro eletrônico tem uma fonte com um <Term id="transformador">transformador</Term> que baixa os 127 V ou 220 V da rede para uns 12 V em corrente alternada (aula <LinkAula id="m05-magnetismo/04-transformadores" />). O secundário é isolado da rede: a fechadura, o cabo e os botões do jardim ficam todos em baixa tensão.
+
+A fechadura de 12 V funciona tanto em CA quanto em CC: a bobina só precisa de corrente para puxar o êmbolo. Em CA, ela ronca enquanto o botão está apertado.
+
+Os botões ficam **em paralelo**: o do monofone e o botão de saída do jardim fecham o mesmo caminho até a fechadura. Qualquer um dos dois abre, como os interruptores e o sensor da aula anterior.
+
+## Explore: o cabo até o portão
+
+<Simulation circuit="m17/porteiro" />
+
+1. Sem apertar nada, qual é a tensão no secundário do transformador? Por que é um pouco maior que 12 V?
+2. Aperte o botão do interfone e depois o botão de saída. A corrente é a mesma? Por quê?
+3. Troque o cabo para 40 m de cabo de interfone e aperte o botão. Quanto chega à fechadura? Ela abre?
+4. Agora use dois pares do mesmo cabo juntos. O que muda?
+
+Sem carga, o transformador entrega uns 13,2 V: a tensão nominal de 12 V é a de carga plena, e sem corrente não há queda nos enrolamentos. Os dois botões dão a mesma corrente, uns 0,97 A, porque fecham o mesmo caminho. Com 40 m de cabo de interfone, o cabo tem quase 11 Ω (ida e volta), quase tanto quanto a bobina: chegam uns 6,6 V e 0,55 A, abaixo dos 0,6 A que ela precisa. Com dois pares juntos, a resistência cai à metade, a corrente sobe para uns 0,72 A e ela abre de novo.
+
+## Planejar: qual cabo usar
+
+O cabo e a bobina dividem a tensão do transformador, como dois resistores em série (aula <LinkAula id="m07-instalacoes/04-fios-e-cabos" />). A resistência do cabo conta **a ida e a volta**:
+
+$$
+R_\text{cabo} = \frac{2 \cdot \rho \cdot L}{A \cdot n}
+$$
+
+em que $\rho \approx 0{,}0172\ \Omega\cdot\text{mm}^2/\text{m}$ é a resistividade do cobre, $L$ é a distância, $A$ é a seção de cada fio e $n$ é o número de pares usados juntos.
+
+<CaboPortao client:visible />
+
+1. Com cabo de interfone de 0,40 mm e um par, qual é a distância máxima em que a fechadura ainda abre?
+2. A 60 m, quantos pares desse cabo você precisaria juntar?
+3. Troque para cabo PP de 0,75 mm². Até onde ele chega?
+
+Com cabo de interfone de 0,40 mm e um par, a fechadura abre até uns 33 m. A 60 m, dois pares chegam a uns 66 m: dá, mas sem muita folga, e três pares deixam sobra. O cabo PP de 0,75 mm² chega a quase 200 m com um par só: para portões longe da casa, ele resolve sem truques.
+
+## Exemplo resolvido: a fechadura que só dá um tranco
+
+Na casa da abertura, o cabo de interfone tem fios de 0,40 mm de diâmetro: seção de $\pi \cdot 0{,}2^2 \approx 0{,}126\ \text{mm}^2$. Por 40 m, ida e volta:
+
+$$
+R_\text{cabo} = \frac{2 \times 0{,}0172 \times 40}{0{,}126} \approx 10{,}9\ \Omega
+$$
+
+Somando a bobina (12 Ω) e a resistência interna do transformador (uns 0,9 Ω), a corrente é:
+
+$$
+I = \frac{13{,}2\ \text{V}}{0{,}9 + 10{,}9 + 12\ \Omega} \approx 0{,}55\ \text{A}
+$$
+
+A fechadura precisa de 0,6 A: falta pouco, e é por isso que ela dá o tranco. A medida que confirma o diagnóstico: com o botão apertado, o multímetro em V~ nos bornes da fechadura mostra uns 6,6 V, quando deveria mostrar perto de 12 V.
+
+O cabo tem quatro pares. Usando dois pares juntos para a fechadura, a resistência cai para 5,5 Ω e a corrente sobe para 0,72 A: o portão abre, sem cabo novo.
+
+<RealCase title="A fechadura que abria no verão e falhava no inverno">
+
+Uma fechadura que abria "às vezes" era a queixa de um condomínio. A conta dava 0,62 A, no limite. Nos dias frios, a graxa da trava fica mais dura; nos horários de pico, a rede cai de 127 V para 115 V e o transformador entrega menos. Bastava uma das duas coisas para a corrente não dar conta. A regra: projete com folga, pelo menos uns 20 % acima do mínimo da fechadura.
+
+</RealCase>
+
+## Na prática: instalar a fechadura
+
+<Workshop id="instalar-fechadura-eletrica" />
+
+## Erros comuns e segurança
+
+- **Cabo fino e longo.** A tensão que chega à fechadura cai e ela só dá um tranco. Faça a conta antes de passar o cabo.
+- **Ligar a fechadura num interruptor ou na rede.** A bobina é feita para pulsos de 12 V: ligada por muito tempo, ela queima; ligada na rede, ela queima na hora e expõe quem mexer no portão à tensão da rede.
+- **Botão de saída em série com o do interfone.** Aí os dois precisam estar apertados ao mesmo tempo. Os botões ficam em paralelo.
+- **Fechadura montada do lado errado.** O chanfro precisa ficar do lado em que o portão fecha; ao contrário, o portão não tranca sozinho.
+- **Cabo solto na dobradiça.** Se a fechadura estiver na folha do portão, o cabo dobra a cada abertura e se rompe. Use um tubo flexível ou ponha a fechadura na coluna.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'A fechadura dá um tranco e não abre. Com o botão apertado, o multímetro mostra 6,5 V nos bornes dela. Qual a causa mais provável?',
+      options: [
+        {
+          text: 'Queda de tensão no cabo até o portão',
+          correct: true,
+          feedback: 'O transformador entrega uns 12 V; se só chegam 6,5 V, o resto ficou no cabo, fino ou comprido demais.',
+        },
+        {
+          text: 'Bobina em curto',
+          feedback: 'Uma bobina em curto puxaria muita corrente e não daria nem o tranco; a tensão nela ficaria perto de zero.',
+        },
+        {
+          text: 'Botão do interfone com defeito',
+          feedback: 'Se o botão não fechasse, não chegaria tensão nenhuma. Chegar metade aponta para o cabo.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma fechadura de 12 Ω recebe 12 V. Qual a corrente, em ampères?',
+      answer: 1,
+      tolerance: 0.01,
+      unit: 'A',
+      explanation: 'I = V / R = 12 / 12 = 1 A.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um cabo tem 4 Ω de ida e volta com um par. Qual a resistência usando dois pares juntos, em ohms?',
+      answer: 2,
+      tolerance: 0.01,
+      unit: 'Ω',
+      explanation: 'Dois caminhos iguais em paralelo dividem a resistência por dois: 4 / 2 = 2 Ω.',
+    },
+    {
+      type: 'vf',
+      prompt: 'O botão de saída do jardim deve ser ligado em série com o botão do interfone.',
+      answer: false,
+      explanation: 'Em série, a fechadura só abriria com os dois apertados juntos. Em paralelo, qualquer um deles fecha o caminho.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que a fechadura é comandada por um botão que se solta, e não por um interruptor?',
+      options: [
+        {
+          text: 'Porque a bobina é feita para pulsos curtos e esquenta se ficar ligada',
+          correct: true,
+          feedback: 'A trava só precisa de um pulso para soltar; ligada por minutos, a bobina esquenta e pode queimar.',
+        },
+        {
+          text: 'Porque o interruptor não aguenta 12 V',
+          feedback: 'Qualquer interruptor de parede aguenta 12 V. O problema é a bobina ficar ligada.',
+        },
+        {
+          text: 'Porque o interruptor inverte a polaridade',
+          feedback: 'Em CA não há polaridade fixa, e a fechadura funciona nos dois sentidos.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- A fechadura elétrica trava a lingueta com uma **trava** que uma **bobina de 12 V** solta com um **pulso**.
+- O porteiro tem um **transformador** que isola a fechadura e o cabo da rede.
+- Botões de abertura ficam **em paralelo**.
+- O cabo e a bobina dividem a tensão: conte a **ida e a volta** e projete com **folga**.
+- Se ela dá um tranco e não abre, **meça a tensão na fechadura com o botão apertado**.
+
+Na próxima aula, a mesma ideia de bobina, relé e fusível aparece em 12 V CC no <LinkAula id="m17-projetos/05-sistema-eletrico-do-carro" />.
