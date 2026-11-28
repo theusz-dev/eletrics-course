@@ -38,6 +38,12 @@ O receptor tem um pequeno relé com três contatos: `C` (comum), `NA` e `NF`. Na
 
 A central não precisa entender infravermelho. Ela só lê um contato, como fez com o reed na <a href={lessonUrl('m16-portao/04-fim-de-curso-e-sensores')}>aula 16.4</a>: a entrada `FOTO` tem um resistor de pull-up de 10 kΩ para 5 V, e o contato do receptor fecha esse pino para o GND.
 
+<Scene3D
+  scene="portao-deslizante"
+  props={{ gatePosition: 1 }}
+  caption="Figura 2. Aperte o controle remoto para fechar o portão e, enquanto ele fecha, marque o obstáculo no feixe: a fotocélula vê o feixe cortado e a central faz o portão voltar a abrir."
+/>
+
 ## NA ou NF: o que acontece quando o fio parte
 
 A CD-1 espera o contato **NF** do receptor. Com o feixe livre, o NF está fechado, o pino FOTO vai a 0 V e passa $I = 5\,\text{V} / 10\,\text{k}\Omega = 0{,}5\,\text{mA}$. Com o feixe interrompido, o NF abre, e o pull-up leva o pino a 5 V: a central entende "tem alguém no caminho" e não fecha o portão.
@@ -91,7 +97,7 @@ A CD-1 tem um <Term id="jumper">jumper</Term> chamado `J1 FOTO`. Com ele **coloc
 
 <PlacaCD1
   destaque={['entradas', 'ajustes']}
-  caption="Figura 2. Na CD-1, a fotocélula entra pelos bornes +12V, GND e FOTO, e o jumper J1 FOTO fica ao lado do J2 AUT."
+  caption="Figura 3. Na CD-1, a fotocélula entra pelos bornes +12V, GND e FOTO, e o jumper J1 FOTO fica ao lado do J2 AUT."
 />
 
 Por que não usar:

@@ -1,0 +1,33 @@
+.portao3d {
+  padding: 0;
+  overflow: hidden;
+}
+.portao3d__painel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  gap: 1rem;
+  padding: 1rem;
+}
+.portao3d__comandos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.portao3d__valores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 1rem;
+}
+.portao3d__evento {
+  min-height: 2.8em;
+  margin-top: 0.6rem;
+}
+@media (max-width: 40rem) {
+  .portao3d__painel {
+    grid-template-columns: 1fr;
+  }
+}
+.portao3d__valores > div {
+  display: grid;
+  gap: 0.125rem;
+}
