@@ -18,7 +18,8 @@ jobs:
     name: Lint, tests and build
     # Pinned: ubuntu-latest moved to 26.04, which Playwright 1.56 cannot install on.
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # The e2e suite passed 1.000 tests: about an hour on two workers.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
 
