@@ -1,0 +1,254 @@
+---
+titulo: Defeitos comuns em placas e fontes
+modulo: m15-diagnostico
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Reconhecer a olho capacitor estufado, resistor queimado, fusível rompido, varistor estourado, solda fria e trilha rompida
+  - Fazer uma inspeção visual organizada, com boa luz, lupa e os dois lados da placa
+  - Saber qual peça costuma ser a causa e qual é a vítima em cada defeito
+  - Confirmar com o multímetro o que a inspeção sugeriu
+  - Provocar e localizar um defeito intermitente
+prerequisitos:
+  - m15-diagnostico/02-testando-componentes
+  - m14-placas/02-anatomia-da-placa
+  - m14-placas/05-soldagem-e-dessoldagem
+tags: [defeitos, inspeção visual, capacitor estufado, solda fria, trilha rompida, varistor, fonte]
+seguranca: rede
+---
+
+import { getPoster } from '../../../three/catalog';
+import InspecaoPlaca from '../../../lessons/m15/InspecaoPlaca.tsx';
+
+Depois de uma tempestade, a fonte da central do portão parou. Aberta a caixa, nem foi preciso pegar o multímetro: o disco azul na entrada da rede estava rachado e preto, o fusível ao lado tinha o vidro espelhado por dentro. Dois minutos de olhar resolveram metade do diagnóstico.
+
+Boa parte dos defeitos de placas e fontes **se vê**. Esta aula mostra os mais comuns, como cada um aparece, o que costuma causá-lo e como confirmar com o multímetro antes de trocar a peça.
+
+## A inspeção visual
+
+Antes de medir qualquer coisa, olhe com método. Com o aparelho **desligado da tomada** e os capacitores grandes descarregados (aula <LinkAula id="m15-diagnostico/02-testando-componentes" />):
+
+<Steps>
+<Step title="Luz e lupa">
+Uma luminária forte e uma lupa (ou a câmera do celular com zoom) mostram rachaduras e soldas que o olho nu não vê.
+</Step>
+<Step title="Lado dos componentes">
+Procure peças com cor diferente: escurecidas, estufadas, rachadas, com líquido seco em volta. Olhe também a placa embaixo delas: uma mancha marrom indica que algo ali esquentou muito por muito tempo.
+</Step>
+<Step title="Lado da solda">
+Vire a placa contra a luz. Procure soldas foscas, com anel em volta da perna, trilhas partidas, ilhas soltas e pontes de solda.
+</Step>
+<Step title="Cheiro e marcas">
+Cheiro de queimado aponta para a região. Fuligem, plástico derretido e marcas de faísca também.
+</Step>
+</Steps>
+
+## Os defeitos, um por um
+
+### Capacitor eletrolítico estufado
+
+É o defeito número um das fontes. O <Term id="capacitor-eletrolitico">eletrolítico</Term> tem um líquido dentro (o eletrólito), que com calor, tensão alta demais ou simplesmente com os anos começa a evaporar e gerar gás. O topo, que tem uma cruz gravada (a válvula de alívio), **abaula**. Em casos piores, a cruz abre e sai um líquido marrom, que seca como uma crosta.
+
+<Model3D
+  part="electrolytic-capacitor"
+  props={{ farads: 0.001, voltage: 16, bulged: true }}
+  annotations
+  caption="Eletrolítico estufado: o topo abaulou. Mesmo que ainda meça a capacitância certa, ele vai para o lixo."
+/>
+
+**Sintomas típicos:** fonte que demora a ligar, que liga e desliga sozinha, monitor que pisca, chiado, ripple alto na saída. **Conserto:** troque por um de mesma capacitância, tensão igual ou maior e, se o original era de 105 °C, outro de 105 °C. Em fontes chaveadas, prefira os de baixa <Term id="esr">ESR</Term>. Capacitores próximos de dissipadores e transformadores estufam primeiro.
+
+### Resistor queimado
+
+O corpo escurece no meio, as faixas somem, às vezes ele racha; a placa embaixo fica marrom. Um resistor queimado é quase sempre **vítima** (aula <LinkAula id="m15-diagnostico/01-metodo-de-diagnostico" />): um transistor em curto, um capacitor em curto ou um motor travado fez passar por ele corrente demais.
+
+<Model3D
+  part="resistor"
+  props={{ ohms: 1000, burned: true }}
+  caption="Resistor de 1 kΩ queimado: o corpo escureceu e as faixas ficaram ilegíveis. O valor tem de vir do esquema, da serigrafia ou de uma placa igual."
+/>
+
+**Conserto:** ache a causa primeiro. Com as faixas ilegíveis, o valor vem do esquema, de uma placa igual ou do resistor gêmeo do outro lado do circuito.
+
+### Fusível rompido
+
+Já visto na aula anterior: continuidade OL entre as tampas. A aparência diz o tipo de falha: o elo partido limpo indica sobrecarga lenta; o **vidro escuro ou espelhado** (o metal do elo vaporizou e grudou no vidro) indica um **curto**. Nunca troque um fusível que rompeu de forma violenta sem medir a resistência da entrada para encontrar o curto.
+
+### Varistor estourado
+
+O <Term id="varistor">varistor</Term> é o disco azul (às vezes vermelho ou amarelo) na entrada da rede, ligado entre fase e neutro logo depois do fusível. Com a tensão normal ele quase não conduz; num surto (um raio que caiu perto, uma manobra da concessionária), ele passa a conduzir muito e desvia o pico. Quando o surto é grande demais, ele **se sacrifica**: racha, estoura, fica preto, e quase sempre leva o fusível junto.
+
+<Model3D
+  part="varistor"
+  props={{ diameter: 14, voltage: 470, burst: true }}
+  annotations
+  caption="Varistor 14D471 estourado por um surto: o revestimento abriu e queimou. Ao lado dele, quase sempre, um fusível com o vidro espelhado."
+/>
+
+**Conserto:** troque por outro de mesmo código (diâmetro e tensão). O código "14D471" quer dizer disco de 14 mm que começa a conduzir perto de 470 V, valor típico para 220 V. Depois troque o fusível e **teste o resto da entrada**: às vezes o surto passou e levou a ponte retificadora ou o transistor da fonte. Um aparelho que ligou sem o varistor funciona, mas fica sem proteção: não o deixe sem.
+
+### Solda fria e solda trincada
+
+A <Term id="solda-fria">solda fria</Term> fica fosca, granulada, em forma de bola, e às vezes com um **anel escuro em volta da perna**: a solda soltou da perna. Aparece em peças que esquentam (reguladores, resistores de potência, relés) e nas que levam esforço mecânico (bornes, conectores, transformadores pesados). É a grande causadora de <Term id="defeito-intermitente">defeitos intermitentes</Term>.
+
+<Model3D
+  part="solder-joint"
+  props={{ quality: 'fria' }}
+  caption="Corte de uma junta fria (no meio) entre duas boas: a solda não molhou a ilha e ficou em bola, com uma fresta em volta da perna."
+/>
+
+**Conserto:** limpe, ponha fluxo e refaça com estanho novo até a junta ficar lisa, brilhante e em forma de vulcão (aula <LinkAula id="m14-placas/05-soldagem-e-dessoldagem" />). Refaça também as vizinhas que levam o mesmo esforço.
+
+### Trilha rompida
+
+Uma linha fina atravessando o cobre, muitas vezes com a máscara escurecida em volta. Duas causas: **corrente demais** (a trilha esquentou, o cobre afinou e partiu) ou **esforço mecânico** (a placa foi torcida, caiu, ou o conector foi puxado). **Confirme** com a continuidade entre as duas pontas da trilha. **Conserto:** raspe a máscara dos dois lados da falha e solde um fio por cima. Se a causa foi corrente, descubra por que passou corrente demais.
+
+## Explore: o que há de errado nesta placa?
+
+A placa temporizadora do módulo 14 voltou da oficina com defeitos, um em cada rodada. Gire, aproxime e use o botão para virar a placa e ver o lado da solda.
+
+<InspecaoPlaca client:visible poster={getPoster('relay-timer-board')} />
+
+1. Jogue as cinco rodadas. Em quais delas o defeito estava no lado da solda?
+2. Para cada defeito, leia "como confirmar". Qual deles **não** se confirma só com o ohmímetro, sem energia?
+3. Em qual rodada a peça defeituosa é quase certamente vítima de outra?
+
+A solda fria e a trilha rompida aparecem melhor do lado da solda. A solda fria é a mais difícil de confirmar sem energia: muitas vezes ela conduz na bancada e só falha com o terminal quente ou forçado. O resistor queimado (R4, na base do transistor) é vítima: um Q1 em curto puxa corrente demais por ele.
+
+## Exemplo resolvido: a fonte que morreu na tempestade
+
+Uma fonte de 12 V de uma central parou depois de uma tempestade. A inspeção visual mostra:
+
+- **F1** (fusível de entrada, 2 A): vidro espelhado. Rompimento violento.
+- **RV1** (varistor 14D471): rachado e preto.
+- O resto da placa parece normal.
+
+**Hipótese:** o surto fez o varistor conduzir (seu trabalho); a corrente enorme rompeu o fusível, e o varistor se destruiu.
+
+**Confirmação.** Com o fusível fora e o varistor ainda na placa, a resistência entre os dois fios de entrada (fase e neutro) mede **0,8 Ω**: curto. Dessoldado o varistor, a entrada passa a medir o comportamento normal de uma fonte (resistência que sobe enquanto o capacitor de filtro carrega). O varistor estava em curto.
+
+**Conserto.** Varistor novo 14D471, fusível novo de mesmo valor e tipo. Antes de ligar, teste a ponte retificadora com o teste de diodo (aula <LinkAula id="m09-semicondutores/03-retificadores" />): boa. Ligada com uma lâmpada em série (veja a aula seguinte), a fonte entrega 12,1 V.
+
+<RealCase title="Os capacitores que estufaram ao lado do dissipador">
+
+Numa fonte chaveada de computador ou de televisor, os capacitores que estufam primeiro são quase sempre os que ficam encostados no dissipador ou perto do transformador. A cada 10 °C a mais, a vida útil de um eletrolítico cai mais ou menos pela metade, regra prática citada pelos fabricantes. Por isso o técnico troca **todos** os eletrolíticos do lado quente da saída de uma fonte chaveada, mesmo os que ainda não estufaram, usando modelos de 105 °C e baixa ESR. É um caso em que trocar mais de uma peça faz sentido: o desgaste é o mesmo em todas.
+
+</RealCase>
+
+<RealCase title="O defeito que só aparece quente">
+
+A placa funciona de manhã e falha à tarde. Na bancada, tudo mede bem. O técnico liga a placa e, com um secador de cabelo, aquece uma região de cada vez; depois resfria com um spray próprio (ou um algodão com álcool isopropílico). Quando o defeito aparece ao aquecer a região do regulador, ele olha com a lupa e acha uma solda trincada em volta da perna. Refaz as três soldas do regulador e o defeito some.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Abrir uma fonte ligada na tomada.** Desligue e espere, e meça a tensão no capacitor de filtro principal antes de pôr a mão. Em fontes de rede ele pode guardar mais de 300 V.
+- **Trocar a vítima e esquecer a causa.** Resistor queimado, fusível espelhado e varistor estourado são sintomas. Procure o que os destruiu.
+- **Deixar o aparelho sem o varistor "porque funciona".** Funciona, mas o próximo surto vai direto para o resto da placa.
+- **Achar que capacitor sem estufar está bom.** Em fontes chaveadas, eletrolíticos com ESR alta falham sem mudar de aparência.
+- **Refazer a solda por cima da solda velha.** Com a solda velha oxidada, a junta nova fica fria também. Tire a solda velha com malha ou sugador, ponha fluxo e solde de novo.
+- **Usar o fusível maior no conserto.** O fusível novo é sempre de mesma corrente e mesmo tipo (rápido ou retardado).
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Um fusível de vidro rompido tem o vidro escuro e espelhado por dentro. O que isso sugere?',
+      options: [
+        {
+          text: 'Um curto depois do fusível',
+          correct: true,
+          feedback: 'O elo vaporizou de uma vez e o metal grudou no vidro: rompimento violento, típico de curto. Ache o curto antes de trocar.',
+        },
+        {
+          text: 'Uma sobrecarga leve e demorada',
+          feedback: 'A sobrecarga leve parte o elo de forma limpa, sem escurecer o vidro.',
+        },
+        {
+          text: 'Que o fusível era velho',
+          feedback: 'A idade não espelha o vidro. Isso é sinal de corrente altíssima, um curto.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Depois de uma tempestade, o disco azul na entrada de rede de uma fonte está rachado e preto. O que ele é e o que fazer?',
+      options: [
+        {
+          text: 'Um varistor: troque por outro de mesmo código e confira o fusível e a entrada da fonte',
+          correct: true,
+          feedback: 'O varistor desviou o surto e se sacrificou. O fusível quase sempre rompe junto, e o surto pode ter levado outras peças.',
+        },
+        {
+          text: 'Um capacitor cerâmico: pode ser retirado, porque a fonte funciona sem ele',
+          feedback: 'É um varistor, e a fonte funcionaria sem ele, mas sem proteção contra o próximo surto.',
+        },
+        {
+          text: 'Um resistor de potência: troque por um de mais watts',
+          feedback: 'O disco na entrada da rede, com código como 14D471, é um varistor.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Se um eletrolítico não estufou, ele está bom.',
+      answer: false,
+      explanation:
+        'Muitos eletrolíticos perdem capacitância ou ganham ESR alta sem mudar de aparência, principalmente em fontes chaveadas. Estufado é certeza de defeito; não estufado não é garantia de nada.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual destes defeitos é o mais típico de um defeito intermitente, que vai e volta?',
+      options: [
+        {
+          text: 'Solda fria ou trincada num terminal que esquenta ou leva esforço',
+          correct: true,
+          feedback: 'A junta trincada conduz às vezes: com a placa fria, quente, parada ou vibrando. É a causa clássica de defeito que vai e volta.',
+        },
+        {
+          text: 'Fusível rompido',
+          feedback: 'Fusível rompido é um defeito permanente: o aparelho não liga até trocá-lo.',
+        },
+        {
+          text: 'Varistor estourado',
+          feedback: 'Varistor estourado costuma ser permanente e vem junto com o fusível rompido.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Pela regra prática dos fabricantes, a vida útil de um eletrolítico cai pela metade a cada 10 °C a mais. Se ele dura 8.000 horas a 75 °C, quantas horas dura a 95 °C?',
+      answer: 2000,
+      tolerance: 0,
+      unit: 'h',
+      explanation: 'São 20 °C a mais, duas metades: 8.000 → 4.000 → 2.000 horas.',
+    },
+    {
+      type: 'ordenar',
+      prompt: 'Ponha a inspeção visual na ordem.',
+      items: [
+        'Desligar da tomada e descarregar os capacitores grandes',
+        'Iluminar bem e pegar a lupa',
+        'Olhar o lado dos componentes',
+        'Virar e olhar o lado da solda',
+        'Confirmar com o multímetro o que a inspeção sugeriu',
+      ],
+      explanation: 'Segurança primeiro, depois a inspeção dos dois lados, e só então a medição que confirma.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Muitos defeitos **se veem**: inspecione com luz, lupa e os **dois lados** da placa, sempre desligada e com os capacitores descarregados.
+- **Eletrolítico estufado** é o defeito mais comum das fontes; troque por um de mesma capacitância, tensão igual ou maior e mesma temperatura.
+- **Resistor queimado**, **fusível espelhado** e **varistor estourado** são quase sempre **vítimas**: procure a causa.
+- **Solda fria** e **trilha rompida** causam defeitos intermitentes; aqueça e mexa para provocá-los.
+- A inspeção sugere; o **multímetro confirma**.
+
+Na próxima aula você vai juntar tudo num caso completo: <LinkAula id="m15-diagnostico/04-aparelho-que-nao-liga" />.

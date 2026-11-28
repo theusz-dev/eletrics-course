@@ -111,3 +111,105 @@
 .roteiro__retorno[data-erro] {
   color: var(--danger);
 }
+
+/* 15.3: board inspection */
+
+.inspecao__vista {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.inspecao__acoes {
+  display: flex;
+  justify-content: center;
+}
+
+.inspecao__placar {
+  font-variant-numeric: tabular-nums;
+}
+
+.inspecao__feedback[data-ok] strong {
+  color: var(--success);
+}
+
+.inspecao__feedback[data-erro] strong {
+  color: var(--danger);
+}
+
+.inspecao__ficha {
+  display: grid;
+  gap: 0.25rem 0;
+  margin: 0;
+}
+
+.inspecao__ficha dt {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--fg-muted);
+}
+
+.inspecao__ficha dd {
+  margin: 0 0 0.5rem;
+}
+
+/* 15.4: guided case */
+
+.roteiro__etapas {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roteiro__etapas li {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: var(--border);
+  transition: background-color 0.3s;
+}
+
+.roteiro__etapas li[data-feita] {
+  background: var(--success);
+}
+
+.roteiro__etapas li[data-atual] {
+  background: var(--accent);
+}
+
+.roteiro__situacao {
+  margin: 0;
+}
+
+.roteiro__acao {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+
+.roteiro__acao[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.roteiro__resumo {
+  margin: 0;
+  font-weight: 600;
+}
+
+.roteiro__registro ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.roteiro__registro li[data-kind='perigo'],
+.roteiro__registro li[data-kind='desperdicio'] {
+  color: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .roteiro__etapas li {
+    transition: none;
+  }
+}
