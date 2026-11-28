@@ -27,12 +27,14 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
   <span class="tcard__foot">
     <span class="tcard__meta">
       {plural(track.lessons.length, 'aula', 'aulas')}
-      <span class="tcard__ready">
-        {' · '}
-        {ready.length === 0
-          ? 'em produção'
-          : `${ready.length.toLocaleString('pt-BR')} ${ready.length === 1 ? 'disponível' : 'disponíveis'}`}
-      </span>
+      {ready.length < track.lessons.length && (
+        <span class="tcard__ready">
+          {' · '}
+          {ready.length === 0
+            ? 'em produção'
+            : `${ready.length.toLocaleString('pt-BR')} ${ready.length === 1 ? 'disponível' : 'disponíveis'}`}
+        </span>
+      )}
     </span>
     {ready.length > 0 && (
       <ProgressBar

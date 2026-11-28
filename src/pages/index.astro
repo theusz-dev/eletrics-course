@@ -17,6 +17,11 @@ import { withBase } from '../lib/url';
 
 const { modules, lessons, tracks, terms } = await getCourseData();
 const ready = available(lessons);
+const modulesLead =
+  `${plural(modules.length, 'módulo', 'módulos')} em quatro partes` +
+  (ready.length < lessons.length
+    ? '. O curso está sendo publicado módulo a módulo; os que ainda não abriram aparecem como "em breve".'
+    : ', do primeiro circuito ao projeto completo. Cada aula mostra no topo o que vale ver antes dela.');
 const first = ready[0];
 const startHref = first?.href ?? modules[0]?.href ?? withBase('modulos/');
 
@@ -215,10 +220,7 @@ const gatePhases = [
         <div>
           <p class="eyebrow">Currículo</p>
           <h2 id="modulos-titulo">Módulos</h2>
-          <p class="section__lead">
-            {plural(modules.length, 'módulo', 'módulos')} em quatro partes. O curso está sendo
-            publicado módulo a módulo; os que ainda não abriram aparecem como "em breve".
-          </p>
+          <p class="section__lead">{modulesLead}</p>
         </div>
         <a href={withBase('modulos/')} class="btn btn--ghost">
           Ver todas as aulas

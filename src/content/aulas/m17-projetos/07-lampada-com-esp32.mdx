@@ -1,0 +1,232 @@
+---
+titulo: Automatizar uma lâmpada com ESP32 e relé
+modulo: m17-projetos
+ordem: 7
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Montar o circuito de uma lâmpada automatizada com ESP32, módulo relé e fonte de 5 V
+  - Separar a parte da rede da parte de baixa tensão dentro da caixa
+  - Escrever um programa que obedece ao celular, ao interruptor da parede e a um temporizador
+  - Testar a montagem na bancada antes de ligar na rede
+prerequisitos:
+  - m12-microcontroladores/04-atuadores
+  - m12-microcontroladores/06-automacao-residencial
+  - m13-sem-fio/04-infravermelho-bluetooth-e-wifi
+  - m07-instalacoes/06-interruptores
+tags: [ESP32, relé, automação, Wi-Fi, lâmpada, projeto, maker]
+seguranca: rede
+---
+
+import MontarLampadaEsp32 from '../../../lessons/m17/MontarLampadaEsp32.tsx';
+
+Na aula <LinkAula id="m12-microcontroladores/06-automacao-residencial" /> você abriu um relé inteligente comprado pronto. Agora você vai fazer o seu: uma ESP32, um módulo relé e uma fonte de 5 V dentro de uma caixinha, comandando a luz da varanda pelo celular, pelo interruptor da parede e por um temporizador que apaga a luz sozinha.
+
+É o projeto mais completo do curso: tem programa, Wi-Fi, eletrônica de baixa tensão e instalação na rede. E é justamente por juntar as duas tensões na mesma caixa que ele pede mais cuidado.
+
+## As peças
+
+<Model3D
+  part="dev-board"
+  props={{ variant: 'esp32' }}
+  annotations
+  caption="Placa ESP32 DevKit: o chip com Wi-Fi fica sob a blindagem metálica, com a antena impressa na ponta; o regulador faz os 3,3 V do chip a partir dos 5 V do pino VIN ou do USB."
+/>
+
+- **A ESP32** roda o programa e conversa com o roteador pelo <Term id="wi-fi">Wi-Fi</Term>. Ela trabalha com **3,3 V**: os pinos dão 3,3 V em nível alto e não aceitam mais que isso.
+- **O módulo relé** tem o relé de 5 V, o transistor que liga a bobina, o diodo de roda livre e, nos melhores, um <Term id="optoacoplador">optoacoplador</Term> na entrada. O contato aguenta 10 A em 250 V, de sobra para uma lâmpada.
+- **A fonte de 5 V**, uma <Term id="fonte-chaveada">fonte chaveada</Term> pequena e fechada, tira da rede os 5 V do relé e da ESP32, com <Term id="isolacao-galvanica">isolação</Term> entre os dois lados.
+
+<Model3D
+  part="relay-module"
+  props={{ on: true }}
+  annotations
+  caption="Módulo relé de 1 canal, ligado: o LED aceso mostra a bobina energizada. Os bornes de parafuso (COM, NA e NF) são a parte da rede; os pinos (VCC, GND e IN), a parte de 5 V."
+/>
+
+## O circuito
+
+O circuito tem duas metades, que só se encontram dentro da fonte (isoladas) e dentro do relé (isoladas pelo ar entre a bobina e o contato):
+
+- **A rede:** a fase entra no COM do relé e na fonte; o NA do relé vai ao contato central do soquete; o neutro vai direto à rosca do soquete e à fonte. Igualzinho a um interruptor, só que o "dedo" é a bobina do relé.
+- **A baixa tensão:** os 5 V da fonte vão ao VIN da ESP32 e ao VCC do relé; os GND se juntam; o GPIO 23 vai ao IN do relé; o interruptor da parede vai entre o GPIO 4 e o GND, como uma entrada com <Term id="pull-up">pull-up</Term>.
+
+<Simulation circuit="m12/rele-inteligente" />
+
+1. Aperte o play e use o botão "App" e o interruptor. Os dois comandam a mesma lâmpada?
+2. Com a lâmpada acesa, quanta corrente sai do pino? Por que o pino não liga a bobina direto?
+
+O aplicativo e o interruptor invertem a mesma lâmpada, cada um por um caminho. O pino fornece só uns 2,4 mA, e a bobina pede uns 72 mA: mais do que o pino aguenta. O transistor do módulo faz essa ponte, como na aula <LinkAula id="m12-microcontroladores/04-atuadores" />.
+
+## Montar: fio por fio
+
+<MontarLampadaEsp32 client:visible />
+
+1. Ligue tudo do jeito que achar certo e teste. Se algo der errado, leia o que cada fio marcado faz.
+2. O que acontece se a fonte for ligada na saída do relé, em vez de na fase de antes dele?
+3. Por que o interruptor da parede não pode continuar em série com a fase?
+
+Ligada depois do relé, a fonte só recebe energia com a lâmpada acesa: quando o relé abre, a placa desliga e nunca mais consegue fechá-lo. O interruptor em série com a fase tem o mesmo defeito: desligado, ele corta a placa junto. Por isso ele vira um **sensor**, ligado ao GPIO 4, e a fonte fica sempre ligada antes de tudo.
+
+## O programa
+
+O programa abaixo é para a IDE do Arduino com o pacote da ESP32. Ele cria uma página simples no endereço da placa, com um botão; inverte a lâmpada a cada mudança do interruptor; e apaga a luz sozinha depois de 10 minutos acesa.
+
+```text
+#include <WiFi.h>
+#include <WebServer.h>
+
+const int RELE = 23;          // IN do módulo relé
+const int INTERRUPTOR = 4;    // interruptor da parede, até o GND
+const unsigned long TEMPO = 10UL * 60 * 1000; // apaga sozinha em 10 min
+
+WebServer servidor(80);
+bool acesa = false;
+unsigned long acendeuEm = 0;
+int ultimaPosicao;
+
+void mudar(bool ligar) {
+  acesa = ligar;
+  digitalWrite(RELE, acesa ? HIGH : LOW);
+  if (acesa) acendeuEm = millis();
+}
+
+void pagina() {
+  if (servidor.hasArg("inverter")) mudar(!acesa);
+  servidor.send(200, "text/html; charset=utf-8",
+    String("<h1>Varanda: ") + (acesa ? "acesa" : "apagada") +
+    "</h1><a href='/?inverter=1'><button>Inverter</button></a>");
+}
+
+void setup() {
+  pinMode(RELE, OUTPUT);
+  pinMode(INTERRUPTOR, INPUT_PULLUP);
+  ultimaPosicao = digitalRead(INTERRUPTOR);
+  WiFi.begin("NOME_DA_REDE", "SENHA");
+  servidor.on("/", pagina);
+  servidor.begin();
+}
+
+void loop() {
+  servidor.handleClient();
+  int posicao = digitalRead(INTERRUPTOR);
+  if (posicao != ultimaPosicao) {   // o interruptor mudou de posição
+    delay(30);                      // espera o repique dos contatos
+    ultimaPosicao = digitalRead(INTERRUPTOR);
+    mudar(!acesa);
+  }
+  if (acesa && millis() - acendeuEm >= TEMPO) mudar(false);
+}
+```
+
+Três ideias que você já viu no curso estão aqui:
+
+- **O interruptor inverte a cada mudança**, não pela posição: é o mesmo efeito do interruptor paralelo, feito por programa. Os 30 ms de espera são o <Term id="debounce">debounce</Term>.
+- **O temporizador usa `millis()`**, sem `delay()` longo: o programa continua respondendo ao celular e ao interruptor enquanto conta o tempo (aula <LinkAula id="m12-microcontroladores/05-programando-um-microcontrolador" />).
+- **O estado fica numa variável**, `acesa`, e só a função `mudar()` mexe no relé: é uma máquina de estados de dois estados (aula <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />).
+
+A página é aberta pelo endereço IP da placa, no mesmo Wi-Fi. Para comandar de fora de casa, para integrar com assistentes de voz ou com um aplicativo pronto, use uma plataforma de automação (Home Assistant, ESPHome, Tasmota e outras), que já trazem isso resolvido e com senha.
+
+## Exemplo resolvido: o relé aguenta a lâmpada?
+
+A luz da varanda tem duas lâmpadas LED de 12 W em 127 V:
+
+$$
+I = \frac{2 \times 12\ \text{W}}{127\ \text{V}} \approx 0{,}19\ \text{A}
+$$
+
+O contato é de 10 A: sobra muito. Mas lâmpadas LED têm um capacitor na fonte interna, que puxa um **pico de corrente** de dezenas de ampères por alguns microssegundos quando o contato fecha. Com muitas lâmpadas LED num relé pequeno, esse pico pode soldar o contato. A regra prática para lâmpadas LED: use até uns **20 % a 30 % da corrente do contato** (2 A a 3 A num relé de 10 A, uns 250 W a 380 W em 127 V). Duas lâmpadas de 12 W estão muito abaixo disso.
+
+<RealCase title="A placa que reiniciava quando a luz acendia">
+
+A montagem funcionava na bancada, mas na varanda a ESP32 reiniciava às vezes, bem quando o relé fechava. A fonte de 5 V era pequena demais (1 W), e o pico da bobina do relé, somado ao do Wi-Fi da ESP32 (que chega a uns 300 mA nos picos de transmissão), derrubava a tensão. Trocar por uma fonte de 3 W e pôr um capacitor de 470 µF entre o VIN e o GND resolveu.
+
+</RealCase>
+
+## Na prática: montar e instalar
+
+<Workshop id="montar-lampada-esp32" />
+
+## Erros comuns e segurança
+
+- **Testar o programa com a lâmpada na rede.** Teste na bancada, com o relé comandando nada ou um LED, alimentado pelo USB. Só depois vá para a rede.
+- **Fios da rede encostando na placa.** Dentro da caixa, a rede fica de um lado e a ESP32 do outro, tudo preso. Mexer na placa (até no USB) com ela ligada na rede é perigoso.
+- **Relé no neutro.** A lâmpada apaga, mas o soquete continua na fase. O relé corta a fase.
+- **5 V no pino 3V3.** Queima a ESP32. Os 5 V vão no VIN.
+- **Fonte depois do relé ou interruptor em série com a fase.** A placa desliga junto com a lâmpada e nunca mais a acende.
+- **Montagem caseira escondida no forro, sem caixa.** Use uma caixa fechada, de material que não propaga chama, num lugar acessível para manutenção.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Onde vai o contato do relé numa lâmpada automatizada?',
+      options: [
+        {
+          text: 'Na fase, entre a rede e o contato central do soquete',
+          correct: true,
+          feedback: 'Assim, com a lâmpada apagada, o soquete fica sem tensão.',
+        },
+        {
+          text: 'No neutro',
+          feedback: 'A lâmpada apagaria, mas o soquete ficaria na fase: quem trocasse a lâmpada poderia levar choque.',
+        },
+        {
+          text: 'Entre a fase e o neutro',
+          feedback: 'Assim, quando o relé fechasse, ele faria um curto entre a fase e o neutro.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que a fonte de 5 V é ligada na fase antes do relé?',
+      options: [
+        {
+          text: 'Para a placa continuar ligada com a lâmpada apagada',
+          correct: true,
+          feedback: 'Depois do relé, a fonte desligaria junto com a lâmpada, e a placa não conseguiria mais acendê-la.',
+        },
+        {
+          text: 'Porque a fonte precisa de mais tensão que a lâmpada',
+          feedback: 'A tensão é a mesma antes e depois do relé fechado. O problema é quando ele abre.',
+        },
+        {
+          text: 'Para proteger o relé',
+          feedback: 'A posição da fonte não protege o relé; ela garante que a placa nunca fique sem energia.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Três lâmpadas LED de 9 W em 127 V puxam quantos ampères no total? (Arredonde para duas casas.)',
+      answer: 0.21,
+      tolerance: 0.01,
+      unit: 'A',
+      explanation: 'I = P / V = 27 / 127 ≈ 0,21 A.',
+    },
+    {
+      type: 'vf',
+      prompt: 'O pino de uma ESP32 pode ligar direto a bobina de um relé de 5 V.',
+      answer: false,
+      explanation: 'O pino dá 3,3 V e poucos miliampères; a bobina pede 5 V e uns 70 mA. O módulo relé tem o transistor que faz essa ponte.',
+    },
+    {
+      type: 'vf',
+      prompt: 'No programa, usar millis() em vez de delay() deixa a placa responder ao celular enquanto conta os 10 minutos.',
+      answer: true,
+      explanation: 'Com delay(), a placa ficaria parada esperando. Com millis(), ela só confere o relógio a cada volta do loop e continua atendendo o resto.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- A lâmpada automatizada tem **três peças**: ESP32, módulo relé e uma fonte de 5 V fechada.
+- **Rede de um lado, baixa tensão do outro**: só se encontram, isoladas, na fonte e no relé.
+- O relé corta a **fase**; a fonte fica **antes** do relé; o interruptor da parede vira uma **entrada** da ESP32.
+- O programa inverte a lâmpada **a cada mudança** do interruptor e usa **millis()** para o temporizador.
+- Teste **na bancada** antes, e ligue na rede com o **disjuntor desligado**.
+
+Com esta aula, você fechou o curso de projetos. Volte às trilhas na página inicial para escolher o próximo passo, ou monte o seu próprio projeto juntando as peças que você aprendeu.

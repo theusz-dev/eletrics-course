@@ -43,10 +43,11 @@ test('module catalog lists every planned lesson', async ({ page }) => {
   await page.goto('modulos/');
   const modules = page.locator('details');
   await expect(modules).toHaveCount(18);
-  const planned = page.locator('details#m17-projetos');
-  await planned.locator('summary').click();
-  await expect(planned).toHaveAttribute('open', '');
-  await expect(planned.getByText('Em breve').first()).toBeVisible();
+  // Every module is published: all rows start open and none is "em breve".
+  const last = page.locator('details#m17-projetos');
+  await expect(last).toHaveAttribute('open', '');
+  await expect(last.getByRole('link', { name: /Lâmpada inteligente|ESP32/ }).first()).toBeVisible();
+  await expect(page.getByText('Em breve')).toHaveCount(0);
 
   // A link to a module opens its row.
   await page.goto('modulos/#m08-motores');

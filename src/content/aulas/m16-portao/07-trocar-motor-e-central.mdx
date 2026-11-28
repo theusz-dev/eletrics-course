@@ -25,7 +25,6 @@ seguranca: rede
 
 import { lessonUrl } from '../../../lib/url';
 import PlacaCD1 from '../../../lessons/m16/figuras/PlacaCD1.astro';
-import EmBreve from '../../../lessons/m16/ui/EmBreve.astro';
 
 O motor do portão começou a zumbir, a central já foi consertada duas vezes e o técnico disse que não compensa mexer de novo. Você decidiu trocar o conjunto: motor e central. É um serviço de meio dia, mas tem três riscos no caminho: a rede elétrica, um capacitor que pode estar carregado e um portão pesado que se move sozinho se alguém apertar o controle na hora errada.
 
@@ -185,9 +184,9 @@ O modo oficina reúne os 22 passos da troca, do planejamento ao teste final. Toq
 
 ## Monte na bancada
 
-<EmBreve component="WiringExercise" id="m16/troca-central" />
+Agora monte a central nova na bancada. Os fios do motor ainda têm as etiquetas da central antiga (C, A e F), então procure cada nome no borne certo da CD-1, e cuidado com o F, que aparece dos dois lados. Depois ligue o disjuntor e dê o primeiro comando. A bancada não perdoa: mexer num fio com o disjuntor ligado dá choque e o exercício recomeça. Experimente também os erros, como trocar o comum com uma ponta ou esquecer o capacitor, para ver o que cada um faz.
 
-Quando o exercício de ligação estiver pronto, você vai montar a central nova numa bancada virtual. Ele não deixa soltar fio com o disjuntor ligado e mostra a consequência de cada erro, como o motor que sai fechando com ABRE e FECHA trocados.
+<WiringExercise scenario="m16/troca-central" />
 
 <RealCase title="A central que não tinha onde ligar o capacitor">
 Marcos comprou pela internet uma central "para motor de portão", mais barata que as outras, sem ler o manual antes. Quando abriu a caixa, ela tinha três bornes para o motor marcados U, V e W e nenhum borne de capacitor. O manual falava em ajustar a velocidade em hertz.

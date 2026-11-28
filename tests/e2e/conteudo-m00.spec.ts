@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type ElementHandle, type Locator, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './helpers';
 
 const LESSONS = [
@@ -15,6 +15,21 @@ async function scrollThrough(page: Page) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   });
+  // A 3D island can take several seconds to mount on software WebGL: give
+  // each one still waiting its own scroll and time.
+  // Element handles stay valid after hydration; scrollIntoView skips the
+  // stability wait that stalls on animated 3D views. Islands are
+  // `display: contents`, so scroll their first child, which has a box.
+  for (const island of (await page
+    .locator('astro-island[ssr]')
+    .elementHandles()) as ElementHandle<Element>[]) {
+    await island.evaluate((el) =>
+      (el.firstElementChild ?? el).scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+    await expect
+      .poll(() => island.evaluate((el) => el.hasAttribute('ssr')), { timeout: 45_000 })
+      .toBe(false);
+  }
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
 }
@@ -29,6 +44,7 @@ async function hydrated(page: Page, widget: Locator): Promise<Locator> {
 
 for (const path of LESSONS) {
   test(`${path} opens, mounts its islands and does not scroll sideways`, async ({ page }) => {
+    test.setTimeout(150_000);
     const errors = watchErrors(page);
     await page.goto(path);
     await scrollThrough(page);
@@ -41,7 +57,7 @@ for (const path of LESSONS) {
 test.describe('accessibility', () => {
   test.skip(({ isMobile }) => isMobile, 'Runs once, on desktop.');
   // Axe over a page with several 3D views is slow on CI's software WebGL.
-  test.describe.configure({ timeout: 60_000 });
+  test.describe.configure({ timeout: 150_000 });
 
   for (const theme of ['light', 'dark'] as const) {
     for (const path of LESSONS) {

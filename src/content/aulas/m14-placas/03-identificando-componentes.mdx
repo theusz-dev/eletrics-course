@@ -86,6 +86,13 @@ No capacitor, o código está sempre em **picofarads**. Uma letra depois do cód
 
 ## O pino 1 e a contagem
 
+<Model3D
+  part="ic-qfp"
+  props={{ package: 'qfp', pins: 32, onBoard: true, code: 'MCU-32P' }}
+  annotations
+  caption="Circuito integrado QFP de 32 terminais soldado na placa: a bolinha marca o pino 1, e a contagem segue no sentido anti-horário, olhando de cima."
+/>
+
 Todo circuito integrado tem uma marca no **pino 1**: um chanfro (meia-lua) numa das pontas, um ponto ao lado de um pino ou uma ilha quadrada na placa. Com a peça vista de cima e a marca à esquerda, o pino 1 fica embaixo à esquerda, e a contagem segue **no sentido anti-horário**: para a direita na fileira de baixo, depois de volta pela fileira de cima.
 
 No 555 da placa temporizadora, que tem 8 pinos, isso dá: 1 GND, 2 disparo (TRIG), 3 saída (OUT), 4 reset, 5 controle (CTRL), 6 limiar (THR), 7 descarga (DIS) e 8 alimentação (VCC). Na placa, o pino 1 tem a ilha quadrada, e o soquete tem o chanfro do mesmo lado do chanfro do CI. Encaixar o CI ao contrário no soquete é um defeito clássico: ele esquenta e pode queimar ao ligar.

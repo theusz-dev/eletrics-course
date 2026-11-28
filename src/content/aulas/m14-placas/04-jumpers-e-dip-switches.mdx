@@ -30,6 +30,13 @@ Um <Term id="jumper">jumper</Term> é uma capinha plástica com um contato metá
 
 A barra de três pinos é a mais comum, porque dá uma escolha entre duas opções:
 
+<Model3D
+  part="pin-header"
+  props={{ pins: 3, jumperAt: 0 }}
+  annotations
+  caption="Barra de três pinos de 2,54 mm com o jumper na posição 1–2: o contato de metal dentro da capinha liga o pino 1 ao pino do meio."
+/>
+
 - **Jumper em 1–2:** o pino do meio (2) fica ligado ao pino 1.
 - **Jumper em 2–3:** o pino do meio fica ligado ao pino 3.
 - **Sem jumper:** o pino do meio fica solto.
@@ -43,6 +50,13 @@ Há outros jumpers que não são capinhas: o **jumper de fio** (um pedaço de fi
 O uso mais comum é dizer a um microcontrolador o que ele deve fazer. A entrada do microcontrolador tem um <Term id="pull-up">pull-up</Term>, um resistor para o positivo; o jumper liga essa entrada ao terra. Com o jumper, a entrada lê 0; sem ele, o pull-up faz a entrada ler 1. O programa lê esse bit ao ligar e escolhe o modo. Por isso muitas placas pedem para **mudar o jumper com a placa desligada**: elas só leem a configuração quando ligam.
 
 ## A chave DIP: vários jumpers numa caixinha
+
+<Model3D
+  part="dip-switch"
+  props={{ positions: 4, states: '1010' }}
+  annotations
+  caption="Chave DIP de 4 posições, com as chaves 1 e 3 em ON: cada alavanca fecha ou abre um par de pinos, um de cada lado."
+/>
 
 A <Term id="dip-switch">chave DIP</Term> é uma fileira de chaves pequenas, numeradas, cada uma ligando ou não um par de pinos. A palavra **ON** impressa na caixinha diz para que lado a alavanca fecha a chave. Elas existem com 1 a 12 chaves, e o nome vem do encapsulamento DIP, o mesmo dos circuitos integrados.
 

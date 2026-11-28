@@ -66,10 +66,18 @@ export default defineDevice({
           { value: 4, label: '4 polos (1.800 rpm)' },
           { value: 6, label: '6 polos (1.200 rpm)' },
           { value: 8, label: '8 polos (900 rpm)' },
+          { value: 16, label: '16 polos (450 rpm, ventilador de teto)' },
+          { value: 18, label: '18 polos (400 rpm, ventilador de teto)' },
         ],
       },
       inertia: { default: 5e-4, label: 'Inércia do rotor', unit: 'kg·m²', min: 1e-6 },
       load: { default: 0, label: 'Carga no eixo (sem portão acoplado)', unit: 'N·m', min: 0 },
+      fanLoad: {
+        default: 0,
+        label: 'Carga de hélice (torque na rotação síncrona, cresce com o quadrado da rotação)',
+        unit: 'N·m',
+        min: 0,
+      },
     },
     readouts: [
       'rpm',
@@ -207,7 +215,11 @@ export default defineDevice({
             speed,
             shaft.inertia,
             dt,
-            (w) => torqueAt(w) - viscous() * w,
+            (w) => {
+              // Fan blades: the air drag grows with the square of the speed.
+              const r = w / syncSpeed();
+              return torqueAt(w) - viscous() * w - num(params, 'fanLoad') * r * Math.abs(r);
+            },
             () => coulomb() + load,
             1.2 * syncSpeed(),
           );

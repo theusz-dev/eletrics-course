@@ -37,6 +37,13 @@ Os tamanhos mais comuns são a mini, de 170 furos e sem trilhos; a média, de 40
 
 ## Por dentro: as trilhas de metal
 
+<Model3D
+  part="breadboard"
+  props={{ strips: 'reveladas', highlight: 'a12' }}
+  annotations
+  caption="Protoboard de 830 pontos com o corpo transparente: dá para ver as lâminas de metal embaixo dos furos. Em destaque, a coluna 12, de A a E: os cinco furos são uma só tira."
+/>
+
 Embaixo dos furos há tiras de metal com molas que apertam as pernas das peças. O segredo da protoboard é saber quais furos dividem a mesma tira:
 
 - Em cada **coluna**, os cinco furos de A a E estão ligados entre si. Os cinco de F a J formam outra tira, separada pelo canal.
@@ -58,6 +65,13 @@ Os três defeitos são os erros mais comuns de quem está começando, e todos t�
 
 ## Regras de montagem
 
+<Model3D
+  part="jumper-wire"
+  props={{ kind: 'dupont', ends: 'macho-macho' }}
+  annotations
+  caption="Jumper do tipo Dupont, macho-macho: o fio flexível com um pino de 2,54 mm em cada ponta, que entra direto nos furos da protoboard."
+/>
+
 - **Cada perna numa tira diferente.** Duas pernas da mesma peça na mesma coluna deixam a peça em curto: a corrente passa pela tira, não pela peça.
 - **Chips atravessam o canal.** Cada perna fica numa coluna, e sobram quatro furos livres em cada coluna para ligar outras coisas.
 - **Alimentação nos trilhos.** Ligue o + da fonte num trilho vermelho e o − num azul, e leve até as colunas com <Term id="jumper">jumpers</Term> curtos. Use vermelho para o + e preto ou azul para o −, sempre, para bater o olho e saber o que é o quê.
@@ -66,6 +80,13 @@ Os três defeitos são os erros mais comuns de quem está começando, e todos t�
 - **Não force.** Pernas grossas demais alargam as molas e estragam aquele furo para sempre.
 
 ## A fonte de bancada
+
+<Model3D
+  part="bench-power-supply"
+  props={{ voltage: 12, current: 0.25 }}
+  annotations
+  caption="Fonte de bancada de 0 a 30 V e 0 a 5 A entregando 12 V e 0,25 A: os dois visores, os botões de tensão e de limite de corrente, a chave liga/desliga e os bornes de saída (+, − e o terra verde)."
+/>
 
 A <Term id="fonte-de-bancada">fonte de bancada</Term> é uma fonte de tensão ajustável feita para testes. Um modelo comum vai de 0 a 30 V e de 0 a 5 A. O painel quase sempre tem:
 

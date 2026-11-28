@@ -1,0 +1,354 @@
+/*
+ * Wiring bench (src/bench). Site tokens only, so both themes work.
+ * Every class starts with bancada__.
+ */
+
+.bancada__cena {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.bancada__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.bancada__placa {
+  fill: #1f5a3c;
+  stroke: #154330;
+}
+
+.bancada__placa-txt {
+  fill: #d9efe1;
+  font: 600 13px var(--font-mono, monospace);
+  letter-spacing: 0.03em;
+}
+
+.bancada__led {
+  fill: #3a2b2b;
+  stroke: #0e2a1d;
+}
+
+.bancada__led[data-on] {
+  fill: #ff4d3d;
+  filter: drop-shadow(0 0 4px #ff4d3d);
+}
+
+.bancada__borne {
+  cursor: pointer;
+  outline: none;
+}
+
+.bancada__borne-corpo {
+  fill: #2f6fd0;
+  stroke: #1d4f9c;
+  stroke-width: 1.5;
+}
+
+.bancada__borne[data-alvo] .bancada__borne-corpo {
+  stroke: #ffd54a;
+  stroke-width: 3;
+}
+
+.bancada__borne:hover .bancada__borne-corpo,
+.bancada__borne:focus-visible .bancada__borne-corpo {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+.bancada__borne:focus-visible .bancada__borne-corpo {
+  stroke-dasharray: 5 3;
+}
+
+.bancada__borne-nome {
+  fill: #fff;
+  font: 700 16px var(--font-sans, system-ui, sans-serif);
+}
+
+.bancada__parafuso {
+  fill: #c9ccd1;
+  stroke: #7d8288;
+}
+
+.bancada__fenda {
+  stroke: #555a60;
+  stroke-width: 2;
+}
+
+.bancada__boca {
+  fill: #133a72;
+}
+
+.bancada__cabo {
+  fill: #5b5f66;
+}
+
+.bancada__capacitor {
+  fill: #3d4652;
+  stroke: #2a3039;
+}
+
+.bancada__cap-txt {
+  fill: #e8ebef;
+  font: 600 11px var(--font-mono, monospace);
+}
+
+.bancada__origem {
+  fill: var(--fg-muted);
+  font: 600 14px var(--font-sans, system-ui, sans-serif);
+}
+
+.bancada__fio {
+  cursor: pointer;
+}
+
+.bancada__fio-alvo {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 18;
+}
+
+.bancada__fio-cobre,
+.bancada__fio-listra {
+  fill: none;
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+
+.bancada__fio-cobre {
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.35));
+}
+
+.bancada__fio-listra {
+  stroke-dasharray: 7 7;
+}
+
+.bancada__fio[data-sel] .bancada__fio-cobre {
+  stroke-width: 8;
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+
+.bancada__ponta {
+  fill: #c98a4a;
+}
+
+.bancada__fita {
+  fill: #efe3b8;
+  stroke: #c9b97f;
+}
+
+.bancada__fita-txt {
+  fill: #2a2a2a;
+  font: 700 12px var(--font-sans, system-ui, sans-serif);
+}
+
+.bancada__portao {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bancada__trilho {
+  fill: var(--border-strong);
+}
+
+.bancada__pilar {
+  fill: #d9cdb0;
+  stroke: #b7a983;
+}
+
+.bancada__folha {
+  transform: translateX(190px);
+  transition: transform 3s linear;
+}
+
+.bancada__folha[data-mov='abrindo'] {
+  transform: translateX(300px);
+}
+
+.bancada__folha[data-mov='fechando'] {
+  transform: translateX(40px);
+}
+
+.bancada__folha-corpo {
+  fill: #33373d;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bancada__folha {
+    transition: none;
+  }
+}
+
+.bancada__painel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.bancada__fios {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bancada__grupo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.bancada__grupo-nome {
+  flex-basis: 100%;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.bancada__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.bancada__chip:hover {
+  border-color: var(--accent);
+}
+
+.bancada__chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.bancada__cor {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.bancada__onde {
+  color: var(--fg-muted);
+  font-family: var(--font-mono, monospace);
+  font-size: 0.8125rem;
+}
+
+.bancada__comandos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.bancada__alavanca {
+  position: relative;
+  width: 0.75rem;
+  height: 1.25rem;
+  border-radius: 0.2rem;
+  background: var(--border-strong);
+}
+
+.bancada__alavanca::after {
+  position: absolute;
+  left: 0.125rem;
+  bottom: 0.125rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 0.125rem;
+  background: var(--fg-muted);
+  content: '';
+}
+
+.bancada__alavanca[data-on] {
+  background: var(--success);
+}
+
+.bancada__alavanca[data-on]::after {
+  top: 0.125rem;
+  bottom: auto;
+  background: var(--bg);
+}
+
+.bancada__msg {
+  margin: 0;
+  min-height: 2.75em;
+}
+
+.bancada__msg[data-choque] {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--danger-border);
+  border-radius: 0.5rem;
+  background: var(--danger-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.bancada__resultado {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.bancada__resultado p {
+  margin: 0;
+}
+
+.bancada__resultado[data-tipo='ok'] {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
+.bancada__resultado[data-tipo='aviso'] {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+
+.bancada__resultado[data-tipo='erro'] {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.bancada__resultado-titulo {
+  font-weight: 700;
+}
+
+.bancada__checks {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.bancada__checks li {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.bancada__checks li > span[aria-hidden] {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.bancada__checks li[data-ok] > span[aria-hidden] {
+  color: var(--success);
+}
+
+.bancada__parabens {
+  font-weight: 600;
+}

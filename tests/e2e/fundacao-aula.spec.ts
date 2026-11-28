@@ -93,14 +93,14 @@ test.describe('example lesson', () => {
     await expect(page.locator('.table-wrap > table')).toHaveCount(1);
   });
 
-  test('shows placeholders for the interactive components still in construction', async ({
+  test('shows the gate scene and a placeholder for a wiring scenario not built yet', async ({
     page,
   }) => {
-    for (const stub of ['Scene3D', 'WiringExercise']) {
-      const box = page.locator(`[data-stub="${stub}"]`);
-      await expect(box, stub).toHaveCount(1);
-      await expect(box, stub).toContainText('em construção');
-    }
+    await expect(page.locator('[data-stub="Scene3D"]')).toHaveCount(0);
+    await expect(page.locator('.portao3d')).toHaveCount(1);
+    const box = page.locator('[data-stub="WiringExercise"]');
+    await expect(box).toHaveCount(1);
+    await expect(box).toContainText('em construção');
   });
 
   test('table of contents links to the sections', async ({ page, isMobile }) => {

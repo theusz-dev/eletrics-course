@@ -315,4 +315,18 @@ test.describe('módulo 6: corrente alternada', () => {
     await expect(reading(sim, 'VH')).not.toContainText(/:\s\d{2,3}\sV/);
     errors.expectClean();
   });
+  test('the impedance triangle of lesson 6.4 gives 39 Ω and 3,26 A for the motor winding, leading with the capacitor', async ({
+    page,
+  }) => {
+    const errors = watchErrors(page);
+    await page.goto(`${MODULE}04-reatancia-e-impedancia/`);
+    const tri = await widget(page, '.tri-imp');
+    const out = tri.locator('.tri-imp__saida');
+    await expect(out).toContainText('39 Ω');
+    await expect(out).toContainText('3,26 A');
+    await tri.getByText('Enrolamento + capacitor').click();
+    await expect(out).toContainText('51,2 Ω');
+    await expect(out).toContainText('adianta 54,1°');
+    errors.expectClean();
+  });
 });

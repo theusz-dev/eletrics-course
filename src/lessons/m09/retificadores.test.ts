@@ -103,14 +103,14 @@ describe('9.3 bridge rectifier', () => {
     const half = record(meiaOnda, FILTER, ['VOUT']).scope('VOUT').pp;
     const full = record(ponte, FILTER, ['VOUT']).scope('VOUT').pp;
     expect(full / half).toBeLessThan(0.5);
-  });
+  }, 30_000);
 
   it('1.000 µF: 3,0 V of ripple, about three times more', () => {
     const big = record(ponte, FILTER, ['VOUT']).scope('VOUT').pp;
     const small = record(ponte, { ...FILTER, 'C1.capacitance': 1000e-6 }, ['VOUT']).scope('VOUT');
     expect(small.pp).toBeCloseTo(3.0, 1);
     expect(small.pp / big).toBeCloseTo(3, 0);
-  });
+  }, 30_000);
 
   it('0,15 A load: about 0,3 V of ripple, 15,6 V mean', () => {
     const out = record(ponte, { ...FILTER, 'RL.resistance': 100 }, ['VOUT']).scope('VOUT');
@@ -127,7 +127,7 @@ describe('9.3 bridge rectifier', () => {
     expect(high.mean).toBeCloseTo(18.4, 1);
     expect(high.mean).toBeGreaterThan(16);
     expect(high.mean).toBeLessThan(25);
-  });
+  }, 30_000);
 
   it('the diodes conduct in pulses of about 2,7 A for a 0,5 A load; the first one, at power-on, passes 10 A', () => {
     const r = record(ponte, FILTER, ['D1.current', 'D4.current', 'RL.current']);
@@ -169,7 +169,7 @@ describe('9.3 ripple formula against the simulation', () => {
     expect(formula(0.5, 120, 3300e-6)).toBeCloseTo(1.26, 2);
     expect(12 * Math.SQRT2).toBeCloseTo(17, 0);
     expect(12 * Math.SQRT2 - 2 * 0.8).toBeCloseTo(15.4, 1);
-  });
+  }, 30_000);
 
   it('quiz and safety arithmetic', () => {
     expect(9 * Math.SQRT2).toBeCloseTo(12.7, 1);

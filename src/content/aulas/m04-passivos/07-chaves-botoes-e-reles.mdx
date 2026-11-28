@@ -78,6 +78,23 @@ Repare que "pulsador" e "NA" são coisas diferentes. Um pulsador pode ser NA (o 
 
 Um parente do pulsador que aparece em todo lugar é a <Term id="microchave">microchave</Term>: uma caixinha com uma alavanca (às vezes com rodinha) e um contato reversível que muda com um movimento de menos de um milímetro. Ela percebe a porta do micro-ondas fechada, o papel na impressora e, em alguns automatizadores, o portão chegando ao fim do curso.
 
+Nas placas eletrônicas, as mesmas duas famílias aparecem em miniatura: o **botão táctil** é um pulsador (um domo de metal que estala e fecha o contato), e a **chave alavanca** ou a **chave deslizante** têm retenção.
+
+<Model3D
+  part="tactile-button"
+  props={{ size: 12 }}
+  explode
+  annotations
+  caption="Botão táctil de 12 × 12 mm em vista explodida: a capa, o atuador, o domo de metal que dá o clique e os quatro terminais, ligados dois a dois."
+/>
+
+<Model3D
+  part="toggle-switch"
+  props={{ variant: 'alavanca', poles: 'spdt' }}
+  annotations
+  caption="Chave alavanca de painel com um contato reversível: a alavanca fica na posição em que foi deixada e liga o terminal do meio a um dos lados."
+/>
+
 A escolha entre pulsador e retenção não é de gosto: o equipamento espera um ou outro. A entrada BOT da central do portão espera um **pulso**: cada toque é um comando. Uma chave com retenção ali deixaria a entrada acionada para sempre.
 
 ## O relé: uma chave movida por um eletroímã

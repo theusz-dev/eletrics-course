@@ -1,0 +1,250 @@
+---
+titulo: Método de diagnóstico
+modulo: m15-diagnostico
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Seguir um roteiro fixo do sintoma até a causa, sem trocar peças no chute
+  - Listar hipóteses que expliquem todos os sintomas, inclusive o que ainda funciona
+  - Achar um defeito num caminho em série medindo no meio do trecho suspeito
+  - Ler uma medição de tensão num circuito aberto e num circuito com mau contato
+  - Registrar sintomas, medições e conserto para quem vier depois
+prerequisitos:
+  - m02-circuitos-cc/02-associacao-em-serie
+  - m03-medicoes/02-medindo-tensao
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+tags: [diagnóstico, manutenção, divisão ao meio, defeito, multímetro, método]
+seguranca: baixa-tensao
+---
+
+import CacaDefeito from '../../../lessons/m15/CacaDefeito.tsx';
+
+A luz de leitura do carro não acende. Uma pessoa troca a lâmpada: nada. Troca o interruptor: nada. Compra um relé que nem existia no circuito. No fim, o defeito era um fio de retorno solto atrás do painel, que um multímetro acharia em dois minutos.
+
+Consertar é fácil depois que se sabe o que está com defeito. A parte difícil, e a que esta aula ensina, é chegar lá: um <Term id="diagnostico">diagnóstico</Term> feito com método, que gasta poucas medições e nenhuma peça à toa.
+
+## O roteiro
+
+Todo técnico experiente segue, mesmo sem perceber, os mesmos cinco passos. Eles valem para uma lanterna, uma placa ou o portão da garagem (que você vai diagnosticar na aula <LinkAula id="m16-portao/09-diagnostico-do-portao" />).
+
+<Steps>
+<Step title="1. Sintoma: veja com os próprios olhos">
+Pergunte o que acontece, desde quando e o que mudou (uma queda de energia, uma tempestade, alguém mexeu). Depois reproduza o defeito você mesmo. Anote também **o que funciona**: "o LED da placa acende, mas o relé não estala" já elimina metade das causas.
+</Step>
+<Step title="2. Hipóteses: liste o que explica tudo">
+Cada hipótese tem que explicar **todos** os sintomas. Se a lâmpada não acende mas o LED indicador ao lado acende, a bateria está boa: a suspeita fica no que é só da lâmpada.
+</Step>
+<Step title="3. Medição: do óbvio para o difícil, dividindo ao meio">
+Comece pelo que é rápido e comum: há alimentação? O fusível está inteiro? O conector está encaixado? Depois siga o caminho da energia (ou do sinal) e meça **no meio** do trecho suspeito.
+</Step>
+<Step title="4. Conserto: confirme antes de trocar">
+Antes de trocar uma peça, confirme o defeito nela (fora do circuito, se preciso). E pergunte: ela queimou sozinha ou alguma coisa a queimou?
+</Step>
+<Step title="5. Teste e registro">
+Ligue, teste o funcionamento completo (não só o que falhava) e anote o que encontrou, o que mediu e o que trocou.
+</Step>
+</Steps>
+
+<Callout type="atencao" title="Peça queimada quase sempre é vítima">
+Um fusível rompido, um resistor torrado ou um transistor estourado raramente são a causa. Eles são o <Term id="componente-vitima">componente vítima</Term>: alguma coisa fez passar por eles mais corrente do que deviam. Trocar só a vítima e ligar costuma queimar a peça nova na mesma hora.
+</Callout>
+
+## A ideia: dividir ao meio
+
+Imagine um circuito em série com 16 peças e uma delas aberta. Medindo uma por uma, do começo para o fim, você pode precisar de até 16 medições. Agora meça **no meio**: se a tensão chega até ali, o defeito está na segunda metade; se não chega, na primeira. Cada medição corta as suspeitas pela metade:
+
+$$
+16 \rightarrow 8 \rightarrow 4 \rightarrow 2 \rightarrow 1
+$$
+
+Quatro medições em vez de dezesseis. Essa é a <Term id="divisao-ao-meio">divisão ao meio</Term>, e ela funciona em qualquer caminho: os fios de um carro, a cadeia de peças de uma fonte, os estágios de um amplificador. Em geral, para $n$ suspeitos, bastam cerca de $\log_2 n$ medições.
+
+A analogia é procurar uma palavra no dicionário: ninguém lê página por página, a gente abre no meio e decide para que lado ir. A analogia deixa de valer quando o defeito não está num caminho único: se duas peças estão ruins ao mesmo tempo, ou se o circuito tem ramos em paralelo, cada ramo precisa ser dividido separadamente.
+
+## O que o voltímetro diz num circuito em série
+
+Para dividir ao meio, você precisa saber ler as tensões. Num circuito em série com corrente, cada peça fica com uma parte da tensão, proporcional à resistência dela (aula <LinkAula id="m02-circuitos-cc/02-associacao-em-serie" />). Isso dá três regras de bolso:
+
+- **Peça boa de baixa resistência** (fio, fusível, interruptor fechado, borne apertado): quase **0 V** em cima dela, com o circuito funcionando.
+- **Peça aberta** (fusível rompido, fio partido, filamento queimado): sem corrente, nenhuma peça boa "gasta" tensão, e a tensão **inteira** da fonte aparece em cima do ponto aberto.
+- **Mau contato** (borne frouxo, solda fria): conduz, mas com alguns ohms. Ele fica com uma fatia da tensão e **esquenta**.
+
+A segunda regra é a mais útil e a que mais engana quem começa: um fusível aberto mostra **12 V** entre as duas pontas dele, numa bateria de 12 V. O fusível "tem tensão", mas não passa corrente nenhuma. Em termos de lei de Ohm, a corrente é zero, então a queda em cada peça boa é $V = R \cdot I = R \cdot 0 = 0$, e toda a tensão sobra para a peça aberta.
+
+<DeepDive title="Quanto fica no mau contato">
+Considere uma lâmpada de 12 V e 21 W. Acesa, a resistência dela é
+
+$$
+R_L = \frac{V^2}{P} = \frac{12^2}{21} \approx 6{,}9\,\Omega
+$$
+
+Se um borne frouxo tiver $R_X = 8\,\Omega$ em série, a corrente cai para
+
+$$
+I = \frac{12}{6{,}9 + 8} \approx 0{,}81\,\text{A}
+$$
+
+e a tensão no borne fica $V_X = 8 \times 0{,}81 \approx 6{,}4\,\text{V}$: mais da metade da bateria! A lâmpada recebe só uns 5,6 V e acende fraca, e o borne dissipa $P = V_X \cdot I \approx 5\,\text{W}$, o suficiente para derreter o plástico com o tempo. (Na vida real, o filamento frio tem resistência menor, e os números mudam um pouco, mas a ideia é a mesma.)
+</DeepDive>
+
+## Explore: encontre o defeito
+
+A simulação abaixo é uma lâmpada de 12 V ligada a uma bateria pelo fusível F1, o interruptor S1, o borne X1 e o fio de retorno. Uma das peças está com defeito, sorteada. Você tem um voltímetro e seis pontos de teste (TP0 a TP5).
+
+<CacaDefeito client:visible />
+
+1. Com o interruptor ligado, ponha a ponta preta em TP5 (o negativo da bateria) e a vermelha em TP3, no meio do caminho. O que a leitura diz sobre a metade de antes e a de depois?
+2. Ache o defeito com **no máximo três medições** e anote cada uma no botão "Anotar a medida".
+3. Jogue até cair no borne frouxo. Por que a lâmpada acende fraca e qual tensão aparece em cima do X1?
+
+Com a ponta preta fixa em TP5, a vermelha mede o potencial de cada ponto. Se TP3 mostra 12 V, a energia chegou até ali: F1, S1 e X1 estão bons, e o defeito está depois (a lâmpada ou o retorno). Se mostra 0 V, está antes. Mais uma medição no meio do que sobrou e você tem o culpado. No borne frouxo, a lâmpada acende fraca e cerca de 6 V ficam em cima do X1, como no DeepDive acima.
+
+## Exemplo resolvido: a luz de leitura
+
+A luz de leitura de um carro não acende. A lâmpada foi testada em outro soquete e está boa. O caminho é: bateria → fusível na caixa de fusíveis → interruptor no teto → soquete → fio de retorno até a carroceria (o negativo).
+
+**Sintoma e hipóteses.** As outras luzes do carro funcionam, então a bateria está boa. As hipóteses: fusível, interruptor, soquete com mau contato ou retorno solto.
+
+**Medição 1, no meio.** Com o interruptor ligado, a ponta preta na carroceria e a vermelha no terminal positivo do soquete: **12,4 V**. A energia chega ao soquete: fusível e interruptor estão bons.
+
+**Medição 2.** Agora entre os dois terminais do soquete (com a lâmpada no lugar): **12,4 V**. A tensão inteira aparece em cima da lâmpada, mas ela não acende. Então não há corrente: o caminho está aberto **depois** dela.
+
+**Medição 3.** Ponta vermelha no terminal negativo do soquete, preta na carroceria: **12,4 V**. A tensão inteira está em cima do fio de retorno, que deveria ter quase 0 V: ele está aberto. O conserto é refazer o aterramento (lixar o ponto de contato na carroceria e apertar o terminal).
+
+Três medições, nenhuma peça comprada.
+
+<RealCase title="O registro que economiza a próxima visita">
+
+Técnicos de manutenção anotam cada atendimento: data, sintoma relatado, o que foi medido (com os valores), o que foi trocado e o teste final. Parece burocracia, mas paga rápido. Quando o mesmo aparelho volta com o mesmo defeito, o registro mostra se é a mesma peça falhando (e a causa não foi encontrada) ou um defeito novo. E quando outra pessoa pega o serviço, ela não repete medições.
+
+Um registro pode ser simples assim: "12/03. Luz de leitura não acende. Lâmpada boa. 12,4 V no soquete (+ para carroceria). 12,4 V entre − do soquete e carroceria: retorno aberto. Lixado e reapertado o terminal de massa. Testado com porta aberta e fechada: ok."
+
+</RealCase>
+
+<RealCase title="O defeito que só aparece às vezes">
+
+Alguns defeitos somem quando o técnico chega: o aparelho falha depois de meia hora ligado, ou quando o caminhão passa na rua. É o <Term id="defeito-intermitente">defeito intermitente</Term>, quase sempre um mau contato ou uma <Term id="solda-fria">solda fria</Term>. O método é o mesmo, mas antes de medir você precisa **provocar** o defeito: aquecer com cuidado (um secador de cabelo serve), bater de leve com o cabo de uma chave isolada, mexer nos fios um por um. Quando a falha aparece ao mexer numa região, o culpado está ali. Você vai ver esses defeitos de perto na aula <LinkAula id="m15-diagnostico/03-defeitos-comuns" />.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar peça antes de medir.** É o erro mais caro. Cada troca às cegas gasta dinheiro, tempo e pode trazer um defeito novo (uma solda mal feita, uma peça errada).
+- **Trocar a vítima e ligar.** Fusível rompido de forma violenta (vidro escuro) indica curto. Meça a resistência da alimentação antes de pôr outro.
+- **Achar que "tem tensão" quer dizer "está bom".** Um fusível aberto mostra a tensão inteira entre as pontas. O que diz se uma peça de baixa resistência está boa é ela ter **quase 0 V** em cima com o circuito funcionando.
+- **Medir longe demais.** Medir no fim do caminho só confirma o sintoma. Comece perto da fonte ou no meio, e vá estreitando.
+- **Esquecer a referência.** Com a ponta preta sempre no mesmo ponto (o negativo, o GND, a carroceria), as leituras se comparam entre si. Mudando a referência a cada medição, é fácil se confundir.
+- **Medir resistência com o circuito energizado.** Ohmímetro e teste de continuidade são **sempre** com o aparelho desligado e, se houver capacitores grandes, descarregados. Tensão se mede com o aparelho ligado, só onde for seguro tocar as pontas. Em aparelhos de rede (127 V ou 220 V), a regra da aula <LinkAula id="m00-comece-aqui/02-seguranca-em-eletricidade" /> vale antes de qualquer medição.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'ordenar',
+      prompt: 'Ponha os passos do diagnóstico na ordem.',
+      items: [
+        'Ver e reproduzir o sintoma, anotando o que funciona',
+        'Listar hipóteses que expliquem todos os sintomas',
+        'Medir, do óbvio para o difícil, dividindo ao meio',
+        'Confirmar o defeito na peça e procurar a causa',
+        'Consertar, testar tudo e registrar',
+      ],
+      explanation:
+        'Sintoma, hipóteses, medição, confirmação e conserto, teste e registro. Pular a medição para ir direto ao conserto é o que faz trocar peças no chute.',
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Um caminho em série tem 32 peças, uma delas aberta. Dividindo ao meio a cada medição, quantas medições bastam para achar a peça?',
+      answer: 5,
+      tolerance: 0,
+      unit: 'medições',
+      explanation: '32 → 16 → 8 → 4 → 2 → 1: cinco medições, porque 2⁵ = 32.',
+    },
+    {
+      type: 'multipla',
+      prompt:
+        'Num circuito de 12 V com a lâmpada apagada, você mede 12 V entre as duas pontas do fusível. O que isso quer dizer?',
+      options: [
+        {
+          text: 'O fusível está aberto',
+          correct: true,
+          feedback:
+            'Sem corrente, as peças boas não ficam com tensão nenhuma, e a tensão inteira aparece em cima do ponto aberto: o fusível.',
+        },
+        {
+          text: 'O fusível está bom, porque tem tensão',
+          feedback:
+            'Um fusível bom, com corrente passando, tem quase 0 V em cima. Os 12 V inteiros nele mostram que ele interrompe o circuito.',
+        },
+        {
+          text: 'A bateria está fraca',
+          feedback: 'A leitura de 12 V mostra que a bateria está boa. O problema é o fusível, que está aberto.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt:
+        'A lâmpada acende fraca e um borne do circuito está morno. Com o circuito ligado, o que você espera medir em cima desse borne?',
+      options: [
+        {
+          text: 'Alguns volts: o mau contato tem resistência e fica com parte da tensão',
+          correct: true,
+          feedback:
+            'Um borne bom teria quase 0 V. Com alguns ohms de mau contato, ele fica com uma fatia da tensão e dissipa potência, por isso esquenta.',
+        },
+        {
+          text: '0 V, porque borne é só um conector',
+          feedback: 'Isso valeria para um borne bom. O borne morno é o sinal de que ele tem resistência e está ficando com tensão.',
+        },
+        {
+          text: 'A tensão inteira da bateria',
+          feedback:
+            'A tensão inteira apareceria se ele estivesse totalmente aberto. Mas a lâmpada acende (fraca), então ainda passa corrente.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Quando um fusível rompe, basta trocar por outro igual e ligar de novo.',
+      answer: false,
+      explanation:
+        'O fusível é quase sempre vítima. Antes de trocar, procure a causa: meça a resistência entre a alimentação e o GND. Se houver curto, o fusível novo rompe na hora.',
+    },
+    {
+      type: 'multipla',
+      prompt:
+        'O LED indicador de uma placa acende, mas o relé não estala quando deveria. Qual hipótese esse sintoma elimina?',
+      options: [
+        {
+          text: 'Falta de alimentação na placa',
+          correct: true,
+          feedback:
+            'Se o LED da alimentação acende, a placa recebe energia. A suspeita fica no caminho do comando do relé.',
+        },
+        {
+          text: 'Defeito no transistor que comanda o relé',
+          feedback: 'Esse continua sendo um suspeito: o LED de alimentação não depende dele.',
+        },
+        {
+          text: 'Bobina do relé aberta',
+          feedback: 'Continua possível. O LED só mostra que a alimentação chega à placa.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Diagnóstico tem roteiro: **sintoma, hipóteses, medição, confirmação e conserto, teste e registro**.
+- Hipóteses explicam **todos** os sintomas, inclusive o que funciona.
+- **Divida ao meio**: medindo no meio do trecho suspeito, cada medição corta as possibilidades pela metade.
+- Num circuito em série, peça boa de baixa resistência tem **quase 0 V**; peça aberta fica com a **tensão inteira**; mau contato fica com **parte** da tensão e esquenta.
+- Peça queimada quase sempre é **vítima**: ache a causa antes de trocar.
+- Anote tudo: o registro economiza a próxima visita.
+
+Na próxima aula você vai testar cada tipo de componente fora do circuito, com o multímetro: <LinkAula id="m15-diagnostico/02-testando-componentes" />.

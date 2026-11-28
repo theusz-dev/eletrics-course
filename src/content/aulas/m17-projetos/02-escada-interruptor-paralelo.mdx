@@ -1,0 +1,171 @@
+---
+titulo: Escada com interruptor paralelo e sensor de presença
+modulo: m17-projetos
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Planejar a iluminação de uma escada com dois ou mais pontos de comando e um sensor de presença
+  - Montar a lista de material, com os condutores de cada trecho de eletroduto
+  - Ligar o sensor de presença em paralelo com os interruptores, sem curto
+  - Testar a instalação em todas as posições antes de entregar
+prerequisitos:
+  - m07-instalacoes/06-interruptores
+  - m07-instalacoes/07-iluminacao
+  - m07-instalacoes/04-fios-e-cabos
+tags: [interruptor paralelo, three-way, sensor de presença, escada, projeto, instalação]
+seguranca: rede
+---
+
+import PlanejadorEscada from '../../../lessons/m17/PlanejadorEscada.tsx';
+import MontarParalelo from '../../../lessons/m07/MontarParalelo';
+
+Uma escada de casa de dois andares: quem sobe acende a luz embaixo e quer apagar em cima; quem desce faz o contrário. À noite, com as mãos ocupadas com uma criança ou uma cesta de roupa, ninguém quer procurar o interruptor no escuro. O projeto completo resolve as duas coisas: dois interruptores paralelos, um em cada ponta, e um sensor de presença no patamar que acende a luz sozinho.
+
+Você já viu as peças separadas nas aulas <LinkAula id="m07-instalacoes/06-interruptores" /> e <LinkAula id="m07-instalacoes/07-iluminacao" />. Aqui elas viram um projeto: planejar, comprar, ligar e testar.
+
+## O projeto em uma frase
+
+A lâmpada acende quando **os interruptores concordam** (o caminho fase → viajante → retorno está fechado) **ou** quando **o sensor vê alguém** (o contato do sensor liga a fase direto ao retorno). Os dois caminhos ficam em **paralelo**, entre a fase e o retorno da lâmpada. Nenhum dos dois toca o neutro, por isso eles podem fechar ao mesmo tempo sem curto.
+
+Para o sensor, a lógica é um "OU" (aula <LinkAula id="m11-digital/02-portas-logicas" />): lâmpada = interruptores OU sensor. Só não dá para **apagar** pelos interruptores enquanto o sensor está contando o tempo: ele continua ligando a fase ao retorno até o tempo acabar.
+
+## Explore: o circuito completo
+
+<Simulation circuit="m17/escada-sensor" />
+
+1. Com o sensor desligado, mude os dois interruptores e confira: qualquer um deles troca o estado da lâmpada?
+2. Deixe a lâmpada apagada pelos interruptores e ligue o "Sensor detectou alguém". O que acontece?
+3. Com a lâmpada acesa pelos interruptores, ligue também o sensor. O disjuntor desarma? Por quê?
+4. Qual é a corrente na lâmpada de 12 W? Compare com a de 60 W da aula 7.6.
+
+Com o sensor desligado, os interruptores funcionam como na aula 7.6. Com a lâmpada apagada pelos interruptores, o sensor a acende sozinho. Com os dois fechados, nada desarma: os dois caminhos levam a mesma fase ao mesmo retorno. A corrente da lâmpada de 12 W é de uns 0,09 A ($I = P / V = 12 / 127$), um quinto da de 60 W.
+
+## Planejar: a lista de material
+
+Antes de comprar, conte os fios de cada trecho de eletroduto. Cada trecho leva só os condutores que precisa:
+
+- **Quadro → 1º interruptor:** fase, neutro e terra.
+- **Entre interruptores:** os dois <Term id="interruptor-paralelo">viajantes</Term>, mais o neutro e o terra que seguem para a lâmpada.
+- **Último interruptor → lâmpada:** o <Term id="retorno">retorno</Term>, o neutro e o terra.
+- **Sensor:** fase e neutro para alimentá-lo, e o retorno dele até a lâmpada.
+
+<PlanejadorEscada client:visible />
+
+1. Para uma escada com 2 pontos, sensor, quadro a 8 m, 5 m entre os interruptores e 2 m até a lâmpada: quantos metros de fio viajante você compra?
+2. Aumente para 3 pontos de comando. O que muda na lista de peças? E nos fios?
+3. Qual trecho tem mais condutores? Por que isso importa na escolha do eletroduto?
+
+Com 2 pontos, os viajantes somam 10 m (dois fios de 5 m), e com a sobra de 15 % você compra 12 m. Com 3 pontos entra um <Term id="interruptor-intermediario">interruptor intermediário</Term>, e há dois trechos de viajantes em vez de um. O trecho entre interruptores tem 4 condutores (dois viajantes, neutro e terra): o eletroduto precisa comportá-los com folga, e com mais fios ele esquenta mais e fica mais difícil puxar.
+
+## Montar: a ligação dos interruptores
+
+Antes de ir para a parede, monte a ligação no exercício abaixo, o mesmo da aula 7.6. Ele testa as quatro posições e avisa se em alguma delas há curto ou se a lâmpada fica com a fase quando apagada.
+
+<MontarParalelo client:visible />
+
+## Exemplo resolvido: o sensor certo e o tempo certo
+
+**O sensor.** Para a escada, um sensor de **3 fios** (fase, neutro e carga) é a escolha segura: ele se alimenta pela fase e pelo neutro, e o contato dele (um relé ou um <Term id="rele-de-estado-solido">relé de estado sólido</Term>) liga a carga. Os sensores de **2 fios** ficam em série com a lâmpada, como um interruptor, e "vazam" uma pequena corrente para se manter vivos: lâmpadas LED de baixa potência podem piscar ou ficar com um brilho fraco com eles apagados. Em paralelo com interruptores, um sensor de 2 fios não funciona direito: quando os interruptores estão fechados, eles ficam em paralelo com o sensor, que fica sem tensão nenhuma e se desliga.
+
+**O tempo.** Uma pessoa leva uns 10 s para subir um lance de escada. Com o TIME do sensor em 30 s, a luz fica acesa uns 40 s contando a subida: sobra tempo e não desperdiça. Com 5 min, a luz fica acesa à toa a maior parte do tempo.
+
+**A energia.** Uma lâmpada LED de 12 W acesa 40 s por passagem, 20 passagens por dia:
+
+$$
+E = 12\,\text{W} \times (40 \times 20)\,\text{s} = 9.600\,\text{J} \approx 2{,}7\,\text{Wh por dia}
+$$
+
+São uns 80 Wh por mês, menos de 0,1 kWh. Acesa a noite inteira (8 h), a mesma lâmpada gastaria 96 Wh **por dia**.
+
+<RealCase title="O sensor que liga o neutro">
+
+Na reforma, alguém liga o fio de carga do sensor ao neutro em vez do retorno. Na primeira vez que o sensor aciona, o contato dele liga a fase ao neutro: curto, e o disjuntor desarma (ou o sensor queima). A regra para não errar: **tudo o que comanda a lâmpada fica do lado da fase**. Interruptores, sensores, relés e minuterias interrompem a fase ou o retorno, nunca o neutro.
+
+</RealCase>
+
+<RealCase title="A minuteria do prédio">
+
+Em escadas de prédio, em vez de sensor, é comum a **minuteria**: vários pulsadores (um por andar) ligados em paralelo, que acionam um temporizador no quadro. Qualquer pulsador acende todas as lâmpadas da escada por um tempo fixo. É a mesma ideia do sensor, um "OU" de vários comandos com tempo, mas com botões em vez de detecção de movimento. Você viu o temporizador por dentro no 555 (aula <LinkAula id="m11-digital/05-ci-555" />).
+
+</RealCase>
+
+## Na prática: a ligação completa
+
+<Workshop id="ligar-escada-com-sensor" />
+
+## Erros comuns e segurança
+
+- **Ligar a carga do sensor no neutro.** Curto quando ele aciona. O fio de carga vai ao retorno.
+- **Pôr sensor de 2 fios em paralelo com os interruptores.** Ele não funciona assim. Use um de 3 fios.
+- **Usar o terra como viajante ou retorno.** O terra nunca leva corrente de serviço.
+- **Esquecer o teste das quatro posições.** Uma ligação errada pode funcionar em três posições e deixar a fase na lâmpada apagada na quarta.
+- **Interromper o neutro em vez da fase.** A lâmpada apaga, mas o soquete continua com a fase: quem for trocar a lâmpada leva choque.
+- **Mexer com o disjuntor ligado porque "a lâmpada está apagada".** Com interruptores paralelos, a fase pode estar nos viajantes em qualquer posição.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Onde se liga o fio de carga de um sensor de presença de 3 fios que trabalha junto com dois interruptores paralelos?',
+      options: [
+        {
+          text: 'No retorno da lâmpada, em paralelo com os interruptores',
+          correct: true,
+          feedback: 'Assim o sensor liga a fase ao mesmo retorno que os interruptores, e qualquer um dos dois acende a lâmpada.',
+        },
+        {
+          text: 'No neutro',
+          feedback: 'Quando o sensor acionasse, ligaria a fase direto ao neutro: curto.',
+        },
+        {
+          text: 'Num dos viajantes',
+          feedback: 'Nos viajantes, o sensor só funcionaria em algumas posições dos interruptores.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma escada tem 4 pontos de comando. Quantos interruptores intermediários são necessários?',
+      answer: 2,
+      tolerance: 0,
+      unit: 'interruptores',
+      explanation: 'Dois paralelos nas pontas e um intermediário em cada ponto do meio: 4 − 2 = 2.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Qual a corrente de uma lâmpada LED de 12 W em 127 V, em ampères? (Arredonde para duas casas.)',
+      answer: 0.09,
+      tolerance: 0.01,
+      unit: 'A',
+      explanation: 'I = P / V = 12 / 127 ≈ 0,094 A.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Com o sensor e os interruptores ligando a lâmpada ao mesmo tempo, o disjuntor desarma.',
+      answer: false,
+      explanation: 'Os dois caminhos ligam a mesma fase ao mesmo retorno, em paralelo. Nenhum deles toca o neutro, então não há curto.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Quantos condutores passam no trecho de eletroduto entre os dois interruptores paralelos (com o neutro e o terra seguindo para a lâmpada)?',
+      options: [
+        { text: 'Quatro: dois viajantes, neutro e terra', correct: true, feedback: 'Os viajantes são o caminho entre os interruptores; neutro e terra seguem para a lâmpada.' },
+        { text: 'Dois: os viajantes', feedback: 'Os viajantes são dois, mas o neutro e o terra também passam por esse trecho, a caminho da lâmpada.' },
+        { text: 'Três: fase, neutro e terra', feedback: 'Entre os paralelos, a fase não passa: ela entra no comum do primeiro.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Escada: **dois paralelos** nas pontas, **intermediários** no meio, e um **sensor de 3 fios** em paralelo com os interruptores.
+- Interruptores e sensor ficam **entre a fase e o retorno**: um "OU" de comandos, sem curto.
+- Antes de comprar, conte os **condutores de cada trecho** e some uma sobra.
+- Ajuste o **TIME** do sensor ao uso real: alguns segundos a mais que a passagem.
+- Teste as **quatro posições** e o sensor antes de entregar.
+
+Na próxima aula, a iluminação vira projeto de eletrônica: uma fita de LED com fonte e dimmer, em <LinkAula id="m17-projetos/03-fita-de-led" />.

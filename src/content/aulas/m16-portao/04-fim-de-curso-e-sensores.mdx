@@ -47,6 +47,13 @@ Repare em duas coisas na figura.
 
 Esta parte confunde muita gente. Como o motor fica parado e a cremalheira anda, o ímã que chega ao sensor quando o portão está **aberto** é o que fica perto da ponta que encosta no pilar ao fechar. E o ímã que chega ao sensor quando o portão está **fechado** é o da outra ponta, a "cauda" do portão. Se você ficar na dúvida, não adivinhe: mova o portão à mão (com o desbloqueio, como na <a href={lessonUrl('m16-portao/01-anatomia-do-automatizador')}>aula 16.1</a>) e veja qual ímã para em cima do motor em cada ponta.
 
+<Scene3D
+  scene="portao-deslizante"
+  camera="motor"
+  props={{ gatePosition: 0.9 }}
+  caption="Figura 2. O motor visto de perto, com o portão quase aberto. Aperte o controle remoto e acompanhe os dois ímãs da cremalheira: o painel mostra qual fim de curso está acionado em cada ponta."
+/>
+
 E como cada ímã aciona só o seu sinal, FCA (fim de curso de abertura) ou FCF (fim de curso de fechamento)? Depende do sensor. Na central do curso, a CD-1, o módulo de fim de curso tem **dois reeds**, um ligado ao FCA e outro ao FCF. Um arranjo comum é deixar os dois reeds lado a lado: o ímã de abertura chega por um lado e alcança primeiro um dos reeds; o motor desliga ali, antes de o ímã chegar ao outro. No fechamento, o outro ímã chega pelo lado oposto e alcança primeiro o outro reed. Nesse arranjo, um motor instalado do outro lado do portão troca os papéis dos dois reeds. Isso ajuda a entender por que vários manuais mandam inverter o conector do fim de curso em certas situações, como você vai ver mais abaixo. O seu motor pode usar outro arranjo: confira no manual dele.
 
 ## Como a central lê o reed: o resistor de pull-up
@@ -80,7 +87,7 @@ Medir o pino com o multímetro funciona, mas é mais prático olhar a placa. A C
 
 <PlacaCD1
   destaque={['entradas', 'leds']}
-  caption="Figura 2. Na CD-1, o conector de fim de curso FCA, GND e FCF fica no lado da baixa tensão, perto dos LEDs FCA (verde) e FCF (vermelho)."
+  caption="Figura 3. Na CD-1, o conector de fim de curso FCA, GND e FCF fica no lado da baixa tensão, perto dos LEDs FCA (verde) e FCF (vermelho)."
 />
 
 Com o portão fechado e parado, o LED FCF fica aceso. Com o portão no meio, os dois apagam. Com o portão aberto, só o FCA acende. Muitas centrais reais têm LEDs parecidos: a Rossi KXH1024FS tem `FA` (verde, aberto) e `FF` (vermelho, fechado), e a Garen Wave Connect usa verde para FCA e vermelho para FCF. Os LEDs são o primeiro teste depois de ligar uma central nova: se o LED errado acender, alguma coisa está trocada.

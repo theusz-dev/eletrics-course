@@ -1,0 +1,196 @@
+---
+titulo: Ventilador de teto
+modulo: m17-projetos
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como o motor de rotor externo de um ventilador de teto funciona com o capacitor
+  - Entender como o controle de parede muda a velocidade e o sentido
+  - Ligar o ventilador e o controle de parede na ordem segura
+  - Diagnosticar o ventilador que só zumbe, que gira devagar ou que balança
+prerequisitos:
+  - m08-motores/04-motor-monofasico-capacitor
+  - m07-instalacoes/06-interruptores
+  - m04-passivos/03-capacitores
+tags: [ventilador de teto, motor monofásico, capacitor, controle de parede, instalação]
+seguranca: rede
+---
+
+
+Verão, quarto abafado, e o ventilador de teto ligado na velocidade máxima mal gira. Ou então ele só zumbe quando você liga, e começa a girar se alguém der um empurrão nas pás. Os dois defeitos têm a mesma peça como principal suspeita, e ela custa pouco: o capacitor.
+
+Nesta aula você vai abrir o ventilador de teto por dentro, entender o papel de cada capacitor (o do motor e os do controle de velocidade) e fazer a instalação completa em modo oficina.
+
+## Por dentro do ventilador
+
+Olhando de baixo, o ventilador parece um motor qualquer com pás. Mas ele tem uma construção diferente do motor do portão (aula <LinkAula id="m08-motores/04-motor-monofasico-capacitor" />): é um **motor de rotor externo**. O <Term id="estator">estator</Term>, com os enrolamentos de cobre, fica preso na haste e não gira. Em volta dele, a carcaça redonda é o <Term id="rotor">rotor</Term>: é ela que gira, levando os braços e as pás.
+
+<Model3D
+  part="ceiling-fan"
+  props={{ blades: 4, rpm: 0 }}
+  explode
+  annotations
+  caption="Ventilador de teto em vista explodida: a canopla sobe e mostra o capacitor; a carcaça (o rotor) desce com as pás e deixa ver o estator com os enrolamentos, preso à haste."
+/>
+
+Essa construção tem duas vantagens. A carcaça larga dá ao rotor um diâmetro grande, o que gera bastante torque a baixa rotação, sem precisar de redutor. E o motor tem **muitos polos** (16 ou mais), o que o faz girar devagar: a rotação síncrona de um motor de $p$ polos em 60 Hz é
+
+$$
+n_s = \frac{120 \cdot f}{p} = \frac{120 \times 60}{16} = 450\,\text{rpm}
+$$
+
+em que $f$ é a frequência da rede (60 Hz) e $p$, o número de polos. Com o <Term id="escorregamento">escorregamento</Term> e o arrasto do ar, as pás giram um pouco abaixo disso, perto de 380 rpm na velocidade máxima.
+
+### O capacitor do motor
+
+Como todo motor monofásico de indução, o do ventilador tem dois enrolamentos. Um recebe a fase direto; o outro recebe a corrente pelo **capacitor do motor** (um <Term id="capacitor-de-motor">capacitor de motor</Term> pequeno, de uns 2 µF a 6 µF, típico), que a atrasa e cria o campo girante. Sem ele, o campo só pulsa: o motor **zumbe e não parte**, mas gira se você empurrar as pás.
+
+### O controle de velocidade
+
+O controle de parede mais comum muda a velocidade com **capacitores em série** com o motor. Na velocidade alta, a fase vai direto; nas outras, ela passa por um capacitor que fica com parte da tensão. Com menos tensão, o motor faz menos torque, e as pás se acomodam numa rotação menor, onde o arrasto do ar equilibra o torque.
+
+Por que capacitor, e não um resistor? Porque o capacitor, em CA, limita a corrente sem esquentar: a corrente e a tensão nele ficam defasadas e a potência média é quase zero (aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />). Os controles antigos com resistor ficavam quentes e gastavam energia à toa.
+
+A chave **ventilar/exaustar** troca qual enrolamento recebe a fase direto, como a chave de sentido do motor do portão. No verão, "ventilar" empurra o ar para baixo e você sente a brisa; no inverno, "exaustar" puxa o ar de baixo e mistura o ar quente acumulado no teto, sem brisa.
+
+## Explore: o ventilador no simulador
+
+<Simulation circuit="m17/ventilador" />
+
+1. Com o ventilador na velocidade alta, anote a rotação e a corrente. Passe para a média e depois para a baixa. A rotação cai por igual?
+2. Com a velocidade alta, ligue a chave "Exaustar". O que acontece com o sentido?
+3. Deixe o capacitor do motor "Aberto". As pás partem? O que o motor faz?
+4. Com o capacitor do motor "Fraco", compare a rotação com a do capacitor bom.
+
+Na alta, as pás giram perto de 380 rpm; na média, perto de 330 rpm; na baixa, perto de 240 rpm. A queda não é por igual: os dois capacitores de velocidade são parecidos (18 µF e 15 µF), mas o motor perde torque depressa quando a tensão cai, e as pás desaceleram até um ponto em que o arrasto menor equilibra o torque. Com o capacitor do motor aberto, as pás não partem: o motor só zumbe, como o do portão sem capacitor. Com o capacitor fraco, ele parte com dificuldade e gira mais devagar.
+
+## Exemplo resolvido: escolhendo o capacitor certo
+
+O ventilador de um quarto só zumbe ao ligar. Empurrando as pás, ele gira. O capacitor do motor, retirado, tem gravado "4 µF ±5 % 250 VAC" e, no capacímetro, mede 0,8 µF.
+
+**Diagnóstico.** Zumbir e girar com empurrão é o sintoma clássico do capacitor do motor ruim. A medição confirma: 0,8 µF é 20 % do valor nominal, fora de qualquer tolerância.
+
+**O substituto.**
+
+- **Capacitância:** a mesma, 4 µF. Maior que isso, o motor esquenta; menor, parte mal.
+- **Tensão:** 250 V CA ou mais. É um capacitor de **corrente alternada** (marcado VAC ou "~"), de polipropileno, nunca um eletrolítico comum.
+- **Tamanho:** precisa caber na canopla ou no copo.
+
+Muitos ventiladores usam um capacitor de **três fios**, com duas capacitâncias no mesmo corpo (por exemplo, "4 + 2,5 µF"): uma é a do motor e a outra, a de uma das velocidades. Anote as cores de cada fio antes de soltar o velho.
+
+<RealCase title="O ventilador lento depois de anos">
+
+Depois de alguns anos, o ventilador da sala gira mais devagar que antes em todas as velocidades e esquenta mais. O motor está bom (a resistência dos enrolamentos bate com a de um igual), as pás estão inteiras. O capacitor do motor, medido, perdeu 40 % da capacitância. Trocado por um novo de mesmo valor, o ventilador volta à rotação original. Capacitores de motor perdem capacitância aos poucos com o calor e os picos da rede: é a manutenção mais comum de um ventilador de teto.
+
+</RealCase>
+
+<RealCase title="O ventilador que balança">
+
+Um ventilador que balança na velocidade alta quase nunca tem defeito elétrico. As causas mais comuns são uma pá empenada ou mais baixa que as outras, um parafuso frouxo no braço da pá ou o suporte mal preso. Meça do teto até a ponta de cada pá: as alturas devem ser iguais. O kit de balanceamento (pesinhos adesivos) resolve o resto.
+
+</RealCase>
+
+## Na prática: instalação passo a passo
+
+A instalação de um ventilador de teto mexe com a rede e com peso sobre a cabeça. Leia a oficina toda antes de começar.
+
+<Workshop id="instalar-ventilador-de-teto" />
+
+## Erros comuns e segurança
+
+- **Fixar o ventilador só no forro.** Gesso e PVC não seguram o peso nem a vibração. O suporte vai na laje ou na estrutura.
+- **Trocar o capacitor por um de valor diferente "porque é parecido".** Capacitância maior faz o motor esquentar; menor faz ele partir mal e girar devagar.
+- **Usar um capacitor eletrolítico.** O capacitor do motor é de CA, sem polaridade. Um eletrolítico comum estufa ou estoura em minutos.
+- **Controle de 127 V na rede de 220 V.** O motor e os capacitores do controle são feitos para uma tensão só.
+- **Usar o terra como retorno do controle.** O terra só serve para aterrar; qualquer corrente de comando nele é perigosa.
+- **Mexer com o disjuntor ligado porque "o interruptor está desligado".** Dependendo da ligação, a fase continua chegando ao ventilador. Desligue o disjuntor e meça.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Qual é a rotação síncrona de um motor de ventilador com 18 polos, em 60 Hz, em rpm?',
+      answer: 400,
+      tolerance: 0,
+      unit: 'rpm',
+      explanation: 'n = 120 × f / p = 120 × 60 / 18 = 400 rpm. As pás giram um pouco abaixo disso.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Um ventilador de teto zumbe ao ligar e só começa a girar quando alguém empurra as pás. Qual a principal suspeita?',
+      options: [
+        {
+          text: 'O capacitor do motor',
+          correct: true,
+          feedback: 'Sem o capacitor, o campo do motor monofásico só pulsa e não tem para que lado girar. Empurrado, ele pega.',
+        },
+        {
+          text: 'O controle de velocidade',
+          feedback: 'Um controle com defeito costuma travar numa velocidade ou cortar o motor. O zumbido que gira com empurrão é do capacitor do motor.',
+        },
+        {
+          text: 'O disjuntor',
+          feedback: 'Se o motor zumbe, a energia chega até ele. O problema está no próprio motor e no capacitor.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que os controles de velocidade usam capacitor em série com o motor, e não um resistor?',
+      options: [
+        {
+          text: 'Porque o capacitor limita a corrente em CA sem dissipar calor',
+          correct: true,
+          feedback: 'No capacitor ideal, corrente e tensão ficam defasadas de 90° e a potência média é zero. O resistor esquentaria e gastaria energia.',
+        },
+        {
+          text: 'Porque o resistor não funciona em corrente alternada',
+          feedback: 'O resistor funciona em CA, mas transforma em calor a energia da tensão que fica nele.',
+        },
+        {
+          text: 'Porque o capacitor aumenta a tensão do motor',
+          feedback: 'Em série, ele fica com parte da tensão e o motor recebe menos: é assim que a velocidade cai.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'No ventilador de teto, quem gira é a carcaça do motor, junto com as pás, e o estator fica parado preso à haste.',
+      answer: true,
+      explanation: 'É um motor de rotor externo: o estator com os enrolamentos fica no centro, preso à haste, e a carcaça gira em volta dele.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O capacitor de um ventilador tem gravado "3,5 µF 250 VAC". Qual substituto serve?',
+      options: [
+        {
+          text: '3,5 µF, 400 V CA, de polipropileno',
+          correct: true,
+          feedback: 'Mesma capacitância e tensão igual ou maior, para corrente alternada.',
+        },
+        {
+          text: '4,7 µF, 250 V CA',
+          feedback: 'A capacitância é diferente: com mais capacitância, o motor esquenta.',
+        },
+        {
+          text: '3,3 µF, 63 V, eletrolítico',
+          feedback: 'Eletrolítico tem polaridade e não serve em CA, e 63 V é muito abaixo da tensão da rede.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O ventilador de teto tem um **motor monofásico de rotor externo** com muitos polos: gira devagar, com bastante torque, sem redutor.
+- O **capacitor do motor** cria o campo girante. Sem ele, o motor zumbe e não parte; fraco, gira devagar.
+- O **controle de parede** reduz a velocidade com **capacitores em série**, que limitam a corrente sem esquentar.
+- A chave **ventilar/exaustar** troca o enrolamento que recebe a fase e inverte o sentido.
+- Capacitor substituto: **mesma capacitância**, tensão igual ou maior, **de CA**.
+- O suporte vai preso na **laje ou na estrutura**, nunca só no forro.
+
+Na próxima aula, um projeto completo de iluminação: a escada com dois interruptores e um sensor de presença, em <LinkAula id="m17-projetos/02-escada-interruptor-paralelo" />.

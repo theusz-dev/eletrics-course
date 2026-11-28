@@ -1,0 +1,203 @@
+---
+titulo: Fita de LED com fonte e dimmer
+modulo: m17-projetos
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Calcular a potência e a corrente de uma fita de LED e escolher a fonte com folga
+  - Dimensionar o cabo entre a fonte e a fita pela queda de tensão
+  - Entender por que a ponta da fita fica mais fraca e como evitar
+  - Controlar o brilho com um dimmer PWM e saber o que ele faz com a fonte
+  - Instalar a fonte com a parte de rede protegida e ventilada
+prerequisitos:
+  - m09-semicondutores/04-leds
+  - m09-semicondutores/08-mosfet
+  - m10-fontes/02-fontes-chaveadas
+  - m07-instalacoes/04-fios-e-cabos
+tags: [fita de LED, fonte chaveada, queda de tensão, dimmer, PWM, iluminação, projeto]
+seguranca: rede
+---
+
+import CalculadoraFitaLed from '../../../lessons/m17/CalculadoraFitaLed.tsx';
+
+Cinco metros de <Term id="fita-de-led">fita de LED</Term> embaixo do armário da cozinha. No começo, uma luz branca e forte; no fim, perto da janela, um branco amarelado e mais fraco. E a fonte "de 60 W" que veio no kit esquenta tanto que dá para fritar um ovo. Os dois defeitos vêm de contas que ninguém fez: a da fonte e a do cabo.
+
+Nesta aula você vai fazer o projeto completo: escolher a fita, calcular a fonte, dimensionar o cabo, controlar o brilho com um dimmer e instalar com segurança.
+
+## Como é uma fita de LED por dentro
+
+Uma fita de LED é uma placa flexível comprida com **segmentos** repetidos. Numa fita de 12 V, cada segmento tem tipicamente **três LEDs em série com um resistor**; numa de 24 V, seis LEDs e um resistor. Os segmentos ficam **em paralelo**, ligados a duas trilhas de cobre que correm a fita inteira (o + e o −). É por isso que a fita pode ser cortada nas marcas: cada segmento funciona sozinho.
+
+Você já viu essa conta na aula <LinkAula id="m09-semicondutores/04-leds" />: com três LEDs brancos (uns 3 V cada) em 12 V, sobram uns 3 V para o resistor, que define a corrente. Isso tem uma consequência importante: se a tensão no segmento cai de 12 V para 11 V, a tensão no resistor cai de 3 V para 2 V, e a corrente (e o brilho) cai **um terço**. Pequenas quedas de tensão fazem uma grande diferença no brilho.
+
+## A conta da fonte
+
+A fita vem especificada em **watts por metro** (4,8 W/m, 9,6 W/m, 14,4 W/m e 19,2 W/m são comuns). A potência total e a corrente são:
+
+$$
+P = P_m \cdot L \qquad I = \frac{P}{V}
+$$
+
+em que $P_m$ é a potência por metro, $L$ o comprimento e $V$ a tensão da fita. A <Term id="fonte-chaveada">fonte chaveada</Term> deve ter **pelo menos 20 % de folga**: trabalhando perto do limite, ela esquenta, a vida útil dos capacitores dela cai e a tensão de saída pode cair.
+
+## A conta do cabo
+
+O cabo entre a fonte e a fita tem dois fios (ida e volta), e cada um tem resistência:
+
+$$
+R_{cabo} = \frac{2 \cdot \rho \cdot \ell}{S}
+$$
+
+em que $\rho = 0{,}0172\,\Omega\cdot\text{mm}^2/\text{m}$ é a resistividade do cobre, $\ell$ o comprimento do cabo (em metros) e $S$ a seção de cada fio (em mm²). A <Term id="queda-de-tensao">queda de tensão</Term> no cabo é $\Delta V = R_{cabo} \cdot I$. Em 127 V, perder 0,5 V não faz diferença; em 12 V, é 4 % da tensão e um bom pedaço do brilho.
+
+E há uma segunda queda: **ao longo da própria fita**. As trilhas de cobre são finas e têm resistência; os segmentos do fim recebem a corrente que passou por toda a fita antes deles.
+
+## Explore: o projeto da cozinha
+
+<CalculadoraFitaLed client:visible />
+
+1. Comece com a fita de 12 V e 14,4 W/m, 5 m, cabo de 3 m com 0,75 mm². Qual fonte você precisa? Quanto brilho chega ao fim da fita?
+2. Troque o cabo por 1,5 mm². Melhorou quanto? E se alimentar pelas duas pontas?
+3. Agora troque a fita para 24 V, com o mesmo comprimento e a mesma potência por metro. O que acontece com a corrente e com o brilho no fim?
+4. Baixe o dimmer para 25 %. Quanto a fita consome em média? A fonte pode ser menor?
+
+Com 12 V e 5 m, a fita tem 72 W e pede uma fonte de 100 W ($72 \times 1{,}2 = 86{,}4$ W, e o tamanho comercial seguinte é 100 W). Com o cabo fino, o fim da fita fica com uns 10,5 V e perto da **metade** do brilho do começo: dá para ver a diferença. O cabo grosso ajuda pouco, porque a maior queda está na própria fita; alimentar pelas duas pontas ajuda muito. Com 24 V, a corrente cai pela metade e as quedas, em proporção à tensão, caem para um quarto: o brilho fica bem mais parelho, uns 94 % no começo e 83 % no fim. Com o dimmer em 25 %, a média cai para 18 W, mas a fonte continua a de 100 W: nos instantes ligados, a corrente é a de 100 %.
+
+<Callout type="nota" title="Uma estimativa">
+A calculadora usa valores típicos: segmentos de três LEDs (12 V) ou seis LEDs (24 V), e trilhas com uns 0,1 Ω por metro (ida e volta). Fitas reais variam com a largura da trilha e a qualidade do cobre. O fabricante costuma indicar o comprimento máximo por alimentação; na falta dele, 5 m em 12 V é o limite usual.
+</Callout>
+
+## O dimmer: PWM
+
+Os dimmers de fita de LED não baixam a tensão: eles fazem <Term id="pwm">PWM</Term>, ligando e desligando a fita centenas ou milhares de vezes por segundo com um <Term id="mosfet">MOSFET</Term> (aula <LinkAula id="m09-semicondutores/08-mosfet" />). O olho vê a média: ligada 25 % do tempo, a fita parece com um quarto do brilho. Baixar a tensão não funcionaria: abaixo de uns 9 V (em 12 V), os LEDs simplesmente apagam, e o controle ficaria todo concentrado numa faixa pequena.
+
+<Simulation circuit="m09/pwm-fita" instruments={['osciloscopio', 'multimetro']} height={420} />
+
+Gire o potenciômetro e veja no osciloscópio: a tensão na fita é sempre 0 V ou 12 V; o que muda é a fração do tempo ligada.
+
+<Callout type="atencao" title="Dimmer de lâmpada não serve para fita">
+O dimmer de parede de lâmpada incandescente (aula <LinkAula id="m09-semicondutores/09-tiristores-e-isolamento" />) corta a senoide da rede. Ligado antes de uma fonte chaveada comum, ele faz a fonte falhar, piscar ou queimar. A fita se controla do lado de 12 V ou 24 V, com um dimmer PWM próprio, ou com uma fonte "dimerizável" feita para isso.
+</Callout>
+
+## Exemplo resolvido: o painel da sala
+
+Uma sanca de gesso precisa de 8 m de fita de 9,6 W/m. A fonte fica num armário a 4 m da sanca.
+
+**Fita de 12 V ou 24 V?** Potência: $9{,}6 \times 8 = 76{,}8$ W. Em 12 V, a corrente seria $76{,}8 / 12 = 6{,}4$ A; em 24 V, 3,2 A. Para 8 m alimentados por uma ponta só, 24 V é a escolha: metade da corrente, um quarto da perda em proporção.
+
+**Fonte.** $76{,}8 \times 1{,}2 = 92$ W: fonte de 24 V e 100 W.
+
+**Cabo.** Com 1,0 mm², $R_{cabo} = 2 \times 0{,}0172 \times 4 / 1 = 0{,}138\,\Omega$ e $\Delta V = 0{,}138 \times 3{,}2 = 0{,}44$ V, menos de 2 % de 24 V. Serve.
+
+**Dimmer.** Um dimmer PWM de 24 V para pelo menos 3,2 A (com folga, 5 A), entre a fonte e a fita.
+
+<RealCase title="A fonte que esquenta demais">
+
+A fonte do kit de 5 m tinha 60 W, para uma fita de 72 W. Ela entrava em proteção depois de meia hora, a fita piscava, e o cliente achou que a fita estava com defeito. A conta mostrou a fonte 20 % abaixo da carga, sem folga nenhuma. Trocada por uma de 100 W, montada fora da sanca fechada (fontes precisam de ventilação), o problema acabou.
+
+</RealCase>
+
+## Na prática: a instalação
+
+- **A fonte fica num lugar ventilado e acessível**, nunca enterrada no gesso. Fontes de "colmeia" (gabinete metálico perfurado) têm os bornes de rede expostos: precisam de caixa ou de um local fechado onde ninguém encoste.
+- **Do lado da rede** (127 V ou 220 V), a ligação segue as regras da instalação: disjuntor, fios de 1,5 mm², fase, neutro e terra no borne de terra da fonte metálica. Desligue o disjuntor antes de mexer.
+- **Do lado de 12 V/24 V**, confira a polaridade (+ e −) antes de ligar: a fita não liga ao contrário, e algumas queimam.
+- **Na cozinha e no banheiro**, use fita com proteção contra umidade (silicone, IP65 ou mais) e perfil de alumínio, que dissipa o calor e protege os LEDs.
+- **Solde ou use conectores próprios** nas emendas da fita. Emenda torcida com fita isolante é mau contato e queda de tensão.
+
+## Erros comuns e segurança
+
+- **Fonte sem folga.** Fonte de 60 W para fita de 72 W esquenta, entra em proteção e dura pouco.
+- **Cabo fino e longo em 12 V.** A queda de tensão rouba o brilho. Faça a conta ou use 24 V.
+- **Mais de 5 m numa ponta só, em 12 V.** O fim fica fraco. Alimente pelas duas pontas ou em vários pontos.
+- **Dimmer de parede de lâmpada na rede antes da fonte.** A fonte comum não aceita. Use dimmer PWM do lado de baixa tensão.
+- **Fonte de colmeia com os bornes de rede expostos.** Choque garantido para quem encostar. Caixa fechada ou local protegido.
+- **Fita sem dissipação, colada em madeira ou gesso.** Os LEDs esquentam, amarelam e queimam antes. Use perfil de alumínio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Uma fita de 12 V e 9,6 W/m tem 4 m. Qual a corrente total, em ampères?',
+      answer: 3.2,
+      tolerance: 0.05,
+      unit: 'A',
+      explanation: 'P = 9,6 × 4 = 38,4 W. I = P / V = 38,4 / 12 = 3,2 A.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Qual a potência mínima da fonte para uma fita de 72 W, com 20 % de folga, em watts?',
+      answer: 86.4,
+      tolerance: 0.5,
+      unit: 'W',
+      explanation: '72 × 1,2 = 86,4 W. O tamanho comercial seguinte costuma ser 100 W.',
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Um cabo de 2 m, com fios de 0,5 mm², leva 5 A até uma fita de 12 V. Qual a queda de tensão no cabo, em volts? (ρ = 0,0172 Ω·mm²/m)',
+      answer: 0.688,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: 'R = 2 × 0,0172 × 2 / 0,5 = 0,1376 Ω. ΔV = 0,1376 × 5 = 0,688 V, quase 6 % de 12 V.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que uma fita de 24 V perde menos brilho no fim do que uma de 12 V de mesma potência?',
+      options: [
+        {
+          text: 'Porque leva metade da corrente, e a queda nas trilhas e no cabo cai junto',
+          correct: true,
+          feedback: 'Mesma potência com o dobro da tensão é metade da corrente. A queda (R × I) cai pela metade, e em proporção à tensão cai para um quarto.',
+        },
+        {
+          text: 'Porque os LEDs de 24 V são mais fortes',
+          feedback: 'Os LEDs são os mesmos; a fita de 24 V só tem mais LEDs em série por segmento.',
+        },
+        {
+          text: 'Porque a fita de 24 V tem trilhas de cobre mais grossas',
+          feedback: 'As trilhas costumam ser parecidas. A vantagem vem da corrente menor.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Com o dimmer PWM em 30 %, a fonte pode ser escolhida para 30 % da potência da fita.',
+      answer: false,
+      explanation: 'Nos instantes em que o MOSFET está ligado, a fita puxa a corrente total. A fonte precisa aguentar 100 % da potência, mesmo que a média seja menor.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Onde se liga o dimmer de uma fita de LED de 12 V com fonte chaveada comum?',
+      options: [
+        {
+          text: 'Entre a fonte e a fita, um dimmer PWM de 12 V',
+          correct: true,
+          feedback: 'O dimmer PWM liga e desliga a fita do lado de baixa tensão. A fonte trabalha normalmente.',
+        },
+        {
+          text: 'Na rede, antes da fonte, um dimmer de lâmpada',
+          feedback: 'O dimmer de lâmpada corta a senoide e faz a fonte comum falhar ou queimar.',
+        },
+        {
+          text: 'Em série com o neutro da fonte',
+          feedback: 'Nunca se interrompe o neutro para controlar uma carga, e a fonte precisa do neutro para funcionar.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Fita de LED: **segmentos em paralelo**, cada um com LEDs em série e um resistor. Pequenas quedas de tensão roubam muito brilho.
+- **Potência** = W/m × comprimento; **corrente** = potência ÷ tensão; **fonte** com pelo menos 20 % de folga.
+- **Queda no cabo**: $2 \rho \ell / S \times I$. Em 12 V, ela importa.
+- Fita longa: **24 V**, cabo mais grosso ou **alimentação pelas duas pontas**.
+- **Dimmer PWM** do lado de baixa tensão; a fonte continua dimensionada para 100 %.
+- Fonte **ventilada e protegida**; parte de rede ligada como qualquer circuito da casa.
+
+Na próxima aula, um projeto que junta eletroímã, transformador e comando à distância: a fechadura elétrica e o porteiro, em <LinkAula id="m17-projetos/04-fechadura-e-porteiro" />.

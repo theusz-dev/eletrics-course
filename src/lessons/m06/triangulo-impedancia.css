@@ -1,0 +1,102 @@
+/* Lesson 6.4: the impedance triangle widget. Site tokens only. */
+
+.tri-imp__sliders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem 1.25rem;
+}
+
+.tri-imp__figs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tri-imp__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tri-imp__eixo {
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+
+.tri-imp__eixo-txt,
+.tri-imp__leg {
+  stroke: none;
+  fill: var(--fg-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.tri-imp__r {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.tri-imp__x {
+  stroke: var(--warning);
+  stroke-width: 4;
+}
+
+.tri-imp__x[data-cap] {
+  stroke: var(--info, #2b8bd6);
+}
+
+.tri-imp__z {
+  stroke: var(--fg);
+  stroke-width: 3;
+}
+
+.tri-imp__ang {
+  stroke: var(--fg-muted);
+  stroke-width: 1.5;
+}
+
+.tri-imp__lbl {
+  stroke: none;
+  fill: var(--fg);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tri-imp__v {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.tri-imp__i {
+  stroke: var(--danger);
+  stroke-width: 2.5;
+  stroke-dasharray: 6 4;
+}
+
+.tri-imp__leg--v {
+  fill: var(--accent);
+}
+
+.tri-imp__leg--i {
+  fill: var(--danger);
+}
+
+.tri-imp__saida {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.tri-imp__saida > div {
+  display: grid;
+}
+
+.tri-imp__saida .lw__note {
+  grid-column: 1 / -1;
+  margin: 0;
+}

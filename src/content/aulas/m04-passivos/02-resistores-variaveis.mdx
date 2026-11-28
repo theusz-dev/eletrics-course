@@ -138,6 +138,13 @@ Alguns resistores mudam de valor sem ninguém girar nada, com a temperatura ou c
 
 ### NTC: menos resistência no calor
 
+<Model3D
+  part="ntc"
+  props={{ temperature: 25 }}
+  annotations
+  caption="Termistor NTC de disco, de 10 kΩ a 25 °C: a cerâmica semicondutora fica dentro do revestimento verde, entre as duas pernas."
+/>
+
 O <Term id="ntc">NTC</Term> é um termistor (um resistor térmico) feito de óxidos metálicos: quanto mais quente, menor a resistência. Ele é especificado por dois números, a resistência a 25 °C e a constante B, em kelvin, que diz o quanto ele é sensível. O NTC de medir mais comum em kits e aparelhos é o de 10 kΩ com B = 3950 K (valores típicos).
 
 <Plot
@@ -173,6 +180,12 @@ O <Term id="ptc">PTC</Term> faz o contrário: a resistência sobe com a temperat
 - **Aquecedores.** Pequenos aquecedores de ar usam pastilhas cerâmicas PTC. Quando elas esquentam, a resistência sobe e a potência cai sozinha, o que limita a temperatura.
 
 ### LDR: menos resistência na luz
+
+<Model3D
+  part="ldr"
+  annotations
+  caption="LDR de 5 mm: a trilha sinuosa de sulfeto de cádmio, entre os dois eletrodos em pente, é a parte que muda com a luz."
+/>
 
 O <Term id="ldr">LDR</Term> da luz noturna da aula 2.6 tem, sobre uma base de cerâmica, uma trilha em zigue-zague de sulfeto de cádmio entre dois eletrodos. A luz libera cargas nesse material, e a resistência cai. Ele é lento, leva frações de segundo para responder (típico), o que não atrapalha uma luz de poste mas impede usos rápidos. E o cádmio é tóxico; por isso, muitos produtos novos trocaram o LDR por fotodiodos e fototransistores, do módulo <LinkAula id="m09-semicondutores" />.
 

@@ -1,0 +1,205 @@
+---
+titulo: Sistema elétrico do carro
+modulo: m17-projetos
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Descrever o sistema elétrico de 12 V do carro, da bateria e do alternador até as cargas
+  - Explicar por que os faróis e outras cargas grandes são ligados por relé
+  - Escolher o fusível de cada circuito pela corrente da carga e pela bitola do fio
+  - Medir a tensão da bateria com o motor parado e ligado e saber o que ela diz
+  - Calcular quanto tempo uma corrente parasita leva para descarregar a bateria
+prerequisitos:
+  - m02-circuitos-cc/07-fontes-reais-e-baterias
+  - m04-passivos/06-fusiveis-e-protecao
+  - m04-passivos/07-chaves-botoes-e-reles
+  - m05-magnetismo/03-inducao-eletromagnetica
+tags: [carro, bateria, alternador, relé, fusível, massa, chicote, 12 V, projeto]
+seguranca: baixa-tensao
+---
+
+import CaixaDeFusiveis from '../../../lessons/m17/CaixaDeFusiveis.tsx';
+
+O farol de milha que alguém instalou no carro funciona, mas a chave do painel esquenta, e um dia ela derrete. Em outro carro, a bateria amanhece descarregada toda segunda-feira, depois de dois dias parado. Os dois casos têm a mesma raiz: o sistema elétrico do carro é um circuito de 12 V comum, com as mesmas leis que você já conhece, só que com correntes grandes.
+
+## O sistema em uma figura
+
+O carro tem **um** sistema de corrente contínua de 12 V (nominal):
+
+- **A bateria** de chumbo-ácido (aula <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />) guarda a energia para a partida e para quando o motor está parado.
+- **O <Term id="alternador">alternador</Term>**, puxado pela correia do motor, gera a energia com o motor ligado e recarrega a bateria. Um regulador mantém a saída perto de 14 V.
+- **A caixa de fusíveis** distribui o positivo: cada circuito sai por um <Term id="fusivel">fusível</Term> de lâmina.
+- **O <Term id="chicote-eletrico">chicote</Term>** leva o positivo até cada carga.
+- **A <Term id="massa">massa</Term>**: a carroceria e o motor, ligados ao negativo da bateria por cintas grossas, são o fio de volta de tudo.
+
+<Model3D
+  part="car-battery"
+  props={{ capacity: 60 }}
+  annotations
+  caption="Bateria de carro de 12 V e 60 Ah: o borne positivo vai ao motor de partida e à caixa de fusíveis; o negativo vai à carroceria (a massa)."
+/>
+
+Na partida, o motor de arranque puxa de 100 A a 200 A da bateria por alguns segundos. É por isso que os cabos da bateria são grossos (16 mm² a 35 mm²) e que um borne oxidado, com poucos décimos de ohm, já impede a partida: com 150 A, 0,05 Ω derrubam 7,5 V.
+
+## Explore: o farol com relé
+
+<Simulation circuit="m17/farol-rele" />
+
+1. Ligue a chave do painel. Qual é a corrente no fusível? E na chave?
+2. Por que a chave do painel leva tão pouca corrente se os faróis puxam mais de 9 A?
+3. Troque o fusível de 15 A por um de 5 A e ligue os faróis. O que acontece, e quando?
+4. Volte para o de 15 A e encoste o fio do farol na carroceria. O que o fusível faz?
+
+Com a chave ligada, o fusível conduz uns 9,4 A (dois faróis de 55 W) e a chave do painel só uns 0,16 A: ela liga apenas a bobina do <Term id="rele">relé</Term>, e o contato do relé, perto da bateria e dos faróis, leva a corrente grande por fios curtos e grossos. Com o fusível de 5 A, ele rompe logo ao ligar: a lâmpada fria tem resistência baixa e puxa um pico de corrente várias vezes maior que a nominal. E o fio encostado na carroceria é um curto direto para a massa: o fusível rompe e salva o chicote.
+
+## Por que usar relé
+
+Sem o relé, os 9 A dos faróis teriam de ir da bateria até o painel e voltar até a frente do carro. Isso quer dizer metros de fio grosso, perda de tensão no caminho (farol mais fraco) e uma chave de painel que precisa aguentar 9 A, com faísca a cada desligamento. Com o relé:
+
+- a chave do painel leva só **a corrente da bobina** (uns 0,15 A), por um fio fino;
+- a corrente grande faz o **caminho mais curto** possível, da bateria ao relé e aos faróis;
+- o farol recebe **mais tensão** e ilumina mais.
+
+O relé de carro mais comum tem quatro ou cinco terminais numerados: **85 e 86** são a bobina, **30** é o comum (vai ao positivo, pelo fusível), **87** é o normalmente aberto (vai à carga) e **87a**, quando existe, é o normalmente fechado.
+
+## Planejar: o fusível certo
+
+O fusível protege **o fio**, não a carga. Ele precisa aguentar a corrente normal da carga, com uma folga, e romper antes que o fio esquente demais num curto. A regra prática:
+
+$$
+I_\text{fusível} \geq 1{,}25 \cdot \frac{P}{12\ \text{V}} \qquad\text{e}\qquad I_\text{fusível} \leq I_\text{máx do fio}
+$$
+
+<CaixaDeFusiveis client:visible />
+
+1. Qual circuito pede o fusível maior? Por quê?
+2. As lanternas usam um fio fino, de 0,5 mm². O que acontece se alguém puser um fusível de 10 A ali?
+3. Por que um fusível maior que o necessário "funciona" e ainda assim é um erro?
+
+A ventoinha do radiador, com 180 W, puxa 15 A e pede o fusível de 20 A, a maior corrente da lista. Nas lanternas, um fusível de 10 A é maior que os 7,5 A que o fio de 0,5 mm² aguenta: num curto, o fio esquenta e derrete a isolação antes de o fusível romper. E o fusível maior que o necessário funciona no dia a dia, mas só rompe com correntes maiores: o fio fica mais tempo quente num defeito.
+
+<Model3D
+  part="fuse-blade"
+  props={{ amps: 15 }}
+  annotations
+  caption="Fusível de lâmina de 15 A (azul): a cor e o número no topo dizem a corrente; o elo fica visível pelo corpo transparente."
+/>
+
+## Exemplo resolvido: a bateria que descarrega parada
+
+Um carro parado no fim de semana amanhece sem partida. Com tudo desligado e as portas fechadas, um amperímetro em série com o borne negativo mostra **80 mA** de corrente. Uma corrente parasita normal (relógio, alarme, memória do rádio e da central) fica perto de 20 mA a 50 mA.
+
+A bateria é de 60 Ah. Para dar partida com segurança, ela precisa de pelo menos metade da carga, então só se podem gastar uns 30 Ah:
+
+$$
+t = \frac{30\ \text{Ah}}{0{,}080\ \text{A}} = 375\ \text{h} \approx 15\ \text{dias}
+$$
+
+Quinze dias parece muito, mas a bateria de um carro que roda pouco quase nunca está cheia: com 60 % de carga, só sobram uns 6 Ah até o limite, e $6 / 0{,}08 = 75$ h, ou três dias. É o fim de semana.
+
+Para achar o culpado, mantenha o amperímetro ligado e tire um fusível de cada vez: quando a corrente cair, o circuito daquele fusível é o que consome. Nesse caso, era a luz do porta-malas que não apagava.
+
+<RealCase title="O alternador que não carregava">
+
+A bateria nova descarregava em uma semana. Com o motor ligado, a tensão nos bornes era de 12,3 V, menos do que com o motor parado e a bateria cheia (12,6 V). O alternador não estava carregando: com ele funcionando, a tensão sobe para 13,8 V a 14,4 V. A correia estava frouxa e patinava. Ajustada a correia, 14,1 V, e o problema acabou.
+
+</RealCase>
+
+## Medindo a bateria e o alternador
+
+Com o multímetro em tensão CC nos bornes da bateria:
+
+| Situação | Tensão | O que diz |
+| --- | --- | --- |
+| Motor parado, carro parado há horas | 12,6 V ou mais | Bateria cheia |
+| Motor parado | 12,2 V | Bateria pela metade |
+| Motor parado | abaixo de 12,0 V | Bateria descarregada |
+| Motor ligado | 13,8 V a 14,4 V | Alternador carregando |
+| Motor ligado | abaixo de 13,2 V | Alternador fraco ou correia patinando |
+| Motor ligado | acima de 14,8 V | Regulador com defeito: a bateria vai ferver |
+
+## Erros comuns e segurança
+
+- **Ligar um acessório potente direto na chave do painel.** A chave esquenta e derrete. Use um relé, com fusível perto da bateria.
+- **Trocar o fusível por um maior porque "vive queimando".** O fusível rompe por um motivo: procure o curto ou a carga grande. Um fusível maior deixa o fio pegar fogo.
+- **Curto nos bornes da bateria.** Uma chave de boca encostando no positivo e na lataria leva centenas de ampères: a ferramenta fica em brasa e pode soldar. Tire primeiro o **negativo**, e ligue-o por último.
+- **Faísca perto da bateria.** A bateria em carga solta hidrogênio, que explode. Faça a última ligação longe dela, na massa do motor, quando for usar cabos de chupeta.
+- **Esquecer a massa.** Um acessório novo precisa de uma massa boa, num parafuso limpo da carroceria; tinta e ferrugem são isolantes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Por que os faróis são ligados por um relé, e não direto pela chave do painel?',
+      options: [
+        {
+          text: 'Para a chave levar só a corrente pequena da bobina, e a corrente grande fazer o caminho curto até os faróis',
+          correct: true,
+          feedback: 'A chave e o fio até o painel ficam leves, e o farol recebe mais tensão.',
+        },
+        {
+          text: 'Porque a chave do painel só funciona com CA',
+          feedback: 'O carro inteiro é de corrente contínua, inclusive a chave do painel.',
+        },
+        {
+          text: 'Para o farol consumir menos energia',
+          feedback: 'O farol consome a mesma potência; o relé só muda o caminho da corrente.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma buzina de 60 W em 12 V puxa quantos ampères?',
+      answer: 5,
+      tolerance: 0.05,
+      unit: 'A',
+      explanation: 'I = P / V = 60 / 12 = 5 A. Com 25 % de folga, 6,25 A: fusível de 7,5 A, se o fio aguentar.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma corrente parasita de 50 mA tira quantos ampères-hora da bateria em 4 dias (96 h)?',
+      answer: 4.8,
+      tolerance: 0.05,
+      unit: 'Ah',
+      explanation: 'Q = I · t = 0,05 A × 96 h = 4,8 Ah.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Com o motor ligado, a tensão nos bornes de uma bateria de carro em bom estado deve ficar perto de 12 V.',
+      answer: false,
+      explanation: 'Com o motor ligado, o alternador eleva a tensão para 13,8 V a 14,4 V, para carregar a bateria. Perto de 12 V, ele não está carregando.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Um fusível de lanterna, num fio de 0,5 mm², vive rompendo. O que fazer?',
+      options: [
+        {
+          text: 'Procurar o curto ou a carga a mais nesse circuito',
+          correct: true,
+          feedback: 'O fusível rompe porque a corrente passou do normal: um fio desencapado, uma lâmpada errada ou um acessório ligado ali.',
+        },
+        {
+          text: 'Trocar por um fusível de 15 A',
+          feedback: 'O fio de 0,5 mm² não aguenta 15 A: num curto, ele derrete a isolação antes de o fusível romper.',
+        },
+        {
+          text: 'Ligar o circuito direto na bateria',
+          feedback: 'Sem fusível, nada protege o fio. É assim que começa um incêndio no carro.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O carro tem um sistema de **12 V CC**: bateria, alternador (perto de 14 V com o motor ligado), caixa de fusíveis, chicote e a **massa** como volta.
+- Cargas grandes vão por **relé**: a chave comanda só a bobina, e a corrente grande faz o caminho curto.
+- O fusível protege **o fio**: pelo menos 25 % acima da corrente da carga, e nunca acima do que o fio aguenta.
+- Bateria descarregando parada: meça a **corrente parasita** e tire os fusíveis um por um.
+- Nos bornes: tire o **negativo primeiro** e ligue-o por último.
+
+Na próxima aula, a bateria volta como reserva para a casa, no <LinkAula id="m17-projetos/06-backup-de-energia" />.
