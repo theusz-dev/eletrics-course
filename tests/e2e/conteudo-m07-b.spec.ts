@@ -97,4 +97,27 @@ test.describe('módulo 7: fase, neutro, terra e proteções', () => {
     await expect.poll(() => meter(sim, 'IDJ', 'A'), { timeout: 15_000 }).toBeLessThan(0.01);
     errors.expectClean();
   });
+  test('the 3D breaker of lesson 7.3 trips by the coil on a short and by the bimetal on an overload', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = watchErrors(page);
+    await page.goto(`${MODULE}03-disjuntores-dr-e-dps/`);
+    const widget = page.locator('.disjuntor3d');
+    await widget.scrollIntoViewIfNeeded();
+    await expect(page.locator('astro-island:has(.disjuntor3d)')).not.toHaveAttribute(
+      'ssr',
+      HYDRATION,
+    );
+    await widget.getByText('Curto perto do quadro').click();
+    await widget.getByRole('button', { name: 'Ligar a carga' }).click();
+    await expect(widget.locator('.lw__note')).toContainText('Desarmou pela bobina');
+    await widget.getByRole('button', { name: 'Religar o disjuntor' }).click();
+    await widget.getByText('Sobrecarga forte').click();
+    await widget.getByRole('button', { name: 'Ligar a carga' }).click();
+    await expect(widget.locator('.lw__note')).toContainText('Desarmou pelo bimetal', {
+      timeout: 20_000,
+    });
+    errors.expectClean();
+  });
 });

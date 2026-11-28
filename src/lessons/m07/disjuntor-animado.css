@@ -1,0 +1,45 @@
+/* Lesson 7.3: the breaker in 3D with a load. Site tokens only. */
+
+.disjuntor3d__painel {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.disjuntor3d__cargas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.disjuntor3d__saida {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.disjuntor3d__valores {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.disjuntor3d__valores > div {
+  display: grid;
+}
+
+.disjuntor3d__barra {
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.disjuntor3d__barra > span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--warning), var(--danger));
+  transition: width 0.1s linear;
+}
+
+.disjuntor3d .lw__note {
+  margin: 0;
+  min-height: 3em;
+}

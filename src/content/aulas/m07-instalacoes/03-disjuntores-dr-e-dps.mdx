@@ -19,6 +19,7 @@ seguranca: rede
 
 import DisjuntorPorDentro from '../../../lessons/m07/figures/DisjuntorPorDentro.astro';
 import CurvasBC from '../../../lessons/m07/figures/CurvasBC.astro';
+import DisjuntorAnimado from '../../../lessons/m07/DisjuntorAnimado';
 import DrNoQuadro from '../../../lessons/m07/figures/DrNoQuadro.astro';
 import DpsSurto from '../../../lessons/m07/figures/DpsSurto.astro';
 
@@ -53,6 +54,8 @@ O <Term id="disjuntor">disjuntor</Term> termomagnético faz o mesmo trabalho do 
 - **A parte térmica: o bimetal.** A corrente passa por uma <Term id="bimetal">lâmina bimetálica</Term>, dois metais colados que dilatam de jeitos diferentes. A lâmina esquenta pelo efeito Joule e, numa sobrecarga, se curva até soltar a trava. Como precisa esquentar, ela é lenta de propósito: aguenta picos curtos e reage ao excesso que continua.
 - **A parte magnética: a bobina.** A corrente também passa por uma bobina, um <Term id="eletroima">eletroímã</Term> como os da aula <LinkAula id="m05-magnetismo/02-eletroimas-e-solenoides" />. Com a corrente normal, a força dela é pequena. Num curto, a corrente vai a dezenas de vezes a nominal, a bobina puxa o êmbolo de uma vez e solta a trava em milésimos de segundo, sem esperar nada esquentar.
 - **A câmara de extinção.** Quando os contatos se separam com corrente alta, a corrente continua pelo ar entre eles: é o <Term id="arco-eletrico">arco elétrico</Term>. Uma pilha de placas de aço puxa o arco, o divide e o resfria até ele apagar.
+
+<DisjuntorAnimado client:visible />
 
 O número grande gravado no disjuntor (10, 16, 20, 25 A…) é a <Term id="corrente-nominal">corrente nominal</Term>, $I_n$: a corrente que ele conduz o tempo todo sem desarmar. Para falar de excessos, é prático usar o múltiplo da nominal:
 
