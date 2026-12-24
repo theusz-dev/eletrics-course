@@ -1,0 +1,185 @@
+---
+titulo: Partida direta
+modulo: m19-comandos-eletricos
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Ler os diagramas de força e de comando de uma partida direta
+  - Explicar como o contato de selo mantém o motor ligado
+  - Acompanhar o relé térmico desarmando por sobrecarga e por falta de fase
+  - Rearmar e religar na ordem certa, depois de achar a causa
+prerequisitos:
+  - m19-comandos-eletricos/01-componentes-do-painel
+  - m08-motores/03-motor-de-inducao-trifasico
+tags: [partida direta, selo, relé térmico, contator, motor trifásico, diagrama de comando, sobrecarga, falta de fase]
+seguranca: rede
+rascunho: false
+---
+
+import StartStopLadder from '../../../lessons/m05/figures/StartStopLadder.astro';
+
+Uma bomba de poço liga com um botão verde. Você solta o botão e ela continua ligada. Uma hora depois, o sinaleiro amarelo acende e a bomba está parada: alguma coisa fez o painel desligar sozinho. Isso é uma **<Term id="partida-direta">partida direta</Term>**, o comando de motor mais usado que existe, e nesta aula você vai ligá-lo, soltá-lo, sobrecarregá-lo e rearmá-lo.
+
+## Partida direta: a ideia
+
+"Direta" quer dizer que o motor recebe a tensão inteira da rede de uma vez. É o jeito mais simples e barato, e o preço é o pico de corrente na partida, de várias vezes a nominal (aula <LinkAula id="m08-motores/03-motor-de-inducao-trifasico" />). Em motores pequenos, a rede aguenta. Em motores grandes, usam-se partidas que reduzem a corrente.
+
+## Os dois diagramas
+
+Na força, a corrente passa em linha reta: **três fases → proteção contra curto → contatos principais de K1 → relé térmico → motor**.
+
+No comando, tudo fica em série até a bobina de K1: **proteção → 95-96 do térmico → botão desliga (NF) → botão liga (NA) → bobina**, com o 13-14 de K1 em paralelo com o botão de ligar.
+
+<Figure
+  caption="Figura 1. Partida direta. À esquerda, a força; à direita, o comando. O contato 13-14, em cobre, é o selo."
+  alt="Diagrama de força com três fases, fusíveis, contator, relé térmico e motor trifásico, e diagrama de comando com fusível, contato 95-96, botão desliga, botão liga em paralelo com o contato 13-14 e bobina."
+  wide
+>
+  <StartStopLadder />
+</Figure>
+
+## O selo
+
+Sem o <Term id="contato-de-selo">selo</Term>, o motor só ficaria ligado enquanto você segurasse o botão. Quando você aperta B1, a bobina atrai, e o 13-14 fecha. Soltando B1, a corrente continua chegando à bobina pelo próprio 13-14. Para desligar, B0 interrompe o caminho por cima de tudo.
+
+Se faltar energia, a bobina solta e o selo abre junto. Quando a energia volta, o motor **não** religa sozinho: alguém precisa apertar B1. É uma proteção para quem estiver mexendo na máquina.
+
+## Explore: ligue, sobrecarregue e rearme
+
+A simulação tem a força à esquerda e o comando à direita, em 127 V entre a fase L1 e o neutro. O relé térmico está ajustado em 3 A, e o aquecimento dele está **acelerado 10 vezes**, para você não esperar minutos.
+
+<Simulation circuit="m19/partida-direta" instruments={['multimetro']} />
+
+1. Aperte o play (▶). Aperte e solte **B1**. Que corrente o motor puxa na partida? E depois de girar?
+2. Aperte **B0** e solte. Aperte B1 de novo.
+3. Aumente a **carga no eixo** para 8 N·m e observe a corrente. Espere.
+4. O relé térmico desarma. Que lâmpada acende? O motor está recebendo tensão?
+5. Volte a carga para 3 N·m, espere o bimetal esfriar, aperte **Rearme do térmico**. O motor liga sozinho?
+6. Com o motor girando, desligue a chave **Fase L3 presente** e acompanhe.
+
+O que você deve ver: na partida a corrente passa de 17 A e, com o motor girando a cerca de 1.746 rpm, cai para uns 2,3 A. Com 8 N·m, a corrente sobe para cerca de 5 A, bem acima dos 3 A do ajuste, e o térmico desarma em cerca de 10 s (mais de 1 min e meio num painel real). O sinaleiro amarelo acende pelo 97-98. Depois de rearmar, o motor **não** volta: o selo abriu junto, e é preciso apertar B1.
+
+Com a fase L3 aberta, o motor continua girando, mas as outras duas fases puxam bem mais corrente, e o térmico desarma. Se o motor estivesse parado, sem uma fase ele nem partiria.
+
+### Exemplo resolvido: ajustar o térmico
+
+A placa do motor de 1 CV em 220 V diz **3,02 A**. O ajuste do relé é a corrente nominal da placa: 3 A. Agora, se a corrente sobe para 5 A:
+
+$$
+\frac{I}{I_\text{ajuste}} = \frac{5\,\text{A}}{3\,\text{A}} \approx 1{,}67
+$$
+
+O motor está puxando 67% a mais que o ajustado. O relé térmico de classe 10, a mais comum, não desarma num instante: quanto maior o excesso, mais rápido. Essa folga é o que deixa a partida de alguns segundos passar sem desarme e ainda assim protege o enrolamento de uma sobrecarga longa.
+
+## Rearme: ache a causa antes
+
+O térmico só rearma depois de esfriar, e o motivo do desarme continua lá. Antes de religar:
+
+- Meça a corrente nas três fases e compare com a placa.
+- Verifique se o motor e a máquina giram livres, com o painel desligado.
+- Confira se alguma fase está faltando: fusível queimado, borne frouxo, contato do contator gasto.
+
+Depois de achar e resolver a causa, rearme e ligue com o botão verde.
+
+<RealCase title="O térmico que desarma toda tarde">
+
+Numa marcenaria, o exaustor desarma sempre depois do almoço. A corrente medida de manhã é normal, mas à tarde passa da placa. A causa: o duto entope com serragem ao longo do dia, o ventilador trabalha mais pesado e a corrente sobe. Limpar o duto resolve. Se alguém tivesse girado o dial do térmico para cima, o exaustor continuaria funcionando até o motor queimar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Selo ligado em paralelo com o botão de desligar:** o motor não desliga mais.
+- **Esquecer o selo:** o motor só anda com o dedo no botão.
+- **Comando sem proteção própria:** um curto num fio fino pode não desarmar o disjuntor do motor.
+- **Deixar o térmico em rearme automático** numa máquina que possa ferir alguém ao voltar sozinha.
+- **Trabalhar no motor com o painel apenas parado.** B0 não desliga nada de verdade. Desligue a alimentação, bloqueie, teste a ausência de tensão com um instrumento que você acabou de testar, e só então toque nos bornes, conforme a <Term id="nr-10">NR-10</Term>.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O motor só fica ligado enquanto o botão verde está apertado. Qual o defeito mais provável?',
+      options: [
+        {
+          text: 'O contato de selo 13-14 não fecha ou o fio dele está solto',
+          correct: true,
+          feedback: 'Sem o selo, o botão é o único caminho até a bobina.',
+        },
+        {
+          text: 'O relé térmico está desarmado',
+          feedback: 'Desarmado, o 95-96 ficaria aberto e o motor não ligaria nem com o botão apertado.',
+        },
+        {
+          text: 'A bobina está queimada',
+          feedback: 'Bobina queimada não atrai, e o motor não ligaria de jeito nenhum.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O térmico desarmou. Você rearmou. O que acontece com o motor?',
+      options: [
+        {
+          text: 'Fica parado até alguém apertar o botão de ligar',
+          correct: true,
+          feedback: 'O selo abriu quando o contator soltou, e rearmar não fecha o caminho sozinho.',
+        },
+        {
+          text: 'Liga sozinho na hora',
+          feedback: 'Isso só aconteceria num comando sem selo, com uma chave que ficasse ligada.',
+        },
+        {
+          text: 'Liga depois de esfriar mais um pouco',
+          feedback: 'Depois do rearme, falta ainda apertar o botão de ligar.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um motor com corrente de placa de 4,0 A puxa 6,0 A. Quantos por cento acima do ajuste ele está?',
+      answer: 50,
+      tolerance: 0.02,
+      unit: '%',
+      explanation: '6,0 ÷ 4,0 = 1,5, ou seja, 50% acima.',
+    },
+    {
+      type: 'vf',
+      prompt: 'A partida direta serve para qualquer motor, de qualquer tamanho.',
+      answer: false,
+      explanation: 'A corrente de partida é várias vezes a nominal. Em motores grandes, a rede não aguenta bem e usam-se outras partidas.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Faltou energia no bairro com a bomba ligada. O que o selo faz quando a energia volta?',
+      options: [
+        {
+          text: 'Nada: a bomba fica desligada até alguém apertar o liga',
+          correct: true,
+          feedback: 'A bobina soltou e abriu o 13-14. Não há caminho até ela.',
+        },
+        {
+          text: 'Religa a bomba',
+          feedback: 'O 13-14 abriu junto com o contator e não fecha sozinho.',
+        },
+        {
+          text: 'Desarma o relé térmico',
+          feedback: 'O térmico reage a corrente alta, e não a falta de energia.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- A **partida direta** aplica a rede inteira no motor: simples, com pico de corrente na partida.
+- Força: proteção, **K1**, **FT1**, motor. Comando: **95-96**, **B0**, **B1** com selo, bobina.
+- O **selo** (13-14) segura o contator e impede a volta sozinha depois de uma queda de energia.
+- O térmico age em sobrecarga e em falta de fase, e só rearma frio.
+- **Ache a causa antes de religar**, e nunca suba o ajuste para "resolver".
+
+As aulas seguintes usam este circuito como base: reversão de sentido e partidas que reduzem a corrente.
