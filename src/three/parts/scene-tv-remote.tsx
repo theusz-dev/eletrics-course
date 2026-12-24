@@ -227,7 +227,8 @@ export default function TvRemote(props: TvRemoteProps) {
         roughness={0.15}
       />
       <PilotLed position={[500, 520, 8]} on={!p.on} color="#ff3b22" size={5} />
-      {p.on && <pointLight position={[0, 860, 420]} color="#dfe8ff" intensity={3.2e5} />}
+      {/* Always mounted: changing the number of lights recompiles every material. */}
+      <pointLight position={[0, 860, 420]} color="#dfe8ff" intensity={p.on ? 3.2e5 : 0} />
       <Plant position={[-880, 0, 60]} h={820} />
       {/* The remote is about twice its size, held up towards the receiver. */}
       <group position={[250, 480, 1010]} rotation={[0.16, -0.18, 0]}>

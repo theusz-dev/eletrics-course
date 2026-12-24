@@ -389,16 +389,14 @@ export default function DiagnosticBench(props: DiagnosticBenchProps) {
             burned={p.reveal === 'L1'}
           />
         </group>
-        {p.brightness > 0.005 && (
-          <LampLight
-            position={[0, 46, 0]}
-            brightness={p.brightness}
-            reach={130}
-            level={1.6}
-            halo={150}
-            down={false}
-          />
-        )}
+        <LampLight
+          position={[0, 46, 0]}
+          brightness={p.brightness}
+          reach={130}
+          level={1.6}
+          halo={150}
+          down={false}
+        />
       </group>
 
       {bad && (
