@@ -18,6 +18,7 @@ import {
 import { Euler, Plane, Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { damp, easeInOut, transitionStep } from './motion';
 import type { Vec3 } from '../types';
+import { useNextFrame } from './pace';
 
 export interface ViewState {
   /** Exploded-view factor, 0 (assembled) to 1 (exploded), animated. */
@@ -28,6 +29,8 @@ export interface ViewState {
   cutPlanes: Plane[];
   /** Named points that annotations follow. */
   anchors: Map<string, Object3D>;
+  /** No transitions (posters, reduced motion): parts show their settled state. */
+  instant?: boolean;
 }
 
 const DEFAULT_VIEW: ViewState = {
@@ -107,8 +110,9 @@ export function ViewProvider({
       cutaway: cutActive,
       cutPlanes: cutActive ? [plane] : [],
       anchors,
+      instant,
     }),
-    [cutActive, plane, anchors],
+    [cutActive, plane, anchors, instant],
   );
 
   return <ViewContext.Provider value={value}>{children}</ViewContext.Provider>;
@@ -181,7 +185,8 @@ export function Anchor({ name, position = [0, 0, 0] }: { name: string; position?
 
 /** Keeps the render loop running while `active` (for `frameloop="demand"`). */
 export function useContinuousRender(active: boolean) {
-  useFrame(({ invalidate }) => {
-    if (active) invalidate();
+  const next = useNextFrame();
+  useFrame(() => {
+    if (active) next();
   });
 }

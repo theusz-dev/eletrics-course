@@ -19,6 +19,8 @@ export interface Props {
   explode?: boolean;
   cutaway?: boolean;
   annotations?: boolean;
+  /** Parameters shown open for the student to change (see <Model3D>). */
+  controls?: string[] | false;
   height?: number;
   /**
    * What the SVG illustration shows, for screen readers (required). The 3D
@@ -36,6 +38,7 @@ const {
   explode = false,
   cutaway = false,
   annotations = false,
+  controls,
   height = 360,
   alt,
   caption,
@@ -66,6 +69,7 @@ if (!has3D && !Astro.slots.has('default')) {
     explode={explode}
     cutaway={cutaway}
     annotations={annotations}
+    controls={controls}
     height={height}
     caption={caption}
   />

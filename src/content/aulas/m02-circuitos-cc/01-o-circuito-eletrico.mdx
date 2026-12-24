@@ -35,6 +35,17 @@ Esse caminho fechado é o <Term id="circuito-eletrico">circuito elétrico</Term>
 
 Repare como a corrente faz a volta inteira: sai do polo positivo da pilha da frente, entra na base da lâmpada, atravessa o filamento, sai pela lateral da base, segue pela lâmina de metal, passa pela chave e chega à mola, que encosta no polo negativo da pilha de trás. Dentro das pilhas, a corrente continua o caminho de um polo ao outro. Uma volta completa.
 
+Abra a lanterna e acompanhe a volta completa. Os pontos amarelos são a corrente, no sentido do polo positivo para o negativo:
+
+<Model3D
+  part="flashlight"
+  cutaway
+  annotations
+  controls={['on', 'cells']}
+  height={420}
+  caption="A lanterna em corte. Desligue a chave, inverta uma pilha ou tire uma delas: basta um defeito no caminho para a corrente parar em todo lugar."
+/>
+
 ## As quatro partes de um circuito
 
 **Fonte.** É o que empurra a corrente: pilhas, baterias, a fonte do celular, o painel solar, a tomada. A fonte mantém uma <Term id="tensao">tensão</Term> entre os seus dois terminais. Ela não "fabrica" elétrons; ela dá energia para os elétrons que já estão nos fios.
@@ -87,7 +98,7 @@ Com a chave aberta você deve ter visto 12 V entre os contatos e corrente zero. 
 
 Agora o mesmo circuito ganhou um fusível de 2 A logo depois da bateria. O botão "Curto" representa um fio descascado que encosta nos dois lados da lâmpada, criando um caminho quase sem resistência.
 
-<Simulation circuit="m02/curto-fusivel" instruments={['multimetro']} />
+<Simulation circuit="m02/curto-fusivel" view="bancada" instruments={['multimetro']} />
 
 1. Com a lâmpada acesa, leia a corrente no fusível. Ela está bem abaixo dos 2 A do fusível?
 2. Segure o botão **Encostar o fio (curto)**. Que mensagem aparece? Qual foi a corrente no curto?

@@ -22,9 +22,11 @@ export interface Props {
    * series: ["VE", "VS"] }). Default: what fits the analysis, with every probe.
    */
   instruments?: InstrumentSpec[];
+  /** Starts on the 3D bench ("bancada") instead of the schematic. */
+  view?: 'esquema' | 'bancada';
 }
 
-const { circuit, height = 360, layout = 'esquema', autoplay, instruments } = Astro.props;
+const { circuit, height = 360, layout = 'esquema', autoplay, instruments, view } = Astro.props;
 const doc = await loadCircuit(circuit);
 ---
 
@@ -36,5 +38,6 @@ const doc = await loadCircuit(circuit);
     layout={doc.scene3d ? layout : 'esquema'}
     autoplay={autoplay ?? doc.analysis.kind === 'dc'}
     instruments={instruments}
+    view={view}
   />
 </div>

@@ -5,7 +5,7 @@ export const SITE = {
   description:
     'Curso online de eletricidade e eletrônica, dos princípios até tarefas reais, com simulações interativas e modelos 3D.',
   locale: 'pt-BR',
-  repository: 'https://github.com/matheusz-nied/eletrics-course',
+  repository: 'https://github.com/theusz-dev/eletrics-course',
 } as const;
 
 /** The parts of the curriculum (docs/plano/01-curriculo.md). */

@@ -74,7 +74,7 @@ Sugestão: no máximo 5 threads de execução ao mesmo tempo. Uma frente de cont
 **Objetivo:** deixar o projeto pronto para as outras frentes trabalharem em paralelo sem pisar umas nas outras.
 
 **Entregas:**
-1. Projeto Astro 7 + React 19 + TypeScript estrito + MDX + Tailwind 4 + KaTeX (`remark-math`/`rehype-katex`) com pnpm. `base: '/eletrics-course'`, `site: 'https://matheusz-nied.github.io'`.
+1. Projeto Astro 7 + React 19 + TypeScript estrito + MDX + Tailwind 4 + KaTeX (`remark-math`/`rehype-katex`) com pnpm. `base: '/eletrics-course'`, `site: 'https://theusz-dev.github.io'`.
 2. **Todas as dependências previstas** já instaladas: three, @react-three/fiber, @react-three/drei, @react-three/postprocessing, zustand, uplot, zod, pagefind, @vite-pwa/astro, @fontsource (Inter, JetBrains Mono), vitest, @playwright/test, @axe-core/playwright, eslint, prettier.
 3. Scripts: `dev`, `build` (inclui Pagefind), `preview`, `lint`, `format`, `typecheck`, `test`, `test:e2e`.
 4. Content collections com schemas zod de `modulos`, `aulas`, `glossario`, `trilhas` exatamente como na seção 4.1 da arquitetura.
@@ -85,7 +85,7 @@ Sugestão: no máximo 5 threads de execução ao mesmo tempo. Uma frente de cont
 9. CI no GitHub Actions (lint, typecheck, test, build, e2e) e workflow de deploy no GitHub Pages a cada push na `main`. Pedir ao Matheus, na thread, para ativar **Settings → Pages → Source: GitHub Actions** quando o workflow estiver na `main`.
 10. Página inicial provisória (a Experiência substitui), template de PR em `.github/pull_request_template.md` e seção "Comandos" do `CLAUDE.md` preenchida.
 
-**Aceite:** `pnpm build` e todos os testes passam; a aula de exemplo abre no navegador sem erro de console; o site publicado abre em `https://matheusz-nied.github.io/eletrics-course/`.
+**Aceite:** `pnpm build` e todos os testes passam; a aula de exemplo abre no navegador sem erro de console; o site publicado abre em `https://theusz-dev.github.io/eletrics-course/`.
 
 **Fora do escopo:** implementação real de simulação, 3D, quiz e progresso.
 
