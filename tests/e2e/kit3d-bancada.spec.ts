@@ -15,7 +15,9 @@ test.describe('3D bench', () => {
     await expect(bench).toHaveAttribute('data-status', 'ready', { timeout: 60_000 });
     await expect(bench.locator('canvas')).toHaveCount(1);
 
-    const power = sim.getByRole('switch', { name: 'Chave liga/desliga' });
+    const power = sim
+      .getByRole('group', { name: 'Controles do circuito' })
+      .getByRole('switch', { name: 'Chave liga/desliga' });
     const before = await power.getAttribute('aria-checked');
     await power.click();
     await expect(power).not.toHaveAttribute('aria-checked', before!);

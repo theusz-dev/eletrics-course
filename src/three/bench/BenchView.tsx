@@ -24,7 +24,7 @@ import { hasWebGL, isSoftwareRenderer } from '../core/webgl';
 import '../core/viewer.css';
 import { SimpleGlass } from '../materials/Material';
 import { loadPart } from '../registry';
-import type { PartModule } from '../types';
+import type { PartModule, Vec3 } from '../types';
 import { BenchScene } from './BenchScene';
 import './bench.css';
 import { loadBenchDevices } from './catalog';
@@ -37,6 +37,15 @@ interface Kit {
 }
 
 const never = () => () => undefined;
+const WIDE_VIEW: Vec3 = [0.1, 0.85, 1];
+const NARROW_VIEW: Vec3 = [0.05, 1.35, 1];
+const NARROW = '(max-width: 40rem)';
+const watchNarrow = (notify: () => void) => {
+  const query = matchMedia(NARROW);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+};
+const isNarrow = () => matchMedia(NARROW).matches;
 const isCoarse = () => matchMedia('(pointer: coarse)').matches;
 
 export default function BenchView({ height }: { height: number }) {
@@ -48,6 +57,7 @@ export default function BenchView({ height }: { height: number }) {
   const inView = useInView(root);
   const webgl = useSyncExternalStore(never, hasWebGL, () => true);
   const coarse = useSyncExternalStore(never, isCoarse, () => false);
+  const narrow = useSyncExternalStore(watchNarrow, isNarrow, () => false);
   const [kit, setKit] = useState<Kit | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [orbit, setOrbit] = useState(false);
@@ -107,7 +117,7 @@ export default function BenchView({ height }: { height: number }) {
       data-bench={sim.doc.id}
       data-status={webgl ? status : 'unsupported'}
       data-quality={level}
-      style={{ ['--m3d-height' as string]: `${height}px` }}
+      style={{ ['--m3d-height' as string]: `${narrow ? Math.min(height, 320) : height}px` }}
     >
       <div
         ref={viewport}
@@ -142,8 +152,10 @@ export default function BenchView({ height }: { height: number }) {
               <SimContext.Provider value={sim}>
                 <Suspense fallback={null}>
                   <Stage
-                    view={[0.1, 0.85, 1]}
-                    margin={0.86}
+                    // A narrow screen is limited by the width: nothing to crop, and
+                    // a higher camera uses the height that is left.
+                    view={narrow ? NARROW_VIEW : WIDE_VIEW}
+                    margin={narrow ? 0.98 : 0.86}
                     fitKey={`${sim.doc.id}:${fit}`}
                     interactive={!coarse || orbit}
                   >

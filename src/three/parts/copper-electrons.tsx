@@ -19,6 +19,7 @@ import {
   type InstancedMesh,
 } from 'three';
 import { useReducedMotion } from '../core/motion';
+import { useQuality } from '../core/quality';
 import { Material } from '../materials/Material';
 import { FONT_SANS, useCanvasTexture } from '../materials/textures';
 import { useDisposable } from '../shapes/Wire';
@@ -167,6 +168,7 @@ function Arrow({ z, to, color }: { z: number; to: 1 | -1; color: string }) {
 export default function CopperElectrons(props: CopperElectronsProps) {
   const p = { ...meta.defaults, ...props } as Required<CopperElectronsProps>;
   const reduced = useReducedMotion();
+  const simple = useQuality((s) => s.level === 'baixa');
   const ions = useRef<InstancedMesh>(null);
   const electrons = useRef<InstancedMesh>(null);
   const trail = useRef<ComponentRef<typeof Line>>(null);
@@ -283,7 +285,7 @@ export default function CopperElectrons(props: CopperElectronsProps) {
           <Material preset="pvc" color="#a3180f" side={DoubleSide} />
         </OpenTube>
         <instancedMesh ref={ions} args={[undefined, undefined, 77]}>
-          <sphereGeometry args={[ION_R, 40, 28]} />
+          <sphereGeometry args={simple ? [ION_R, 20, 14] : [ION_R, 40, 28]} />
           <Material map={plus} color="#ffffff" roughness={0.32} metalness={0.25} clearcoat={0.4} />
         </instancedMesh>
         <instancedMesh
@@ -291,7 +293,7 @@ export default function CopperElectrons(props: CopperElectronsProps) {
           args={[undefined, undefined, ELECTRONS]}
           frustumCulled={false}
         >
-          <sphereGeometry args={[ELECTRON_R, 20, 16]} />
+          <sphereGeometry args={simple ? [ELECTRON_R, 12, 8] : [ELECTRON_R, 20, 16]} />
           <Material color="#ffffff" roughness={0.18} clearcoat={0.8} />
         </instancedMesh>
         {p.follow && (

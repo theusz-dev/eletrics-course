@@ -5,7 +5,7 @@
  * bloom for emissive parts, tone mapping), all scaled to the content and to
  * the quality level. Works for parts in millimetres and scenes in metres.
  */
-import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { Environment, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
@@ -39,6 +39,7 @@ import type { OrbitControlsLike } from './controls';
 import { fitDistance, visibleBounds } from './framing';
 import { KeyLight } from './KeyLight';
 import { transitionStep } from './motion';
+import { SoftShadow } from './SoftShadow';
 import { renderStats } from './stats';
 import { Tabletop } from './Tabletop';
 
@@ -216,7 +217,7 @@ export function Stage({
         // drei blurs the shadow on a plane fixed at the world origin, so the
         // catcher must stay at x = z = 0 (and not above y = 0) or the blurred
         // shadow lands offset from the model.
-        <ContactShadows
+        <SoftShadow
           key={`${fitKey}-${quality.shadowResolution}`}
           position={[0, shadowY, 0]}
           scale={shadowSpan}
@@ -224,6 +225,7 @@ export function Stage({
           blur={2.2}
           opacity={onBench ? 0.55 : 0.5}
           resolution={quality.shadowResolution}
+          refresh={quality.shadowRefresh}
           color="#1a1d22"
         />
       )}
