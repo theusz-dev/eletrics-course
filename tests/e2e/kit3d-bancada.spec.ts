@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './helpers';
 
+// Up to a minute for the 3D view on CI (software WebGL), then the checks.
+test.describe.configure({ timeout: 90_000 });
+
 test.describe('3D bench', () => {
   test('builds the circuit with real parts and shares its state with the schematic', async ({
     page,

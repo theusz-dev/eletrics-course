@@ -15,12 +15,15 @@ const LESSONS = [
   '09-maxima-transferencia-de-potencia',
 ];
 
+/** Lessons with 3D models hydrate slowly on CI (software WebGL). */
+const HYDRATION = { timeout: 20_000 };
+
 /** Scrolls through the page so every simulation hydrates, and waits for them. */
 async function hydrateAll(page: Page) {
   const sims = page.locator('[data-simulation]');
   for (const sim of await sims.all()) {
     await sim.scrollIntoViewIfNeeded();
-    await expect(sim).toHaveAttribute('data-ready', '');
+    await expect(sim).toHaveAttribute('data-ready', '', HYDRATION);
   }
 }
 
@@ -36,6 +39,7 @@ test.describe('módulo 2: circuitos de corrente contínua', () => {
 
   for (const slug of LESSONS) {
     test(`lesson ${slug} loads its simulations without errors`, async ({ page }) => {
+      test.setTimeout(90_000);
       const errors = watchErrors(page);
       await page.goto(`${MODULE}${slug}/`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
