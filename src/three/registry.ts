@@ -4,7 +4,7 @@
  * section 7.3). Files starting with `_` are shared helpers, not parts.
  */
 import type { ComponentType } from 'react';
-import type { PartAnnotation, PartCut, PartMeta, PartModule, PartProps } from './types';
+import type { PartAnnotation, PartCut, PartMeta, PartModule, PartProps, PartStage } from './types';
 
 const loaders = import.meta.glob<{ meta: PartMeta; default: ComponentType<never> }>([
   './parts/*.tsx',
@@ -48,6 +48,12 @@ export function annotationsFor(meta: PartMeta, props: PartProps): PartAnnotation
 
 export function cutFor(meta: PartMeta, props: PartProps): PartCut {
   return (typeof meta.cut === 'function' ? meta.cut(props) : meta.cut) ?? {};
+}
+
+/** Light, backdrop and surface of the part's stage (`ground` is the short form). */
+export function stageFor(meta: PartMeta, props: PartProps): PartStage {
+  const stage = (typeof meta.stage === 'function' ? meta.stage(props) : meta.stage) ?? {};
+  return { surface: meta.ground !== 'nenhum', ...stage };
 }
 
 export function isAnimated(meta: PartMeta, props: PartProps): boolean {

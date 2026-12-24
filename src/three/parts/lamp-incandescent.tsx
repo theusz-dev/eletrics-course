@@ -493,14 +493,15 @@ function A60Bulb(p: LitProps) {
         />
       </group>
 
+      {/* Always in the scene: a light that comes and goes makes every shader compile again. */}
+      <pointLight
+        position={lightAt}
+        color={glowState.color}
+        intensity={Math.max(0, p.glow) * 1200}
+        decay={2}
+      />
       {p.glow > 0.002 && (
         <>
-          <pointLight
-            position={lightAt}
-            color={glowState.color}
-            intensity={p.glow * 1200}
-            decay={2}
-          />
           <GlowSprite
             always
             color={glowState.color}
@@ -698,14 +699,15 @@ function AutomotiveBulb(p: LitProps) {
         </mesh>
       )}
       <Anchor name="filament" position={[0, filamentY + 0.5, 0.5]} />
+      {/* Always in the scene: a light that comes and goes makes every shader compile again. */}
+      <pointLight
+        position={lightAt}
+        color={glowState.color}
+        intensity={Math.max(0, p.glow) * 300}
+        decay={2}
+      />
       {p.glow > 0.002 && (
         <>
-          <pointLight
-            position={lightAt}
-            color={glowState.color}
-            intensity={p.glow * 300}
-            decay={2}
-          />
           <GlowSprite
             always
             color={glowState.color}

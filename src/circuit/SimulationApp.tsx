@@ -3,12 +3,13 @@
  * on-symbol controls, legend, control panel, challenges, instruments, event
  * messages and the 3D scene when the layout asks for it.
  */
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { CircuitDoc } from '../engine/contract';
 import { SimAudio, hasSound } from './audio';
 import { runsOnRealEngine } from './engine';
 import { Instruments, normalizeInstruments, type InstrumentSpec } from './instruments/Instruments';
 import { SimController } from './runtime/controller';
+import { canBuildOnBench } from '../three/bench/catalog';
 import { SimBinding } from './SimBinding';
 import { ControlPanel } from './ui/ControlPanel';
 import { SimContext, useReducedMotion } from './ui/context';
@@ -19,10 +20,16 @@ import { Legend } from './ui/Legend';
 import { Schematic } from './ui/Schematic';
 import { Toolbar } from './ui/Toolbar';
 import { ValuesTable } from './ui/ValuesTable';
+import { ViewSwitch, type SimView } from './ui/ViewSwitch';
 import './simulation.css';
 
 // Only circuits with a loudspeaker load the listening panel.
 const ListenPanel = lazy(() => import('./listen/ListenPanel'));
+
+// Loaded only when the student opens the bench: it brings three.js.
+const BenchView = lazy(() => import('../three/bench/BenchView'));
+
+const never = () => () => undefined;
 
 export type Layout = 'esquema' | 'esquema+3d' | '3d';
 
@@ -32,6 +39,8 @@ export interface SimulationProps {
   layout: Layout;
   autoplay: boolean;
   instruments?: InstrumentSpec[];
+  /** View shown first: the schematic or the same circuit built on the 3D bench. */
+  view?: SimView;
 }
 
 export default function SimulationApp({
@@ -40,6 +49,7 @@ export default function SimulationApp({
   layout,
   autoplay,
   instruments,
+  view: initialView = 'esquema',
 }: SimulationProps) {
   const [sim] = useState(() => new SimController(doc));
   const reducedMotion = useReducedMotion();
@@ -51,7 +61,17 @@ export default function SimulationApp({
   const [sound, setSound] = useState(false);
   const items = useMemo(() => normalizeInstruments(doc, instruments), [doc, instruments]);
   const scene = doc.scene3d && layout !== 'esquema' ? doc.scene3d : null;
-  const showSchematic = layout !== '3d' || !scene;
+  const benchAvailable = useMemo(() => canBuildOnBench(doc), [doc]);
+  const [choice, setView] = useState<SimView | null>(null);
+  // The server renders the schematic; the bench starts on the client.
+  const mounted = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  const view = choice ?? (mounted ? initialView : 'esquema');
+  const showBench = benchAvailable && view === 'bancada';
+  const showSchematic = !showBench && (layout !== '3d' || !scene);
 
   // Engine: start when the island mounts (it mounts when it scrolls into view).
   useEffect(() => {
@@ -117,6 +137,7 @@ export default function SimulationApp({
       >
         <div className="sim-head">
           <p className="sim-head__title">{doc.title}</p>
+          {benchAvailable && <ViewSwitch value={view} onChange={setView} />}
           <Toolbar soundAvailable={hasSound(doc)} />
         </div>
         {error && (
@@ -130,6 +151,11 @@ export default function SimulationApp({
               <Schematic maxHeight={height} svgRef={svgRef} />
               <Inspector svgRef={svgRef} wrapRef={wrapRef} />
             </div>
+          )}
+          {showBench && (
+            <Suspense fallback={<div className="sim-bench-loading" style={{ height }} />}>
+              <BenchView height={Math.max(height, 400)} />
+            </Suspense>
           )}
           {scene && <SimBinding scene={scene.scene} bindings={scene.bindings} height={height} />}
         </div>

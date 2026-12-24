@@ -7,6 +7,7 @@ import { available, plural, type CatalogModule } from '../course/catalog';
 import { getCourseData, trackUrl } from '../course/data';
 import CourseIcon from '../course/ui/CourseIcon.astro';
 import CourseIndex from '../course/ui/CourseIndex.astro';
+import heroBench from '../course/ui/hero-bancada.webp';
 import HeroCircuit from '../course/ui/HeroCircuit.astro';
 import ModuleCard from '../course/ui/ModuleCard.astro';
 import TrackCard from '../course/ui/TrackCard.astro';
@@ -125,7 +126,19 @@ const gatePhases = [
         </ul>
       </div>
       <div class="hero__visual">
-        <HeroCircuit />
+        <a class="hero__bench" href={withBase('m02-circuitos-cc/01-o-circuito-eletrico/')}>
+          <img
+            src={heroBench.src}
+            width={heroBench.width}
+            height={heroBench.height}
+            alt="Circuito montado numa bancada de madeira: bateria de 12 V, fusível, chave e lâmpada acesa, ligados por fios com a corrente circulando."
+            fetchpriority="high"
+          />
+          <span class="hero__bench-note">
+            <span class="hero__live" aria-hidden="true"></span>
+            Bancada 3D ligada ao simulador. Abra a aula e mexa nas chaves.
+          </span>
+        </a>
       </div>
     </section>
 
@@ -214,17 +227,20 @@ const gatePhases = [
         <p class="eyebrow">Como o curso funciona</p>
         <h2 id="como-titulo">Aprender vendo, mexendo e fazendo</h2>
       </div>
-      <ul class="features">
-        {features.map((f) => (
-          <li class="feature">
-            <span class="feature__icon">
-              <CourseIcon name={f.icon} size={22} />
-            </span>
-            <span class="feature__title">{f.title}</span>{' '}
-            <span class="feature__text">{f.text}</span>
-          </li>
-        ))}
-      </ul>
+      <div class="how">
+        <HeroCircuit />
+        <ul class="features">
+          {features.map((f) => (
+            <li class="feature">
+              <span class="feature__icon">
+                <CourseIcon name={f.icon} size={22} />
+              </span>
+              <span class="feature__title">{f.title}</span>{' '}
+              <span class="feature__text">{f.text}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
 
     <section id="modulos" class="section" aria-labelledby="modulos-titulo">
@@ -389,6 +405,71 @@ const gatePhases = [
 
   .btn--ghost:hover {
     background: var(--surface-2);
+  }
+
+  .hero__bench {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-md);
+  }
+
+  .hero__bench img {
+    display: block;
+    width: 100%;
+    height: auto;
+    transition: transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .hero__bench:hover img {
+    transform: scale(1.03);
+  }
+
+  :global([data-theme='dark']) .hero__bench img {
+    filter: brightness(0.85);
+  }
+
+  .hero__bench-note {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--fg);
+    font-size: 0.875rem;
+    font-weight: 550;
+    line-height: 1.4;
+  }
+
+  .hero__live {
+    flex: none;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 999px;
+    background: var(--copper);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero__bench img {
+      transition: none;
+    }
+  }
+
+  .how {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    .how {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+      align-items: center;
+      gap: 2.5rem;
+    }
   }
 
   .hero__stats {
@@ -634,7 +715,7 @@ const gatePhases = [
 
   @media (min-width: 64rem) {
     .features {
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
     }
   }
 
@@ -693,14 +774,23 @@ const gatePhases = [
     }
   }
 
+  /* Four modules make a full row; five make a row of three and one of two. */
   @media (min-width: 64rem) {
-    .module-grid {
-      grid-template-columns: repeat(3, 1fr);
+    .module-grid:has(> :nth-child(5)) {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .module-grid:has(> :nth-child(5)) > li {
+      grid-column: span 2;
+    }
+
+    .module-grid:has(> :nth-child(5)) > li:nth-child(n + 4) {
+      grid-column: span 3;
     }
   }
 
   @media (min-width: 80rem) {
-    .module-grid {
+    .module-grid:not(:has(> :nth-child(5))) {
       grid-template-columns: repeat(4, 1fr);
     }
   }
