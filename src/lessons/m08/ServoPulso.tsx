@@ -5,14 +5,11 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatNumber } from '../m00/formato';
+import Viewer from '../../three/core/Viewer';
 import { usePrefersReducedMotion } from './reduced-motion';
 import { SERVO, servoAngle, servoDuty, servoMove } from './passo-servo';
 import '../m00/widget.css';
 import './passo-servo.css';
-
-/* Servo seen from above (viewBox 0 0 260 200). */
-const HX = 130;
-const HY = 112;
 
 /* Signal (viewBox 0 0 360 150): two periods, 40 ms. */
 const SX0 = 24;
@@ -21,7 +18,7 @@ const HIGH = 36;
 const LOW = 104;
 const sx = (ms: number) => SX0 + (ms / (2 * SERVO.period)) * (SX1 - SX0);
 
-export default function ServoPulso() {
+export default function ServoPulso({ poster }: { poster?: string }) {
   const id = useId();
   const [pulse, setPulse] = useState(1.5);
   const [horn, setHorn] = useState(servoAngle(1.5));
@@ -54,10 +51,6 @@ export default function ServoPulso() {
     .map((t0) => `H${sx(t0).toFixed(1)}V${HIGH}H${sx(t0 + pulse).toFixed(1)}V${LOW}`)
     .join('');
   const path = `M${SX0} ${LOW}${wave}H${SX1}`;
-  // 0° points left, 90° up, 180° right.
-  const rad = (Math.PI * (180 - shown)) / 180;
-  const tipX = HX + Math.cos(rad) * 70;
-  const tipY = HY - Math.sin(rad) * 70;
   const ms = `${formatNumber(pulse, 2)} ms`;
 
   return (
@@ -75,50 +68,14 @@ export default function ServoPulso() {
 
       <div className="lw__body servo__body">
         <div className="servo__views">
-          <svg
-            className="servo__top"
-            viewBox="0 0 260 200"
-            role="img"
-            aria-label={`Servo visto de cima, com o braço a ${formatNumber(shown, 0)}°. 0° fica à esquerda, 90° para cima e 180° à direita.`}
-          >
-            <path d={`M${HX - 90} ${HY} A90 90 0 0 1 ${HX + 90} ${HY}`} className="servo__scale" />
-            {[0, 45, 90, 135, 180].map((a) => {
-              const r = (Math.PI * (180 - a)) / 180;
-              return (
-                <g key={a}>
-                  <line
-                    x1={HX + Math.cos(r) * 84}
-                    y1={HY - Math.sin(r) * 84}
-                    x2={HX + Math.cos(r) * 94}
-                    y2={HY - Math.sin(r) * 94}
-                    className="servo__tick"
-                  />
-                  <text
-                    x={HX + Math.cos(r) * 108}
-                    y={HY - Math.sin(r) * 108 + 4}
-                    className="servo__tick-t"
-                  >
-                    {a}°
-                  </text>
-                </g>
-              );
-            })}
-            <rect x={HX - 58} y={HY - 22} width={116} height={64} rx={6} className="servo__case" />
-            <rect
-              x={HX - 74}
-              y={HY - 8}
-              width={148}
-              height={20}
-              rx={4}
-              className="servo__case servo__ears"
-            />
-            <line x1={HX} y1={HY} x2={tipX} y2={tipY} className="servo__horn" />
-            <circle cx={tipX} cy={tipY} r={7} className="servo__horn-end" />
-            <circle cx={HX} cy={HY} r={13} className="servo__hub" />
-            <text x={HX} y={HY + 34} className="servo__case-t">
-              servo 9 g
-            </text>
-          </svg>
+          <Viewer
+            part="servo-dial"
+            props={{ angle: shown }}
+            height={320}
+            label="Micro servo com escala de ângulo"
+            description={`Servo visto de cima, com o braço a ${formatNumber(shown, 0)}°. 0° fica à direita, 90° para o fundo e 180° à esquerda.`}
+            poster={poster}
+          />
 
           <svg
             className="servo__signal"

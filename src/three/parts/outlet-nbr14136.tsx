@@ -60,6 +60,8 @@ export interface OutletNbr14136Props {
   /** A matching 3-pin plug pushed into the outlet. */
   plug?: boolean;
   color?: OutletColor;
+  /** The three wires on the back (scenes that wire the outlet themselves turn them off). */
+  wires?: boolean;
 }
 
 const COLORS: Record<
@@ -134,7 +136,7 @@ export const meta: PartMeta = {
   category: 'conexoes',
   summary:
     'Tomada 2P+T do padrão brasileiro em placa 4 × 2: rebaixo, furos de 10 A ou 20 A, contatos de fase, neutro e terra e os bornes de ligação atrás.',
-  defaults: { rating: 10, plug: false, color: 'branco' },
+  defaults: { rating: 10, plug: false, color: 'branco', wires: true },
   controls: {
     rating: {
       kind: 'select',
@@ -627,18 +629,22 @@ export default function OutletNbr14136(props: OutletNbr14136Props) {
         <mesh geometry={g.terminals}>
           <Material preset="brass" color="#e0c27f" roughness={0.3} clip cutColor="#b08a45" />
         </mesh>
-        <mesh geometry={g.fase}>
-          <Material preset="pvc" color={PVC.preto} clip />
-        </mesh>
-        <mesh geometry={g.neutro}>
-          <Material preset="pvc" color={PVC.azulClaro} clip />
-        </mesh>
-        <mesh geometry={g.terra}>
-          <Material preset="pvc" color="#ffffff" map={stripe} clip />
-        </mesh>
-        <mesh geometry={g.copper}>
-          <Material preset="copper" roughness={0.35} clip />
-        </mesh>
+        {p.wires && (
+          <>
+            <mesh geometry={g.fase}>
+              <Material preset="pvc" color={PVC.preto} clip />
+            </mesh>
+            <mesh geometry={g.neutro}>
+              <Material preset="pvc" color={PVC.azulClaro} clip />
+            </mesh>
+            <mesh geometry={g.terra}>
+              <Material preset="pvc" color="#ffffff" map={stripe} clip />
+            </mesh>
+            <mesh geometry={g.copper}>
+              <Material preset="copper" roughness={0.35} clip />
+            </mesh>
+          </>
+        )}
         <Anchor name="bornes" position={[TERMINALS.fase, TERMINAL_Y + 2.6, BACK - 1.6]} />
       </Explode>
 

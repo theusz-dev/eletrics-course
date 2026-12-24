@@ -20,6 +20,7 @@ seguranca: baixa-tensao
 import CristalSilicio from '../../../lessons/m09/figures/CristalSilicio.astro';
 import Dopagem from '../../../lessons/m09/figures/Dopagem.astro';
 import JuncaoPN from '../../../lessons/m09/JuncaoPN';
+import { getPoster } from '../../../three/catalog';
 
 Abra um carregador de celular, uma lâmpada LED ou a central de um portão eletrônico e você vai encontrar dezenas de peças pretas com perninhas de metal. Dentro de cada uma há um pedacinho de **silício**, o mesmo elemento que forma a areia da praia. Sozinho, o silício puro é um condutor ruim. Com uma pitada de impurezas escolhidas a dedo, ele vira uma peça que deixa a corrente passar num sentido e bloqueia no outro, que acende, que amplifica, que liga e desliga motores.
 
@@ -153,9 +154,9 @@ Esse pedaço de silício com uma junção e dois terminais já é um componente:
 
 ## Explore: a junção por dentro
 
-A figura abaixo mostra a junção com a bateria ligada. Os círculos vazados vermelhos são lacunas, os pontos azuis são elétrons livres, e os quadradinhos com sinal são os íons presos na camada de depleção. A corrente é calculada com o modelo de um diodo de sinal, o mesmo das simulações do curso.
+O modelo abaixo mostra a junção ligada a uma fonte ajustável. Os anéis vermelhos são lacunas, as bolinhas azuis são elétrons livres, e os cubinhos com sinal são os íons presos na camada de depleção. A corrente é calculada com o modelo de um diodo de sinal, o mesmo das simulações do curso.
 
-<JuncaoPN client:visible />
+<JuncaoPN client:visible poster={getPoster('pn-junction')} />
 
 1. Com 0 V, qual é a largura da camada de depleção? Existe corrente?
 2. Leve a tensão a −2 V e depois a −10 V. O que acontece com a camada? E com a corrente?

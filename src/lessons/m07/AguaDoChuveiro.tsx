@@ -1,10 +1,11 @@
 /*
  * Lesson 7.8: the same shower, more or less water. Pick the switch position,
  * the flow and the temperature of the cold water; the water comes out
- * ΔT = P / (ṁ·c) hotter. The drops fall faster with more flow and change
- * colour with the temperature. Maths in ./chuveiro-agua.ts.
+ * ΔT = P / (ṁ·c) hotter. The 3D shower
+ * shows more water with more flow, and steam when it is hot. Maths in ./chuveiro-agua.ts.
  */
-import { useId, useState, type CSSProperties } from 'react';
+import { useId, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import { formatMoney, formatNumber } from '../m00/formato';
 import { SETTINGS, VOLTAGE, bathEnergy, feel, temperatureRise } from './chuveiro-agua';
 import '../m00/widget.css';
@@ -21,25 +22,7 @@ const TARIFF = 0.9;
 
 const n = (v: number, d = 1) => formatNumber(Number(v.toFixed(d)), d);
 
-/** Blue (cold) to red (hot), through the site's own hue range. */
-function waterColor(celsius: number): string {
-  const t = Math.min(1, Math.max(0, (celsius - 15) / 35));
-  const hue = 210 - t * 200;
-  return `hsl(${hue.toFixed(0)} 75% 52%)`;
-}
-
-const DROPS = [
-  { x: 92, delay: 0 },
-  { x: 104, delay: 0.35 },
-  { x: 116, delay: 0.15 },
-  { x: 128, delay: 0.5 },
-  { x: 140, delay: 0.25 },
-  { x: 152, delay: 0.6 },
-  { x: 98, delay: 0.7 },
-  { x: 146, delay: 0.85 },
-];
-
-export default function AguaDoChuveiro() {
+export default function AguaDoChuveiro({ poster }: { poster?: string }) {
   const id = useId();
   const [setting, setSetting] = useState<'inverno' | 'verao'>('inverno');
   const [flow, setFlow] = useState(4);
@@ -51,7 +34,6 @@ export default function AguaDoChuveiro() {
   const out = inlet + rise;
   const kwh = bathEnergy(watts, minutes);
   const amps = watts / VOLTAGE;
-  const fall = 1.6 / Math.sqrt(flow);
 
   return (
     <section className="lw chuveiro-agua" aria-labelledby={`${id}-titulo`}>
@@ -132,55 +114,16 @@ export default function AguaDoChuveiro() {
           </label>
         </div>
 
-        <svg
-          viewBox="0 0 240 230"
-          className="chuveiro-agua__svg"
-          role="img"
-          aria-label={`A água sai a ${n(out, 0)} °C, ${feel(out)}.`}
-          style={{ '--agua': waterColor(out), '--queda': `${fall.toFixed(2)}s` } as CSSProperties}
-        >
-          <path d="M60 18 H150 Q162 18 162 30 V44" className="chuveiro-agua__cano" />
-          <rect
-            x="78"
-            y="44"
-            width="88"
-            height="22"
-            rx="8"
-            className="chuveiro-agua__corpo-chuveiro"
+        <div>
+          <Viewer
+            part="shower-stall"
+            props={{ mode: setting, flow, celsius: out }}
+            height={400}
+            label="Box com chuveiro elétrico"
+            description={`A água sai a ${n(out, 0)} °C, ${feel(out)}, com vazão de ${n(flow)} litros por minuto.`}
+            poster={poster}
           />
-          <rect x="84" y="66" width="76" height="6" rx="3" className="chuveiro-agua__crivo" />
-          {DROPS.map((d) => (
-            <line
-              key={d.x}
-              x1={d.x}
-              x2={d.x - 2}
-              y1="78"
-              y2="92"
-              className="chuveiro-agua__gota"
-              style={{ animationDelay: `${(d.delay * fall).toFixed(2)}s` }}
-            />
-          ))}
-          <g transform="translate(206 40)">
-            <rect x="-7" y="0" width="14" height="150" rx="7" className="chuveiro-agua__termo" />
-            <rect
-              x="-4"
-              y={150 - Math.min(146, ((out - 10) / 50) * 146)}
-              width="8"
-              height={Math.min(146, ((out - 10) / 50) * 146)}
-              rx="4"
-              className="chuveiro-agua__mercurio"
-            />
-            <circle cx="0" cy="160" r="12" className="chuveiro-agua__mercurio" />
-            {[20, 30, 40, 50].map((t) => (
-              <g key={t} transform={`translate(0 ${150 - ((t - 10) / 50) * 146})`}>
-                <line x1="-12" x2="-7" y1="0" y2="0" className="chuveiro-agua__escala" />
-                <text x="-15" y="4" textAnchor="end" className="chuveiro-agua__escala-txt">
-                  {t}
-                </text>
-              </g>
-            ))}
-          </g>
-        </svg>
+        </div>
 
         <div className="lw__output chuveiro-agua__saida">
           <div>
