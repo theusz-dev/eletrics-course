@@ -13,7 +13,7 @@ import { useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps } from '../types';
 import LampLed from './lamp-led';
 import { merge } from './_power-shared';
-import { AmbientLevel, RoundedBox, useWoodTexture } from './_scene-kit';
+import { AmbientLevel, RoundedBox, useWoodTexture } from './_lesson-scene-kit';
 import WallSwitch from './wall-switch';
 
 export interface StairLightsProps {

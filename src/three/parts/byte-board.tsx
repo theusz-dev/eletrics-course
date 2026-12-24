@@ -11,7 +11,7 @@ import DipSwitch, { DIP_SWITCH_SEAT } from './dip-switch';
 import IcDip from './ic-dip';
 import Led from './led';
 import SevenSegment from './seven-segment';
-import { RoundedBox } from './_scene-kit';
+import { RoundedBox } from './_lesson-scene-kit';
 
 export interface ByteBoardProps {
   /** Eight characters, the most significant bit first ("00000101"). */

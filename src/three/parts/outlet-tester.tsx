@@ -16,7 +16,7 @@ import type { PartMeta, PartProps, Vec3 } from '../types';
 import { extrudeAlongZ } from './_em-geometry';
 import { PVC, polygonPath, useEarthStripeTexture } from './_home-kit';
 import { corrugatedConduitGeometry } from './_house-geometry';
-import { RoundedBox, Tag } from './_scene-kit';
+import { RoundedBox, Tag } from './_lesson-scene-kit';
 import OutletNbr14136 from './outlet-nbr14136';
 
 type Conductor = 'fase' | 'fase2' | 'neutro' | 'terra' | 'solto' | 'ponte';

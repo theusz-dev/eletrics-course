@@ -13,7 +13,7 @@ import { getNoiseTexture, useCanvasTexture } from '../materials/textures';
 import type { PartMeta, PartProps } from '../types';
 import { useSmooth } from './_em-kit';
 import LampLed from './lamp-led';
-import { AmbientLevel, Person, RoundedBox, useWoodTexture } from './_scene-kit';
+import { AmbientLevel, Person, RoundedBox, useWoodTexture } from './_lesson-scene-kit';
 
 type Mode = 'fora' | 'andando' | 'parado';
 type Sky = 'dia' | 'tarde' | 'noite';

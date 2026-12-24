@@ -12,7 +12,7 @@ import { getNoiseTexture } from '../materials/textures';
 import { Wire, useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps } from '../types';
 import { merge } from './_power-shared';
-import { AmbientLevel, Display, RoundedBox } from './_scene-kit';
+import { AmbientLevel, Display, RoundedBox } from './_lesson-scene-kit';
 import SolarPanel from './solar-panel';
 
 export interface SolarRoofProps {

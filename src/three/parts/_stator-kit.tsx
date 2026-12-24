@@ -12,7 +12,7 @@ import { useDisposable } from '../shapes/Wire';
 import { extrudeAlongZ } from './_em-geometry';
 import { polar, toothCoil } from './_motor-geometry';
 import { useTurnsTexture } from './_power-shared';
-import { RoundedBox, useWoodTexture } from './_scene-kit';
+import { RoundedBox, useWoodTexture } from './_lesson-scene-kit';
 
 export interface StatorSize {
   /** Teeth, evenly spaced from `first` degrees. */

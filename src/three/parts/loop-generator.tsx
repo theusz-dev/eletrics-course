@@ -19,7 +19,7 @@ import { Wire, useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps, Vec3 } from '../types';
 import { extrudeAlongZ } from './_em-geometry';
 import { useSmooth } from './_em-kit';
-import { Arrow, RoundedBox, Tag, useWoodTexture } from './_scene-kit';
+import { Arrow, RoundedBox, Tag, useWoodTexture } from './_lesson-scene-kit';
 
 export interface LoopGeneratorProps {
   /** Loop angle (degrees); 0 = side A on top, no voltage. */

@@ -17,7 +17,7 @@ import { Wire, useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps } from '../types';
 import ElectricShower from './electric-shower';
 import { useSmooth } from './_em-kit';
-import { Display, RoundedBox, Tag, useTileTexture } from './_scene-kit';
+import { Display, RoundedBox, Tag, useTileTexture } from './_lesson-scene-kit';
 
 export interface ShowerStallProps {
   mode?: 'verao' | 'inverno';

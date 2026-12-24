@@ -11,7 +11,7 @@ import { Material } from '../materials/Material';
 import { useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps } from '../types';
 import { merge } from './_power-shared';
-import { Arrow, Tag } from './_scene-kit';
+import { Arrow, Tag } from './_lesson-scene-kit';
 import { Stator, ToothCoil, type StatorSize } from './_stator-kit';
 
 export interface RotatingFieldProps {

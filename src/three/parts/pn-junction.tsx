@@ -15,7 +15,7 @@ import { Material } from '../materials/Material';
 import { Wire, useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps, Vec3 } from '../types';
 import { useSmooth } from './_em-kit';
-import { RoundedBox, SUPPLY_POSTS, SmallSupply, Tag } from './_scene-kit';
+import { RoundedBox, SUPPLY_POSTS, SmallSupply, Tag } from './_lesson-scene-kit';
 
 export interface PnJunctionProps {
   /** Applied voltage (P relative to N). */

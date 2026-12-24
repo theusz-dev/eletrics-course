@@ -9,7 +9,7 @@ import type { Vec3 } from '../types';
 import Breadboard, { breadboardHole, type BreadboardRail } from './breadboard';
 import { RigidJumperRun, type JumperColor } from './jumper-wire';
 import Resistor from './resistor';
-import { SUPPLY_POSTS, SmallSupply } from './_scene-kit';
+import { SUPPLY_POSTS, SmallSupply } from './_lesson-scene-kit';
 
 /** Top of the board (mm). */
 export const BOARD_TOP = 8.5;

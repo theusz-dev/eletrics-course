@@ -12,7 +12,7 @@ import { useDisposable } from '../shapes/Wire';
 import type { PartMeta, PartProps } from '../types';
 import { extrudeAlongZ } from './_em-geometry';
 import { useSmooth } from './_em-kit';
-import { Tag } from './_scene-kit';
+import { Tag } from './_lesson-scene-kit';
 import { Stator, ToothCoil, type StatorSize } from './_stator-kit';
 
 export interface StepperModelProps {
