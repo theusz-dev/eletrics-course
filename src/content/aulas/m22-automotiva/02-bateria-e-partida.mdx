@@ -1,0 +1,223 @@
+---
+titulo: Bateria e partida
+modulo: m22-automotiva
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Ler o CCA e a capacidade de uma bateria e saber o que cada número diz
+  - Fazer e interpretar um teste de carga
+  - Explicar o que o solenoide e o motor de partida fazem quando você gira a chave
+  - Achar um cabo ou borne ruim medindo a queda de tensão durante a partida
+  - Distinguir bateria fraca, cabo oxidado e massa frouxa pelo sintoma e pela medida
+prerequisitos:
+  - m02-circuitos-cc/07-fontes-reais-e-baterias
+  - m03-medicoes/02-medindo-tensao
+  - m08-motores/01-motor-cc
+tags: [bateria, partida, CCA, motor de arranque, solenoide, queda de tensão, borne, massa]
+seguranca: baixa-tensao
+---
+
+Você gira a chave e o carro responde com um "tec-tec-tec" rápido, sem o motor girar. O primeiro palpite costuma ser trocar a bateria. Às vezes é ela, e às vezes a bateria está boa e o problema é um borne sujo que custa cinco minutos para limpar. A diferença entre os dois casos aparece em uma medida que qualquer multímetro faz.
+
+## A ideia: muita corrente por um caminho curto
+
+O <Term id="corrente-de-partida">motor de partida</Term> é o maior consumidor do carro. Para girar o motor a combustão contra a compressão, ele puxa centenas de ampères por alguns segundos. Com tanta corrente, qualquer resistência pequena no caminho vira um problema grande, pela lei de Ohm:
+
+$$
+V_\text{perdida} = R \cdot I
+$$
+
+- $V_\text{perdida}$: tensão que fica no cabo ou no borne, em volts (V);
+- $R$: resistência daquele trecho, em ohms (Ω);
+- $I$: corrente que passa, em ampères (A).
+
+Com 200 A, um borne com **0,02 Ω** rouba 4 V. O motor de partida, que precisava de mais de 9 V, fica sem força.
+
+O caminho da corrente tem três partes: a bateria, o cabo positivo até o motor de partida e o **cabo de massa**, que leva a corrente de volta, da carcaça do motor ao polo negativo. A <Term id="massa">massa</Term> costuma ser esquecida e é tão importante quanto o positivo.
+
+<Model3D
+  part="car-battery"
+  props={{ capacity: 60, cablesConnected: true }}
+  annotations
+  caption="Bateria de 60 Ah com os cabos ligados. Os bornes cônicos precisam de contato firme e limpo."
+/>
+
+Quando você gira a chave, o positivo chega ao terminal 50 do **<Term id="solenoide">solenoide</Term>**. Ele é um eletroímã que puxa um êmbolo e faz duas coisas: empurra o pinhão de partida contra o volante do motor e fecha um contato grosso, que liga o terminal 30 (o cabo da bateria) ao motor. Para puxar o êmbolo são duas bobinas, uma forte e outra que só segura. Depois que o contato fecha, só a de segurar continua consumindo corrente.
+
+## A bateria: duas etiquetas
+
+A etiqueta da bateria traz dois números que medem coisas diferentes:
+
+| Número | Exemplo | O que diz |
+| --- | --- | --- |
+| Capacidade (Ah) | 60 Ah | Quanta energia ela guarda para o consumo lento |
+| <Term id="cca">CCA</Term> (A) | 450 A | Quanta corrente ela entrega na partida |
+
+A bateria é como uma fonte com uma <Term id="resistencia-interna">resistência interna</Term> em série (aula <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />). Ela sobe quando a bateria está velha, descarregada ou fria. A tensão que sobra nos polos é:
+
+$$
+V = E - I \cdot r
+$$
+
+- $E$: tensão sem carga (12,65 V numa bateria cheia e em repouso);
+- $r$: resistência interna, em ohms;
+- $I$: corrente puxada, em ampères.
+
+Por isso medir a bateria **sem carga** engana. Uma bateria no fim da vida pode mostrar 12,5 V parada e desabar quando você pede corrente.
+
+## Explore: o teste de carga
+
+O teste de carga pede da bateria cerca de **metade do CCA** por 15 segundos e olha a tensão nos polos no fim. O limite mais usado é 9,6 V a 21 °C, e ele cai um pouco no frio (cerca de 9,4 V a 10 °C e 9,1 V perto de 0 °C). Consulte o manual do testador que você usar, porque os limites podem variar.
+
+<Simulation circuit="m22/teste-de-carga" height={300} instruments={['multimetro']} />
+
+1. Ligue o testador na bateria nova. Que tensão e que corrente aparecem?
+2. Troque para a bateria no fim da vida. A etiqueta continua a mesma. A tensão passa no teste?
+3. Volte para a bateria nova e baixe a temperatura para −10 °C. O que muda?
+
+A bateria nova segura cerca de **10,5 V** com uns 230 A. A cansada cai para cerca de **8,4 V** e reprova, mesmo mostrando 12,65 V antes de ligar o testador.
+
+<Callout type="atencao" title="Antes de testar">
+Carregue a bateria antes do teste: uma bateria boa e descarregada também reprova. E nunca use um pedaço de fio ou uma chave de boca como "carga".
+</Callout>
+
+## Explore: a partida
+
+Agora o carro inteiro: bateria, dois cabos grossos, solenoide e motor de partida. Gire a chave e olhe as três tensões: na bateria, no cabo positivo e no cabo de massa. A simulação roda a um quarto da velocidade real para você conseguir ler; a aba Gráfico guarda o que aconteceu.
+
+<Simulation circuit="m22/partida" instruments={['multimetro', 'grafico']} />
+
+1. Com tudo limpo, gire a chave. A que tensão a bateria cai? O motor pega? Quanto cai em cada cabo?
+2. Reinicie (↻), escolha a bateria **cansada** e **pela metade** e gire a chave de novo. Ouça com os olhos: quantas vezes o solenoide bate?
+3. Volte à bateria boa e escolha o **borne positivo oxidado**. A bateria continua com tensão alta. Para onde foram os volts?
+4. Limpe o positivo e afrouxe o **cabo de massa**. O sintoma se parece com o de qual defeito?
+
+Com o carro em ordem, a tensão da bateria fica em torno de 10 a 11 V durante a partida, o motor pega e cada cabo perde menos de 0,3 V. Com a bateria cansada, a tensão desaba para perto de 4 V, o solenoide solta, a tensão volta, ele puxa de novo, e isso se repete: é o "tec-tec-tec". Com o borne oxidado, a bateria continua com cerca de 10 V e **4 V ficam no cabo positivo**. Com a massa ruim, o solenoide também bate, e a prova está na queda do cabo de massa.
+
+## Exemplo resolvido
+
+Na simulação com o borne oxidado, o voltímetro entre o polo positivo da bateria e o terminal 30 do motor de partida marca cerca de 4 V, com cerca de 265 A passando. Quanto vale a resistência do mau contato?
+
+$$
+R = \frac{V}{I} = \frac{4\,\text{V}}{265\,\text{A}} \approx 0{,}015\,\Omega
+$$
+
+E a potência que esse borne transforma em calor:
+
+$$
+P = V \cdot I = 4\,\text{V} \cdot 265\,\text{A} \approx 1.060\,\text{W}
+$$
+
+Mais de 1 kW num pedaço de metal do tamanho de um dedo. É por isso que um borne ruim esquenta, derrete o plástico e pode até soltar fumaça.
+
+## Na prática
+
+<RealCase title="O teste de queda de tensão, passo a passo">
+
+1. Desative a partida do motor a combustão conforme o manual do carro (em muitos, retirando o fusível da bomba de combustível), para ele girar sem pegar.
+2. Câmbio em ponto morto (ou em P), freio de mão puxado, mãos e roupas longe da correia.
+3. Coloque o multímetro em tensão CC. Ponta vermelha no **polo** positivo da bateria (no chumbo, não no grampo) e ponta preta no parafuso do terminal 30 do motor de partida.
+4. Peça para alguém girar a chave por até 5 segundos e leia o valor.
+5. Repita entre a carcaça do motor de partida e o **polo** negativo.
+
+Como referência, até cerca de **0,5 V** no lado positivo e até cerca de **0,2 V** no lado de massa são aceitáveis, mas vale o que o manual do carro disser. Acima disso, limpe e reaperte conexão por conexão, medindo cada trecho.
+
+</RealCase>
+
+Uma medida que economiza dinheiro: se a tensão nos polos da bateria se mantém e a queda está no cabo, trocar a bateria não resolve.
+
+## Erros comuns e segurança
+
+- **Medir com a ponta no grampo, e não no polo.** A resistência entre o polo e o grampo fica fora da medida, e ela é uma das mais comuns.
+- **Trocar a bateria sem testar o resto.** Um cabo oxidado continua ali com a bateria nova.
+- **Girar a chave por muito tempo.** O motor de partida foi feito para alguns segundos. Espere pelo menos 30 segundos entre tentativas.
+- **Encostar metal no positivo.** Uma chave que toca o positivo e a carroceria leva centenas de ampères. Tire primeiro o **negativo** e ligue-o por último.
+- **Faísca perto da bateria.** Uma bateria em carga solta hidrogênio. Na chupeta, a última garra vai num ponto de massa do motor, longe dela.
+- **Ligar o multímetro em corrente (A) nos polos.** É um curto. Para corrente de partida usa-se um alicate amperímetro.
+
+Trabalhar com o motor girando exige cuidado com correias e ventoinha. Se o carro for híbrido ou elétrico, **não toque em cabos de cor laranja**: são de alta tensão, e só pessoa habilitada mexe neles.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Um cabo positivo com 0,012 Ω conduz 180 A na partida. Quantos volts se perdem nele?',
+      answer: 2.16,
+      tolerance: 0.03,
+      unit: 'V',
+      explanation: 'V = R · I = 0,012 × 180 = 2,16 V. É muito acima de 0,5 V: o cabo ou o borne precisam de atenção.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'A bateria mostra 12,5 V parada. Isso prova que ela está boa?',
+      options: [
+        {
+          text: 'Não: a tensão sem carga não mostra a resistência interna',
+          correct: true,
+          feedback: 'É o teste de carga, ou a medida durante a partida, que mostra se ela ainda entrega corrente.',
+        },
+        {
+          text: 'Sim, acima de 12,4 V ela está sempre boa',
+          feedback: 'Uma bateria velha pode mostrar 12,5 V parada e desabar quando se pede corrente.',
+        },
+        {
+          text: 'Só se o motor estiver ligado',
+          feedback: 'Com o motor ligado você mede o alternador, não a bateria.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Durante a partida, a bateria mantém 10,8 V, mas há 3,5 V entre o polo positivo e o terminal 30. Onde está o defeito?',
+      options: [
+        {
+          text: 'No cabo ou nos bornes do positivo',
+          correct: true,
+          feedback: 'A tensão que falta ficou nesse trecho.',
+        },
+        { text: 'Na bateria', feedback: 'Ela mantém a tensão: está entregando o que precisa.' },
+        { text: 'No alternador', feedback: 'O alternador nem está girando direito na partida.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que causa o "tec-tec-tec" quando a bateria está fraca?',
+      options: [
+        {
+          text: 'A tensão cai, o solenoide solta, a tensão volta e ele puxa de novo',
+          correct: true,
+          feedback: 'Puxar o êmbolo pede mais tensão do que a bateria fraca consegue manter com o motor ligado ao circuito.',
+        },
+        { text: 'A correia do alternador patinando', feedback: 'A correia não participa da partida.' },
+        { text: 'O fusível rompendo e voltando', feedback: 'Fusível rompido não volta sozinho.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'No teste de carga, a bateria precisa estar carregada para o resultado valer.',
+      answer: true,
+      explanation: 'Uma bateria boa mas descarregada também reprova. Carregue e repita o teste.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma bateria de 500 A de CCA deve ser testada com qual corrente, em ampères?',
+      answer: 250,
+      tolerance: 1,
+      unit: 'A',
+      explanation: 'Metade do CCA, por 15 segundos.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- A partida puxa centenas de ampères: centésimos de ohm já roubam volts.
+- **CCA** é força para a partida; **Ah** é energia guardada.
+- Bateria: teste de carga com metade do CCA por 15 s e tensão acima de cerca de 9,6 V a 21 °C.
+- Cabos: meça a queda durante a partida, no positivo e na massa.
+- "Tec-tec" pode ser bateria fraca **ou** conexão ruim. A medida separa os dois.
+
+Na próxima aula, o que repõe a carga depois da partida: o <LinkAula id="m22-automotiva/03-alternador" />.
