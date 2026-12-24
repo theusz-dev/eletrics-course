@@ -1,7 +1,7 @@
 /**
  * The KiCad project of the workshop board (lesson 24.8), generated from the
  * same layout as the 3D part and the Gerber files. The committed files in
- * `public/kicad/modulo-rele/` are checked against this in ./kicad.test.ts.
+ * `public/kicad/modulo-rele.zip` are checked against this in ./kicad.test.ts.
  * File format: KiCad 7, which newer versions open and convert.
  */
 import {
@@ -18,6 +18,7 @@ import {
   type NetId,
 } from '../../three/parts/_driver-board-layout';
 import type { Point } from '../../three/pcb/layout';
+import { zip } from './gerber';
 import { RULES } from './roteamento';
 
 export const KICAD_NAME = 'modulo-rele';
@@ -314,3 +315,7 @@ export const kicadFiles = (): Record<string, string> => ({
   [`${KICAD_NAME}.kicad_sch`]: kicadSchematic(),
   [`${KICAD_NAME}.kicad_pcb`]: kicadPcb(),
 });
+
+/** The download of the lessons: one archive, so that no page links to a KiCad file. */
+export const kicadZip = () =>
+  zip(Object.entries(kicadFiles()).map(([name, content]) => ({ name, content })));

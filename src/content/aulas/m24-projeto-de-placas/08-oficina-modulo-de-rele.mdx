@@ -22,17 +22,7 @@ import { getPoster } from '../../../three/catalog';
 
 ## Os arquivos do projeto
 
-Baixe os três na mesma pasta e abra o `.kicad_pro`:
-
-<ul>
-  {['modulo-rele.kicad_pro', 'modulo-rele.kicad_sch', 'modulo-rele.kicad_pcb'].map((file) => (
-    <li>
-      <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/kicad/modulo-rele/${file}`} download>
-        {file}
-      </a>
-    </li>
-  ))}
-</ul>
+Baixe o <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/kicad/modulo-rele.zip`} download>projeto do módulo de relé (.zip)</a>, extraia numa pasta e abra o `modulo-rele.kicad_pro`. Dentro vêm o esquema e a placa.
 
 Os arquivos estão no formato do KiCad 7; versões mais novas abrem e convertem. Antes de pedir a fabricação, rode o DRC, gere os Gerbers e confira no visualizador, como na [aula 24.5](../05-conferir-e-fabricar/). O KiCad avisa que a biblioteca `curso` não está configurada: os footprints já estão dentro da placa.
 

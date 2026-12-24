@@ -117,11 +117,9 @@ test.describe('módulo 24: projeto de placas', () => {
     await expect(bench).toContainText('Isso.');
   });
 
-  test('the KiCad files of the workshop are served', async ({ page }) => {
+  test('the KiCad project of the workshop is served', async ({ page }) => {
     await page.goto(`${MODULE}08-oficina-modulo-de-rele/`);
-    for (const ext of ['kicad_pro', 'kicad_sch', 'kicad_pcb']) {
-      const href = await page.locator(`a[href$="modulo-rele.${ext}"]`).first().getAttribute('href');
-      expect((await page.request.get(href!)).ok(), ext).toBe(true);
-    }
+    const href = await page.locator('a[href$="modulo-rele.zip"]').first().getAttribute('href');
+    expect((await page.request.get(href!)).ok()).toBe(true);
   });
 });
