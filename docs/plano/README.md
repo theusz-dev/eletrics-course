@@ -8,7 +8,8 @@ Curso online, em português do Brasil, que leva qualquer pessoa dos princípios 
 
 | Documento | Conteúdo |
 |-----------|----------|
-| [01-curriculo.md](01-curriculo.md) | 4 partes, 18 módulos, ~113 aulas, com simulações, modelos 3D e casos reais de cada aula; trilhas |
+| [01-curriculo.md](01-curriculo.md) | Partes 1 a 4: 18 módulos, ~113 aulas, com simulações, modelos 3D e casos reais de cada aula; trilhas |
+| [06-especializacoes.md](06-especializacoes.md) | Parte 5: sete módulos e trilhas de especialização, 64 aulas |
 | [02-arquitetura.md](02-arquitetura.md) | Stack e porquês, pastas e donos, formato do conteúdo, motor de simulação (contrato), esquemático, pipeline 3D, bancada, qualidade, deploy, riscos |
 | [03-guia-de-conteudo.md](03-guia-de-conteudo.md) | Tom, estrutura da aula, números e unidades, regras de segurança, checklist |
 | [04-frentes-de-trabalho.md](04-frentes-de-trabalho.md) | Frentes, ondas, dependências, donos de pastas, processo e um brief pronto para cada thread |
