@@ -25,14 +25,15 @@ test('home shows the tracks, the modules and the reference case', async ({ page 
     'Eletricista residencial',
     'Eletrônica maker',
     'Curso completo',
+    'Conserto de eletrodomésticos',
   ]) {
     await expect(tracks.getByRole('heading', { name, exact: true })).toBeVisible();
   }
 
   const modules = page.locator('#modulos');
   await expect(modules.getByRole('heading', { level: 2, name: 'Módulos' })).toBeVisible();
-  // The whole curriculum is shown, published or not: modules 0 to 17.
-  await expect(modules.getByRole('heading', { level: 4 })).toHaveCount(18);
+  // The whole curriculum is shown, published or not: modules 0 to 24.
+  await expect(modules.getByRole('heading', { level: 4 })).toHaveCount(25);
 
   // Nothing studied yet: no "continuar".
   await expect(page.locator('[data-resume]')).toBeHidden();
@@ -42,12 +43,16 @@ test('home shows the tracks, the modules and the reference case', async ({ page 
 test('module catalog lists every planned lesson', async ({ page }) => {
   await page.goto('modulos/');
   const modules = page.locator('details');
-  await expect(modules).toHaveCount(18);
-  // Every module is published: all rows start open and none is "em breve".
+  await expect(modules).toHaveCount(25);
+  // Every module of parts 1 to 4 is published: the rows start open and none is "em breve".
   const last = page.locator('details#m17-projetos');
   await expect(last).toHaveAttribute('open', '');
   await expect(last.getByRole('link', { name: /Lâmpada inteligente|ESP32/ }).first()).toBeVisible();
-  await expect(page.getByText('Em breve')).toHaveCount(0);
+  for (const part of [1, 2, 3, 4]) {
+    await expect(page.locator(`#parte-${part}`).getByText('Em breve')).toHaveCount(0);
+  }
+  // The specializations open little by little.
+  await expect(page.locator('#parte-5 details')).toHaveCount(7);
 
   // A link to a module opens its row.
   await page.goto('modulos/#m08-motores');
@@ -57,6 +62,7 @@ test('module catalog lists every planned lesson', async ({ page }) => {
 test('track page shows who it is for and the steps of the track', async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto('trilhas/');
+  await expect(page.getByRole('heading', { level: 2, name: 'Para aprofundar' })).toBeVisible();
   await page
     .getByRole('link', { name: /Portão eletrônico/ })
     .first()
