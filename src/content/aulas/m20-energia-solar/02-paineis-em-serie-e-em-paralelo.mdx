@@ -1,0 +1,204 @@
+---
+titulo: Painéis em série e em paralelo
+modulo: m20-energia-solar
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Somar tensões em série e correntes em paralelo para montar um arranjo de painéis
+  - Conferir se uma string cabe na entrada de um inversor, no frio e no calor
+  - Explicar o que a sombra num painel faz numa string e o papel do diodo de bypass
+  - Reconhecer os riscos da corrente contínua de uma string
+prerequisitos:
+  - m02-circuitos-cc/02-associacao-em-serie
+  - m02-circuitos-cc/03-associacao-em-paralelo
+  - m10-fontes/04-energia-solar
+  - m20-energia-solar/01-consumo-e-sol
+tags: [energia solar, string, série, paralelo, sombreamento, diodo de bypass, inversor, MPPT]
+seguranca: rede
+---
+
+import StringBuilder from '../../../lessons/m20/StringBuilder.tsx';
+
+Uma casa tem oito painéis no telhado. O inversor aceita uma tensão entre 90 e 500 V para achar o ponto de máxima potência, com um limite de 600 V. Um painel sozinho dá 40 V e, com oito deles, o instalador pode juntar tudo em fila, em duas filas ou como quiser. Algumas escolhas funcionam bem, outra queima o inversor e outra faz o sistema nem ligar. Esta aula mostra como decidir.
+
+<Callout type="seguranca-rede">
+  Painel ao sol está sempre ligado e não tem botão de desligar. Uma string soma centenas de volts em corrente
+  contínua, que mata e faz arco. Desligar o disjuntor ou o inversor não tira a tensão dos cabos do telhado.
+  Instalação, ligação e manutenção são de profissional habilitado. Se precisar mexer em qualquer parte da
+  instalação da casa, desligue o disjuntor, teste a ausência de tensão com um instrumento que você acabou de
+  testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame um
+  eletricista habilitado se não tiver segurança.
+</Callout>
+
+## Série soma tensão, paralelo soma corrente
+
+As regras são as da <LinkAula id="m02-circuitos-cc/02-associacao-em-serie">série</LinkAula> e do <LinkAula id="m02-circuitos-cc/03-associacao-em-paralelo">paralelo</LinkAula> com fontes:
+
+| Ligação | Como fazer | Tensão | Corrente |
+|---------|------------|--------|----------|
+| Série | positivo de um no negativo do próximo | soma | a de um painel |
+| Paralelo | positivos juntos, negativos juntos | a de um painel | soma |
+
+Uma fila de painéis em série se chama <Term id="string-fotovoltaica">string</Term>. A potência, nos dois casos, é a soma das potências dos painéis; o que muda é se você a entrega como tensão alta e corrente pequena, ou o contrário. Tensão alta permite fios mais finos e menos perda, e por isso os telhados usam strings longas.
+
+O painel desta aula é o de sempre: 330 W, com 33,7 V e 9,8 A no ponto de máxima potência, 40,6 V em aberto e 10,4 A em curto, medidos a 1.000 W/m² e 25 °C.
+
+## Explore 1: dois painéis em série
+
+<Simulation circuit="m20/paineis-serie" instruments={['multimetro']} />
+
+1. Com a carga em 6,9 Ω, leia a tensão, a corrente e a potência. Cada painel entrega perto de 33,7 V: a tensão do conjunto é o dobro, 67,5 V, e a corrente é a de um painel, 9,8 A, com cerca de 660 W.
+2. Ponha a sombra do painel 2 em 1 (toda a faixa de baixo coberta). A potência cai para cerca de 200 W, e o painel 2 fica com tensão **negativa**, perto de −1,4 V: os três diodos de bypass dele conduzem.
+3. Sem tirar a sombra, baixe a carga para perto de 3,3 Ω. A potência volta a subir para cerca de 315 W. Quem faz esse ajuste sozinho, o tempo todo, é o <Term id="mppt">MPPT</Term> do inversor.
+
+Repare no que aconteceu: a sombra atingiu um painel, mas a potência do **conjunto** caiu muito mais que a metade enquanto a carga estava parada. Numa série, a corrente é uma só, e um painel que gera pouca corrente vira gargalo de todos.
+
+## Explore 2: dois painéis em paralelo
+
+<Simulation circuit="m20/paineis-paralelo" instruments={['multimetro']} />
+
+Agora a tensão do conjunto é a de um painel e a corrente é a soma. Com a carga em 1,7 Ω, são cerca de 33,5 V e 19,7 A, também perto de 660 W. Ponha a sombra no painel 2: ele quase para de gerar, mas o outro segue com a corrente cheia, e a potência fica perto de 260 W. Ajustando a carga para 3 Ω, sobe para uns 385 W, quase a potência de um painel inteiro mais o pouco que o sombreado ainda dá.
+
+O paralelo é mais resistente à sombra, mas tem custo: 20 A pedem fios grossos, e a tensão baixa de um só painel não serve para a entrada da maioria dos inversores.
+
+## Explore 3: monte a string
+
+<StringBuilder client:visible />
+
+Faça estes testes:
+
+1. **Oito painéis em série**, 25 °C: a máxima potência é de cerca de 2.640 W, em 270 V, e cabe no inversor.
+2. **Aumente para 16.** Numa manhã fria a string passa de 670 V em aberto, acima dos 600 V da entrada.
+3. **Volte para 2.** O ponto de máxima potência em um dia quente fica abaixo de 90 V, e o MPPT não alcança.
+4. **Quatro em série, duas strings.** A tensão cabe, mas a corrente soma cerca de 21 A, mais que os 13 A da entrada.
+5. Com oito em série, cubra um painel: a potência cai de 2.640 para 2.300 W. Com dois, para 1.950 W. Cada painel sombreado sai da conta, contornado pelos diodos, em vez de derrubar a string inteira.
+
+## Frio e calor
+
+A tensão sobe no frio e cai no calor (cerca de 0,3 % por grau, típico). Por isso a string se confere duas vezes:
+
+- **Tensão máxima:** em aberto, na menor temperatura do lugar. Oito painéis a 10 °C chegam a cerca de 338 V.
+- **Tensão mínima:** a de máxima potência, numa tarde quente, quando as células passam de 60 °C. A 70 °C, os oito ficam em 229 V, dentro da faixa do MPPT.
+
+Os valores exatos vêm das folhas de dados do painel e do inversor, e o projeto segue a ABNT NBR 16690, a norma brasileira para instalações de arranjos fotovoltaicos.
+
+## Sombra, diodos de bypass e otimizadores
+
+Dentro de cada painel há células em série, divididas em três grupos, cada um com um <Term id="diodo-de-bypass">diodo de bypass</Term>. Quando um grupo gera menos corrente que a string, o diodo conduz e desvia a corrente por fora dele. Sem os diodos, a corrente da string seria forçada através das células sombreadas, que esquentam como resistores e viram **pontos quentes**.
+
+<Model3D
+  part="solar-panel"
+  props={{ cells: 60, shade: 0.6 }}
+  annotations
+  caption="Um painel com uma folha sobre uma célula. Atrás dele fica a caixa de junção com os três diodos de bypass."
+/>
+
+Para sombra que aparece só em parte do telhado, há quatro caminhos: tirar a causa (mudar a antena de lugar); pôr os painéis sombreados numa string separada, em outra entrada do inversor; usar **otimizadores**, um conversor por painel; ou **microinversores**, um inversor por painel.
+
+<DeepDive title="Por que o gráfico às vezes tem dois picos">
+  Numa string com parte sombreada, a curva de potência pode ter dois picos: um em tensão alta e corrente baixa,
+  com todos os painéis na corrente da célula pior, e outro em tensão menor e corrente cheia, com os diodos
+  contornando os grupos sombreados. O MPPT que apenas sobe a ladeira mais próxima pode ficar preso no menor.
+  Os inversores atuais varrem a curva inteira de tempos em tempos para achar o maior.
+</DeepDive>
+
+## Exemplo resolvido: oito painéis
+
+O inversor aceita até 600 V, rastreia entre 90 e 500 V e até 13 A por entrada. A casa tem oito painéis de 330 W.
+
+1. **Tensão em aberto no frio:** $8 \times 42{,}2 \approx 338$ V, abaixo de 600 V. ✔
+2. **Máxima potência no calor:** 229 V, entre 90 e 500 V. ✔
+3. **Corrente:** cerca de 10,4 A, abaixo de 13 A. ✔
+
+Os oito em série servem. Se houvesse sombra em dois deles à tarde, vale pôr os seis livres numa string e os dois sombreados em outra entrada, se o inversor tiver duas. Aí, a string curta tem que continuar acima de 90 V no calor.
+
+<RealCase title="A string que desligava no verão">
+  Um sistema de três painéis em série gerava bem no inverno, mas nas tardes de verão o inversor desligava e
+  religava sem parar. A tensão de máxima potência de três painéis quentes fica por volta de 86 V, abaixo dos
+  90 V que o rastreador alcançava. Juntar os três com mais dois de outra água do telhado, numa string de cinco
+  painéis com a mesma orientação, resolveu. A conferência no calor teria achado o problema antes de instalar.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Misturar painéis diferentes** na mesma string: a corrente fica a do pior.
+- **Juntar na mesma string telhados com direções diferentes.** Cada direção pede o próprio MPPT.
+- **Conferir só em 25 °C.** O frio aumenta a tensão e pode queimar o inversor.
+- **Desconectar um conector com corrente.** Os conectores de engate não são chaves. Abra a chave seccionadora de CC, confira que a corrente é zero e só então desconecte.
+- **Três ou mais strings em paralelo sem fusível.** Costuma-se pôr um fusível em cada string: uma com defeito receberia a corrente de todas as outras.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Cinco painéis de 33,7 V no ponto de máxima potência, em série, dão que tensão?',
+      answer: 168.5,
+      tolerance: 0.01,
+      unit: 'V',
+      explanation: 'As tensões se somam: 5 × 33,7 = 168,5 V.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Três painéis de 9,8 A em paralelo entregam quantos ampères no ponto de máxima potência?',
+      answer: 29.4,
+      tolerance: 0.02,
+      unit: 'A',
+      explanation: 'As correntes se somam: 3 × 9,8 = 29,4 A.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Em que condição a tensão em aberto da string é maior?',
+      options: [
+        {
+          text: 'Numa manhã fria e ensolarada',
+          correct: true,
+          feedback: 'Isso. O frio sobe a tensão; é o caso que se confere contra o limite do inversor.',
+        },
+        {
+          text: 'Numa tarde quente e ensolarada',
+          feedback: 'O calor reduz a tensão. Esse é o caso que se confere contra o mínimo do MPPT.',
+        },
+        {
+          text: 'À noite',
+          feedback: 'Sem luz não há corrente nem tensão.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Numa string, um painel sombreado sem diodos de bypass limita a corrente de todos.',
+      answer: true,
+      explanation: 'A corrente é a mesma na série. Os diodos existem para desviá-la do grupo fraco.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Uma sombra atinge dois painéis de oito. O que resolve melhor, se o inversor tem duas entradas com MPPT?',
+      options: [
+        {
+          text: 'Pôr os dois sombreados numa string e os seis livres noutra, conferindo a tensão mínima de cada uma',
+          correct: true,
+          feedback: 'Isso. Cada entrada acha o próprio ponto de máxima potência. Só confira se a string curta fica acima do mínimo do MPPT no calor.',
+        },
+        {
+          text: 'Ligar os oito em paralelo',
+          feedback: 'A tensão de um painel (cerca de 30 V no calor) fica abaixo da faixa do inversor, e a corrente passa do limite.',
+        },
+        {
+          text: 'Tirar os diodos de bypass',
+          feedback: 'Sem diodos, a sombra gera pontos quentes e derruba a string inteira.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- **Série** soma tensão; **paralelo** soma corrente. A potência é a soma dos painéis.
+- A **string** se confere no frio (tensão máxima), no calor (mínimo do MPPT) e na corrente por entrada.
+- A sombra num painel de uma série custa mais que a área: os **diodos de bypass** contornam o grupo fraco e protegem contra pontos quentes.
+- Strings separadas, otimizadores e microinversores isolam a sombra.
+- A **corrente contínua** de um telhado não desliga e mata: só profissional mexe.
