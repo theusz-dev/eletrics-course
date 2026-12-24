@@ -30,7 +30,15 @@ import {
   Warmup,
 } from './helpers';
 import { useReducedMotion } from './motion';
-import { guessQuality, QUALITY, QUALITY_LABELS, useQuality, type QualityLevel } from './quality';
+import { Pacer } from './pace';
+import {
+  canvasSettings,
+  guessQuality,
+  QUALITY,
+  QUALITY_LABELS,
+  useQuality,
+  type QualityLevel,
+} from './quality';
 import { Stage } from './Stage';
 import { useStartTurn } from './startQueue';
 import { useInView } from './useInView';
@@ -113,6 +121,7 @@ export default function Viewer({
   const fixed = useQuality((s) => s.fixed);
   const choose = useQuality((s) => s.choose);
   const quality = QUALITY[level];
+  const canvas = canvasSettings(level);
   const [ceiling] = useState<QualityLevel>(() =>
     typeof window === 'undefined' ? 'alta' : guessQuality(),
   );
@@ -232,10 +241,10 @@ export default function Viewer({
               key={quality.postprocessing ? 'composer' : 'direct'}
               className="m3d__canvas"
               frameloop="demand"
-              dpr={quality.dpr}
+              dpr={canvas.dpr}
               camera={{ fov: 30, near: 0.1, far: 5000, position: [60, 45, 100] }}
               gl={{
-                antialias: !quality.postprocessing,
+                antialias: canvas.antialias,
                 alpha: false,
                 powerPreference: 'high-performance',
                 preserveDrawingBuffer: capture,
@@ -246,6 +255,7 @@ export default function Viewer({
                 if (isSoftwareRenderer(context) && !fixed) useQuality.setState({ level: 'baixa' });
               }}
             >
+              <Pacer />
               <Suspense fallback={null}>
                 <ViewProvider
                   explode={exploded}

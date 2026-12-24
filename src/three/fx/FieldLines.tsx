@@ -16,6 +16,7 @@ import {
   type InstancedMesh,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { useNextFrame } from '../core/pace';
 import type { Vec3 } from '../types';
 import { fieldLines, type FieldLinesOptions, type FieldSource } from './field';
 
@@ -138,11 +139,12 @@ export function FieldLines({
   };
 
   useEffect(place);
-  useFrame(({ invalidate }, delta) => {
+  const next = useNextFrame();
+  useFrame((_, delta) => {
     if (!flow) return;
     phase.current += flow * Math.min(delta, 0.05);
     place();
-    invalidate();
+    next();
   });
 
   if (!geometry) return null;
