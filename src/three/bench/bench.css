@@ -1,0 +1,38 @@
+/* 3D bench inside a simulation. */
+
+/* Taps reach the parts while the page still scrolls under the finger. */
+.bench .m3d__viewport[data-touch='inativo'] .m3d__canvas {
+  pointer-events: auto;
+}
+
+.bench .m3d__viewport[data-touch='inativo'] canvas {
+  touch-action: pan-y !important;
+}
+
+.bench .sim-inspector {
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+}
+
+.bench__hint {
+  align-self: center;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+/* These buttons have no icon, so their text stays on small screens. */
+@media (max-width: 30rem) {
+  .bench .m3d__btn:not(.m3d__btn--icon) {
+    width: auto;
+    padding: 0 0.625rem;
+  }
+
+  .bench__hint {
+    flex-basis: 100%;
+    padding: 0.25rem 0.375rem 0;
+  }
+
+  .bench .m3d__spacer {
+    display: none;
+  }
+}

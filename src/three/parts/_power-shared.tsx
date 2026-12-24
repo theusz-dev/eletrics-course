@@ -11,7 +11,6 @@ import {
   Curve,
   ExtrudeGeometry,
   Float32BufferAttribute,
-  FrontSide,
   type Group,
   LatheGeometry,
   PlaneGeometry,
@@ -23,10 +22,9 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { damp, easeInOut, transitionStep, useReducedMotion } from '../core/motion';
-import { useQuality } from '../core/quality';
 import { useView } from '../core/view';
 import { Material, type MaterialProps } from '../materials/Material';
-import { PRESETS, type MaterialPreset, type PresetName } from '../materials/presets';
+import { type MaterialPreset, type PresetName } from '../materials/presets';
 import { useCanvasTexture } from '../materials/textures';
 import { FieldLines } from '../fx/FieldLines';
 import type { FieldSource } from '../fx/field';
@@ -449,25 +447,10 @@ export type MetalFinish = Extract<PresetName, 'brass' | 'aluminum' | 'nickel' | 
 /**
  * Thin clear glass that the cutaway opens without painting the far wall as a
  * cut face (a bulb wall is too thin to show one): front faces only, clipped
- * by the moving cut plane. Falls back to plain blending on the lowest quality.
+ * by the moving cut plane.
  */
 export function ClearGlass(overrides: MaterialPreset) {
-  const { cutaway, cutPlanes } = useView();
-  const low = useQuality((s) => s.level === 'baixa');
-  const params: MaterialPreset = { ...PRESETS.glass, ...overrides };
-  if (low && params.transmission) {
-    params.opacity = 1 - params.transmission * 0.85;
-    params.transmission = 0;
-    params.transparent = true;
-    params.depthWrite = false;
-  }
-  return (
-    <meshPhysicalMaterial
-      {...params}
-      side={FrontSide}
-      clippingPlanes={cutaway ? cutPlanes : null}
-    />
-  );
+  return <Material preset="glass" clip thin {...overrides} />;
 }
 
 /** Outline of a rounded rectangle in XZ with outward normals, starting at the back centre (−Z) and running −X → +Z → +X. */
