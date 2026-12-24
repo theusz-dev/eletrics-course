@@ -4,6 +4,7 @@
  * can be fixed by the student (saved in localStorage).
  */
 import { create } from 'zustand';
+import { drawsInSoftware } from './webgl';
 
 export type QualityLevel = 'alta' | 'media' | 'baixa';
 
@@ -24,6 +25,12 @@ export interface QualitySettings {
   multisampling: number;
   /** Contact shadow texture size. */
   shadowResolution: number;
+  /** Seconds between contact shadow updates; 0 follows every frame. */
+  shadowRefresh: number;
+  /** Cast shadow map size of the key light; 0 turns the cast shadows off. */
+  keyShadow: number;
+  /** Fine surface detail: material grain, uneven shine of the bench top. */
+  surfaceDetail: boolean;
   /** HDRI file: `1k` (1024 × 512) or `512` (512 × 256). */
   hdri: '1k' | '512';
 }
@@ -37,6 +44,9 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     bloom: true,
     multisampling: 4,
     shadowResolution: 1024,
+    shadowRefresh: 0,
+    keyShadow: 2048,
+    surfaceDetail: true,
     hdri: '1k',
   },
   media: {
@@ -47,6 +57,9 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     bloom: true,
     multisampling: 2,
     shadowResolution: 512,
+    shadowRefresh: 0,
+    keyShadow: 1024,
+    surfaceDetail: true,
     hdri: '512',
   },
   baixa: {
@@ -57,9 +70,22 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
     bloom: false,
     multisampling: 0,
     shadowResolution: 256,
+    shadowRefresh: 0.4,
+    keyShadow: 0,
+    surfaceDetail: false,
     hdri: '512',
   },
 };
+
+/**
+ * What the canvas is created with. Drawing on the CPU pays for every pixel, so
+ * the lowest level gives up some sharpness there to keep the page responsive.
+ */
+export function canvasSettings(level: QualityLevel): { dpr: [number, number]; antialias: boolean } {
+  const { dpr, postprocessing } = QUALITY[level];
+  if (level === 'baixa' && drawsInSoftware()) return { dpr: [0.75, 0.75], antialias: false };
+  return { dpr, antialias: !postprocessing };
+}
 
 const ORDER: QualityLevel[] = ['baixa', 'media', 'alta'];
 const STORAGE_KEY = 'curso:v1:qualidade-3d';
@@ -73,7 +99,7 @@ interface NavigatorHints {
 export function guessQuality(): QualityLevel {
   if (typeof navigator === 'undefined') return 'media';
   const hints = navigator as Navigator & NavigatorHints;
-  if (hints.connection?.saveData) return 'baixa';
+  if (hints.connection?.saveData || drawsInSoftware()) return 'baixa';
   const cores = navigator.hardwareConcurrency || 4;
   const memory = hints.deviceMemory ?? 8;
   if (cores <= 2 || memory <= 2) return 'baixa';

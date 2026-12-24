@@ -1,6 +1,7 @@
 /**
- * Mechanical couplings between devices: a motor's shaft and the gate it
- * drives, the gate's position and the limit switches that watch it. A device
+ * Mechanical and thermal couplings between devices: a motor's shaft and the
+ * gate it drives, the gate's position and the limit switches that watch it,
+ * a hot plate and the thermostat and thermal fuse fixed to it. A device
  * offers these through `DeviceModel.exposes`; another finds it by element id
  * in `couple()`.
  */
@@ -35,10 +36,16 @@ export interface Actuator {
   readonly active: boolean;
 }
 
+export interface Heat {
+  /** Temperature that a thermostat or thermal fuse fixed to this part feels (°C). */
+  readonly temperature: number;
+}
+
 export interface Exposed {
   shaft?: Shaft;
   track?: Track;
   actuator?: Actuator;
+  heat?: Heat;
 }
 
 /**

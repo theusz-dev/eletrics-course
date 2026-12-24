@@ -78,6 +78,12 @@ export default defineDevice({
         unit: 'N·m',
         min: 0,
       },
+      cooling: {
+        default: 1,
+        label: 'Ventilação da carcaça (1 = motor fechado; maior quando a hélice sopra o motor)',
+        min: 0.1,
+        max: 10,
+      },
     },
     readouts: [
       'rpm',
@@ -163,7 +169,14 @@ export default defineDevice({
     });
 
     return {
-      exposes: { shaft },
+      exposes: {
+        shaft,
+        heat: {
+          get temperature() {
+            return tWinding;
+          },
+        },
+      },
       stamp(m) {
         const r1 = circuit(REF_OMEGA).r1;
         m.branch(ba, w1, star, 0, r1);
@@ -231,7 +244,7 @@ export default defineDevice({
         const cw = 0.6 * num(params, 'power');
         const cf = 6 * num(params, 'power');
         const rwf = 75 / num(params, 'power');
-        const rfa = 250 / num(params, 'power');
+        const rfa = 250 / num(params, 'power') / num(params, 'cooling');
         // Backward Euler on the winding and frame temperatures.
         const a11 = cw / dt + 1 / rwf;
         const a12 = -1 / rwf;

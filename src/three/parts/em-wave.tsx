@@ -233,6 +233,7 @@ export const meta: PartMeta = {
       p.running === false ? ' A onda está parada.' : ' A onda avança para longe da antena.';
     return `Onda de rádio de ${mhz(l.f)} MHz saindo de uma antena vertical de ¼ de onda, com ${cm(l.quarter)} cm, sobre um pequeno plano de terra de metal. O campo elétrico (laranja) sobe e desce no mesmo plano da antena.${b} A seta mostra a direção em que a onda viaja, à velocidade da luz. Comprimento de onda λ = ${cm(l.lambda)} cm; o desenho mostra ${cycles} ${l.cycles === 1 ? 'ciclo' : 'ciclos'}, em tamanho real.${motion}`;
   },
+  ground: 'nenhum',
   view: [0.42, 0.3, 1],
   animated: (p) => p.running !== false,
 };
