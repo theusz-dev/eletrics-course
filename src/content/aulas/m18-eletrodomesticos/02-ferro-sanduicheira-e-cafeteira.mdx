@@ -1,0 +1,313 @@
+---
+titulo: Ferro, sanduicheira e cafeteira
+modulo: m18-eletrodomesticos
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar o caminho da corrente num aparelho que aquece, do plugue à resistência
+  - Diferenciar o termostato, que liga e desliga o tempo todo, do fusível térmico, que abre uma vez só
+  - Calcular a resistência que o multímetro deve mostrar a partir da potência da etiqueta
+  - Encontrar a peça com defeito medindo com o aparelho fora da tomada
+prerequisitos:
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+  - m15-diagnostico/01-metodo-de-diagnostico
+tags: [ferro de passar, sanduicheira, cafeteira, termostato, fusível térmico, conserto]
+seguranca: rede
+---
+
+import BancadaAparelho from '../../../lessons/m18/BancadaAparelho';
+
+O ferro de passar que ontem funcionava hoje não esquenta. A cafeteira ficou esquecida ligada e agora nem acende. A sanduicheira aquece tanto que queima o pão. São três aparelhos diferentes com quase o mesmo circuito por dentro: um fio que esquenta, uma chave que sente a temperatura e uma proteção que se sacrifica se tudo der errado.
+
+Quem entende um deles sabe procurar o defeito nos três. E a maior parte da procura é feita com o aparelho **fora da tomada**, só com o multímetro.
+
+<Callout type="seguranca-rede">
+  Tire o plugue da tomada antes de abrir e espere o aparelho esfriar. Desligar no botão não basta,
+  porque um dos fios continua ligado à rede. Todas as medidas de resistência desta aula são feitas com
+  o plugue na sua mão ou em cima da bancada, à vista. Se for mexer na tomada, desligue o disjuntor,
+  sinalize o quadro e confira a ausência de tensão com um instrumento que você acabou de testar numa
+  tomada energizada. Nunca trabalhe sozinho em rede energizada, e chame um profissional habilitado
+  quando não tiver segurança.
+</Callout>
+
+## Por dentro do ferro
+
+Um ferro a seco tem poucas peças, e a corrente passa por elas em fila, em **série**: plugue, cabo, termostato, fusível térmico, resistência e de volta pelo outro fio do cabo.
+
+<Model3D
+  part="clothes-iron"
+  explode
+  cutaway
+  annotations
+  caption="Ferro de passar a seco. Afaste as peças ou use o corte para ver a resistência fundida na base, o termostato preso nela e o fusível térmico no caminho da corrente."
+/>
+
+**A resistência** é um fio de liga metálica dentro de um tubo, fundido na base de alumínio. Entre o fio e o tubo há um pó mineral que conduz bem o calor e não conduz eletricidade. O calor vem do <Term id="efeito-joule">efeito Joule</Term>.
+
+**O termostato** é uma chave que abre com o calor. Dentro dele, um <Term id="bimetal">bimetal</Term> se curva quando esquenta e separa os contatos. O seletor de tecidos é um parafuso que muda o quanto a lâmina precisa curvar.
+
+**O fusível térmico** é a última proteção. Se a base passar muito da temperatura normal, ele abre e **não volta mais**.
+
+**A lâmpada-piloto** fica em paralelo com a resistência, depois do termostato. Ela acende enquanto há tensão na resistência e apaga quando o termostato abre. Piloto apagada num ferro quente é o funcionamento normal.
+
+### Por que a temperatura sobe e desce
+
+O <Term id="termostato">termostato</Term> não segura uma temperatura exata. Ele abre num valor e só fecha de novo alguns graus abaixo. Essa diferença se chama <Term id="histerese">histerese</Term>, e existe de propósito: sem ela, o contato ligaria e desligaria sem parar, faiscando até queimar. Na base do ferro, o resultado é um sobe e desce lento em torno da temperatura escolhida.
+
+### Termostato e fusível térmico não fazem a mesma coisa
+
+|                      | Termostato                 | Fusível térmico              |
+| -------------------- | -------------------------- | ---------------------------- |
+| Quando age           | Em todo uso, várias vezes  | Só se o termostato falhar    |
+| Depois de abrir      | Fecha sozinho ao esfriar   | Fica aberto para sempre      |
+| O que decide a troca | Não fecha frio ou não abre | Abriu: troque e ache a causa |
+
+<Model3D
+  part="thermal-fuse"
+  explode
+  cutaway
+  annotations
+  caption="Fusível térmico em corte. Uma pastilha segura a mola; na temperatura gravada no corpo ela derrete, a mola empurra e o contato se separa."
+/>
+
+Um <Term id="fusivel-termico">fusível térmico</Term> aberto é um recado: alguma coisa deixou o aparelho quente demais. Colocar um pedaço de fio no lugar dele tira a única peça que impediria um incêndio na próxima falha. **Nunca faça isso**, nem para testar.
+
+## A sanduicheira e a cafeteira
+
+A **sanduicheira** tem uma resistência em cada chapa. O termostato costuma ser um disco de temperatura fixa, sem seletor, encostado numa das chapas. Muitos modelos têm duas lâmpadas: uma indica que há energia e a outra, que a chapa chegou à temperatura. O ponto fraco é o fio que passa pela dobradiça, que dobra toda vez que alguém abre a tampa.
+
+<Model3D
+  part="disc-thermostat"
+  explode
+  cutaway
+  annotations
+  caption="Termostato de disco. O disco bimetálico salta de uma curvatura para a outra e empurra um pino, que abre os contatos."
+/>
+
+Na **cafeteira** de filtro, a mesma resistência faz dois serviços: aquece a placa da jarra e ferve a água num tubo de alumínio encostado nela. As bolhas empurram a água para cima, até o pó. Não há bomba: uma válvula simples impede a água de voltar. Quando a água acaba, a temperatura sobe, o termostato abre e passa a manter só a placa quente. Se a cafeteira esquenta mas a água sobe pouco e devagar, o problema costuma ser **calcário** no tubo, e não elétrico.
+
+## A conta que diz se a resistência está boa
+
+A etiqueta do aparelho traz a tensão e a potência. Com elas você calcula a resistência que o multímetro deve mostrar:
+
+$$
+R = \frac{V^2}{P}
+$$
+
+em que $V$ é a tensão da etiqueta, em volts, e $P$ é a potência, em watts. O resultado sai em ohms. Para um ferro de 127 V e 1.200 W:
+
+$$
+R = \frac{127^2}{1200} \approx 13{,}4\,\Omega \qquad I = \frac{P}{V} = \frac{1200}{127} \approx 9{,}4\,\text{A}
+$$
+
+A resistência fria mede um pouco menos do que quente, e a potência real varia de uma peça para outra. Aceite uma diferença de uns 10 % (típico). O que denuncia defeito é outra ordem de grandeza: "OL" (aberta) ou quase zero (em curto).
+
+<DeepDive title="Quanto tempo o ferro leva para esquentar?">
+
+A base guarda calor. A nossa, com cerca de meio quilo de alumínio, precisa de $C = 450\,\text{J}$ para cada grau. Para ir de 25 °C a 200 °C:
+
+$$
+t \approx \frac{C \cdot \Delta T}{P} = \frac{450 \times 175}{1200} \approx 66\,\text{s}
+$$
+
+No simulador leva cerca de 80 s, porque parte do calor escapa para o ar enquanto a base esquenta, e a queda na fiação tira um pouco da potência.
+
+Já quente, a base só precisa repor o que perde. Se ela perde 1,5 W por grau acima do ambiente, a 192 °C são $1{,}5 \times 167 \approx 250\,\text{W}$. A resistência de 1.200 W fica ligada cerca de $250 / 1200 \approx 21\,\%$ do tempo. É o termostato que faz essa conta, abrindo e fechando.
+
+</DeepDive>
+
+## Explore: o ferro no simulador
+
+<Simulation circuit="m18/ferro" layout="esquema+3d" />
+
+A simulação corre dez vezes mais rápido que o tempo real.
+
+1. Deixe o ferro em algodão e observe a lâmpada-piloto. Em que temperatura ela apaga? Em que temperatura volta a acender?
+2. Mude o uso para "Passando roupa úmida". O termostato passa mais tempo fechado ou aberto?
+3. Escolha "Contato colado" no termostato. O que acontece com a temperatura? Quem desliga o ferro no fim?
+4. Reinicie, volte o termostato para "Bom" e escolha a resistência "Rompida". A lâmpada-piloto acende? E o ferro esquenta?
+
+**O que você deve ter visto.** Em algodão, a piloto apaga perto de 200 °C e volta perto de 185 °C. Enquanto aquece, a corrente é de 9,2 A, um pouco menos que os 9,4 A da conta por causa da queda na fiação. Com roupa úmida a base perde mais calor, e o termostato fica mais tempo fechado. Com o contato colado, a temperatura não para de subir até o fusível térmico abrir, a 240 °C, uns 100 segundos depois de ligar. E com a resistência rompida a piloto acende, mas a corrente na resistência é zero e a base continua fria.
+
+Essa última observação já é um diagnóstico: **piloto acesa e base fria** quer dizer que a tensão chega até a resistência, e que o defeito está nela.
+
+## O roteiro de medição
+
+Com o aparelho fora da tomada e frio, siga do geral para o detalhe:
+
+<Steps>
+  <Step>
+    **Olhe e cheire.** Cabo ressecado, plugue derretido, terminal escurecido e marca de fogo contam
+    metade da história.
+  </Step>
+  <Step>
+    **Meça entre os dois pinos do plugue**, na menor escala de resistência, com o seletor numa posição
+    ligada. Perto do valor calculado, o caminho inteiro está bom. "OL" quer dizer que há algo aberto
+    na fila.
+  </Step>
+  <Step>
+    **Meça de cada pino do plugue para a base de metal**, na maior escala. Deve dar "OL". Qualquer
+    valor indica fuga, e o aparelho não pode voltar para a tomada.
+  </Step>
+  <Step>
+    **Abra o aparelho e meça peça por peça.** Cabo, termostato frio e fusível térmico devem dar quase
+    0 Ω. A resistência deve dar o valor da conta. A peça que mostrar "OL" é a culpada.
+  </Step>
+  <Step>
+    **Pergunte por que a peça falhou** antes de comprar outra. Fusível térmico aberto pede um teste
+    cuidadoso do termostato.
+  </Step>
+</Steps>
+
+## Na bancada: ache o defeito
+
+Agora é com você. Escolha onde encostar as duas pontas, anote o que achar útil e diga qual é a peça. São cinco defeitos diferentes, um de cada vez. A lâmpada-piloto não aparece no desenho porque é de neon, e o multímetro a enxerga como um circuito aberto.
+
+<BancadaAparelho client:visible aparelho="ferro" />
+
+Uma boa estratégia é dividir o caminho ao meio: se de P1 até R1 dá quase zero, cabo, termostato e fusível já estão absolvidos com uma medida só.
+
+## Exemplo resolvido: a sanduicheira que não acende
+
+Uma sanduicheira de 127 V e 750 W não aquece e nenhuma lâmpada acende.
+
+**1. O valor esperado.** $R = 127^2 / 750 \approx 21{,}5\,\Omega$ entre os pinos do plugue.
+
+**2. A primeira medida.** Entre os pinos: "OL". O caminho está aberto em algum lugar. De cada pino para a chapa: "OL" também, então não há fuga.
+
+**3. Peça por peça.** Os dois fios do cabo dão 0,3 Ω. O termostato de disco, frio, dá 0,2 Ω. O fusível térmico dá "OL". As duas resistências dão 43 Ω cada; em paralelo, 21,5 Ω, como esperado.
+
+**4. A causa.** O fusível térmico não costuma abrir por conta própria. O termostato fecha frio, mas isso não prova que ele **abre** quente. Os contatos estão escurecidos e com sinal de solda, e a dona conta que os últimos pães saíram queimados. As duas peças são trocadas.
+
+**5. O fusível novo.** Mesma temperatura e corrente igual ou maior que a gravada no antigo. Os terminais são **prensados ou parafusados**, nunca soldados com estanho perto do corpo: o calor do ferro de solda abre o fusível antes de ele ser usado.
+
+**6. O teste final.** Aparelho montado, ainda fora da tomada: 21,9 Ω entre os pinos, "OL" para a chapa. Só então ele volta para a tomada, com alguém olhando o primeiro aquecimento até o termostato desligar.
+
+<RealCase title="O ferro que dá choque">
+
+O ferro esquenta normalmente, mas quem encosta na base sente um formigamento, e numa casa com DR ele desarma. A isolação da resistência absorveu umidade ou trincou, e parte da corrente escapa para a base (veja <Term id="falha-de-isolacao">falha de isolação</Term>). Entre os pinos o multímetro mostra o valor certo. A pista só aparece na medida **do pino para a base**. Como a resistência é fundida na base, não há remendo: troca-se a base ou o ferro. Trocar o plugue de três pinos por um de dois "para o DR parar de cair" só esconde o perigo.
+
+</RealCase>
+
+## Vale a pena consertar?
+
+Cabo, fusível térmico e termostato são peças baratas e a troca é rápida. Resistência fundida na base raramente compensa num ferro comum. Uma regra prática: se a peça custar mais da metade de um aparelho novo equivalente, pese a idade dele antes de decidir. Aparelho com fuga, carcaça derretida ou base trincada vai para a reciclagem de eletrônicos.
+
+## Erros comuns e segurança
+
+- **Fazer uma ligação direta no lugar do fusível térmico ou do termostato.** O aparelho volta a esquentar e perde a proteção contra incêndio.
+- **Trocar o fusível térmico e não procurar a causa.** Com o termostato colado, o novo abre no primeiro uso.
+- **Medir resistência com o aparelho na tomada.** Estraga o multímetro e expõe você à rede.
+- **Usar cabo comum no ferro.** O cabo de ferro tem isolação que aguenta encostar na base quente. O PVC comum derrete.
+- **Emendar o cabo.** A emenda esquenta e se solta com o movimento. Troque o cabo inteiro.
+- **Ligar um aparelho de 127 V em 220 V.** A potência vai com o quadrado da tensão: $220^2 / 13{,}4 \approx 3.600\,\text{W}$, três vezes a normal. A resistência queima em segundos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt:
+        'Uma cafeteira tem na etiqueta 127 V e 800 W. Qual resistência, em ohms, você espera medir entre os pinos do plugue?',
+      answer: 20.2,
+      tolerance: 0.5,
+      unit: 'Ω',
+      explanation: 'R = V²/P = 127²/800 = 16.129/800 ≈ 20,2 Ω.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'A lâmpada-piloto do ferro acende, mas a base continua fria. Qual peça é a suspeita?',
+      options: [
+        {
+          text: 'A resistência',
+          correct: true,
+          feedback:
+            'A piloto fica em paralelo com a resistência. Se ela acende, a tensão chega até ali, e o que não conduz é a resistência.',
+        },
+        {
+          text: 'O fusível térmico',
+          feedback:
+            'Ele fica em série, antes da piloto. Com ele aberto, a piloto também ficaria apagada.',
+        },
+        {
+          text: 'O cabo',
+          feedback: 'Com um fio do cabo rompido, não chegaria tensão à piloto e ela ficaria apagada.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O fusível térmico de uma sanduicheira abriu. O que fazer?',
+      options: [
+        {
+          text: 'Trocar por outro da mesma temperatura e investigar o termostato',
+          correct: true,
+          feedback:
+            'O fusível só abre quando algo deixou a chapa quente demais. Sem achar a causa, o novo abre também.',
+        },
+        {
+          text: 'Esperar esfriar, porque ele fecha sozinho',
+          feedback: 'Quem fecha sozinho é o termostato. O fusível térmico abre uma vez só.',
+        },
+        {
+          text: 'Colocar um de temperatura maior, para não abrir de novo',
+          feedback:
+            'Com temperatura maior, ele deixa a chapa passar do limite para o qual o aparelho foi projetado.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt:
+        'Se a medida entre os dois pinos do plugue dá o valor calculado, o ferro está seguro para usar.',
+      answer: false,
+      explanation:
+        'Essa medida só mostra que o caminho da corrente está inteiro. Falta medir de cada pino para a base de metal: ali deve dar "OL". Um ferro com fuga aquece normalmente e dá choque.',
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Uma sanduicheira tem duas resistências iguais em paralelo, de 40 Ω cada. Quantos ohms você mede entre os pinos se uma delas romper?',
+      answer: 40,
+      tolerance: 1,
+      unit: 'Ω',
+      explanation:
+        'Com as duas boas, a medida seria 20 Ω. Com uma aberta, sobra só a outra: 40 Ω. O aparelho ainda aquece, mas só uma chapa.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'A cafeteira esquenta a placa, mas a água sobe devagar e em pouca quantidade. O que verificar primeiro?',
+      options: [
+        {
+          text: 'Calcário no tubo de aquecimento',
+          correct: true,
+          feedback:
+            'A resistência está funcionando. O tubo estreitado pelo calcário deixa passar pouca água. Uma limpeza com descalcificante, conforme o manual, costuma resolver.',
+        },
+        {
+          text: 'O fusível térmico',
+          feedback: 'Se ele tivesse aberto, a placa não esquentaria.',
+        },
+        {
+          text: 'A bomba de água',
+          feedback:
+            'A cafeteira de filtro comum não tem bomba: quem empurra a água são as bolhas de vapor.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Ferro, sanduicheira e cafeteira têm o mesmo caminho em **série**: cabo, termostato, fusível térmico e resistência.
+- O **termostato** abre e fecha o tempo todo; o **fusível térmico** abre uma vez, e só quando algo falhou.
+- A etiqueta diz quanto medir: $R = V^2/P$ entre os pinos do plugue.
+- Entre cada pino e a parte de metal deve dar **"OL"**. Qualquer valor é fuga, e o aparelho não volta para a tomada.
+- **Piloto acesa e base fria** aponta para a resistência; tudo apagado, para o que vem antes dela.
+- Nenhuma proteção é substituída por um pedaço de fio.
+
+Na próxima aula o calor dá lugar ao movimento: o motor, as velocidades e a bucha seca do <LinkAula id="m18-eletrodomesticos/03-ventilador-de-mesa" />.
