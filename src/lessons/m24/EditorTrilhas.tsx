@@ -10,7 +10,6 @@ import {
   DRIVER_BOARD,
   DRIVER_HOLES,
   DRIVER_PADS,
-  DRIVER_PARTS,
   DRIVER_SLOTS,
   driverSilk,
   encodeTracks,
@@ -215,7 +214,12 @@ export default function EditorTrilhas({ poster }: { poster?: string }) {
           </div>
         </div>
 
-        <div className="editor-trilhas__board">
+        <div
+          className="editor-trilhas__board"
+          role="group"
+          aria-label="Desenho da placa"
+          tabIndex={0}
+        >
           <svg
             viewBox={`-1 -1 ${DRIVER_BOARD.width + 2} ${DRIVER_BOARD.height + 2}`}
             role="img"
