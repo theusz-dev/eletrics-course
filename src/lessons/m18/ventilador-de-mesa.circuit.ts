@@ -177,17 +177,10 @@ export default defineCircuit({
     },
     {
       id: 'velocidade-1',
-      description: 'Na velocidade 1, a hélice gira perto de 790 rpm.',
-      check: { readout: 'M1.rpm', op: 'between', value: [770, 810] },
+      description: 'Na velocidade 1, o motor recebe só uns 58 V.',
+      check: { readout: 'VM', op: 'between', value: [55, 60] },
       at: 30,
       solution: { 'L1.inductance': 0.5 },
-    },
-    {
-      id: 'bucha-seca',
-      description: 'Com a bucha seca, o ventilador não parte na velocidade 1.',
-      check: { readout: 'M1.humming', op: '==', value: true },
-      at: 10,
-      solution: { 'L1.inductance': 0.5, 'M1.load': 0.06 },
     },
     {
       id: 'fusivel-termico',

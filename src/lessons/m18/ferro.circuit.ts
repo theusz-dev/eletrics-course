@@ -176,16 +176,9 @@ export default defineCircuit({
     },
     {
       id: 'algodao',
-      description: 'Em algodão, a base oscila entre 185 °C e 200 °C.',
-      check: { readout: 'R1.temperature', op: 'between', value: [183, 202] },
-      at: 300,
-    },
-    {
-      id: 'seda',
-      description: 'Em seda, a base oscila entre 105 °C e 120 °C.',
-      check: { readout: 'R1.temperature', op: 'between', value: [103, 122] },
-      at: 300,
-      solution: { 'TE.setpoint': 120 },
+      description: 'Em algodão, a base chega perto de 200 °C.',
+      check: { readout: 'R1.temperature', op: 'between', value: [198, 202] },
+      at: 81,
     },
     {
       id: 'colado',

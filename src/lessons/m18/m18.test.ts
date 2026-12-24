@@ -37,7 +37,34 @@ for (const doc of [ferro, ventilador] as CircuitDoc[]) {
   });
 }
 
+/** The page ticks a goal the first time it holds, even in passing. */
+it.each([
+  [ferro as CircuitDoc, 120, ['corrente', 'algodao']],
+  [ventilador as CircuitDoc, 20, ['velocidade-3']],
+])('does not tick a challenge the student has not done: $id', (doc, seconds, expected) => {
+  const sim = new Simulator(doc);
+  sim.refresh();
+  const met = new Set<string>();
+  while (sim.t < seconds) {
+    sim.step();
+    const frame = sim.frame({ samples: false });
+    for (const goal of doc.goals ?? []) if (checkGoal(goal, frame)) met.add(goal.id);
+  }
+  expect([...met]).toEqual(expected);
+});
+
 describe('iron (18.2)', () => {
+  it.each([
+    [200, 183, 202],
+    [120, 103, 122],
+  ])('swings around the %i °C setting', (setpoint, min, max) => {
+    for (const t of [300, 330, 360]) {
+      const r = run(ferro, { 'TE.setpoint': setpoint }, t).readouts;
+      expect(r['R1.temperature']).toBeGreaterThan(min);
+      expect(r['R1.temperature']).toBeLessThan(max);
+    }
+  });
+
   it('reaches the cotton setting in about 80 s and the pilot lamp goes out', () => {
     const heating = run(ferro, {}, 75).readouts;
     expect(heating['TE.closed']).toBe(true);
@@ -55,6 +82,12 @@ describe('iron (18.2)', () => {
 });
 
 describe('table fan (18.3)', () => {
+  it('turns at about 790 rpm at speed 1', () => {
+    const r = run(ventilador, { 'L1.inductance': 0.5 }, 30).readouts;
+    expect(r['M1.rpm']).toBeGreaterThan(770);
+    expect(r['M1.rpm']).toBeLessThan(810);
+  });
+
   it('turns at about 1.100 rpm at speed 2 and does not blow the thermal fuse', () => {
     const r = run(ventilador, { 'L1.inductance': 0.4 }, 600).readouts;
     expect(r['M1.rpm']).toBeGreaterThan(1080);
@@ -76,6 +109,11 @@ describe('table fan (18.3)', () => {
     expect(fast['M1.rpm']).toBeGreaterThan(1550);
     const slow = run(ventilador, { 'C1.fault': 'weak', 'L1.inductance': 0.5 }, 40).readouts;
     expect(slow['M1.rpm']).toBeLessThan(450);
+  });
+
+  it('does not start at speed 1 with a dry bushing', () => {
+    const r = run(ventilador, { 'L1.inductance': 0.5, 'M1.load': 0.06 }, 10).readouts;
+    expect(r['M1.humming']).toBe(true);
   });
 
   it('still starts at speed 3 with a dry bushing', () => {
