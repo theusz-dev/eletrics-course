@@ -21,7 +21,17 @@ export default defineCircuit({
       label: 'Sinal',
       params: { signal: 'tom', amplitude: 2, frequency: 440 },
       control: [
-        { param: 'signal', label: 'Som', kind: 'select' },
+        {
+          param: 'signal',
+          label: 'Som',
+          kind: 'select',
+          options: [
+            { value: 'tom', label: 'Tom puro' },
+            { value: 'melodia', label: 'Melodia' },
+            { value: 'voz', label: 'Voz (a, e, i, o, u)' },
+            { value: 'bateria', label: 'Bateria' },
+          ],
+        },
         {
           param: 'amplitude',
           label: 'Amplitude do sinal (pico)',

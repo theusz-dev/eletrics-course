@@ -3,7 +3,7 @@
  * on-symbol controls, legend, control panel, challenges, instruments, event
  * messages and the 3D scene when the layout asks for it.
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { CircuitDoc } from '../engine/contract';
 import { SimAudio, hasSound } from './audio';
 import { runsOnRealEngine } from './engine';
@@ -20,6 +20,9 @@ import { Schematic } from './ui/Schematic';
 import { Toolbar } from './ui/Toolbar';
 import { ValuesTable } from './ui/ValuesTable';
 import './simulation.css';
+
+// Only circuits with a loudspeaker load the listening panel.
+const ListenPanel = lazy(() => import('./listen/ListenPanel'));
 
 export type Layout = 'esquema' | 'esquema+3d' | '3d';
 
@@ -132,6 +135,11 @@ export default function SimulationApp({
         </div>
         {showSchematic && <Legend />}
         <ControlPanel />
+        {doc.elements.some((el) => el.type === 'loudspeaker') && (
+          <Suspense>
+            <ListenPanel />
+          </Suspense>
+        )}
         <Goals />
         <Instruments items={items} />
         <EventLog />
