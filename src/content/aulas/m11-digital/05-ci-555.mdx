@@ -18,6 +18,7 @@ seguranca: baixa-tensao
 
 import Calculadora555 from '../../../lessons/m11/Calculadora555';
 import Interno555 from '../../../lessons/m11/figures/Interno555.astro';
+import { getPoster } from '../../../three/catalog';
 
 A luz da garagem acende quando o portão começa a se mover e fica acesa mais um minuto depois que ele para. A sinaleira na calçada pisca enquanto o portão anda. O pisca-alerta de um carro antigo estala no painel, num ritmo constante. Os três precisam da mesma coisa: **medir tempo**, com um resistor e um capacitor.
 
@@ -121,7 +122,7 @@ Este é o pisca-pisca clássico de dois LEDs. R1 tem 10 kΩ, C1 tem 10 µF e voc
 
 Com 68 kΩ, são umas 10 piscadas em 10 s: $f = 1{,}44 / ((10\ \text{k} + 136\ \text{k}) \cdot 10\ \mu) \approx 0{,}99$ Hz. O LED 1 fica 0,54 s aceso e o LED 2, 0,47 s. O capacitor oscila entre 3 V e 6 V, sem nunca chegar a zero (só a primeira carga começa em 0 V, por isso o primeiro ciclo é mais longo). Com 33 kΩ a frequência vai a 1,9 Hz, e com 15 kΩ a 3,6 Hz. Como R1 fica igual e R2 diminui, o tempo alto passa a pesar mais e o ciclo de trabalho sobe.
 
-<Calculadora555 client:visible />
+<Calculadora555 client:visible poster={getPoster('timer-breadboard')} />
 
 ## Exemplo resolvido: a luz da garagem por um minuto
 

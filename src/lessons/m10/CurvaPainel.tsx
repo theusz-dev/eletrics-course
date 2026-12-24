@@ -5,6 +5,7 @@
  * (single-diode cells, three strings with bypass diodes).
  */
 import { useId, useMemo, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import { NBSP, formatNumber } from '../m00/formato';
 import { panelCurve } from './solar';
 import '../m00/widget.css';
@@ -25,7 +26,7 @@ const pyP = (p: number) => Y0 - (Math.max(0, p) / P_MAX) * (Y0 - Y1);
 const fmt = (value: number, unit: string, decimals = 1) =>
   `${formatNumber(value, decimals)}${NBSP}${unit}`;
 
-export default function CurvaPainel() {
+export default function CurvaPainel({ poster }: { poster?: string }) {
   const id = useId();
   const [irradiance, setIrradiance] = useState(1000);
   const [temperature, setTemperature] = useState(25);
@@ -84,6 +85,14 @@ export default function CurvaPainel() {
 
       <div className="lw__body cpainel__body">
         <div className="cpainel__figure">
+          <Viewer
+            part="solar-roof"
+            props={{ irradiance, shade: shade / 100, power: curve.mpp.p }}
+            height={340}
+            label="Painel solar no telhado"
+            description={`Painel no telhado com sol de ${fmt(irradiance, 'W/m²', 0)}; o inversor mostra ${fmt(curve.mpp.p, 'W', 0)}.`}
+            poster={poster}
+          />
           <svg className="cpainel__plot" viewBox="0 0 440 300" role="img" aria-label={summary}>
             {[0, 5, 10, 15, 20, 25, 30, 35, 40, 45].map((v) => (
               <g key={`v${v}`}>

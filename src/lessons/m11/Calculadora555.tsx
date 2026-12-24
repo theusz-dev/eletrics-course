@@ -4,8 +4,10 @@
  * values, and sees the times, the frequency and the duty cycle.
  */
 import { useId, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import { formatNumber, formatSI } from '../m00/formato';
 import { astable, monostable } from './calc555';
+import { useTimerOutput } from './saida555';
 import '../m00/widget.css';
 import './calc555.css';
 
@@ -53,7 +55,7 @@ function hertz(f: number) {
   return `${formatNumber(f, f < 10 ? 2 : f < 100 ? 1 : 0)} Hz`;
 }
 
-export default function Calculadora555() {
+export default function Calculadora555({ poster }: { poster?: string }) {
   const id = useId();
   const [mode, setMode] = useState<Mode>('astavel');
   const [r1, setR1] = useState(10e3);
@@ -61,6 +63,19 @@ export default function Calculadora555() {
   const [c, setC] = useState(10e-6);
   const a = astable(r1, r2, c);
   const t = monostable(r1, c);
+  const out = useTimerOutput(mode === 'astavel' ? { high: a.high, low: a.low } : { pulse: t });
+  const scene = {
+    mode,
+    r1,
+    r2,
+    farads: c,
+    output: out.level,
+    pressed: out.pressed,
+  };
+  const parts =
+    mode === 'astavel'
+      ? `como pisca-pisca, com R1 de ${formatSI(r1, 'Ω')}, R2 de ${formatSI(r2, 'Ω')}`
+      : `como temporizador, com R de ${formatSI(r1, 'Ω')}`;
 
   return (
     <section className="lw calc555" aria-labelledby={`${id}-titulo`}>
@@ -117,7 +132,7 @@ export default function Calculadora555() {
             />
           )}
           <Pick
-            label="C (dos pinos 6 e 2 ao GND)"
+            label={mode === 'astavel' ? 'C (dos pinos 6 e 2 ao GND)' : 'C (dos pinos 6 e 7 ao GND)'}
             value={c}
             values={CAPACITORS}
             unit="F"
@@ -125,6 +140,24 @@ export default function Calculadora555() {
           />
         </div>
 
+        <div className="calc555__scene">
+          <Viewer
+            part="timer-breadboard"
+            props={scene}
+            height={380}
+            label="555 montado na protoboard"
+            description={`555 na protoboard ${parts} e C de ${formatSI(c, 'F')}.`}
+            poster={poster}
+          />
+          {mode === 'monoestavel' && (
+            <button type="button" className="lw__btn lw__btn--primary" onClick={out.trigger}>
+              Apertar o botão de disparo
+            </button>
+          )}
+          <p className="lw__note" data-saida={out.level > 0 ? 'alta' : 'baixa'}>
+            {out.note}
+          </p>
+        </div>
         <div className="lw__output" aria-live="polite">
           {mode === 'astavel' ? (
             <>

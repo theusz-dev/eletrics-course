@@ -3,13 +3,14 @@
  * and sees the number they make, with the weight of each position.
  */
 import { useId, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import { bitsToNumber } from './limiar';
 import '../m00/widget.css';
 import './binario.css';
 
 const WEIGHTS = [128, 64, 32, 16, 8, 4, 2, 1];
 
-export default function BinarioBits() {
+export default function BinarioBits({ poster }: { poster?: string }) {
   const id = useId();
   const [bits, setBits] = useState<boolean[]>(() => WEIGHTS.map((w) => w === 4 || w === 1));
   const value = bitsToNumber(bits);
@@ -29,6 +30,14 @@ export default function BinarioBits() {
       </header>
 
       <div className="lw__body">
+        <Viewer
+          part="byte-board"
+          props={{ bits: bits.map((b) => (b ? '1' : '0')).join('') }}
+          height={360}
+          label="Placa com oito chaves, oito LEDs e um display"
+          description={`Placa com o número binário ${bits.map((b) => (b ? 1 : 0)).join('')} nos LEDs e ${value} no display.`}
+          poster={poster}
+        />
         <fieldset className="binario__bits">
           <legend className="lw__legend">Bits, do mais significativo ao menos significativo</legend>
           {WEIGHTS.map((w, k) => (

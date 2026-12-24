@@ -23,6 +23,7 @@ import LampadaE27Ligacao from '../../../lessons/m07/figures/LampadaE27Ligacao.as
 import LedFantasma from '../../../lessons/m07/figures/LedFantasma.astro';
 import SensorPresencaLigacao from '../../../lessons/m07/figures/SensorPresencaLigacao.astro';
 import SensorPresenca from '../../../lessons/m07/SensorPresenca';
+import { getPoster } from '../../../three/catalog';
 
 Você trocou a lâmpada do quarto por uma LED novinha. À noite, apaga a luz no interruptor para dormir e, no escuro, a lâmpada dá uma piscadinha. Alguns segundos depois, outra. Lâmpada com defeito? Quase nunca. Ela está mostrando que, mesmo desligada, ainda chega um fio de corrente até ela.
 
@@ -154,7 +155,7 @@ Atrás do sensor ficam dois ou três botões de ajuste (os nomes variam, mas est
 - **LUX:** a partir de que luz ambiente o sensor acende. No símbolo do sol, ele acende sempre; no da lua, só no escuro. Assim a luz não acende de dia, à toa.
 - **SENS**, em alguns modelos: o alcance.
 
-<SensorPresenca client:visible />
+<SensorPresenca client:visible poster={getPoster('presence-hallway')} />
 
 Use o simulador acima. O relógio pode andar mais rápido, para você não esperar tanto.
 

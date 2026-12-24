@@ -26,6 +26,8 @@ export interface SevenSegmentProps {
   brightness?: number;
   common?: 'catodo' | 'anodo';
   leadLength?: number;
+  /** Colour of the segments that are off (tinted epoxy instead of the usual light grey). */
+  unlit?: string;
 }
 
 type Seg = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g';
@@ -273,7 +275,7 @@ export default function SevenSegment(props: SevenSegmentProps) {
   // (tone mapping turns strong emission white); the tiny chips use GLOW.
   const glow = emission(colors.light, Math.min(level, 1.5) * 2.4, 1);
   const chipGlow = emission(colors.light, Math.min(level, 1.5), GLOW);
-  const off = { color: '#c9c7c0', roughness: 0.55 };
+  const off = { color: props.unlit ?? '#c9c7c0', roughness: 0.55 };
 
   // Light spilling onto the black face around the lit segments (soft halo).
   const spill = useCanvasTexture(

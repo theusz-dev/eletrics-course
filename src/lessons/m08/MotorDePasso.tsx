@@ -8,7 +8,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { formatNumber } from '../m00/formato';
-import { usePrefersReducedMotion } from './reduced-motion';
+import Viewer from '../../three/core/Viewer';
 import {
   coilState,
   fieldAngle,
@@ -21,32 +21,19 @@ import {
 import '../m00/widget.css';
 import './passo-servo.css';
 
-const C = 150;
-const POLE_IN = 62;
-const POLE_OUT = 112;
-
 const MODES: { id: StepMode; label: string }[] = [
   { id: 'onda', label: 'Uma bobina por vez' },
   { id: 'completo', label: 'Duas bobinas juntas' },
   { id: 'meio', label: 'Meio passo' },
 ];
 
-/** The four poles: angle, coil, and the sign of the coil current that makes this face S. */
-const POLES = [
-  { angle: 0, coil: 0, sign: 1, name: 'A' },
-  { angle: 90, coil: 1, sign: 1, name: 'B' },
-  { angle: 180, coil: 0, sign: -1, name: 'A' },
-  { angle: 270, coil: 1, sign: -1, name: 'B' },
-] as const;
-
 const sign = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '0');
 
-export default function MotorDePasso() {
+export default function MotorDePasso({ poster }: { poster?: string }) {
   const id = useId();
   const [mode, setMode] = useState<StepMode>('onda');
   const [steps, setSteps] = useState(0);
   const [running, setRunning] = useState(false);
-  const reduced = usePrefersReducedMotion();
   /** Unwrapped rotor angle, so the drawing turns the short way. */
   const [rotor, setRotor] = useState(0);
 
@@ -85,92 +72,22 @@ export default function MotorDePasso() {
           Um passo de cada vez
         </h3>
         <p className="lw__lead">
-          Dê passos para a frente e para trás e veja quais bobinas o driver liga. O desenho tem só
+          Dê passos para a frente e para trás e veja quais bobinas o driver liga. O modelo tem só
           quatro passos por volta; o motor de verdade tem 200, mas a sequência é a mesma.
         </p>
       </header>
 
       <div className="lw__body passo__body">
-        <svg className="passo__motor" viewBox="0 0 300 300" role="img" aria-label={label}>
-          <circle cx={C} cy={C} r={POLE_OUT + 14} className="passo__ring" />
-          {POLES.map((p) => {
-            const i = p.coil === 0 ? ia : ib;
-            const face = i === 0 ? '' : i * p.sign > 0 ? 'S' : 'N';
-            return (
-              <g key={p.angle} transform={`rotate(${-p.angle} ${C} ${C})`}>
-                <rect
-                  x={C + POLE_IN}
-                  y={C - 16}
-                  width={POLE_OUT - POLE_IN}
-                  height={32}
-                  rx={3}
-                  className={`passo__pole${face ? ` passo__pole--${face.toLowerCase()}` : ''}`}
-                />
-                <rect
-                  x={C + POLE_IN + 14}
-                  y={C - 22}
-                  width={26}
-                  height={44}
-                  rx={4}
-                  className={`passo__coil${i !== 0 ? ' passo__coil--on' : ''}`}
-                />
-              </g>
-            );
-          })}
-          {POLES.map((p) => {
-            const i = p.coil === 0 ? ia : ib;
-            const face = i === 0 ? '' : i * p.sign > 0 ? 'S' : 'N';
-            const r = (p.angle * Math.PI) / 180;
-            return (
-              <g key={`t${p.angle}`}>
-                <text
-                  x={C + Math.cos(r) * (POLE_OUT + 26)}
-                  y={C - Math.sin(r) * (POLE_OUT + 26) + 5}
-                  className="passo__coil-name"
-                >
-                  {p.name}
-                </text>
-                {face && (
-                  <text
-                    x={C + Math.cos(r) * (POLE_IN - 10)}
-                    y={C - Math.sin(r) * (POLE_IN - 10) + 5}
-                    className={`passo__face passo__face--${face.toLowerCase()}`}
-                  >
-                    {face}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-          <g
-            className={reduced ? 'passo__rotor' : 'passo__rotor passo__rotor--anim'}
-            style={{ transform: `rotate(${-rotor}deg)`, transformOrigin: `${C}px ${C}px` }}
-          >
-            <rect
-              x={C - 40}
-              y={C - 10}
-              width={40}
-              height={20}
-              rx={3}
-              className="passo__mag passo__mag--s"
-            />
-            <rect
-              x={C}
-              y={C - 10}
-              width={40}
-              height={20}
-              rx={3}
-              className="passo__mag passo__mag--n"
-            />
-            <text x={C + 20} y={C + 5} className="passo__mag-t">
-              N
-            </text>
-            <text x={C - 20} y={C + 5} className="passo__mag-t">
-              S
-            </text>
-          </g>
-          <circle cx={C} cy={C} r={4} className="passo__pivot" />
-        </svg>
+        <div>
+          <Viewer
+            part="stepper-model"
+            props={{ a: ia, b: ib, rotor }}
+            height={380}
+            label="Motor de passo simplificado"
+            description={label}
+            poster={poster}
+          />
+        </div>
 
         <div className="passo__side">
           <div className="lw__controls">

@@ -35,6 +35,7 @@ import Part3D from '../../../lessons/m02/Part3D.astro';
 import CurvaPainel from '../../../lessons/m10/CurvaPainel.tsx';
 import CelulaSolar from '../../../lessons/m10/figures/CelulaSolar.astro';
 import SistemaSolar from '../../../lessons/m10/figures/SistemaSolar.astro';
+import { getPoster } from '../../../three/catalog';
 
 Um vizinho instala painéis no telhado e a conta de luz cai para quase nada. Outro instala o mesmo tanto de painéis e reclama que gera um terço a menos do que o vendedor prometeu. A diferença, muitas vezes, é uma caixa d'água que faz sombra em uma fileira de painéis depois das três da tarde. Um painel solar não se comporta como uma bateria nem como uma tomada: ele é uma fonte que muda de tensão conforme a corrente que você tira dele, e uma sombra pequena pode derrubar boa parte da potência.
 
@@ -73,7 +74,7 @@ Ligue um painel a uma carga variável, meça a tensão e a corrente para cada va
 
 À esquerda do joelho da curva, o painel se comporta como uma fonte de corrente: a corrente quase não muda, e a potência sobe com a tensão. À direita, os diodos das células começam a conduzir e roubam a corrente, que despenca. O máximo fica no joelho. Os valores da etiqueta valem para a **condição padrão de teste** (STC, em inglês): 1.000 W/m², 25 °C nas células. No telhado, as condições quase nunca são essas.
 
-<CurvaPainel client:visible />
+<CurvaPainel client:visible poster={getPoster('solar-roof')} />
 
 ### Sol e calor
 

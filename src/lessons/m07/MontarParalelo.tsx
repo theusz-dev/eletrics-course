@@ -4,6 +4,7 @@
  * four positions. Logic in ./montar-paralelo.ts.
  */
 import { useId, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import {
   CLASSIC,
   diagnose,
@@ -83,7 +84,7 @@ function wirePath(points: Point[]): string {
     .join('');
 }
 
-export default function MontarParalelo() {
+export default function MontarParalelo({ poster }: { poster?: string }) {
   const id = useId();
   const [wiring, setWiring] = useState<Wiring>(EMPTY);
   const [p1, setP1] = useState<Position>(1);
@@ -113,6 +114,8 @@ export default function MontarParalelo() {
       : `Lâmpada apagada. Borne A ${POTENTIAL[now.lamp.a]}, borne B ${POTENTIAL[now.lamp.b]}.`;
   const summary = `Interruptor 1 com o comum no borne ${p1}, interruptor 2 com o comum no borne ${p2}. ${TERMINALS.map((t) => `${t.label}: ${WIRES.find((w) => w.id === wiring[t.id])!.label}`).join('. ')}. ${liveText}`;
 
+  const sceneLabel = `Escada com um interruptor no pé e outro no alto. ${now.short ? 'Curto-circuito na ligação.' : now.lit ? 'A lâmpada está acesa.' : 'A lâmpada está apagada.'}`;
+
   return (
     <section className="lw mp" aria-labelledby={`${id}-titulo`}>
       <header className="lw__head">
@@ -128,6 +131,14 @@ export default function MontarParalelo() {
       </header>
 
       <div className="lw__body">
+        <Viewer
+          part="stair-lights"
+          props={{ p1, p2, lit: now.lit, short: now.short }}
+          height={340}
+          label="Escada com dois interruptores paralelos"
+          description={sceneLabel}
+          poster={poster}
+        />
         <svg className="mp__scene" viewBox="0 0 360 210" role="img" aria-label={summary}>
           {nets.map(
             (n) =>
