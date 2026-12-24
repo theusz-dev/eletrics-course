@@ -29,9 +29,16 @@ export interface Track {
   readonly position: number;
 }
 
+/** Something that moves contacts mounted on other elements: a contactor's armature, an overload relay's trip. */
+export interface Actuator {
+  /** True while the contacts are actuated (NA closed, NF open). */
+  readonly active: boolean;
+}
+
 export interface Exposed {
   shaft?: Shaft;
   track?: Track;
+  actuator?: Actuator;
 }
 
 /**
