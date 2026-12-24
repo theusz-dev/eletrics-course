@@ -1,9 +1,72 @@
+/* eslint-disable react-hooks/immutability -- React Three Fiber mutates three.js objects; this React Compiler rule does not apply here (the compiler is not used). */
 /** Small pieces of the viewer that live inside the Canvas. */
 import { useFrame, useThree } from '@react-three/fiber';
-import { Component, useEffect, useRef, type ReactNode, type RefObject } from 'react';
-import { Spherical, Vector3 } from 'three';
+import {
+  Component,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { HalfFloatType, Spherical, Vector3, WebGLRenderTarget, type WebGLRenderer } from 'three';
 import type { OrbitControlsLike } from './controls';
 import { useQuality, type QualityLevel } from './quality';
+
+/**
+ * Finishes the shaders one per task. The first use of a program waits for the
+ * driver; without the parallel compile extension that would happen for all of
+ * them inside the first frame, freezing the page.
+ */
+async function finishPrograms(gl: WebGLRenderer, cancelled: () => boolean) {
+  for (const program of [...(gl.info.programs ?? [])]) {
+    if (cancelled() || gl.getContext().isContextLost()) return;
+    program.getUniforms();
+    await new Promise((resolve) => window.setTimeout(resolve, 0));
+  }
+}
+
+/**
+ * Prepares the shaders in the background before the first frame, so the page
+ * does not freeze while a model opens. Must come after the content, inside the
+ * same Suspense.
+ */
+export function Warmup({ passes }: { passes: boolean }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const setFrameloop = useThree((s) => s.setFrameloop);
+  const internal = useThree((s) => s.internal);
+  const invalidate = useThree((s) => s.invalidate);
+
+  useLayoutEffect(() => {
+    let done = false;
+    const start = () => {
+      if (done) return;
+      done = true;
+      setFrameloop('demand');
+      invalidate();
+    };
+    setFrameloop('never');
+    // Frames asked for while mounting would still be drawn.
+    internal.frames = 0;
+    // The effect composer draws into a linear buffer, which needs its own shaders.
+    const buffer = passes ? new WebGLRenderTarget(1, 1, { type: HalfFloatType }) : null;
+    const before = gl.getRenderTarget();
+    if (buffer) gl.setRenderTarget(buffer);
+    const compiled = gl.compileAsync(scene, camera);
+    gl.setRenderTarget(before);
+    buffer?.dispose();
+    compiled.then(() => finishPrograms(gl, () => done)).then(start, start);
+    // A driver that never reports back must not hold the model.
+    const timer = window.setTimeout(start, 8000);
+    return () => {
+      window.clearTimeout(timer);
+      start();
+    };
+  }, [gl, scene, camera, passes, internal, setFrameloop, invalidate]);
+  return null;
+}
 
 /** Calls `onReady` after the first frame rendered with everything loaded. */
 export function ReadySignal({ onReady }: { onReady: () => void }) {
