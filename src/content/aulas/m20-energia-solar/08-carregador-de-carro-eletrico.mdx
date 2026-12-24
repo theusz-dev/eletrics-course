@@ -1,0 +1,112 @@
+---
+titulo: Carregador de carro elétrico
+modulo: m20-energia-solar
+ordem: 8
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Diferenciar os modos de recarga e o que cada um exige
+  - Estimar o tempo de recarga a partir da corrente
+  - Entender o circuito exclusivo e o DR adequado
+  - Calcular se a entrada da casa aguenta o carro junto com o resto
+prerequisitos:
+  - m07-instalacoes/04-fios-e-cabos
+  - m07-instalacoes/03-disjuntores-dr-e-dps
+  - m07-instalacoes/08-chuveiro-eletrico
+tags: [carro elétrico, recarga, wallbox, modo 3, tipo 2, DR, demanda, gerenciamento de carga, NBR 17019]
+seguranca: rede
+---
+
+import ChargerDemand from '../../../lessons/m20/ChargerDemand.tsx';
+
+Um carro elétrico é, para a instalação da casa, um chuveiro que fica ligado por seis horas. Muitas casas foram dimensionadas sem nada parecido. Antes de comprar o carro, ou o carregador, vale saber o que a entrada aguenta.
+
+<Callout type="seguranca-rede">
+  A recarga puxa corrente alta por horas e qualquer emenda ruim vira fogo. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## Os modos de recarga
+
+| Modo | Como é | Uso |
+|------|--------|-----|
+| 1 | tomada comum, cabo sem proteção | não usar em carro |
+| 2 | tomada, com cabo que tem caixa de proteção e controle | emergência e viagem, em corrente limitada |
+| 3 | estação fixa na parede (wallbox), em corrente alternada | o indicado para casa |
+| 4 | carregador rápido em corrente contínua | postos e estradas |
+
+No Brasil, o conector de corrente alternada usual é o **tipo 2**. Na recarga em CA, quem converte para a bateria é o carregador que está **dentro do carro**, e ele tem um limite próprio: uma estação de 22 kW não carrega mais depressa um carro que só aceita 7 kW. A estação conversa com o carro por um fio de controle, informa a corrente máxima e só então energiza o cabo. A menor corrente que um carro aceita nessa conversa é de 6 A.
+
+## Tempo de recarga
+
+$$
+t = \frac{E}{V \times I \times \eta}
+$$
+
+Para pôr 24 kWh (de 20 a 80 % numa bateria de 40 kWh) com 220 V, 32 A e 90 % de rendimento, dá cerca de 3,8 h. Com 16 A, o dobro. Para quem roda 40 km por dia, algo como 7 kWh, mesmo 8 A durante a noite bastam.
+
+<Model3D part="ev-wallbox" annotations caption="Estação de recarga com conector tipo 2 e quadro de proteção próprio." />
+
+## O circuito
+
+A NBR 17019 trata da instalação para recarga. Os pontos que você deve cobrar:
+
+- **circuito exclusivo** para cada ponto de recarga, sem extensão, benjamim ou tomada emprestada;
+- **<Term id="dr">DR</Term> individual de até 30 mA**. O carro pode produzir fuga em corrente contínua, que "cega" um DR comum do tipo AC. Usa-se DR **tipo B**, ou tipo A quando a estação já detecta a fuga contínua de 6 mA: siga o manual;
+- **cabo e disjuntor** dimensionados para corrente **contínua por horas**, conforme a <LinkAula id="m07-instalacoes/04-fios-e-cabos">aula de fios e cabos</LinkAula> e a NBR 5410;
+- **DPS** e aterramento conferidos.
+
+## Explore: a entrada aguenta?
+
+<ChargerDemand client:visible />
+
+1. Com geladeira, chuveiro e carro a 32 A num disjuntor de 50 A, o total passa do limite.
+2. Ligue o **gerenciamento de carga**: a estação mede a casa e reduz o carro.
+3. Ligue tudo de uma vez e veja a recarga parar.
+
+Há três saídas, da mais barata à mais cara: carregar de madrugada, com horário programado; usar **gerenciamento de carga**; ou pedir à distribuidora o **aumento do <Term id="padrao-de-entrada">padrão de entrada</Term>**, que pode exigir ligação bifásica ou trifásica. Em condomínio, há ainda a regra do prédio e a vistoria.
+
+## Exemplo resolvido
+
+A casa consome no pico 800 W de base mais um chuveiro de 5.500 W: $6300 \div 220 \approx 28{,}6$ A. Com disjuntor geral de 50 A sobram 21 A. Um carregador fixo em 32 A derrubaria o geral. Com gerenciamento, o carro recebe 21 A durante o banho e volta a 32 A depois.
+
+<DeepDive title="Bitola, distância e queda de tensão">
+  O cabo de um carregador trabalha perto do limite por horas, então duas contas pesam. A primeira é o **aquecimento**: a capacidade do cabo depende da bitola, de como ele passa (eletroduto, parede, ar livre), de quantos circuitos vão juntos e da temperatura. A segunda é a **queda de tensão**, que cresce com a distância: uma garagem a 30 m do quadro pode pedir um cabo bem mais grosso que o exigido só pela corrente. A potência perdida no cabo é $R I^2$, e a 32 A, um cabo de 6 mm² com 30 m de ida e 30 m de volta tem cerca de 0,18 Ω e dissipa perto de 185 W, o dia em que você carregar muito. Quem define a bitola é o projeto, pela NBR 5410.
+
+  Se há solar no telhado, algumas estações ajustam a recarga à sobra de geração. Como a energia consumida na hora não paga Fio B, carregar de dia com o carro em casa melhora a conta.
+</DeepDive>
+
+<RealCase title="A tomada que escureceu">
+   Um morador carregava o carro todas as noites com o cabo de emergência numa tomada antiga, por uma extensão.
+   Em poucas semanas o plugue estava amarelado e a tomada, derretida. A tomada até aguentava aquela corrente por
+   minutos, não por oito horas seguidas. Circuito exclusivo e estação fixa resolvem, e custam menos que um
+   incêndio.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar extensão ou adaptador** para recarregar.
+- **Ligar a estação num circuito que já alimenta outras coisas.**
+- **Instalar DR do tipo errado** ou nenhum.
+- **Olhar só o disjuntor** e esquecer a bitola do cabo e o padrão de entrada.
+- **Instalar por conta própria.** Entenda, dimensione e confira a proposta; a execução é de profissional habilitado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quanto tempo para pôr 14 kWh a 220 V e 16 A, com 90 % de rendimento?', answer: 4.4, tolerance: 0.05, unit: 'h', explanation: '14 ÷ (3,52 × 0,9) ≈ 4,4 h.' },
+    { type: 'numerica', prompt: 'Casa puxando 30 A e disjuntor geral de 40 A. Que corrente o gerenciamento pode dar ao carro?', answer: 10, tolerance: 0.001, unit: 'A', explanation: '40 − 30 = 10 A, acima do mínimo de 6 A.' },
+    { type: 'multipla', prompt: 'Qual o modo indicado para recarregar em casa todo dia?', options: [{ text: 'Modo 3, estação fixa em circuito próprio', correct: true, feedback: 'Isso.' }, { text: 'Modo 1, tomada comum', feedback: 'Não tem proteção nem controle.' }, { text: 'Modo 4, corrente contínua', feedback: 'É o carregador rápido de posto.' }] },
+    { type: 'vf', prompt: 'Uma estação de 22 kW sempre carrega mais depressa que uma de 7 kW.', answer: false, explanation: 'O carregador de bordo do carro limita a potência em CA.' },
+  ]}
+/>
+
+## Resumo
+
+- Em casa, o indicado é o **modo 3**, com estação fixa.
+- Tempo: energia ÷ (tensão × corrente × rendimento).
+- **Circuito exclusivo** e DR de até 30 mA do tipo adequado.
+- Some a casa e o carro: gerenciamento de carga evita desarme e obra.
+- A execução é de profissional habilitado.

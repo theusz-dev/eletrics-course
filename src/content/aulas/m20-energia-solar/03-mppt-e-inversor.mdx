@@ -1,0 +1,120 @@
+---
+titulo: MPPT e inversor
+modulo: m20-energia-solar
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como o rastreador acha o ponto de máxima potência e quando ele erra
+  - Descrever o caminho da corrente contínua do telhado até a senoide da rede
+  - Ler eficiência, faixa de tensão e potência na folha de dados de um inversor
+  - Escolher entre inversor de string, microinversor e otimizador
+prerequisitos:
+  - m10-fontes/02-fontes-chaveadas
+  - m20-energia-solar/02-paineis-em-serie-e-em-paralelo
+tags: [energia solar, MPPT, inversor, PWM, eficiência, microinversor]
+seguranca: rede
+---
+
+import { InverterView, MpptSearch } from '../../../lessons/m20/MpptView.tsx';
+
+Os painéis de um telhado entregam corrente contínua numa tensão que muda com o sol, o calor e a sombra. A tomada quer corrente alternada de 60 Hz, com tensão certa e no mesmo compasso da rua. Entre os dois fica o inversor, a peça mais trabalhada do sistema e, em geral, a primeira a dar defeito.
+
+<Callout type="seguranca-rede">
+  O inversor tem corrente contínua de centenas de volts de um lado e a rede do outro. Só profissional habilitado abre, instala ou troca. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## Por que rastrear o ponto
+
+Um painel não é uma fonte de tensão nem de corrente. Em curto, dá corrente máxima e potência zero. Em aberto, dá tensão máxima e potência zero. No meio existe um único produto $V \times I$ que é o maior, o ponto de máxima potência, e ele se desloca o dia inteiro. O <Term id="mppt">MPPT</Term> é um conversor chaveado, parente das <LinkAula id="m10-fontes/02-fontes-chaveadas">fontes chaveadas</LinkAula>, que muda o quanto puxa de corrente até achar esse ponto.
+
+O método mais comum se chama **perturbar e observar**: mude um pouco a tensão; se a potência subiu, continue no mesmo sentido; se caiu, volte. É como subir um morro no nevoeiro, dando um passo de cada vez.
+
+## Explore 1: o rastreador
+
+<MpptSearch client:visible />
+
+1. Sem sombra, clique em **Rastrear**. O ponto sobe a curva e para perto de 2.470 W.
+2. Escolha **4 de 8** painéis na sombra e rastreie de novo. O rastreador para em cerca de 460 W, num morro pequeno em tensão alta.
+3. Clique em **Varrer a curva toda**. O máximo verdadeiro, cerca de 1.180 W, aparece em tensão bem menor.
+
+Inversores atuais varrem a curva de tempos em tempos justamente por isso. Se o seu gera muito pouco só em certos horários, sombra e um rastreador preso são suspeitos.
+
+## Do contínuo ao alternado
+
+Dentro do inversor há duas etapas. A primeira, o conversor do MPPT, eleva a tensão da string até um barramento de cerca de 400 V, guardado em capacitores (valor típico). A segunda é uma **ponte H** de quatro transistores que liga esse barramento à saída ora num sentido, ora no outro, milhares de vezes por segundo, mudando a largura dos pulsos (**PWM**). Um filtro com indutor alisa os pulsos, e o que sai é uma senoide.
+
+$$
+v(t) = 311 \, \text{V} \cdot \sin(2\pi \cdot 60 \cdot t)
+$$
+
+Os 311 V de pico correspondem a 220 V eficazes. O inversor ligado à rede não inventa a sua própria onda: ele **mede a onda da rua e segue**, empurrando corrente em fase com ela. Sem a onda da rua, ele não sabe o que fazer e desliga, assunto da próxima aula.
+
+## Explore 2: dentro do inversor
+
+<InverterView client:visible />
+
+Abra a vista explodida e ache o indutor do MPPT, os capacitores, a ponte H e o filtro. Depois mude a potência: a eficiência passa de 97 % na faixa do meio e cai quando o sol é fraco, porque o consumo interno do aparelho pesa mais.
+
+## Lendo a folha de dados
+
+| Item | O que significa | Exemplo de 3 kW |
+|------|-----------------|-----------------|
+| Tensão máxima de entrada | Passou, queima | 600 V |
+| Faixa do MPPT | Onde o rastreador trabalha | 90 a 500 V |
+| Corrente máxima por entrada | Limite de painéis em paralelo | 13 A |
+| Potência nominal CA | O que ele entrega continuamente | 3.000 W |
+| Eficiência europeia | Média pesada pelas potências mais comuns | cerca de 97 % |
+
+É normal ligar mais potência de painéis do que o inversor entrega, por exemplo 3,6 kWp num de 3 kW. Os painéis raramente dão a potência da etiqueta, e o inversor apenas corta o topo nos poucos momentos em que sobraria. O limite de quanto exceder é o da folha de dados.
+
+## String, micro ou otimizador
+
+- **Inversor de string:** um aparelho para o telhado todo. Mais barato por watt e fácil de trocar, mas a sombra pesa mais.
+- **Microinversor:** um por painel, já no telhado. Não há string de alta tensão contínua e a sombra fica isolada. Custa mais e a manutenção é em cima da casa.
+- **Otimizador com inversor de string:** um conversor por painel ajusta cada um, e um inversor central faz a corrente alternada.
+
+## Exemplo resolvido: quanto vira calor
+
+Um inversor recebe 2.000 W dos painéis com 97,3 % de eficiência. Entrega $2000 \times 0{,}973 = 1946$ W e dissipa 54 W em calor, o suficiente para esquentar bem o gabinete. Por isso ele se instala à sombra, ventilado, sem caixa fechada em volta.
+
+<DeepDive title="Harmônicas, potência reativa e proteções">
+  A senoide que sai do inversor não é perfeita: sobram restos do chaveamento, as **harmônicas**, que o filtro reduz e que os ensaios de certificação limitam. O inversor também pode ajustar o **fator de potência**, atrasando ou adiantando um pouco a corrente em relação à tensão, se a distribuidora pedir para ajudar a controlar a tensão do bairro. Por falar nisso: em ruas com muitos telhados solares, a tensão pode subir ao meio-dia, e o inversor se desliga quando ela passa do limite programado. Alarmes de sobretensão da rede repetidos, sempre no mesmo horário, são para levar à distribuidora, não para "resolver" alterando os ajustes do aparelho.
+
+  Muitos inversores mostram tudo num aplicativo: geração, tensão de cada entrada, temperatura e alarmes. Comparar as entradas entre si é um diagnóstico simples: duas strings iguais, no mesmo telhado, devem gerar quase o mesmo.
+</DeepDive>
+
+<RealCase title="O inversor que perdia potência ao meio-dia">
+   Um sistema gerava menos justamente nas horas de sol mais forte. O inversor estava numa parede voltada para
+   o oeste, sob telha sem forro. Acima de uma certa temperatura ele se protege reduzindo a potência. Mudá-lo
+   para um local ventilado e sombreado devolveu a geração. Antes de culpar os painéis, leia o histórico de
+   alarmes no aplicativo do fabricante.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Instalar o inversor no sol** ou dentro de um armário fechado.
+- **Abrir o inversor.** Os capacitores seguem carregados depois de desligado, e a garantia acaba.
+- **Desligar na ordem errada.** Siga a etiqueta do aparelho: em geral, primeiro o disjuntor CA, depois a chave CC.
+- **Comprar inversor sem registro no Inmetro** ou que a distribuidora não aceite.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um inversor recebe 1.500 W e tem 97 % de eficiência. Quantos watts entrega?', answer: 1455, tolerance: 0.02, unit: 'W', explanation: '1.500 × 0,97 = 1.455 W.' },
+    { type: 'multipla', prompt: 'Como o método perturbar e observar decide o próximo passo?', options: [{ text: 'Segue no mesmo sentido se a potência subiu', correct: true, feedback: 'Isso, e volta se ela caiu.' }, { text: 'Vai sempre para a tensão em aberto', feedback: 'Em aberto a potência é zero.' }, { text: 'Calcula a curva pela temperatura', feedback: 'Ele mede a potência, não a calcula.' }] },
+    { type: 'vf', prompt: 'Um rastreador que só sobe a ladeira mais próxima pode ficar preso num pico menor quando há sombra.', answer: true, explanation: 'Com parte da string sombreada a curva tem mais de um pico.' },
+    { type: 'multipla', prompt: 'Por que o inversor ligado à rede precisa medir a onda da rua?', options: [{ text: 'Para entregar corrente no mesmo compasso dela', correct: true, feedback: 'Isso: ele sincroniza e segue a rede.' }, { text: 'Para carregar os capacitores', feedback: 'Quem os carrega são os painéis.' }, { text: 'Para medir o sol', feedback: 'O sol ele percebe pela curva dos painéis.' }] },
+  ]}
+/>
+
+## Resumo
+
+- O **MPPT** ajusta a corrente puxada para tirar o máximo dos painéis, e precisa varrer a curva quando há sombra.
+- O inversor eleva a tensão, chaveia numa **ponte H** com PWM e filtra para obter a senoide.
+- A eficiência típica passa de 97 %, menor em potências baixas.
+- Confira tensão máxima, faixa do MPPT, corrente por entrada e potência CA.
+- Calor reduz a potência e encurta a vida do aparelho.

@@ -1,0 +1,112 @@
+---
+titulo: Sistema isolado e híbrido
+modulo: m20-energia-solar
+ordem: 5
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Diferenciar sistema ligado à rede, isolado e híbrido
+  - Calcular a bateria para os dias de autonomia
+  - Escolher o controlador de carga e separar as cargas prioritárias
+  - Ver o efeito de dias nublados seguidos
+prerequisitos:
+  - m10-fontes/03-baterias-e-nobreak
+  - m17-projetos/06-backup-de-energia
+  - m20-energia-solar/04-sistema-ligado-a-rede
+tags: [energia solar, off-grid, híbrido, controlador de carga, autonomia, cargas prioritárias]
+seguranca: rede
+---
+
+import OffGridWeek from '../../../lessons/m20/OffGridWeek.tsx';
+
+Um sítio onde a rede não chega, uma casa em região de apagões, um consultório que não pode parar a geladeira de vacinas. Nos três casos a energia precisa ser guardada, e a bateria muda o projeto inteiro: o que antes era questão de média do ano vira questão do **pior dia**.
+
+<Callout type="seguranca-rede">
+  Um sistema isolado ou híbrido gera tensão alternada que mata como a da rua, mesmo sem a rua. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## Três arranjos
+
+| Arranjo | Rede | Bateria | No apagão |
+|---------|------|---------|-----------|
+| Ligado à rede (on-grid) | sim | não | apaga |
+| Isolado (off-grid) | não | sim | não existe apagão, existe bateria vazia |
+| Híbrido | sim | sim | alimenta as cargas escolhidas |
+
+No **híbrido**, um inversor próprio se separa da rua por uma chave interna antes de alimentar a casa, o que atende o anti-ilhamento. Em geral ele alimenta um quadro separado, só com as **cargas prioritárias**.
+
+## O controlador de carga
+
+Entre os painéis e a bateria de um sistema isolado fica o controlador. O do tipo **PWM** liga o painel quase direto à bateria, e a tensão do painel cai até a dela, desperdiçando parte da potência. O do tipo **MPPT** converte a tensão alta em mais corrente na bateria e costuma render bem mais, sobretudo no frio. O controlador também para de carregar quando a bateria enche e desliga a saída antes que ela descarregue demais.
+
+## Quanta bateria
+
+Some o consumo diário das cargas, escolha os dias sem sol que quer aguentar e a **profundidade de descarga** que a química permite (cerca de 90 % no lítio ferro-fosfato e 50 % no chumbo-ácido, valores típicos):
+
+$$
+C = \frac{E_\text{dia} \times \text{dias}}{\text{profundidade}}
+$$
+
+## Explore: a semana nublada
+
+<OffGridWeek client:visible />
+
+1. Com 1,32 kWp e 5 kWh, veja em que dia falta energia.
+2. Passe para cerca de 2 kWp e 10 kWh. A casa atravessa a semana, mas chega a 24 % de bateria.
+3. Ligue o desligamento das cargas não essenciais. O ponto mais baixo sobe para cerca de 49 %, sem gastar um painel a mais.
+
+Cortar carga é a forma mais barata de ganhar autonomia. Chuveiro, forno e ferro elétrico não combinam com sistema isolado: use aquecedor solar de água, gás ou aceite um sistema muito grande.
+
+## Exemplo resolvido: a casa do sítio
+
+Geladeira 1,2 kWh, iluminação 0,3 kWh, internet e celulares 0,3 kWh, televisão, bomba e outros 2,7 kWh: **4,5 kWh por dia**. Para dois dias sem sol com lítio:
+
+$$
+C = \frac{4{,}5 \times 2}{0{,}9} = 10 \text{ kWh}
+$$
+
+Em chumbo-ácido seriam $9 \div 0{,}5 = 18$ kWh, quase o dobro, e muito mais pesado. Os painéis precisam repor o consumo do dia e ainda recarregar o banco depois dos dias ruins, por isso se dimensionam pelo **mês de menos sol**, não pela média do ano.
+
+Falta conferir a **potência**. A bateria pode ter energia de sobra e o inversor não dar conta do pico de partida de um motor, que passa fácil de cinco vezes a corrente de trabalho. Some as cargas que podem ligar juntas e olhe a potência contínua e a de surto do inversor.
+
+<DeepDive title="Tensão do banco: 12, 24 ou 48 V">
+  A potência que sai da bateria é $P = V \times I$. Para 3.000 W, um banco de 12 V precisa fornecer 250 A, e um de 48 V, cerca de 63 A. Corrente alta pede cabo muito grosso, fusível enorme e esquenta cada conexão, porque a perda cresce com o quadrado da corrente. Por isso sistemas acima de cerca de 1 kW costumam usar 24 ou, melhor, 48 V. Doze volts ficam para instalações pequenas, como uma luz e um carregador num barco ou numa barraca.
+
+  O banco também define o que se compra junto: controlador e inversor têm de ser da mesma tensão. Há ainda o **consumo próprio** do inversor, que fica ligado dia e noite. Um aparelho que gasta 30 W parado consome 0,72 kWh por dia, mais que a geladeira de algumas casas pequenas. Procure o valor na folha de dados e use o modo de economia quando existir. E guarde um plano B para semanas ruins: um gerador a combustível, ligado por uma chave própria e usado sempre ao ar livre, nunca dentro de casa ou garagem, por causa do monóxido de carbono.
+</DeepDive>
+
+<RealCase title="O freezer que derrubava tudo">
+   Num rancho, o sistema isolado desligava de madrugada com a bateria ainda pela metade. O alarme dizia
+   sobrecarga: o compressor de um freezer velho partia junto com a bomba d'água e passava do surto do inversor.
+   Programar a bomba para funcionar de dia e trocar o freezer por um mais eficiente resolveu, e ainda reduziu o
+   consumo.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Dimensionar pela média do ano** um sistema que não tem a rede para socorrer.
+- **Usar bateria de carro.** Ela é feita para partidas curtas e morre rápido em descargas fundas.
+- **Misturar baterias** novas e velhas ou de capacidades diferentes.
+- **Esquecer o fusível junto da bateria.** O curto num banco entrega milhares de ampères.
+- **Alimentar a casa por uma tomada** com um inversor avulso. Use um quadro com chave de transferência feito por profissional.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Cargas de 3 kWh por dia, dois dias de autonomia, lítio com 90 % de descarga. Quantos kWh de bateria?', answer: 6.67, tolerance: 0.03, unit: 'kWh', explanation: '3 × 2 ÷ 0,9 ≈ 6,7 kWh.' },
+    { type: 'numerica', prompt: 'E com chumbo-ácido a 50 % de descarga?', answer: 12, tolerance: 0.02, unit: 'kWh', explanation: '3 × 2 ÷ 0,5 = 12 kWh.' },
+    { type: 'multipla', prompt: 'O que o sistema híbrido faz quando a rua cai?', options: [{ text: 'Separa-se da rede e alimenta as cargas prioritárias', correct: true, feedback: 'Isso: a chave interna isola a casa da rua.' }, { text: 'Continua injetando na rua', feedback: 'Isso colocaria o eletricista em risco.' }, { text: 'Desliga tudo', feedback: 'É o que faz o sistema on-grid sem bateria.' }] },
+    { type: 'vf', prompt: 'Um sistema isolado deve ser dimensionado pelo mês de menos sol.', answer: true, explanation: 'Sem a rede, a média do ano não ajuda no inverno.' },
+  ]}
+/>
+
+## Resumo
+
+- **Híbrido** junta rede e bateria; **isolado** vive só da bateria.
+- Bateria: consumo diário × dias ÷ profundidade de descarga.
+- O controlador **MPPT** aproveita melhor os painéis que o PWM.
+- Separar **cargas prioritárias** é a autonomia mais barata.
+- Confira também a potência contínua e de surto do inversor.
