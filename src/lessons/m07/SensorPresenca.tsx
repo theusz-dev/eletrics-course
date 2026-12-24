@@ -24,8 +24,9 @@ import {
 import '../m00/widget.css';
 import './sensor-presenca.css';
 
-/** Real milliseconds between clock ticks, and the longest simulated sub-step (s). */
+/** Real milliseconds between clock ticks, the most one tick may count, and the longest simulated sub-step (s). */
 const TICK_MS = 100;
+const MAX_TICK_MS = 1000;
 const SUB_STEP = 0.1;
 /** Timeline window (simulated s). */
 const WINDOW = 120;
@@ -160,8 +161,14 @@ export default function SensorPresenca({ poster }: { poster?: string }) {
 
   useEffect(() => {
     const now: Inputs = { time, luxLimit, ambientLux };
+    let last = performance.now();
     const timer = window.setInterval(() => {
-      setState((s) => advance(s, (TICK_MS / 1000) * speed, now));
+      // Time that really passed, so the clock keeps its pace on a slow device
+      // (but does not jump when the page comes back from the background).
+      const time = performance.now();
+      const elapsed = Math.min(time - last, MAX_TICK_MS) / 1000;
+      last = time;
+      setState((s) => advance(s, elapsed * speed, now));
     }, TICK_MS);
     return () => window.clearInterval(timer);
   }, [speed, time, luxLimit, ambientLux]);
