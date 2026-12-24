@@ -84,11 +84,5 @@ export default defineCircuit({
       check: { readout: 'SIR.sounding', op: '==', value: true },
       solution: { 'S1.closed': false },
     },
-    {
-      id: 'curto',
-      description: 'Engane a central: abra a porta sem a sirene tocar',
-      check: { readout: 'CA.alarm', op: '==', value: false },
-      solution: { 'J1.closed': true, 'S1.closed': false },
-    },
   ],
 });

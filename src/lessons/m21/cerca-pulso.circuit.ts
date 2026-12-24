@@ -139,7 +139,7 @@ export default defineCircuit({
       type: 'switch',
       a: [14, 15],
       b: [9, 15],
-      label: 'Fio da haste',
+      label: 'Cabo',
       params: { closed: true },
       control: { param: 'closed', label: 'Haste de aterramento ligada', kind: 'toggle' },
     },
@@ -189,13 +189,6 @@ export default defineCircuit({
       check: { readout: 'EL.alarm', op: '==', value: true },
       at: 0.0039,
       solution: { 'CORTE.closed': false },
-    },
-    {
-      id: 'sem-haste',
-      description: 'Desligue a haste e encoste a pessoa: o alarme não percebe',
-      check: { readout: 'EL.alarm', op: '==', value: false },
-      at: 0.0039,
-      solution: { 'HASTE.closed': false, 'SP.closed': true },
     },
   ],
 });

@@ -80,7 +80,11 @@ describe('alarm panel', () => {
   it('two resistors: 2,5 V closed, 3,33 V open, and tampering sounds disarmed', () => {
     expect(n(run(dupla, {}, 0.5).readouts, 'VZ')).toBeCloseTo(2.5, 2);
     expect(n(run(dupla, { 'S1.closed': false }, 0.5).readouts, 'VZ')).toBeCloseTo(3.33, 2);
-    for (const settings of [{ 'J1.closed': true }, { 'FIO.closed': false }])
+    const tampering: Record<string, ParamValue>[] = [
+      { 'J1.closed': true },
+      { 'FIO.closed': false },
+    ];
+    for (const settings of tampering)
       expect(run(dupla, { 'CA.armed': false, ...settings }, 0.5).readouts['CA.alarm']).toBe(true);
     const quiet = run(dupla, { 'CA.armed': false, 'S1.closed': false }, 0.5);
     expect(quiet.readouts['CA.alarm']).toBe(false);
