@@ -1,0 +1,83 @@
+/* CicloDeVarredura.tsx: the PLC scan in slow motion, lesson 19.8. */
+
+.ciclo__speed select {
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.625rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+}
+
+.lw .ciclo__phases {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: fase;
+}
+
+.ciclo__phases li {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.8125rem;
+  counter-increment: fase;
+}
+
+.ciclo__phases li::before {
+  font-weight: 700;
+  content: counter(fase) '. ';
+}
+
+.ciclo__phases li[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.ciclo__images {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+}
+
+.ciclo__col {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+}
+
+.ciclo__col[data-live] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.lw .ciclo__col ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ciclo__col li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.ciclo__program[data-rung='1'] .lad-item:nth-child(1),
+.ciclo__program[data-rung='2'] .lad-item:nth-child(2),
+.ciclo__program[data-rung='3'] .lad-item:nth-child(3) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
