@@ -1,0 +1,194 @@
+---
+titulo: Som como sinal elétrico
+modulo: m23-audio
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Relacionar a frequência e a amplitude de um sinal com o tom e o volume que se ouve
+  - Explicar o que um alto-falante faz com a corrente
+  - Ler e calcular níveis em decibéis (dB, dBV, dBu e dB SPL)
+  - Reconhecer os níveis típicos de microfone, linha e alto-falante
+prerequisitos:
+  - m06-corrente-alternada/02-pico-eficaz-e-medio
+  - m03-medicoes/05-osciloscopio
+tags: [áudio, som, frequência, amplitude, decibel, alto-falante, nível de linha]
+seguranca: baixa-tensao
+---
+
+import EscalaDecibel from '../../../lessons/m23/EscalaDecibel.tsx';
+
+Você liga o celular numa caixa de som com um cabo e a música aparece do outro lado. Pelo cabo não passa som nenhum: passa uma tensão que sobe e desce. O ar só volta a se mexer no fim do caminho, quando essa tensão chega ao <Term id="alto-falante">alto-falante</Term>. Todo o áudio eletrônico vive nesse intervalo, e esta aula é sobre como ler o que passa por ali.
+
+## Do ar ao fio e do fio ao ar
+
+Som é pressão do ar variando. Um microfone transforma essa variação numa tensão com o mesmo desenho: pressão sobe, tensão sobe. Essa cópia elétrica é o **sinal de áudio**. Ele pode ser amplificado, filtrado, gravado e, no fim, devolvido ao ar por um alto-falante.
+
+Dentro do alto-falante há uma bobina de fio fino presa a um cone de papel ou plástico, e a bobina fica no campo de um ímã. Você viu na aula de <LinkAula id="m05-magnetismo/02-eletroimas-e-solenoides">eletroímãs</LinkAula> que corrente num fio cria campo magnético. Aqui o campo da bobina empurra contra o do ímã: corrente num sentido, o cone vai para a frente; no outro, vai para trás. O cone empurra o ar, e o ar leva o som até o seu ouvido.
+
+<Model3D part="loudspeaker" annotations caption="Arraste para girar. Use o corte para ver a bobina no vão do ímã e a vista explodida para separar as peças." />
+
+## Frequência e amplitude
+
+Um sinal senoidal tem duas medidas principais:
+
+- A **frequência**, em hertz (Hz), é quantas vezes por segundo ele se repete. Você ouve como **altura** do tom: baixa frequência é grave, alta é agudo. A nota lá usada para afinar instrumentos é 440 Hz. O ouvido humano jovem alcança, tipicamente, de 20 Hz a 20 kHz, e o limite de cima cai com a idade.
+- A **amplitude**, em volts, é o quanto ele sobe e desce. Você ouve como **volume**.
+
+O **período** é o tempo de uma repetição, o inverso da frequência:
+
+$$
+T = \frac{1}{f}
+$$
+
+em que $T$ é o período em segundos e $f$ a frequência em hertz. A 440 Hz, cada ciclo dura 2,27 ms. A amplitude pode ser dita de pico (do zero ao topo) ou **eficaz** (RMS), que para uma senoide é o pico dividido por 1,41, como você viu em <LinkAula id="m06-corrente-alternada/02-pico-eficaz-e-medio">pico, eficaz e médio</LinkAula>.
+
+Música e voz não são senoides puras. São somas de muitas senoides ao mesmo tempo, com frequências e amplitudes que mudam o tempo todo. É por isso que um violino e uma flauta tocando a mesma nota soam diferentes: a nota é a mesma, a mistura de frequências que a acompanha não é.
+
+## Explore: ouça e veja
+
+A simulação liga uma fonte de áudio direto num alto-falante de 8 Ω. O <Term id="osciloscopio">osciloscópio</Term> mostra a onda, e o botão "Ouvir o alto-falante" calcula o som que sairia dele.
+
+<Simulation
+  circuit="m23/som-e-sinal"
+  instruments={[{ kind: 'osciloscopio', series: ['VS'] }]}
+/>
+
+Aperte o play (▶) para o osciloscópio desenhar, depois "Ouvir o alto-falante".
+
+1. Com o tom em 440 Hz, leve a frequência a 220 Hz e depois a 880 Hz. O que muda na onda e no ouvido?
+2. Volte a 440 Hz e dobre a amplitude, de 1 V para 2 V. Quanto muda o "Nível a 1 m"? Soa duas vezes mais alto?
+3. Desça a frequência até 50 Hz. A tensão é a mesma: o som continua com a mesma força?
+4. Troque o som para "Voz" e para "Bateria" e compare o desenho das ondas com o do tom puro.
+
+O que você deve encontrar: a oitava (dobro ou metade da frequência) soa como a mesma nota, mais aguda ou mais grave. Dobrar a tensão soma **6 dB**: de cerca de 75 dB para 81 dB a 1 m, um aumento que se nota bem, mas que não soa como o dobro. A 50 Hz o nível cai muito, porque um cone pequeno não consegue mover ar suficiente nos graves. Voz e bateria desenham formas irregulares: são muitas frequências juntas.
+
+<Callout type="nota" title="O que o simulador calcula">
+O alto-falante simulado é um modelo típico de 4 polegadas, com bobina, cone, suspensão e ressonância em 90 Hz. Ele não imita uma marca nem a caixa em que o falante iria, e o som que você ouve ainda passa pelo alto-falante do seu aparelho. Use para comparar, não como medida.
+</Callout>
+
+## Decibéis
+
+O ouvido percebe o volume em proporções: de 1 V para 2 V parece um salto parecido com o de 2 V para 4 V. Por isso o áudio usa o <Term id="decibel">decibel</Term>, que mede quantas **vezes** uma coisa é maior que outra, numa escala em que as proporções viram somas. Para tensões:
+
+$$
+G_\text{dB} = 20 \cdot \log_{10}\frac{V_2}{V_1}
+$$
+
+em que $V_1$ é a tensão de referência, $V_2$ a comparada e $\log_{10}$ o logaritmo de base 10 (quantos zeros o número tem, de forma contínua). Alguns valores para guardar:
+
+**Decibéis de tensão que valem a pena decorar**
+
+| Relação de tensão | Decibéis |
+|---|---|
+| 1 vez (iguais) | 0 dB |
+| 1,41 vez | +3 dB |
+| 2 vezes | +6 dB |
+| 10 vezes | +20 dB |
+| 100 vezes | +40 dB |
+| metade | −6 dB |
+
+Para potências, o fator é 10 em vez de 20, porque a potência cresce com o quadrado da tensão: dobrar a potência é +3 dB.
+
+Um decibel sozinho é uma comparação. Quando ele vira um valor, a letra depois dele diz qual é a referência: **dBV** compara com 1 V eficaz, **dBu** com 0,775 V eficaz e **dB SPL** compara a pressão do som no ar com a do som mais fraco que se ouve (o <Term id="pressao-sonora">nível de pressão sonora</Term>).
+
+## Os níveis que você vai encontrar
+
+<EscalaDecibel client:visible />
+
+Entre um microfone e um alto-falante há uns 55 dB de tensão, ou cerca de 500 vezes, e ainda falta a corrente. Por isso um sistema de som tem etapas: o **pré-amplificador** leva o microfone ao <Term id="nivel-de-linha">nível de linha</Term>, a mesa ou o controle de tom trabalha nesse nível, e o **amplificador de potência** entrega tensão e corrente ao alto-falante.
+
+## Exemplo resolvido: que ganho falta ao microfone
+
+Um microfone entrega 5 mV eficazes quando alguém fala perto dele. A entrada do equipamento espera o nível de linha doméstico, −10 dBV. Que ganho o pré-amplificador precisa ter?
+
+**Passo 1: a tensão da linha.** $-10 = 20 \cdot \log_{10}(V / 1\,\text{V})$, então $V = 10^{-10/20} = 0{,}316\,\text{V}$.
+
+**Passo 2: quantas vezes.** $0{,}316\,\text{V} / 0{,}005\,\text{V} = 63$ vezes.
+
+**Passo 3: em decibéis.** $20 \cdot \log_{10}(63) = 36\,\text{dB}$.
+
+**Conferindo pelo outro caminho.** 5 mV são $20 \cdot \log_{10}(0{,}005) = -46\,\text{dBV}$, e de −46 para −10 faltam exatamente 36 dB. É essa a graça do decibel: ganhos em sequência se somam.
+
+<RealCase title="O cabo do celular na entrada errada">
+Ligar a saída de fone do celular na entrada de **microfone** de uma caixa de som dá um som alto, rasgado e com chiado. A entrada de microfone espera milivolts e amplifica centenas de vezes; o celular entrega perto de um volt. Os estágios seguintes não têm tensão para tanto e cortam os picos.
+
+O contrário, um microfone na entrada de **linha**, dá um som quase inaudível: faltam os 36 dB que você acabou de calcular. Nos dois casos, o equipamento não está com defeito. Procure a entrada certa (AUX ou LINE para o celular, MIC para o microfone) ou a chave "mic/line" ao lado dela.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Confundir pico com eficaz.** Um "1 V" no seletor desta simulação é de pico; são 0,71 V eficazes.
+- **Usar 10·log para tensão.** Para tensão e corrente é 20·log. Para potência, 10·log.
+- **Somar dB de sons diferentes como números comuns.** Duas caixas iguais tocando sinais independentes dão +3 dB, e não o dobro dos decibéis.
+- **Proteja a audição.** Perda de audição por volume alto não volta. A norma trabalhista brasileira (NR-15) limita a 85 dB por 8 horas de exposição contínua no trabalho, e a cada 5 dB a mais o tempo permitido cai pela metade. Com fones, mantenha o volume moderado e faça pausas; zumbido no ouvido depois de ouvir é sinal de excesso.
+- **Segurança elétrica.** Os sinais de áudio desta aula são de baixa tensão. O equipamento que os recebe pode estar ligado na tomada: não abra uma caixa amplificada ligada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Um tom passa de 300 Hz para 600 Hz, com a mesma amplitude. O que muda?',
+      options: [
+        {
+          text: 'Ele fica uma oitava mais agudo',
+          correct: true,
+          feedback: 'Isso. Dobrar a frequência é subir uma oitava.',
+        },
+        {
+          text: 'Ele fica duas vezes mais alto em volume',
+          feedback: 'Volume depende da amplitude. A frequência muda a altura do tom.',
+        },
+        {
+          text: 'O período da onda dobra',
+          feedback: 'O período é o inverso da frequência: ele cai para a metade.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Qual é o período de um tom de 1 kHz, em milissegundos?',
+      answer: 1,
+      tolerance: 0.01,
+      unit: 'ms',
+      explanation: 'T = 1 ÷ f = 1 ÷ 1.000 s = 1 ms.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um sinal passa de 0,2 V para 2 V. Quantos decibéis ele ganhou?',
+      answer: 20,
+      tolerance: 0.01,
+      unit: 'dB',
+      explanation: 'São 10 vezes em tensão: 20 · log10(10) = 20 dB.',
+    },
+    {
+      type: 'associar',
+      prompt: 'Associe cada sinal à tensão típica.',
+      pairs: [
+        ['Microfone', 'poucos milivolts'],
+        ['Linha doméstica', 'cerca de 0,3 V'],
+        ['Linha profissional', 'cerca de 1,2 V'],
+        ['Alto-falante de 8 Ω com 1 W', 'cerca de 2,8 V, com corrente alta'],
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Dobrar a tensão num alto-falante dobra a potência entregue a ele.',
+      answer: false,
+      explanation:
+        'A potência cresce com o quadrado da tensão: o dobro da tensão dá quatro vezes a potência, ou +6 dB.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O sinal de áudio é uma tensão com o mesmo desenho da pressão do ar.
+- Frequência é a altura do tom; amplitude é o volume.
+- No alto-falante, a corrente numa bobina dentro de um ímã move um cone.
+- Decibel compara proporções: +6 dB é o dobro da tensão, +20 dB é dez vezes.
+- Microfone trabalha em milivolts, linha em centenas de milivolts a cerca de 1 V, e o alto-falante pede volts com corrente.
+
+Na próxima aula do módulo entra o amplificador operacional, a peça que dá esses ganhos com poucos componentes. Antes, se quiser ver como o sinal ganha corrente para o falante, adiante-se para o <LinkAula id="m23-audio/07-amplificador-de-potencia">amplificador de potência</LinkAula>.

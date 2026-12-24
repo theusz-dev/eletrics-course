@@ -23,6 +23,9 @@ import { ValuesTable } from './ui/ValuesTable';
 import { ViewSwitch, type SimView } from './ui/ViewSwitch';
 import './simulation.css';
 
+// Only circuits with a loudspeaker load the listening panel.
+const ListenPanel = lazy(() => import('./listen/ListenPanel'));
+
 // Loaded only when the student opens the bench: it brings three.js.
 const BenchView = lazy(() => import('../three/bench/BenchView'));
 
@@ -158,6 +161,11 @@ export default function SimulationApp({
         </div>
         {showSchematic && <Legend />}
         <ControlPanel />
+        {doc.elements.some((el) => el.type === 'loudspeaker') && (
+          <Suspense>
+            <ListenPanel />
+          </Suspense>
+        )}
         <Goals />
         <Instruments items={items} />
         <EventLog />
