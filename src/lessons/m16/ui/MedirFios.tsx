@@ -5,6 +5,7 @@
  * windings in series; the wire left out is the common).
  */
 import { useId, useState } from 'react';
+import Palco from '../../../scenes/Palco';
 import { windingMotor, type WindingMotor } from './winding-motor';
 import './medir-fios.css';
 
@@ -73,6 +74,20 @@ export default function MedirFios({ tensao = 127 }: MedirFiosProps) {
           </li>
         ))}
       </ul>
+
+      <Palco
+        part="scene-component-test"
+        label="Motor do portão com os três fios soltos e o multímetro"
+        height={360}
+        props={{
+          component: 'motor-ca',
+          red: red ?? -1,
+          black: black ?? -1,
+          mode: 'ohm200',
+          reading: reading.text === 'OL' ? 'OL' : reading.text.replace(' Ω', '').replace(',', '.'),
+          wires: motor.colors.map((c) => c.css).join(','),
+        }}
+      />
 
       <div className="mf-probes">
         <ProbePicker

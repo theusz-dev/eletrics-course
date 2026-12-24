@@ -298,7 +298,6 @@ function StageBackground({ kind }: { kind: string }) {
   useLayoutEffect(() => {
     const previous = scene.background;
     if (texture) scene.background = texture;
-    else if (kind !== 'studio') scene.background = null;
     invalidate();
     return () => {
       scene.background = previous;

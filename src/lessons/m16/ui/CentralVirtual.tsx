@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
+import Palco from '../../../scenes/Palco';
 import { nivelForca, tempoPausa } from '../central/controller';
 import type { BoardSettings } from '../central/system';
 import {
@@ -155,6 +156,16 @@ export default function CentralVirtual({
         </div>
       </div>
 
+      <Palco
+        part="sliding-gate"
+        label="Portão deslizante movido pela central virtual"
+        height={380}
+        props={{
+          position: Number(s.abertura.toFixed(3)),
+          motion: s.k1 ? 'abrindo' : s.k2 ? 'fechando' : 'parado',
+          obstacle: s.env.feixeInterrompido || s.env.obstaculo !== null,
+        }}
+      />
       <GateView snap={s} />
       <ul className="cv-legend">
         <li>

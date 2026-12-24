@@ -18,7 +18,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { annotationsFor, cutFor, isAnimated, loadPart, resolveProps } from '../registry';
+import { annotationsFor, cutFor, isAnimated, loadPart, resolveProps, stageFor } from '../registry';
 import type { PartModule, PartProps } from '../types';
 import { AnnotationPins, Annotations, visibleAnnotations } from './Annotations';
 import { FrameRateMonitor, KeyboardOrbit, ReadySignal, ViewerErrorBoundary } from './helpers';
@@ -139,6 +139,7 @@ export default function Viewer({
   const canCut = !!meta?.cutaway;
   const hasNotes = !!meta && annotationsFor(meta, resolved).length > 0;
   const cutPlane = meta ? cutFor(meta, resolved) : {};
+  const { surface: _surface, ...stage } = meta ? stageFor(meta, resolved) : {};
   const animated = autoRotate || (!!meta && isAnimated(meta, resolved));
   const text = description ?? (meta ? (meta.describe?.(resolved) ?? meta.summary) : label);
 
@@ -232,6 +233,7 @@ export default function Viewer({
                   extent={extent}
                 >
                   <Stage
+                    {...stage}
                     view={meta?.view}
                     fitKey={`${part}:${fitKey}`}
                     followKey={exploded ? 'explodido' : 'montado'}

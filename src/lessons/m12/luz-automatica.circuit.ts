@@ -132,4 +132,11 @@ export default defineCircuit({
       at: 3.5,
     },
   ],
+  scene3d: {
+    scene: 'luz-automatica',
+    bindings: {
+      lux: 'LDR1.lux',
+      lamp: 'D1.brightness',
+    },
+  },
 });

@@ -1,9 +1,10 @@
 /*
  * Lesson 17.3: size a LED strip with its supply, cable and dimmer. The
- * drawing shows the strip lit with the brightness falling along it, scaled
+ * kitchen shows the strip lit with the brightness falling along it, scaled
  * by the dimmer (the PWM duty cycle). Model in ./fita-led.ts.
  */
-import { useId, useMemo, useState, type CSSProperties } from 'react';
+import { useId, useMemo, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import { formatNumber } from '../m00/formato';
 import Faixa from './Faixa';
 import { size, type StripSetup } from './fita-led';
@@ -29,10 +30,11 @@ export default function CalculadoraFitaLed() {
   const set = <K extends keyof StripSetup>(k: K, v: StripSetup[K]) =>
     setS((o) => ({ ...o, [k]: v }));
   const r = useMemo(() => size(s), [s]);
-  const a = 0.15 + 0.85 * r.startBrightness * s.duty;
-  const b = 0.15 + 0.85 * r.endBrightness * s.duty;
-  const middle = s.bothEnds ? b : (a + b) / 2;
-  const end = s.bothEnds ? a : b;
+  const level = (v: number) => Number((v * s.duty).toFixed(2));
+  const start = level(r.startBrightness);
+  const far = level(r.endBrightness);
+  const middle = s.bothEnds ? far : level((r.startBrightness + r.endBrightness) / 2);
+  const end = s.bothEnds ? start : far;
   const warn = r.endBrightness < 0.8;
 
   return (
@@ -47,27 +49,12 @@ export default function CalculadoraFitaLed() {
           outra ponta.
         </p>
       </header>
-      <div
-        className="fita__desenho"
-        role="img"
-        aria-label={`Fita de ${n(s.length)} m acesa: ${pct(r.startBrightness * s.duty)} do brilho no começo e ${pct(r.endBrightness * s.duty)} no fim.`}
-        style={
-          {
-            '--fita-a': a,
-            '--fita-m': middle,
-            '--fita-b': end,
-          } as CSSProperties
-        }
-      >
-        <span className="fita__fonte">Fonte {s.voltage} V</span>
-        <span className="fita__cabo" />
-        <span className="fita__tira">
-          {Array.from({ length: 24 }, (_, i) => (
-            <span key={i} className="fita__led" />
-          ))}
-        </span>
-        {s.bothEnds && <span className="fita__cabo fita__cabo--volta" />}
-      </div>
+      <Palco
+        part="scene-led-strip"
+        label={`Fita de ${n(s.length)} m sob o armário: ${pct(r.startBrightness * s.duty)} do brilho no começo e ${pct(r.endBrightness * s.duty)} ${s.bothEnds ? 'no meio' : 'no fim'}`}
+        height={360}
+        props={{ start, middle, end, voltage: s.voltage, bothEnds: s.bothEnds }}
+      />
       <div className="lw__body m17-duas">
         <div className="lw__controls">
           <fieldset className="lw__group">

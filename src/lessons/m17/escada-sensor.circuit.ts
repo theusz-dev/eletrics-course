@@ -162,4 +162,13 @@ export default defineCircuit({
       solution: { 'PS.closed': true },
     },
   ],
+  scene3d: {
+    scene: 'escada',
+    bindings: {
+      lamp: 'L1.brightness',
+      low: 'S1.actuated',
+      high: 'S2.actuated',
+      presence: 'PS.closed',
+    },
+  },
 });

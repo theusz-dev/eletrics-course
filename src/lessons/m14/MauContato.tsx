@@ -5,6 +5,7 @@
  * from a good splice (about 1 mΩ) to a loose one (0,5 Ω).
  */
 import { useId, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import { formatNumber } from '../m00/formato';
 import '../m00/widget.css';
 import './m14.css';
@@ -82,6 +83,17 @@ export default function MauContato() {
             />
           </div>
         </div>
+        <Palco
+          part="wire-splice"
+          label="Emenda com o calor da conta"
+          height={300}
+          props={{
+            type: 'prolongamento',
+            section: 4,
+            quality: r > 0.004 ? 'frouxa' : 'firme',
+            heat: Math.round(Math.min(p, 60)),
+          }}
+        />
         <div className="lw__output" aria-live="polite">
           <p className="lw__value-label">Calor na emenda</p>
           <p className="lw__value" data-potencia>

@@ -21,7 +21,8 @@ export type PartCategory =
   | 'saidas'
   | 'magnetismo'
   | 'placas'
-  | 'instrumentos';
+  | 'instrumentos'
+  | 'cenas';
 
 export const CATEGORY_LABELS: Record<PartCategory, string> = {
   passivos: 'Passivos',
@@ -34,6 +35,7 @@ export const CATEGORY_LABELS: Record<PartCategory, string> = {
   magnetismo: 'Ímãs e bobinas',
   placas: 'Placas e montagem',
   instrumentos: 'Instrumentos',
+  cenas: 'Cenas reais',
 };
 
 /** How the gallery (and future editors) present a parameter. Labels in pt-BR. */
@@ -93,8 +95,27 @@ export interface PartMeta {
   describe?: (props: PartProps) => string;
   /** Preferred camera direction (from the target towards the camera). */
   view?: Vec3;
+  /**
+   * How the stage lights this part. Whole scenes (a room, a street) replace the
+   * studio light and the workbench; a function when it depends on the props
+   * (day and night).
+   */
+  stage?: PartStage | ((props: PartProps) => PartStage);
   /** Keeps rendering every frame (motors, blinking, smoke). */
   animated?: boolean | ((props: PartProps) => boolean);
+}
+
+export interface PartStage {
+  environment?: 'estudio' | 'externo' | 'interno';
+  environmentIntensity?: number;
+  toneMapping?: 'neutral' | 'agx' | 'aces';
+  exposure?: number;
+  /** `studio` or a CSS colour. */
+  background?: string;
+  /** Room around the content when framing (1 = tight; the default is 1.25). */
+  margin?: number;
+  /** `false` removes the workbench under the part. */
+  surface?: boolean;
 }
 
 export interface PartCut {

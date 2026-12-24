@@ -196,4 +196,12 @@ export default defineCircuit({
       solution: { 'C1.fault': 'open' },
     },
   ],
+  scene3d: {
+    scene: 'ventilador',
+    bindings: {
+      rpm: 'M1.rpm',
+      humming: 'M1.humming',
+      on: 'S1.closed',
+    },
+  },
 });

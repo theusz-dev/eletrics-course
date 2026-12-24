@@ -5,6 +5,7 @@
  * Logic in antena.ts.
  */
 import { useId, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import { formatNumber, NBSP } from '../m00/formato';
 import {
   antennaGain,
@@ -43,12 +44,14 @@ export default function AntenaAlcance() {
   const [environment, setEnvironment] = useState('rua');
   const [obstacles, setObstacles] = useState<string[]>([]);
   const [weakBattery, setWeakBattery] = useState(false);
+  const [distance, setDistance] = useState(30);
 
   const input = { length: cm / 100, environment, obstacles, weakBattery };
   const r = solveLink(input);
   const best = solveLink({ ...input, length: RESONANT });
   const toggle = (o: string) =>
     setObstacles((list) => (list.includes(o) ? list.filter((x) => x !== o) : [...list, o]));
+  const arrives = distance <= r.range;
   const loss = antennaGain(cm / 100);
   const quality =
     loss > -1 ? 'ressoando' : loss > -6 ? 'fora de ressonância' : 'muito fora de ressonância';
@@ -66,8 +69,48 @@ export default function AntenaAlcance() {
         </p>
       </header>
 
+      <Palco
+        part="scene-radio-link"
+        label={`Controle a ${distance} m do receptor: o sinal ${arrives ? 'chega' : 'não chega'}`}
+        height={360}
+        props={{
+          antenna: cm,
+          distance,
+          range: Number(Math.min(r.range, 200).toFixed(1)),
+          brick: obstacles.includes('tijolo'),
+          concrete: obstacles.includes('concreto'),
+          steel: obstacles.includes('chapa'),
+          box: obstacles.includes('caixa'),
+          street: environment === 'rua',
+          sending: true,
+        }}
+      />
       <div className="lw__body antena__body">
         <div className="antena__side">
+          <label className="lw__range">
+            <span className="lw__range-head">
+              <span>Distância da pessoa com o controle</span>
+              <strong className="num">
+                {distance}
+                {NBSP}m
+              </strong>
+            </span>
+            <input
+              type="range"
+              min={1}
+              max={200}
+              step={1}
+              value={distance}
+              aria-valuetext={`${distance} metros, o sinal ${arrives ? 'chega' : 'não chega'}`}
+              onChange={(e) => setDistance(Number(e.target.value))}
+            />
+          </label>
+          <p className="lw__note" data-chega={arrives ? 'sim' : 'nao'}>
+            {arrives
+              ? 'O sinal chega: o LED do receptor acende.'
+              : 'O sinal não chega: aproxime o controle, acerte a antena ou tire um obstáculo.'}{' '}
+            A maquete está fora de escala.
+          </p>
           <label className="lw__range">
             <span className="lw__range-head">
               <span>Comprimento do fio da antena</span>

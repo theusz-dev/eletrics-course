@@ -251,4 +251,12 @@ export default defineCircuit({
       at: 0.5,
     },
   ],
+  scene3d: {
+    scene: 'sala-inteligente',
+    bindings: {
+      lamp: 'L1.brightness',
+      app: 'S1.pressed',
+      wallSwitch: 'S2.closed',
+    },
+  },
 });

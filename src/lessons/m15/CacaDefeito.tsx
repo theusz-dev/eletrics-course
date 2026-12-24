@@ -6,6 +6,7 @@
  * Model and numbers in ./caca-defeito.ts.
  */
 import { useId, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import {
   PARTS,
   POINTS,
@@ -154,6 +155,24 @@ export default function CacaDefeito() {
       <div className="lw__body">
         <p className="caca__sintoma">
           <strong>Sintoma:</strong> {switchOn ? fault.symptom : 'Interruptor desligado.'}
+        </p>
+        <Palco
+          part="scene-diagnostic-bench"
+          label="Bancada com o circuito e o multímetro"
+          height={420}
+          props={{
+            red,
+            black,
+            reading: (Math.abs(v) < 0.005 ? 0 : v).toFixed(2),
+            switchOn,
+            brightness: Number(glow.toFixed(2)),
+            reveal: done ? fault.part : '',
+          }}
+          onPick={(p) => pick(p as PointId)}
+        />
+        <p className="lw__note">
+          Clique num ponto de teste da bancada para levar a ponta vermelha até ele. Se ela já
+          estiver lá, vai a preta. O esquema abaixo é o mesmo circuito.
         </p>
         <Drawing glow={glow} switchOn={switchOn} red={red} black={black} onPick={pick} />
         <div className="lw__controls lw__controls--cols">
