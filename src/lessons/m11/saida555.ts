@@ -13,6 +13,8 @@ export type Timing = { high: number; low: number } | { pulse: number };
 export const FASTEST_BLINK = 3;
 /** Longest delay a browser timer takes (ms). */
 const MAX_DELAY = 2 ** 31 - 1;
+/** Most a single frame advances the one-shot pulse (s): a stalled page must not swallow it. */
+const MAX_FRAME = 0.1;
 
 export interface TimerOutput {
   /** 0 = low, 1 = high; in between when the blinking is too fast to see. */
@@ -38,11 +40,13 @@ export function useTimerOutput(timing: Timing): TimerOutput {
   const [on, setOn] = useState(false);
   const [pressed, setPressed] = useState(false);
   const timers = useRef<number[]>([]);
+  const frame = useRef(0);
 
   useEffect(() => {
     const clear = () => {
       timers.current.forEach((id) => window.clearTimeout(id));
       timers.current = [];
+      cancelAnimationFrame(frame.current);
     };
     const later = (fn: () => void, seconds: number) => {
       timers.current = [window.setTimeout(fn, Math.min(seconds * 1000, MAX_DELAY))];
@@ -64,11 +68,24 @@ export function useTimerOutput(timing: Timing): TimerOutput {
 
   const trigger = useCallback(() => {
     setPressed(true);
-    timers.current.push(window.setTimeout(() => setPressed(false), 180));
     // While the output is high the flip-flop is already set: a new press does nothing.
-    if (on) return;
-    setOn(true);
-    timers.current.push(window.setTimeout(() => setOn(false), Math.min(high * 1000, MAX_DELAY)));
+    if (!on) {
+      // A pending "start low" must not cut the pulse short.
+      timers.current.forEach((id) => window.clearTimeout(id));
+      timers.current = [];
+      setOn(true);
+      // Counted in drawn frames, so the pulse is seen even if the 3D view stalls the page.
+      let last: number | null = null;
+      let left = high;
+      const tick = (now: number) => {
+        if (last !== null) left -= Math.min((now - last) / 1000, MAX_FRAME);
+        last = now;
+        if (left <= 0) setOn(false);
+        else frame.current = requestAnimationFrame(tick);
+      };
+      frame.current = requestAnimationFrame(tick);
+    }
+    timers.current.push(window.setTimeout(() => setPressed(false), 180));
   }, [on, high]);
 
   let note: string;
