@@ -12,14 +12,17 @@ const LESSONS = [
   '06-protoboard-e-fonte-de-bancada',
 ];
 
+/** With software WebGL (CI) each 3D canvas blocks the page while its shaders compile. */
+const HYDRATION = { timeout: 20_000 };
+
 /** Scrolls through the page so every island hydrates, and waits for the simulations. */
 async function hydrateAll(page: Page) {
   for (const island of await page.locator('astro-island').all()) {
     await island.scrollIntoViewIfNeeded();
-    await expect(island).not.toHaveAttribute('ssr');
+    await expect(island).not.toHaveAttribute('ssr', HYDRATION);
   }
   for (const sim of await page.locator('[data-simulation]').all()) {
-    await expect(sim).toHaveAttribute('data-ready', '');
+    await expect(sim).toHaveAttribute('data-ready', '', HYDRATION);
   }
 }
 
@@ -27,7 +30,7 @@ async function hydrateAll(page: Page) {
 async function hydrated(page: Page, inner: string): Promise<Locator> {
   const island = page.locator(`astro-island:has(${inner})`).first();
   await island.scrollIntoViewIfNeeded();
-  await expect(island).not.toHaveAttribute('ssr');
+  await expect(island).not.toHaveAttribute('ssr', HYDRATION);
   return island.locator(inner).first();
 }
 
@@ -43,6 +46,7 @@ test.describe('módulo 3: medições e instrumentos', () => {
 
   for (const slug of LESSONS) {
     test(`lesson ${slug} loads its simulations and widgets without errors`, async ({ page }) => {
+      test.setTimeout(90_000);
       const errors = watchErrors(page);
       await page.goto(`${MODULE}${slug}/`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
