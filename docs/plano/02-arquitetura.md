@@ -147,7 +147,7 @@ O schema (zod) fica em `src/content.config.ts` e o build falha se uma aula estiv
 | `/glossario/`, `/busca/`, `/progresso/` | Experiência |
 | `/dev/*` | Galerias internas (não aparecem na navegação) |
 
-O site é publicado em `https://matheusz-nied.github.io/eletrics-course/`, então todos os links usam o `base` do Astro (`import.meta.env.BASE_URL`). Nunca escrever links absolutos começando com `/` à mão.
+O site é publicado em `https://theusz-dev.github.io/eletrics-course/`, então todos os links usam o `base` do Astro (`import.meta.env.BASE_URL`). Nunca escrever links absolutos começando com `/` à mão.
 
 ### 4.3 Componentes disponíveis nas aulas (MDX)
 

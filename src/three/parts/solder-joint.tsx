@@ -20,7 +20,8 @@ import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
 import { CatmullRomCurve3, Vector3, type BufferGeometry, type Group } from 'three';
 import { useReducedMotion } from '../core/motion';
-import { Anchor } from '../core/view';
+import { useNextFrame } from '../core/pace';
+import { Anchor, useView } from '../core/view';
 import { Smoke } from '../fx/Smoke';
 import { Material } from '../materials/Material';
 import { PrintedCircuitBoard } from '../pcb/PrintedCircuitBoard';
@@ -395,12 +396,14 @@ function Joint({
   const body = useRef<Group>(null);
   const elapsed = useRef(0);
   const reduced = useReducedMotion();
+  const { instant } = useView();
+  const nextFrame = useNextFrame();
   useEffect(() => {
     elapsed.current = 0;
   }, [flowing, joint]);
-  useFrame(({ invalidate }, dt) => {
+  useFrame((_, dt) => {
     if (!body.current) return;
-    if (!flowing || reduced) {
+    if (!flowing || reduced || instant) {
       body.current.scale.setScalar(1);
       return;
     }
@@ -408,7 +411,7 @@ function Joint({
     const t = elapsed.current / FLOW_S;
     const k = 1 - (1 - t) ** 2;
     body.current.scale.set(0.35 + 0.65 * k, 0.08 + 0.92 * t, 0.35 + 0.65 * k);
-    if (t < 1) invalidate();
+    if (t < 1) nextFrame();
   });
   const geometry = useMemo(() => jointGeometry(joint), [joint]);
   useEffect(() => () => geometry?.dispose(), [geometry]);

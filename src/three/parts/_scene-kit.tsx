@@ -27,6 +27,7 @@ import {
   type SpotLight,
 } from 'three';
 import { damp } from '../core/motion';
+import { useNextFrame } from '../core/pace';
 import { useQuality } from '../core/quality';
 import { emission, GlowSprite } from '../fx/glow';
 import { Material, type MaterialProps } from '../materials/Material';
@@ -746,7 +747,8 @@ export function Person({
   const set = (k: string) => (g: Group | null) => {
     refs.current[k] = g;
   };
-  useFrame(({ invalidate }, dt) => {
+  const nextFrame = useNextFrame();
+  useFrame((_, dt) => {
     const s = state.current;
     const step = Math.min(dt, 0.1);
     s.stride = damp(s.stride, stride, 8, step);
@@ -766,7 +768,7 @@ export function Person({
       if (arm) arm.rotation.x = a * 0.4 * s.stride * (1 - lift) - 1.25 * lift;
       if (elbow) elbow.rotation.x = -0.22 - 0.25 * s.stride * (1 - lift) - 0.15 * lift;
     }
-    if (Math.abs(s.stride - stride) + Math.abs(s.reach - reach) > 0.005) invalidate();
+    if (Math.abs(s.stride - stride) + Math.abs(s.reach - reach) > 0.005) nextFrame();
   });
   return (
     <group position={position} rotation={[0, heading, 0]}>
@@ -898,12 +900,13 @@ export function useGlide(target: number, apply: (v: number) => void, lambda = 7)
   fn.current = apply;
   useLayoutEffect(() => fn.current(value.current));
   const invalidate = useThree((s) => s.invalidate);
+  const nextFrame = useNextFrame();
   useEffect(() => invalidate(), [target, invalidate]);
   useFrame((_, dt) => {
     if (value.current === target) return;
     const next = damp(value.current, target, lambda, Math.min(dt, 0.1));
     value.current = Math.abs(next - target) < 1e-4 * Math.max(1, Math.abs(target)) ? target : next;
     fn.current(value.current);
-    invalidate();
+    nextFrame();
   });
 }
