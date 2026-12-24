@@ -118,6 +118,7 @@ export const meta: PartMeta = {
     return `Tomada numa parede aberta embaixo do espelho. Borne F com ${NAMES[p.f]}, borne N com ${NAMES[p.n]}, borne T com ${NAMES[p.t]}.${p.tester ? ` No testador encaixado, ${names.length ? `acesas: ${names.join(' e ')}` : 'nenhuma luz acesa'}.` : ''}`;
   },
   view: [0.42, 0.2, 1.3],
+  stage: { margin: 1.08 },
 };
 
 /** Jagged hole of a wall opened with a chisel. */

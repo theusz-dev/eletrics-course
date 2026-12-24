@@ -74,6 +74,7 @@ export const meta: PartMeta = {
     return `Box com chuveiro elétrico na posição ${p.mode === 'verao' ? 'verão' : 'inverno'}, com ${formatNumber(p.flow)} litros por minuto. A água sai a ${formatNumber(Math.round(p.celsius))} °C${p.celsius >= 42 ? ', com bastante vapor' : ''}.`;
   },
   view: [0.5, 0.18, 1.3],
+  stage: { margin: 1.08 },
   ground: 'nenhum',
   animated: (props) => read(props).flow > 0,
 };

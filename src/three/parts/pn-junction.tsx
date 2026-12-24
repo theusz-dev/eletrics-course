@@ -77,6 +77,7 @@ export const meta: PartMeta = {
     return `Barra de silício com junção PN e ${formatNumber(p.volts)} V aplicados. A camada de depleção tem cerca de ${formatNumber(p.width)} µm. ${p.drift > 0 ? 'Elétrons passam para o lado P e lacunas para o lado N: há corrente.' : 'Quase nenhum portador atravessa.'}`;
   },
   view: [0.26, 0.34, 1.3],
+  stage: { margin: 1.08 },
   animated: (props) => read(props).drift > 0,
 };
 

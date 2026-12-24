@@ -76,6 +76,7 @@ export const meta: PartMeta = {
     return `Gerador didático: uma espira de cobre a ${formatNumber(Math.round(p.angle))}°, entre o polo norte (vermelho) e o polo sul (azul) de dois ímãs. Dois anéis e duas escovas levam a tensão a um medidor de ponteiro, que está ${side}.`;
   },
   view: [0.3, 0.95, 1],
+  stage: { margin: 1.08 },
   ground: 'bancada',
 };
 

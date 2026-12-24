@@ -95,6 +95,7 @@ export const meta: PartMeta = {
     return `Protoboard com fonte de ${formatNumber(p.volts)} V, resistor de ${formatNumber(p.ohms)} Ω e ${p.leds} ${p.leds > 1 ? 'LEDs' : 'LED'} em série, cor ${p.color}, ${p.brightness > 0 ? 'aceso' : 'apagado'}${p.leds > 1 ? 's' : ''}.`;
   },
   view: [0.3, 0.75, 1],
+  stage: { margin: 1.08 },
 };
 
 export default function LedBreadboard(props: LedBreadboardProps) {

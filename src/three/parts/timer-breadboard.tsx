@@ -116,6 +116,7 @@ export const meta: PartMeta = {
     return `555 na protoboard ${parts} e C de ${farad(p.farads)}. O LED da saída está ${p.output > 0 ? 'aceso' : 'apagado'}.`;
   },
   view: [0.26, 0.95, 1],
+  stage: { margin: 1.08 },
 };
 
 export default function TimerBreadboard(props: TimerBreadboardProps) {

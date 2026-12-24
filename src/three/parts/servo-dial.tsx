@@ -40,6 +40,7 @@ export const meta: PartMeta = {
   describe: (props) =>
     `Micro servo visto de cima, com o braço apontando para ${formatNumber(Math.round(angleOf(props)))}° numa escala de 0° (à direita) a 180° (à esquerda).`,
   view: [0.12, 1.25, 1],
+  stage: { margin: 1.08 },
 };
 
 export default function ServoDial(props: ServoDialProps) {

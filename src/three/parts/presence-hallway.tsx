@@ -102,6 +102,7 @@ export const meta: PartMeta = {
     return `Corredor ${SKY_TEXT[p.sky]}, com um sensor de presença no teto. ${person} A lâmpada está ${p.lit ? 'acesa' : 'apagada'}.`;
   },
   view: [0.1, 0.16, 1.4],
+  stage: { margin: 1.08 },
   ground: 'nenhum',
   animated: (props) => read(props).mode === 'andando' || read(props).waving,
 };

@@ -55,6 +55,7 @@ export const meta: PartMeta = {
     return `Placa com oito chaves e oito LEDs mostrando o número binário ${bits}; o display marca ${parseInt(bits, 2)}.`;
   },
   view: [0.12, 1.15, 1],
+  stage: { margin: 1.08 },
 };
 
 export default function ByteBoard(props: ByteBoardProps) {

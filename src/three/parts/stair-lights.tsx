@@ -85,6 +85,7 @@ export const meta: PartMeta = {
     return `Escada à noite com um interruptor no pé (comum no borne ${p.p1}) e outro no alto (comum no borne ${p.p2}). ${p.short ? 'Curto-circuito: a lâmpada não acende.' : p.lit ? 'A lâmpada está acesa.' : 'A lâmpada está apagada.'}`;
   },
   view: [-0.28, 0.2, 1.35],
+  stage: { margin: 1.08 },
   ground: 'nenhum',
 };
 

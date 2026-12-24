@@ -85,6 +85,7 @@ export const meta: PartMeta = {
     return `Motor de passo simplificado: ${coil(p.A, 'A')}, ${coil(p.B, 'B')}. O norte do ímã do rotor aponta para ${formatNumber(((p.rotor % 360) + 360) % 360)}°.`;
   },
   view: [0.34, 0.24, 1.3],
+  stage: { margin: 1.08 },
 };
 
 /** Half of the bar magnet, with a rounded end towards +X. */

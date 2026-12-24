@@ -65,6 +65,7 @@ export const meta: PartMeta = {
     return `Painel solar num telhado de cerâmica com sol de ${formatNumber(p.irradiance)} W/m²${p.shade > 0 ? ` e uma folha cobrindo ${formatNumber(Math.round(p.shade * 100))} % de uma célula` : ''}. O inversor mostra ${formatNumber(Math.round(p.power))} W.`;
   },
   view: [0.34, 0.5, 1],
+  stage: { margin: 1.08 },
   ground: 'nenhum',
 };
 

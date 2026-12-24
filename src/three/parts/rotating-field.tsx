@@ -98,6 +98,7 @@ export const meta: PartMeta = {
     return `Estator com três pares de bobinas, L1 na vertical, e um rotor gaiola de esquilo. ${size < 0.02 ? 'O campo resultante está zerado.' : `O campo resultante tem ${formatNumber(size)} vez o de uma fase e aponta para ${formatNumber(Math.round(dir))}°.`}`;
   },
   view: [0.34, 0.24, 1.3],
+  stage: { margin: 1.08 },
 };
 
 function rotorBars(): BufferGeometry {
