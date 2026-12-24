@@ -28,6 +28,8 @@ export interface ViewState {
   cutPlanes: Plane[];
   /** Named points that annotations follow. */
   anchors: Map<string, Object3D>;
+  /** No transitions (posters, reduced motion): parts show their settled state. */
+  instant?: boolean;
 }
 
 const DEFAULT_VIEW: ViewState = {
@@ -107,8 +109,9 @@ export function ViewProvider({
       cutaway: cutActive,
       cutPlanes: cutActive ? [plane] : [],
       anchors,
+      instant,
     }),
-    [cutActive, plane, anchors],
+    [cutActive, plane, anchors, instant],
   );
 
   return <ViewContext.Provider value={value}>{children}</ViewContext.Provider>;
