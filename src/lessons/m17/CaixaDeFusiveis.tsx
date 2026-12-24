@@ -5,6 +5,7 @@
  * needs, or dangerous (larger than the wire takes). Model in ./fusiveis-carro.ts.
  */
 import { useId, useState, type CSSProperties } from 'react';
+import Palco from '../../scenes/Palco';
 import { formatNumber } from '../m00/formato';
 import {
   BLADES,
@@ -50,6 +51,17 @@ export default function CaixaDeFusiveis() {
           aguenta.
         </p>
       </header>
+      <Palco
+        part="scene-fuse-box"
+        label={`Caixa de fusíveis do carro com ${Object.keys(picks).length} de ${CIRCUITS.length} fusíveis encaixados`}
+        height={320}
+        props={{
+          amps: CIRCUITS.map((c) => picks[c.id] ?? 0).join(','),
+          states: CIRCUITS.map((c) =>
+            picks[c.id] === undefined ? '' : judge(c, picks[c.id]!),
+          ).join(','),
+        }}
+      />
       <div className="lw__body fusiveis__lista">
         {CIRCUITS.map((c) => {
           const pick = picks[c.id];

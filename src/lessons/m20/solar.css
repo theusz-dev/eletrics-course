@@ -1,0 +1,61 @@
+/* The interactive figures of module 20 (SunHouse, StringBuilder). */
+
+.solar__values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+.solar .solar__value {
+  font-size: 1.35rem;
+}
+
+.solar__plot {
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.solar__grid {
+  stroke: var(--border);
+}
+
+.solar__tick {
+  fill: var(--fg-muted);
+  font-size: 12px;
+}
+
+.solar__axis {
+  fill: var(--fg-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.solar__curve {
+  fill: none;
+  stroke: var(--copper);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+
+.solar__dot {
+  fill: var(--copper);
+  stroke: var(--bg);
+  stroke-width: 2.5;
+}
+
+.solar__limit {
+  stroke: var(--danger);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+@media (max-width: 36rem) {
+  .solar__tick {
+    font-size: 15px;
+  }
+
+  .solar__axis {
+    font-size: 16px;
+  }
+}

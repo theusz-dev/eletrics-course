@@ -1,0 +1,272 @@
+---
+titulo: Ventilador de mesa
+modulo: m18-eletrodomesticos
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Identificar as peças de um ventilador de mesa e a função de cada uma
+  - Explicar como as teclas mudam a velocidade do motor
+  - Separar um defeito mecânico (bucha) de um elétrico (capacitor, enrolamento, fusível térmico)
+  - Medir os enrolamentos e o capacitor com o ventilador fora da tomada
+prerequisitos:
+  - m08-motores/04-motor-monofasico-capacitor
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+  - m04-passivos/03-capacitores
+tags: [ventilador, motor monofásico, capacitor, bucha, fusível térmico, conserto]
+seguranca: rede
+---
+
+import BancadaAparelho from '../../../lessons/m18/BancadaAparelho';
+
+O ventilador liga, zumbe e a hélice não sai do lugar. Você dá um empurrãozinho com um lápis e ele pega. Muita gente troca o capacitor nessa hora, e às vezes acerta. Outras vezes o capacitor estava perfeito, e o que faltava era uma gota de óleo.
+
+Os dois defeitos soam iguais. Nesta aula você aprende a separar um do outro em um minuto, com a mão e o multímetro, antes de gastar com peça.
+
+<Callout type="seguranca-rede">
+  Tire o plugue da tomada antes de abrir a grade ou a tampa do motor, e deixe-o à vista. O capacitor
+  pode guardar carga: descarregue-o com um resistor, como na aula de capacitores, antes de tocar nos
+  terminais. Se for mexer na tomada, desligue o disjuntor, sinalize o quadro e confira a ausência de
+  tensão com um instrumento que você acabou de testar numa tomada energizada. Nunca trabalhe sozinho
+  em rede energizada, e chame um profissional habilitado quando não tiver segurança.
+</Callout>
+
+## Por dentro do ventilador
+
+<Model3D
+  part="desk-fan"
+  explode
+  annotations
+  caption="Ventilador de mesa. Afaste as peças para ver o motor atrás da hélice, as buchas nas duas pontas do eixo, o capacitor e as teclas na base."
+/>
+
+Atrás da hélice fica um motor de indução pequeno. O <Term id="estator">estator</Term>, com os enrolamentos, é fixo. O <Term id="rotor">rotor</Term> gira no meio dele, preso ao eixo da hélice. As outras peças que interessam ao conserto são estas:
+
+- **Buchas:** dois anéis de bronze poroso, um em cada ponta do motor, onde o eixo gira. O bronze guarda óleo. Com os anos o óleo seca, junta poeira e cabelo, e o eixo fica pesado.
+- **Capacitor:** alimenta o enrolamento auxiliar e cria o <Term id="campo-girante">campo girante</Term>. Sem ele, o motor não sabe para que lado partir.
+- **Teclas de velocidade:** escolhem por qual ponto do enrolamento a corrente entra.
+- **Fusível térmico:** fica amarrado no enrolamento, sob a fita. Abre uma vez só se o motor esquentar demais.
+- **Caixa de oscilação:** engrenagens atrás do motor que viram a cabeça de um lado para o outro. Defeito nela faz barulho ou impede a oscilação, mas não para a hélice.
+
+Alguns ventiladores bem pequenos não têm capacitor. Eles usam motor de <Term id="polos-sombreados">polos sombreados</Term>, com anéis de cobre no estator que fazem o papel do enrolamento auxiliar.
+
+## A velocidade de um motor de quatro polos
+
+A rotação do campo depende da frequência da rede e do número de polos:
+
+$$
+n_s = \frac{120 \cdot f}{p} = \frac{120 \times 60}{4} = 1800\,\text{rpm}
+$$
+
+em que $f$ é a frequência, em hertz, e $p$ é o número de polos. O rotor gira sempre um pouco abaixo disso. A diferença é o <Term id="escorregamento">escorregamento</Term>.
+
+### Como as teclas mudam a velocidade
+
+A frequência da tomada não muda, então o ventilador usa outro truque: **enfraquecer o motor**. Nas velocidades menores, a corrente passa por mais voltas de fio antes de chegar ao enrolamento principal. Essas voltas ficam com parte da tensão, o motor faz menos força e a hélice desacelera até o ar oferecer a mesma resistência.
+
+Funciona porque a hélice é uma carga especial: o torque que ela pede cresce com o **quadrado** da rotação. Chamando o torque de $T$ e a rotação de $n$:
+
+$$
+\frac{T_1}{T_3} = \left(\frac{n_1}{n_3}\right)^2
+$$
+
+No nosso ventilador, a velocidade 1 tem cerca de 790 rpm e a 3, cerca de 1.650 rpm. A razão é 0,48, e o quadrado dela é 0,23. Na velocidade 1, a hélice pede menos de um quarto do torque.
+
+Guarde esta consequência, porque ela ajuda no diagnóstico: na velocidade 1 **sobra pouca força**. É nela que um eixo pesado ou um capacitor fraco aparecem primeiro.
+
+## Explore: o ventilador no simulador
+
+No esquema, as voltas extras aparecem como uma bobina separada, a "bobina de velocidade". Num ventilador de verdade, elas costumam estar enroladas no próprio estator.
+
+<Simulation circuit="m18/ventilador-de-mesa" layout="esquema+3d" />
+
+1. Passe pelas teclas 3, 2 e 1, esperando a rotação assentar. Anote a rotação e a tensão no motor em cada uma.
+2. Volte para a 3, escolha o capacitor "Fraco" e religue. Dá para notar diferença? Agora passe para a 1.
+3. Com o capacitor bom, deixe a bucha "Seca". Ligue na velocidade 3 e depois, partindo do zero, na 1.
+4. Na velocidade 3, deixe a bucha "Travada" e observe a corrente e a temperatura por um minuto.
+
+**O que você deve ter visto.**
+
+| Situação              | Velocidade 3           | Velocidade 1       |
+| --------------------- | ---------------------- | ------------------ |
+| Tudo bom              | 1.654 rpm, 127 V       | 791 rpm, 58 V      |
+| Capacitor fraco       | 1.575 rpm              | 423 rpm            |
+| Bucha seca            | 1.605 rpm              | zumbe e não parte  |
+| Bucha travada         | zumbe, 1,1 A           | zumbe, 0,47 A      |
+
+Na velocidade 3, o capacitor fraco e a bucha seca quase não aparecem. Na 1, os dois ficam evidentes. **Teste sempre um ventilador na velocidade mais baixa.**
+
+Com a bucha travada na velocidade 3, a corrente vai de 0,42 A para 1,1 A. Parado, o motor não ventila a si mesmo, o enrolamento passa de 125 °C e o fusível térmico abre em cerca de 40 segundos. O ventilador que zumbia fica mudo. É por isso que um ventilador travado deve ser desligado na hora.
+
+## Zumbe ou está mudo? O roteiro
+
+<Steps>
+  <Step>
+    **Escute, com o ventilador ligado e a grade fechada.** Zumbido quer dizer que a corrente chega ao
+    motor. Silêncio total quer dizer que o caminho está aberto: tomada, cabo, chave, fusível térmico
+    ou enrolamento.
+  </Step>
+  <Step>
+    **Tire da tomada e gire a hélice com a mão.** Ela deve dar várias voltas e parar aos poucos. Se
+    parar logo ou raspar, o defeito é mecânico. Este teste não custa nada e vem antes de qualquer
+    medida.
+  </Step>
+  <Step>
+    **Se gira livre e só zumbe,** meça o capacitor. Se ele estiver bom, meça o enrolamento auxiliar.
+  </Step>
+  <Step>
+    **Se está mudo,** meça a resistência entre os pinos do plugue com cada tecla apertada. "OL" numa
+    tecla só aponta para a chave. "OL" em todas aponta para o cabo, o fusível térmico ou o enrolamento.
+  </Step>
+</Steps>
+
+### O que medir nos enrolamentos
+
+Do motor saem um fio **comum** e um fio para cada enrolamento, além dos fios das velocidades. Do comum até o fim de cada enrolamento, o multímetro mostra algumas dezenas ou centenas de ohms, conforme o motor. Entre os dois fins, mostra a **soma**. Se as três medidas fecham essa conta, os enrolamentos estão inteiros. Um valor bem menor que o de um motor igual indica espiras em curto, e o motor esquenta mesmo girando livre.
+
+## Na bancada: ache o defeito
+
+São seis defeitos, um de cada vez. Além do ohmímetro, você pode medir o capacitor e girar o eixo com a mão. Neste motor, cada enrolamento tem 35 Ω.
+
+<BancadaAparelho client:visible aparelho="ventilador" />
+
+Repare que, com o capacitor fraco e com a bucha presa, **todas** as medidas de resistência são normais. Quem só usa o ohmímetro não encontra esses dois defeitos, que estão entre os mais comuns.
+
+## Exemplo resolvido: o ventilador que só pega na velocidade 3
+
+Um ventilador de 127 V parte na 3, mas na 1 só zumbe. O dono já comprou um capacitor.
+
+**1. O teste da mão.** Fora da tomada, a hélice para depois de meia volta. Está pesada.
+
+**2. O capacitor.** Descarregado e com um terminal solto, mede 4,8 µF. Está gravado 5 µF ±5 %. A tolerância permite de 4,75 µF a 5,25 µF, então ele está bom.
+
+**3. A conta do torque.** Na velocidade 1 o motor tem pouca força para partir. O atrito da bucha seca, que na 3 custa só 50 rpm, aqui é maior que o torque de partida.
+
+**4. O conserto.** Com a hélice fora, o eixo é limpo com um pano, sem forçar. Tirada a sujeira, vão duas ou três gotas de **óleo fino de máquina** em cada bucha, girando o eixo com a mão até ele ficar solto.
+
+**5. O teste final.** Grade montada, ventilador na velocidade **1**, partindo do zero, por alguns minutos. Se ele parte na 1, parte em todas. O capacitor novo fica guardado.
+
+O óleo de cozinha não serve, porque vira uma cola em poucas semanas. Os sprays desengripantes limpam, mas evaporam: use só para soltar a sujeira e depois ponha o óleo. Se a bucha estiver gasta e o eixo balançar para os lados, o óleo não resolve, e ela precisa ser trocada.
+
+<RealCase title="O fusível térmico que abriu de novo">
+
+Um ventilador chega mudo à oficina. O técnico encontra o fusível térmico aberto, troca por outro de mesma temperatura e o aparelho volta a funcionar. Uma semana depois, está mudo outra vez. Na segunda visita ele gira o eixo com a mão e sente a bucha pesada: numa noite mais fria o motor não partiu, ficou zumbindo e o fusível fez o serviço dele. O fusível era a consequência; a bucha era a causa.
+
+</RealCase>
+
+## Vale a pena consertar?
+
+Limpar e lubrificar custa quase nada, e o capacitor é uma peça barata. Chave e fusível térmico também compensam. Motor com enrolamento aberto ou cheirando a verniz queimado, num ventilador comum, em geral não compensa rebobinar. Hélice trincada se troca na hora: ela desbalanceia o eixo, gasta a bucha e pode se soltar girando.
+
+## Erros comuns e segurança
+
+- **Trocar o capacitor sem girar o eixo com a mão.** O teste mecânico vem primeiro.
+- **Deixar o ventilador zumbindo parado "para ver se pega".** Em menos de um minuto o enrolamento passa da temperatura segura.
+- **Empurrar a hélice com o dedo e o ventilador ligado.** Quando o motor pega, ele acelera de uma vez.
+- **Tirar o fusível térmico do caminho.** Ventilador fica ligado a noite toda perto de cortina e lençol. Sem essa proteção, um eixo travado pode virar incêndio.
+- **Usar capacitor de outro valor ou eletrolítico comum.** Vale a mesma capacitância, para corrente alternada, com tensão igual ou maior.
+- **Ligar sem a grade.** O teste final é sempre com a grade montada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O ventilador zumbe e não parte. Qual é o primeiro teste?',
+      options: [
+        {
+          text: 'Tirar da tomada e girar a hélice com a mão',
+          correct: true,
+          feedback:
+            'Leva poucos segundos, não precisa de instrumento e separa o defeito mecânico do elétrico.',
+        },
+        {
+          text: 'Trocar o capacitor',
+          feedback: 'Pode ser ele, mas uma bucha presa faz o mesmo barulho. Teste antes de comprar.',
+        },
+        {
+          text: 'Medir o fusível térmico',
+          feedback: 'Se o motor zumbe, passa corrente, e o fusível térmico está inteiro.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Num motor de ventilador, do comum até o fim do enrolamento principal você mede 180 Ω, e do comum até o fim do auxiliar, 240 Ω. Quanto deve medir entre os dois fins?',
+      answer: 420,
+      tolerance: 10,
+      unit: 'Ω',
+      explanation: 'Entre os dois fins, os enrolamentos ficam em série: 180 + 240 = 420 Ω.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que um capacitor fraco aparece mais na velocidade 1 que na 3?',
+      options: [
+        {
+          text: 'Porque na 1 o motor recebe menos tensão e tem pouca sobra de torque',
+          correct: true,
+          feedback:
+            'Na 3 a sobra esconde o defeito. No simulador, o capacitor fraco tira 5 % da rotação na 3 e quase metade na 1.',
+        },
+        {
+          text: 'Porque na 1 o capacitor fica desligado',
+          feedback: 'O capacitor é permanente: trabalha em todas as velocidades.',
+        },
+        {
+          text: 'Porque na 1 a frequência da rede é menor',
+          feedback: 'A frequência é sempre 60 Hz. O que muda é a tensão no motor.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Se a rotação da hélice cair pela metade, o torque que o ar pede cai para quantos por cento do valor original?',
+      answer: 25,
+      tolerance: 1,
+      unit: '%',
+      explanation: 'O torque da hélice vai com o quadrado da rotação: 0,5² = 0,25, ou 25 %.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O ventilador está mudo na velocidade 2, mas funciona na 1 e na 3. Onde está o defeito?',
+      options: [
+        {
+          text: 'Na tecla 2 ou no fio que sai dela',
+          correct: true,
+          feedback:
+            'Cabo, fusível térmico e motor são usados pelas três velocidades. Só o caminho da 2 está aberto.',
+        },
+        {
+          text: 'No fusível térmico',
+          feedback: 'Com ele aberto, nenhuma velocidade funcionaria.',
+        },
+        {
+          text: 'No capacitor',
+          feedback: 'Com o capacitor aberto, o motor zumbiria em todas as velocidades.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt:
+        'Se todas as resistências de um ventilador estão certas, o defeito não pode ser o capacitor.',
+      answer: false,
+      explanation:
+        'O ohmímetro usa corrente contínua e vê o capacitor como um circuito aberto, bom ou fraco. É preciso medir a capacitância.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- **Zumbido** quer dizer que chega corrente ao motor; **silêncio**, que o caminho está aberto.
+- Antes de qualquer peça, **gire a hélice com a mão**, fora da tomada.
+- As teclas tiram tensão do motor, e a hélice desacelera porque o torque que ela pede cai com o **quadrado** da rotação.
+- **Teste na velocidade mais baixa:** é nela que o capacitor fraco e a bucha seca aparecem.
+- Motor parado e energizado esquenta até o **fusível térmico** abrir. Trocar o fusível sem achar a causa não resolve.
+- O ohmímetro não enxerga capacitor fraco nem bucha presa.
+
+Para ver o mesmo princípio num motor com muitos polos e a carcaça girando, visite o <LinkAula id="m17-projetos/01-ventilador-de-teto" />.

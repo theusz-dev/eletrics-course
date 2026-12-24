@@ -4,11 +4,9 @@
  * unit-tested without Astro (catalog.test.ts); src/course/data.ts feeds them.
  *
  * Rules:
- * - A module with at least one published (non-draft) lesson shows its own
- *   lessons. Otherwise it shows the planned lessons as "em breve" (plus its
- *   drafts on the dev server).
- * - Track items point to modules or lessons. A lesson of a published module
- *   must exist; a lesson of a module not published yet must be in the plan.
+ * - A module shows its own lessons (drafts only on the dev server) plus the
+ *   planned lessons not written yet, as "em breve".
+ * - Track items point to modules or lessons, written or in the plan.
  */
 import { CURRICULUM, type PlannedModule } from './curriculum';
 import type { IconName } from '../components/icons';
@@ -37,6 +35,8 @@ export interface ContentLesson {
   };
 }
 
+export type TrackGroup = 'inicio' | 'aprofundar';
+
 export interface ContentTrack {
   id: string;
   data: {
@@ -45,6 +45,7 @@ export interface ContentTrack {
     resumo: string;
     ordem: number;
     icone?: IconName | undefined;
+    grupo?: TrackGroup | undefined;
     itens: string[];
   };
 }
@@ -91,6 +92,8 @@ export interface CatalogTrack {
   resumo: string;
   ordem: number;
   icone: IconName;
+  /** Starting point, or a specialization that builds on the course. */
+  grupo: TrackGroup;
   /** Track lessons in study order, without repetition. */
   lessons: CatalogLesson[];
   /** The same lessons, grouped by consecutive module. */
@@ -139,25 +142,23 @@ export function buildCatalog(
       seguranca: l.data.seguranca,
     });
 
-    let lessons: CatalogLesson[];
-    if (published || !planned) {
-      lessons = own.map(fromContent);
-    } else {
-      const drafts = own.map(fromContent);
-      const upcoming = planned.aulas
-        .filter((a) => !drafts.some((d) => d.id === a.id))
-        .map((a): CatalogLesson => ({
-          id: a.id,
-          moduleId: id,
-          number: `${meta.numero}.${orderFromId(a.id)}`,
-          titulo: a.titulo,
-          status: 'em-breve',
-          nivel: a.avancada ? 'A' : undefined,
-        }));
-      lessons = [...drafts, ...upcoming].sort(
-        (a, b) => orderFromId(a.id) - orderFromId(b.id) || a.id.localeCompare(b.id),
-      );
-    }
+    const written = own.map(fromContent);
+    const pending = (planned?.aulas ?? [])
+      .filter((a) => !written.some((w) => w.id === a.id))
+      .map((a): CatalogLesson => ({
+        id: a.id,
+        moduleId: id,
+        number: `${meta.numero}.${orderFromId(a.id)}`,
+        titulo: a.titulo,
+        status: 'em-breve',
+        nivel: a.avancada ? 'A' : undefined,
+      }));
+    const lessons =
+      pending.length === 0
+        ? written
+        : [...written, ...pending].sort(
+            (a, b) => orderFromId(a.id) - orderFromId(b.id) || a.id.localeCompare(b.id),
+          );
 
     result.push({
       id,
@@ -210,7 +211,7 @@ export function checkTracks(
       if (module.published) {
         errors.push(
           `${where}: a aula "${item}" não existe, mas o módulo ${moduleId} já foi publicado. ` +
-            `Use o mesmo slug do plano (src/course/curriculum.ts) ou corrija a trilha.`,
+            `Use um slug do plano (src/course/curriculum.ts) ou corrija a trilha.`,
         );
       } else if (!plan.some((m) => m.aulas.some((a) => a.id === item))) {
         errors.push(`${where}: a aula "${item}" não está no plano (src/course/curriculum.ts).`);
@@ -258,6 +259,7 @@ export function buildTrack(track: ContentTrack, catalog: readonly CatalogModule[
     resumo: track.data.resumo,
     ordem: track.data.ordem,
     icone: track.data.icone ?? 'trilha',
+    grupo: track.data.grupo ?? 'inicio',
     lessons,
     steps,
   };
@@ -266,6 +268,11 @@ export function buildTrack(track: ContentTrack, catalog: readonly CatalogModule[
 /** Lessons that have a page, i.e. the ones that count for progress. */
 export function available(lessons: readonly CatalogLesson[]): CatalogLesson[] {
   return lessons.filter((l) => l.href !== undefined);
+}
+
+/** Lessons still to be written, shown as "em breve". */
+export function upcoming(lessons: readonly CatalogLesson[]): CatalogLesson[] {
+  return lessons.filter((l) => l.status === 'em-breve');
 }
 
 export function minutesOf(lessons: readonly CatalogLesson[]): number {

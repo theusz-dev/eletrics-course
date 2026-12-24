@@ -1,5 +1,5 @@
 ---
-import { available, plural, type CatalogModule } from '../catalog';
+import { available, plural, upcoming, type CatalogModule } from '../catalog';
 import { withBase } from '../../lib/url';
 import CourseIcon from './CourseIcon.astro';
 import { moduleArt } from './module-art';
@@ -17,7 +17,8 @@ const ready = available(module.lessons);
 const href = module.href ?? withBase(`modulos/#${module.id}`);
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
 const meta = module.published
-  ? plural(ready.length, 'aula', 'aulas')
+  ? plural(ready.length, 'aula', 'aulas') +
+    (upcoming(module.lessons).length > 0 ? ` · ${upcoming(module.lessons).length} em breve` : '')
   : `${plural(module.lessons.length, 'aula planejada', 'aulas planejadas')}`;
 ---
 

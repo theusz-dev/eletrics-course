@@ -1,0 +1,204 @@
+---
+titulo: Amplificador de potência
+modulo: m23-audio
+ordem: 7
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Explicar por que um alto-falante precisa de um estágio de saída com corrente
+  - Ouvir e reconhecer a distorção de cruzamento e o ceifamento
+  - Calcular o rendimento e o calor de um amplificador em classe AB
+  - Escolher um dissipador pela resistência térmica
+  - Comparar as classes A, AB e D
+prerequisitos:
+  - m09-semicondutores/07-transistor-como-amplificador
+  - m23-audio/01-som-como-sinal
+tags: [áudio, amplificador, classe AB, classe B, classe D, push-pull, distorção, dissipador, rendimento]
+seguranca: baixa-tensao
+---
+
+import CalorNoAmplificador from '../../../lessons/m23/CalorNoAmplificador.tsx';
+import AmplificadorClasses from '../../../lessons/m09/figures/AmplificadorClasses.astro';
+
+A caixa de som toca baixo sem problema. No meio da festa você aumenta o volume, o som fica rasgado, o fundo do aparelho esquenta a ponto de não dar para encostar a mão e, de repente, silêncio. Tudo isso acontece no último pedaço do caminho do sinal: o amplificador de potência.
+
+## Por que não basta amplificar a tensão
+
+Um pré-amplificador já entrega o sinal com um ou dois volts. Parece bastante, mas o <Term id="alto-falante">alto-falante</Term> tem só 8 Ω. Para colocar 5 W nele são precisos cerca de 6,3 V eficazes e quase 0,8 A. Uma saída de linha não fornece nem um centésimo dessa corrente.
+
+O amplificador de potência faz esse trabalho: copia a forma do sinal com **corrente** de sobra, tirada da fonte. Na versão com transistores bipolares, o último estágio é o **push-pull** (empurra e puxa) que apareceu na aula do <LinkAula id="m09-semicondutores/07-transistor-como-amplificador">transistor como amplificador</LinkAula>: um NPN empurra corrente para o alto-falante na metade positiva da onda, um PNP puxa na metade negativa. A fonte é **simétrica**, com um trilho positivo, um negativo e o zero no meio, para o alto-falante poder ser ligado direto, sem capacitor.
+
+Cada transistor é um **seguidor de emissor**: o emissor acompanha a base, cerca de 0,7 V atrás. O ganho de tensão é quase 1; o que ele multiplica é a corrente, pelo ganho β.
+
+## As classes
+
+<Figure caption="A corrente nos transistores de saída em dois ciclos (formas fora de escala). Classe A: um conduz o ciclo todo. Classe B: cada um conduz meio ciclo, com um vão no zero. Classe AB: os dois conduzem um pouco em repouso. Classe D: liga e desliga, com a largura dos pulsos seguindo o sinal." alt="Quatro gráficos: na classe A uma senoide inteira, na B meias ondas separadas por um vão no zero, na AB meias ondas que se emendam, na D pulsos de largura variável.">
+  <AmplificadorClasses />
+</Figure>
+
+A <Term id="classe-de-amplificador">classe</Term> diz por quanto do ciclo cada transistor conduz. Ela decide duas coisas que puxam em direções opostas: quanto o som é distorcido e quanto da energia vira calor.
+
+- **Classe A**: conduz sempre, com corrente alta mesmo em silêncio. Som limpo, muito calor.
+- **Classe B**: cada transistor só conduz na sua metade. Pouco calor, mas há um vão no zero.
+- **Classe AB**: uma corrente de repouso pequena fecha o vão. É o compromisso mais usado com transistores lineares.
+- **Classe D**: os transistores viram chaves, em <Term id="pwm">PWM</Term>, e um filtro reconstrói o som. Muito pouco calor.
+
+## Explore: ouça a distorção de cruzamento
+
+O circuito é um estágio push-pull em ±12 V com alto-falante de 8 Ω. Os diodos D1 e D2 deixam as bases separadas por cerca de 1,3 V: é a polarização da classe AB. A chave S1 põe os diodos em curto e transforma o estágio em classe B.
+
+<Simulation
+  circuit="m23/estagio-de-saida"
+  instruments={[{ kind: 'osciloscopio', series: ['VIN', 'VOUT'] }]}
+/>
+
+Aperte o play (▶), depois "Ouvir o alto-falante". O som leva um instante para ser calculado e recalcula quando você muda um controle.
+
+1. Com S1 ligada (classe B) e 2 V de pico, ouça o tom. Depois desligue S1 (classe AB). O que muda no som, na onda e na "Distorção harmônica"?
+2. Em classe B, baixe a amplitude para 0,5 V. O que se ouve?
+3. Em classe AB, suba de 2 V para 8 V. Compare a potência no alto-falante com a potência tirada da fonte.
+4. Vá a 9 V e olhe os picos da saída. Depois troque o som para "Melodia" e compare as duas classes.
+
+O que o simulador mostra, com o tom de 440 Hz:
+
+**Valores do estágio simulado em ±12 V com 8 Ω**
+
+| Situação | No alto-falante | Da fonte | Distorção |
+|---|---|---|---|
+| Classe B, 2 V | 0,08 W | 1,9 W | cerca de 24 % |
+| Classe AB, 2 V | 0,25 W | 3,7 W | menos de 1 % |
+| Classe AB, 5 V | 1,5 W | 6,1 W | menos de 1 % |
+| Classe AB, 8 V | 3,8 W | 9,0 W | cerca de 1 % |
+| Classe AB, 9 V | 4,6 W | 9,8 W | cerca de 4 % |
+
+A classe B soa áspera, como um zumbido junto com a nota: perto do zero, nenhum transistor conduz, e a onda ganha um degrau. Isso é a <Term id="distorcao-harmonica">distorção harmônica</Term>, e aqui ela piora nos volumes **baixos**: com 0,5 V o sinal inteiro cabe dentro do vão e não sai quase nada. Em 9 V acontece o oposto: os picos começam a achatar, porque a saída chegou perto da tensão da fonte. É o <Term id="ceifamento">ceifamento</Term>.
+
+Repare também na potência da fonte em classe AB com o sinal pequeno: o estágio gasta alguns watts para entregar uma fração de um. É o preço da corrente de repouso, somada ao consumo dos resistores de polarização. Este circuito tem repouso alto para um amplificador real, que costuma ajustar esse valor para baixo.
+
+## O calor
+
+Tudo que sai da fonte e não chega ao alto-falante vira calor, quase todo nos transistores de saída. O **rendimento** é
+
+$$
+\eta = \frac{P_\text{falante}}{P_\text{fonte}}
+$$
+
+em que $\eta$ (letra grega "eta") é o rendimento, $P_\text{falante}$ a potência entregue ao alto-falante e $P_\text{fonte}$ a tirada da fonte. Para uma senoide de pico $V_p$ num estágio AB ideal, com fonte de $\pm V_{CC}$ e carga $R$:
+
+$$
+P_\text{falante} = \frac{V_p^2}{2R} \qquad P_\text{fonte} \approx \frac{2 \cdot V_{CC} \cdot V_p}{\pi \cdot R}
+$$
+
+O calor precisa sair do chip do transistor até o ar. Cada trecho desse caminho tem uma <Term id="resistencia-termica">resistência térmica</Term>, em °C/W: quantos graus sobem para cada watt que passa. Elas se somam como resistores em série:
+
+$$
+T_J = T_A + P_\text{calor} \cdot R_{\theta SA} + \frac{P_\text{calor}}{2} \cdot (R_{\theta JC} + R_{\theta CS})
+$$
+
+em que $T_J$ é a temperatura da junção (o chip), $T_A$ a do ambiente, $R_{\theta JC}$ a do chip até o encapsulamento, $R_{\theta CS}$ a do encapsulamento ao dissipador (mica e pasta térmica) e $R_{\theta SA}$ a do <Term id="dissipador">dissipador</Term> ao ar. A metade aparece porque são dois transistores no mesmo dissipador. A junção de silício costuma ter o limite de 150 °C.
+
+## Exemplo resolvido: 20 W com dissipador
+
+Um amplificador em ±24 V entrega uma senoide de 20 W em 8 Ω. Os dois transistores, em TO-220, usam um dissipador de 3 °C/W, com $R_{\theta JC} = 2$ e $R_{\theta CS} = 1$ °C/W (valores típicos). O ambiente está a 25 °C.
+
+**Passo 1: o pico.** $V_p = \sqrt{2 \cdot 20 \cdot 8} = 17{,}9\,\text{V}$. Cabe na fonte de 24 V.
+
+**Passo 2: a potência da fonte.** $2 \cdot 24 \cdot 17{,}9 / (\pi \cdot 8) = 34{,}2\,\text{W}$.
+
+**Passo 3: o calor e o rendimento.** $34{,}2 - 20 = 14{,}2\,\text{W}$ de calor, e $\eta = 20 / 34{,}2 = 59\,\%$.
+
+**Passo 4: a temperatura.** $25 + 14{,}2 \cdot 3 + 7{,}1 \cdot (2 + 1) = 89\,^\circ\text{C}$. Funciona, mas o dissipador fica quente demais para segurar.
+
+<CalorNoAmplificador client:visible />
+
+Experimente: no exemplo, tire o dissipador. Depois volte e compare as três classes com a potência em zero, que é o amplificador ligado em silêncio.
+
+<Model3D part="transistor-to220" props={{ code: 'TIP41C', heatsink: true, temperature: 90 }} annotations caption="Um transistor de saída no dissipador, com o isolante de mica. A aba metálica é ligada ao coletor: sem o isolante, o dissipador ficaria na tensão da fonte." />
+
+<DeepDive title="O pior volume não é o máximo">
+O calor de um estágio AB é $P = 2 V_{CC} V_p / (\pi R) - V_p^2 / (2R)$. Essa conta tem um máximo quando $V_p = 2 V_{CC} / \pi$, cerca de 64 % da fonte. Em ±24 V, o pior caso são 14,6 W de calor com 14,6 W no alto-falante. Acima disso, o rendimento melhora tão depressa que o calor diminui. Por isso o dissipador é calculado para o pior caso, e não para a potência máxima.
+</DeepDive>
+
+<RealCase title="O amplificador que desliga sozinho">
+Um aparelho que toca bem por meia hora, emudece e volta depois de esfriar está se protegendo da temperatura. As causas comuns são simples: aberturas de ventilação tampadas, poeira entupindo o dissipador, ventoinha parada ou um alto-falante de impedância menor que a recomendada, que puxa mais corrente. Pasta térmica ressecada e parafuso frouxo entre transistor e dissipador também contam.
+
+Ligar uma caixa de 4 Ω onde o aparelho pede 8 Ω dobra a corrente para a mesma tensão. Confira o valor escrito ao lado dos bornes antes de ligar.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar os alto-falantes em paralelo sem fazer a conta.** Dois de 8 Ω em paralelo são 4 Ω.
+- **Encostar a saída no chassi ou curto-circuitar os fios.** Pode queimar os transistores de saída na hora.
+- **Aumentar o volume até "rasgar".** O ceifamento manda potência nos agudos e pode queimar o tweeter (o alto-falante pequeno dos agudos).
+- **Montar o transistor sem o isolante** quando o dissipador encosta no chassi ou pode ser tocado.
+- **Segurança.** Um amplificador ligado na tomada tem a rede na entrada da fonte e capacitores grandes, que guardam carga depois de desligado. Desligue da tomada, espere e meça a tensão nos capacitores antes de encostar (veja a <LinkAula id="m10-fontes/01-fonte-linear">fonte linear</LinkAula>). Não mexa dentro de um aparelho ligado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Num estágio em classe B, por que o som piora justamente nos volumes baixos?',
+      options: [
+        {
+          text: 'Porque o sinal perto do zero não vence a junção base-emissor, e um sinal pequeno fica quase todo nesse vão',
+          correct: true,
+          feedback: 'Isso. O vão tem sempre o mesmo tamanho; quanto menor o sinal, mais ele pesa.',
+        },
+        {
+          text: 'Porque a fonte não tem tensão suficiente',
+          feedback: 'Falta de tensão aparece nos volumes altos, como ceifamento.',
+        },
+        {
+          text: 'Porque o alto-falante muda de impedância com o volume',
+          feedback: 'A impedância muda com a frequência, não é o que causa o degrau.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um amplificador tira 30 W da fonte e entrega 18 W ao alto-falante. Qual o rendimento?',
+      answer: 60,
+      tolerance: 0.01,
+      unit: '%',
+      explanation: '18 ÷ 30 = 0,6, ou 60 %. Os outros 12 W viram calor.',
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Um transistor dissipa 10 W sozinho num dissipador. A soma das resistências térmicas até o ar é 6 °C/W, a 30 °C de ambiente. Qual a temperatura da junção?',
+      answer: 90,
+      tolerance: 0.02,
+      unit: '°C',
+      explanation: '30 + 10 × 6 = 90 °C.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Em classe AB, o calor nos transistores é sempre maior no volume máximo.',
+      answer: false,
+      explanation:
+        'O pior caso fica perto de 64 % da tensão da fonte. No volume máximo o rendimento é melhor.',
+    },
+    {
+      type: 'associar',
+      prompt: 'Associe a classe ao que ela faz.',
+      pairs: [
+        ['Classe A', 'gasta muito mesmo em silêncio'],
+        ['Classe B', 'tem um vão perto do zero'],
+        ['Classe AB', 'usa uma pequena corrente de repouso para fechar o vão'],
+        ['Classe D', 'chaveia os transistores e filtra os pulsos'],
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O alto-falante pede corrente; o estágio de saída a tira da fonte e copia a forma do sinal.
+- Classe B é econômica e distorce perto do zero; AB fecha o vão com corrente de repouso.
+- Ceifamento aparece quando o sinal pede mais tensão do que a fonte tem.
+- O que sai da fonte e não vira som vira calor, e o dissipador leva esse calor ao ar.
+- O pior calor em classe AB acontece antes do volume máximo.
+
+Na aula de <LinkAula id="m23-audio/08-alto-falantes-e-caixas">alto-falantes e caixas</LinkAula> você vai ver o outro lado destes fios.

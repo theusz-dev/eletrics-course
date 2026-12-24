@@ -8,12 +8,13 @@ export const SITE = {
   repository: 'https://github.com/theusz-dev/eletrics-course',
 } as const;
 
-/** The four parts of the curriculum (docs/plano/01-curriculo.md). */
+/** The parts of the curriculum (docs/plano/01-curriculo.md). */
 export const PARTS: Record<number, string> = {
   1: 'Fundamentos',
   2: 'Eletromagnetismo, corrente alternada e instalações',
   3: 'Eletrônica',
   4: 'Oficina: prática e casos reais',
+  5: 'Especializações',
 };
 
 export const LEVEL_LABELS = {

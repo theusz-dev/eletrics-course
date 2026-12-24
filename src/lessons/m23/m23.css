@@ -1,0 +1,55 @@
+/* Module 23 widgets. */
+.db-scale {
+  position: relative;
+  height: 1.5rem;
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--surface), var(--accent-soft));
+  border: 1px solid var(--border);
+}
+.db-scale__mark,
+.db-scale__cursor {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+}
+.db-scale__mark {
+  background: var(--fg-subtle);
+}
+.db-scale__mark.is-near {
+  background: var(--accent);
+  width: 4px;
+  margin-left: -2px;
+}
+.db-scale__cursor {
+  top: -0.3rem;
+  bottom: -0.3rem;
+  width: 0.5rem;
+  margin-left: -0.25rem;
+  border-radius: 999px;
+  background: var(--fg);
+}
+.db-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+.db-values > div {
+  display: grid;
+  gap: 0.125rem;
+}
+.db-values .lw__value {
+  font-size: 1.5rem;
+}
+.calor-barra {
+  height: 0.875rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #c2410c;
+}
+.calor-barra__som {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

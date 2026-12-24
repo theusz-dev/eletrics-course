@@ -95,7 +95,7 @@ describe('buildCatalog', () => {
     ]);
   });
 
-  it('shows only the content lessons once the module is published', () => {
+  it('keeps the planned lessons not written yet as "em breve" in a published module', () => {
     const catalog = buildCatalog(
       [module('m01-eletricidade', 1)],
       [lesson('m01-eletricidade/01-carga', 1), lesson('m01-eletricidade/03-extra', 3)],
@@ -106,6 +106,7 @@ describe('buildCatalog', () => {
     expect(m01.published).toBe(true);
     expect(m01.lessons.map((l) => [l.number, l.status, l.href])).toEqual([
       ['1.1', 'publicada', '/a/m01-eletricidade/01-carga/'],
+      ['1.2', 'em-breve', undefined],
       ['1.3', 'publicada', '/a/m01-eletricidade/03-extra/'],
     ]);
   });
@@ -151,24 +152,24 @@ describe('tracks', () => {
     expect(errors[2]).toMatch(/não está no plano/);
   });
 
-  it('rejects a lesson missing from a published module', () => {
+  it('rejects a lesson that is neither in a published module nor in the plan', () => {
     const catalog = buildCatalog(
       [module('m01-eletricidade', 1)],
       [lesson('m01-eletricidade/01-carga', 1)],
       links,
       plan,
     );
-    const errors = checkTracks([track('t', ['m01-eletricidade/02-corrente'])], catalog, plan);
+    const errors = checkTracks([track('t', ['m01-eletricidade/09-inventada'])], catalog, plan);
     expect(errors).toEqual([expect.stringMatching(/já foi publicado/)]);
   });
 });
 
 describe('the planned curriculum', () => {
-  it('has 18 modules and 113 lessons with valid, unique ids', () => {
-    expect(CURRICULUM).toHaveLength(18);
+  it('has 25 modules and 177 lessons with valid, unique ids', () => {
+    expect(CURRICULUM).toHaveLength(25);
     const lessons = CURRICULUM.flatMap((m) => m.aulas);
-    expect(lessons).toHaveLength(113);
-    expect(new Set(lessons.map((l) => l.id)).size).toBe(113);
+    expect(lessons).toHaveLength(177);
+    expect(new Set(lessons.map((l) => l.id)).size).toBe(177);
     for (const m of CURRICULUM) {
       expect(m.id).toMatch(MODULE_ID);
       expect(m.id.startsWith(`m${String(m.numero).padStart(2, '0')}-`)).toBe(true);

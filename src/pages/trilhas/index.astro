@@ -5,7 +5,8 @@ import CoursePage from '../../course/ui/CoursePage.astro';
 import TrackCard from '../../course/ui/TrackCard.astro';
 
 const { tracks } = await getCourseData();
-const [featured, ...others] = tracks;
+const [featured, ...others] = tracks.filter((t) => t.grupo === 'inicio');
+const deeper = tracks.filter((t) => t.grupo === 'aprofundar');
 ---
 
 <CoursePage
@@ -14,21 +15,57 @@ const [featured, ...others] = tracks;
   icon="trilha"
   lead="Caminhos pelo currículo para quem tem um objetivo prático. Cada trilha reúne só as aulas necessárias, na ordem certa; o progresso é o mesmo das aulas, então o que você já estudou conta em todas."
 >
+  <h2 class="tracks__title">Ponto de partida</h2>
   <ul class="tracks">
     {featured && (
       <li class="tracks__featured">
-        <TrackCard track={featured} headingLevel={2} featured />
+        <TrackCard track={featured} headingLevel={3} featured />
       </li>
     )}
     {others.map((t) => (
       <li>
-        <TrackCard track={t} headingLevel={2} />
+        <TrackCard track={t} headingLevel={3} />
       </li>
     ))}
   </ul>
+
+  {deeper.length > 0 && (
+    <>
+      <h2 class="tracks__title">Para aprofundar</h2>
+      <p class="tracks__lead">
+        Especializações para quem já tem a base. Cada uma lista também as aulas do curso que convém
+        ver antes.
+      </p>
+      <ul class="tracks">
+        {deeper.map((t) => (
+          <li>
+            <TrackCard track={t} headingLevel={3} />
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
 </CoursePage>
 
 <style>
+  .tracks__title {
+    margin-bottom: 1rem;
+    font-size: 1.375rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
+  .tracks + .tracks__title {
+    margin-top: 3rem;
+  }
+
+  .tracks__lead {
+    max-width: 42rem;
+    margin: -0.5rem 0 1.25rem;
+    color: var(--fg-muted);
+    line-height: 1.6;
+  }
+
   .tracks {
     display: grid;
     gap: 1rem;

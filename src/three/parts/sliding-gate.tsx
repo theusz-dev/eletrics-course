@@ -14,7 +14,7 @@
  * construction; no brand.
  */
 import { useFrame } from '@react-three/fiber';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import {
   BoxGeometry,
   type BufferGeometry,
@@ -38,6 +38,8 @@ import { useSmooth } from './_em-kit';
 import { spurGearShape } from './_machine-shared';
 import { roundedBoxGeometry } from './_passive-common';
 import { merge } from './_power-shared';
+import { Plant } from './_scene-furniture';
+import { Shadowed, Slab, Sun } from './_scene-kit';
 
 type Motion = 'parado' | 'abrindo' | 'fechando';
 
@@ -160,6 +162,16 @@ export const meta: PartMeta = {
     return `Portão deslizante ${state}, ${pct} % aberto${p.obstacle ? ', com um obstáculo no feixe da fotocélula' : ''}.`;
   },
   view: [-0.55, 0.42, -1],
+  stage: (props) =>
+    props.focus === 'motor'
+      ? {}
+      : {
+          environment: 'externo',
+          environmentIntensity: 0.7,
+          background: '#bcd3e6',
+          surface: false,
+          margin: 0.9,
+        },
   animated: (props) => resolve(props).motion !== 'parado',
 };
 
@@ -248,7 +260,6 @@ export default function SlidingGate(props: SlidingGateProps) {
     () => roundedBoxGeometry(HOUSING.w, HOUSING.h, HOUSING.d, 18, 6),
     [],
   );
-  const pillar = useDisposable(() => roundedBoxGeometry(PILLAR.w, PILLAR.h, PILLAR.d, 4, 2), []);
   const wheel = useDisposable(() => new CylinderGeometry(55, 55, 30, 32).rotateX(Math.PI / 2), []);
 
   const leafRef = useRef<Group>(null);
@@ -280,13 +291,33 @@ export default function SlidingGate(props: SlidingGateProps) {
   const wallH = motorOnly ? 950 : 1900;
   const pillarH = motorOnly ? 950 : PILLAR.h;
 
+  const Frame = motorOnly ? Fragment : Shadowed;
   return (
-    <group>
+    <Frame>
       {/* Ground: driveway slab and the track the wheels run on. */}
-      <mesh position={[(x0 + x1) / 2, -15, motorOnly ? -300 : -350]} receiveShadow>
-        <boxGeometry args={[x1 - x0, 30, motorOnly ? 800 : 1700]} />
-        <Material preset="ceramicTan" color="#6e6a64" roughness={0.95} roughnessMap={noise} />
-      </mesh>
+      <Slab
+        size={[x1 - x0, 30, motorOnly ? 800 : 1700]}
+        position={[(x0 + x1) / 2, -15, motorOnly ? -300 : -350]}
+        finish="concreto"
+      />
+      {!motorOnly && (
+        <>
+          <Slab size={[x1 - x0, 24, 900]} position={[(x0 + x1) / 2, -34, 950]} finish="asfalto" />
+          <Slab
+            size={[-x0 - OPEN / 2 - PILLAR.w, 26, 620]}
+            position={[(x0 - OPEN / 2 - PILLAR.w) / 2, 6, -890]}
+            finish="grama"
+          />
+          <Plant position={[x0 + 700, 18, -900]} h={900} />
+          <Plant position={[x0 + 2100, 18, -960]} h={720} />
+          <Sun
+            from={[-2600, 5200, -4200]}
+            target={[-600, 600, -200]}
+            radius={4600}
+            intensity={2.4}
+          />
+        </>
+      )}
       <mesh position={[(x0 + Math.min(x1, OPEN / 2 + 150)) / 2, 12, GATE_Z]}>
         <boxGeometry args={[Math.min(x1, OPEN / 2 + 150) - x0, 24, 30]} />
         <Material preset="steel" color="#7d8086" roughness={0.6} />
@@ -295,20 +326,28 @@ export default function SlidingGate(props: SlidingGateProps) {
       {/* Pillars and the wall the leaf slides behind (cut short in the focus). */}
       {[-1, 1].map((s) =>
         motorOnly && s === 1 ? null : (
-          <mesh
-            key={s}
-            position={[s * (OPEN / 2 + PILLAR.w / 2), pillarH / 2, 0]}
-            geometry={motorOnly ? undefined : pillar}
-          >
-            {motorOnly && <boxGeometry args={[PILLAR.w, pillarH, PILLAR.d]} />}
-            <Material preset="ceramicWhite" color="#a99a84" roughness={0.9} roughnessMap={noise} />
-          </mesh>
+          <group key={s} position={[s * (OPEN / 2 + PILLAR.w / 2), 0, 0]}>
+            <Slab
+              size={[PILLAR.w, pillarH, PILLAR.d]}
+              position={[0, pillarH / 2, 0]}
+              finish="reboco"
+              color="#e9dcc4"
+            />
+          </group>
         ),
       )}
-      <mesh position={[(x0 - OPEN / 2 - PILLAR.w) / 2, wallH / 2, 0]}>
-        <boxGeometry args={[-x0 - OPEN / 2 - PILLAR.w, wallH, 150]} />
-        <Material preset="ceramicWhite" color="#b9ab95" roughness={0.92} roughnessMap={noise} />
-      </mesh>
+      <Slab
+        size={[-x0 - OPEN / 2 - PILLAR.w, wallH, 150]}
+        position={[(x0 - OPEN / 2 - PILLAR.w) / 2, wallH / 2, 0]}
+        finish={motorOnly ? 'reboco' : 'tijolo'}
+      />
+      {!motorOnly && (
+        <Slab
+          size={[-x0 - OPEN / 2 - PILLAR.w, 60, 210]}
+          position={[(x0 - OPEN / 2 - PILLAR.w) / 2, wallH + 30, 0]}
+          finish="concreto"
+        />
+      )}
 
       {/* Leaf, wheels, rack and limit magnets move together. */}
       <group ref={leafRef}>
@@ -317,8 +356,8 @@ export default function SlidingGate(props: SlidingGateProps) {
             <Surface
               focus={motorOnly}
               preset="steel"
-              color="#3b3f45"
-              metalness={0.5}
+              color="#2f4a3f"
+              metalness={0.45}
               roughness={0.5}
               roughnessMap={noise}
             />
@@ -493,6 +532,6 @@ export default function SlidingGate(props: SlidingGateProps) {
           </group>
         </>
       )}
-    </group>
+    </Frame>
   );
 }

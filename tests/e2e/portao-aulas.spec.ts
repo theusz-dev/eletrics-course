@@ -70,19 +70,19 @@ test.describe('gate module', () => {
 test.describe('accessibility', () => {
   test.skip(({ isMobile }) => isMobile, 'Checked once, on desktop.');
 
+  // One test per lesson: most of them draw the gate in 3D, and on software
+  // WebGL (CI) the ten pages together do not fit the time of a single test.
   for (const theme of ['light', 'dark'] as const) {
-    test(`no serious violations in the gate lessons (${theme})`, async ({ page }) => {
-      test.setTimeout(120_000);
-      await page.emulateMedia({ colorScheme: theme });
-      for (const slug of LESSONS) {
-        await test.step(slug, async () => {
-          await page.goto(lesson(slug));
-          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-          await hydrateAll(page);
-          await expectAccessible(page);
-        });
-      }
-    });
+    for (const slug of LESSONS) {
+      test(`no serious violations in ${slug} (${theme})`, async ({ page }) => {
+        test.setTimeout(90_000);
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto(lesson(slug));
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await hydrateAll(page);
+        await expectAccessible(page);
+      });
+    }
   }
 });
 

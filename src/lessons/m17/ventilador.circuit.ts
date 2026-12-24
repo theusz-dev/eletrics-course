@@ -55,7 +55,7 @@ export default defineCircuit({
       type: 'switch',
       a: [8, 2],
       b: [12, 2],
-      label: 'Liga/desliga',
+      label: 'Chave',
       params: { closed: true },
       control: { param: 'closed', label: 'Ventilador ligado', kind: 'toggle' },
     },
@@ -64,7 +64,7 @@ export default defineCircuit({
       type: 'capacitor',
       a: [12, 2],
       b: [16, 2],
-      label: 'Capacitor de velocidade',
+      label: 'Velocidade',
       params: { capacitance: 1e-3, voltage: 250, acRated: true, fault: 'none' },
       control: {
         param: 'capacitance',
@@ -196,4 +196,12 @@ export default defineCircuit({
       solution: { 'C1.fault': 'open' },
     },
   ],
+  scene3d: {
+    scene: 'ventilador',
+    bindings: {
+      rpm: 'M1.rpm',
+      humming: 'M1.humming',
+      on: 'S1.closed',
+    },
+  },
 });

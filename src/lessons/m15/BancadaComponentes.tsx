@@ -5,6 +5,7 @@
  * ./bancada.ts; about half the parts in each box are bad.
  */
 import { useId, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import { FN_LABEL, PARTS, conditionFor, partById, spoken, type Reading } from './bancada';
 import '../m00/widget.css';
 import './m15.css';
@@ -23,6 +24,30 @@ function Display({ reading, fn }: { reading: Reading | null; fn: string }) {
   );
 }
 
+/** Posts under the red and the black probe in each test, and the meter scale. */
+const PROBES: Record<string, Record<string, [number, number, string]>> = {
+  fusivel: { cont: [0, 1, 'continuidade'] },
+  resistor: { ohm: [0, 1, 'ohm2k'] },
+  capacitor: { ohm: [0, 1, 'ohm20k'], cap: [0, 1, 'off'] },
+  diodo: { direto: [0, 1, 'continuidade'], reverso: [1, 0, 'continuidade'] },
+  transistor: {
+    be: [1, 0, 'continuidade'],
+    bc: [1, 2, 'continuidade'],
+    eb: [0, 1, 'continuidade'],
+    cb: [2, 1, 'continuidade'],
+    ce: [2, 0, 'continuidade'],
+  },
+  rele: {
+    bobina: [0, 1, 'ohm2k'],
+    nf: [2, 3, 'continuidade'],
+    na: [2, 4, 'continuidade'],
+    'na-ligado': [2, 4, 'continuidade'],
+  },
+  motor: { ohm: [0, 1, 'ohm200'], girar: [0, 1, 'ohm200'] },
+};
+/** Conditions a person can see on the part. */
+const VISIBLE = new Set(['resistor/aberto', 'capacitor/estufado']);
+
 export default function BancadaComponentes() {
   const id = useId();
   const [seed, setSeed] = useState(1);
@@ -35,6 +60,7 @@ export default function BancadaComponentes() {
   const condition = conditionFor(part, seed);
   const test = part.tests.find((t) => t.id === testId) ?? null;
   const reading = test ? condition.readings[test.id]! : null;
+  const [redPost, blackPost, mode] = PROBES[part.id]?.[test?.id ?? ''] ?? [-1, -1, 'off'];
   const answer = verdict[part.id];
   const done = checked[part.id] === true;
   const right = answer === condition.good;
@@ -78,6 +104,22 @@ export default function BancadaComponentes() {
             ))}
           </select>
         </div>
+        <Palco
+          part="scene-component-test"
+          label={`${part.name} na bancada de teste`}
+          height={360}
+          props={{
+            component: part.id,
+            red: redPost,
+            black: blackPost,
+            mode,
+            reading: reading?.digits ?? '',
+            unit: reading?.unit ?? '',
+            damaged: VISIBLE.has(`${part.id}/${condition.id}`),
+            energized: test?.id === 'na-ligado' && condition.id !== 'bobina-aberta',
+            turning: test?.id === 'girar',
+          }}
+        />
         <fieldset className="lw__group">
           <legend className="lw__legend">Teste</legend>
           <div className="lw__choices lw__choices--stack">

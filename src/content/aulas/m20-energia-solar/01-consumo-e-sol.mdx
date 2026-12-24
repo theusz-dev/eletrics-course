@@ -1,0 +1,202 @@
+---
+titulo: Quanto você consome e quanto o sol entrega
+modulo: m20-energia-solar
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Ler na conta de luz o consumo em quilowatt-hora e o tipo de ligação da casa
+  - Entender o que são horas de sol pleno e onde achar o valor da sua cidade
+  - Prever o efeito da direção e da inclinação do telhado e da estação do ano
+  - Estimar quantos painéis uma casa precisa e reconhecer a sombra que passa ao longo do dia
+prerequisitos:
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+  - m10-fontes/04-energia-solar
+tags: [energia solar, conta de luz, horas de sol pleno, irradiação, orientação, inclinação, sombra, dimensionamento]
+seguranca: rede
+---
+
+import SunHouse from '../../../lessons/m20/SunHouse.tsx';
+import { getPoster } from '../../../three/catalog';
+
+Dois vizinhos pedem orçamento de energia solar na mesma semana. Os dois pagam perto de R$ 300 de luz, mas um recebe uma proposta de seis painéis e o outro, de oito. Nenhum vendedor errou de propósito: um telhado olha para o norte e o outro para o sul, um tem uma caixa d'água ao lado e o outro não. Antes de acreditar em qualquer proposta, vale saber fazer a conta que está por trás dela.
+
+Nesta aula você vai tirar o consumo da sua conta, ver quanto sol chega ao telhado em cada mês e juntar os dois numa estimativa de tamanho do sistema.
+
+<Callout type="seguranca-rede">
+  Esta aula só lê a conta e faz contas. Não abra o quadro, não mexa no medidor (ele é da distribuidora e
+  lacrado) e não suba no telhado. Para qualquer serviço na instalação, desligue o disjuntor, teste a
+  ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, sinalize o quadro,
+  não trabalhe sozinho em rede energizada e chame um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## Começando pela conta de luz
+
+A conta de luz mede **energia**, em <Term id="watt">quilowatt-hora</Term> (kWh): um aparelho de 1.000 W ligado por uma hora consome 1 kWh. Você viu isso na <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia">aula de potência e energia</LinkAula>. Para dimensionar um sistema solar, três informações da conta importam:
+
+1. **O consumo dos últimos 12 meses.** Quase toda conta traz um gráfico ou uma tabela com o histórico. Use a média dos doze, porque o verão com ventilador e ar-condicionado e o inverno com chuveiro quente são muito diferentes.
+2. **O tipo de ligação:** monofásica, bifásica ou trifásica. É o que aparece como "classificação" ou "tipo de fornecimento".
+3. **A distribuidora e a tarifa**, que entram na conta de economia, assunto da aula sobre o sistema ligado à rede.
+
+Um exemplo de histórico, de uma casa bifásica:
+
+| Mês | kWh | Mês | kWh |
+|-----|----:|-----|----:|
+| jan | 360 | jul | 270 |
+| fev | 350 | ago | 260 |
+| mar | 320 | set | 270 |
+| abr | 290 | out | 290 |
+| mai | 270 | nov | 300 |
+| jun | 290 | dez | 330 |
+
+A soma dos doze meses é 3.600 kWh, e a média, **300 kWh por mês**.
+
+O tipo de ligação define o **custo de disponibilidade**: um consumo mínimo que a distribuidora cobra mesmo que os seus painéis gerem tudo. Nas casas, ele equivale a 30 kWh por mês na ligação monofásica, 50 kWh na bifásica e 100 kWh na trifásica. Por isso muitos projetos não tentam zerar a conta: gerar além do que se consome menos o mínimo só rende créditos.
+
+## Horas de sol pleno
+
+O sol do telhado não é constante: fraco de manhã, forte ao meio-dia, sumindo à tarde. Para fazer conta, somam-se todas essas horas como se o sol estivesse sempre em 1.000 W/m², a <Term id="irradiancia">irradiância</Term> em que os painéis são medidos na fábrica. O resultado são as <Term id="horas-de-sol-pleno">horas de sol pleno</Term> do dia. Um dia que entrega 4,7 kWh em cada metro quadrado tem 4,7 horas de sol pleno, mesmo que o sol tenha ficado no céu por onze horas.
+
+A energia de um dia sai de uma multiplicação:
+
+$$
+E_\text{dia} = P_\text{pico} \times h_\text{sol} \times 0{,}8
+$$
+
+Aqui $P_\text{pico}$ é a potência dos painéis na etiqueta, em kWp (quilowatt-pico), $h_\text{sol}$ são as horas de sol pleno e 0,8 é o rendimento do sistema: o calor, a sujeira, os cabos e o inversor tiram em média 20 % (típico).
+
+O número de horas vem de décadas de medições por satélite. No Brasil, a referência mais usada é o **SunData**, do CRESESB, baseado no Atlas Brasileiro de Energia Solar do INPE: você informa a latitude e a longitude e ele devolve os valores mês a mês, no plano horizontal e inclinado. A figura interativa abaixo usa as médias da NASA POWER, parecidas, e já as leva para o plano do telhado.
+
+## Explore: o sol sobre a casa
+
+<SunHouse client:visible poster={getPoster('scene-solar-house')} />
+
+Faça estas três tarefas:
+
+1. Deixe São Paulo, junho e o telhado para o norte. Arraste a hora das 8 h até as 17 h. A que horas a caixa d'água começa a fazer sombra nos painéis?
+2. Troque o telhado para o sul. Quanto a geração no ano cai?
+3. Vá para Porto Alegre e compare janeiro com junho. Depois faça o mesmo com Fortaleza. Qual cidade varia mais ao longo do ano?
+
+As respostas, para conferir: em junho, a sombra começa a tocar o painel mais perto da caixa por volta das 13 h, e às 16 h já cobre parte de dois. Com oito painéis em São Paulo, a geração anual passa de cerca de 3.650 kWh no norte para 3.050 kWh no sul, **16 % a menos**. Em Porto Alegre, o sol pleno no telhado vai de 6,17 h em janeiro a 3,15 h em junho, quase a metade; em Fortaleza, a diferença é bem menor, porque perto do equador o sol quase não muda de altura durante o ano.
+
+## Para onde e com que inclinação
+
+No hemisfério sul, o sol passa a maior parte do ano **pelo norte**. Um telhado voltado para o norte recebe mais sol no ano; leste e oeste perdem pouco (cerca de 7 % em São Paulo), um de manhã e o outro à tarde; o sul é o pior. Quanto mais perto do equador, menor a diferença: em Belém o sol às vezes passa pelo sul.
+
+A inclinação que mais rende no ano costuma ficar perto da **latitude** do lugar. Em São Paulo, latitude 23,5°, um telhado de 20° já fica muito perto do melhor: no ano ele recebe 4,74 h de sol pleno por dia, contra 4,53 h de um telhado plano. Telhados de 15° a 35° perdem pouco, e não vale reconstruir um telhado por isso. Os painéis, porém, precisam de uma inclinação mínima, em geral de 10°, para a chuva lavar a poeira.
+
+A sombra é outra história. Uma chaminé, uma antena, uma caixa d'água ou a árvore do vizinho podem tirar bem mais energia do que a área que cobrem, como você viu na aula sobre <LinkAula id="m10-fontes/04-energia-solar">energia solar</LinkAula> e vai ver em detalhe na próxima.
+
+<DeepDive title="De onde sai a posição do sol">
+  A posição do sol depende da latitude, do dia do ano e da hora solar. O dia define a **declinação**
+  (o quanto o sol está ao norte ou ao sul do equador), de −23,45° em dezembro a +23,45° em junho; a hora
+  define o **ângulo horário**, de 15° por hora a partir do meio-dia solar. Juntando os três ângulos sai a
+  altura e o azimute do sol, e daí o ângulo com que a luz bate no painel. A "hora solar" é a do sol, não a do
+  relógio: a diferença entre as duas vem do fuso horário e da longitude, e passa de meia hora em muitos
+  lugares. A luz que chega ao painel tem uma parte direta, que faz sombra, e uma difusa, que vem do céu
+  inteiro; num dia nublado quase tudo é difuso.
+</DeepDive>
+
+## Exemplo resolvido: a casa de 300 kWh
+
+A casa consome 300 kWh por mês, fica em São Paulo e tem um telhado voltado para o norte, inclinado 20°. Os painéis são de 330 W.
+
+1. **Sol:** 4,74 h de sol pleno por dia, na média do ano.
+2. **Um painel por mês:** $0{,}33 \times 4{,}74 \times 0{,}8 \times 30 \approx 37{,}6$ kWh.
+3. **Painéis para 300 kWh:** $300 \div 37{,}6 \approx 8$ painéis, ou 2,64 kWp.
+
+Como a ligação é bifásica, há 50 kWh de custo de disponibilidade. Cobrindo só o resto, 250 kWh, a conta daria 7 painéis. Qual dos dois vale a pena depende das regras de compensação, o assunto da aula sobre o sistema ligado à rede. Repare que a geração varia de mês a mês: em junho, os oito painéis produzem menos que a média, e o crédito dos meses de sobra cobre a falta.
+
+<RealCase title="A proposta que não batia">
+  Uma família recebeu uma proposta de 12 painéis para "zerar a conta" de 300 kWh. Pediram a conta que o
+  vendedor tinha feito: ele usou 3 h de sol pleno e telhado voltado para o sul, mas o telhado da casa olha para
+  o norte e a cidade tem 4,7 h. Refeita a conta, oito painéis bastavam. Quatro painéis a mais custariam
+  dinheiro e gerariam créditos que a família não usaria. Antes de assinar, peça a memória de cálculo:
+  consumo, horas de sol pleno, orientação, inclinação, perdas e sombra.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar um mês só** como consumo. Use os 12.
+- **Confundir potência com energia.** O painel é em kW (ou W), o consumo em kWh.
+- **Esquecer o custo de disponibilidade** e prometer conta zero.
+- **Achar que horas de sol são horas de céu.** São horas de sol pleno.
+- **Ignorar a sombra da tarde**, ou a árvore que ainda vai crescer. Peça ao instalador uma análise de sombra.
+- **Subir no telhado para medir.** Peça a visita de um profissional com os equipamentos de proteção. Sistema solar ligado à rede se entende e se dimensiona, mas quem executa é um profissional habilitado, com o acesso aprovado pela distribuidora.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Uma casa consumiu 2.640 kWh em 12 meses. Qual o consumo médio mensal?',
+      answer: 220,
+      tolerance: 0.01,
+      unit: 'kWh',
+      explanation: '2.640 ÷ 12 = 220 kWh por mês.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que significa dizer que um lugar tem 5 horas de sol pleno por dia?',
+      options: [
+        {
+          text: 'A energia do dia é a mesma de 5 horas a 1.000 W/m²',
+          correct: true,
+          feedback: 'Isso. O sol fraco da manhã e da tarde é somado como se fosse um sol forte por menos tempo.',
+        },
+        {
+          text: 'O sol só aparece por 5 horas',
+          feedback: 'O dia tem muito mais horas de luz; o sol pleno é uma soma equivalente.',
+        },
+        {
+          text: 'Os painéis só funcionam 5 horas por dia',
+          feedback: 'Eles geram enquanto há luz, só que abaixo da potência máxima na maior parte do tempo.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Quanto um sistema de 3 kWp gera num dia com 4,5 horas de sol pleno e 80 % de rendimento?',
+      answer: 10.8,
+      tolerance: 0.03,
+      unit: 'kWh',
+      explanation: '3 × 4,5 × 0,8 = 10,8 kWh.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Em São Paulo, um telhado voltado para o norte recebe mais sol no ano que um voltado para o sul.',
+      answer: true,
+      explanation: 'No hemisfério sul, o sol passa a maior parte do ano pelo norte.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Uma casa trifásica gera com os painéis tudo que consome. O que acontece com a conta?',
+      options: [
+        {
+          text: 'Continua com pelo menos o custo de disponibilidade, o equivalente a 100 kWh',
+          correct: true,
+          feedback: 'Isso. O custo de disponibilidade é cobrado mesmo com geração igual ou maior que o consumo.',
+        },
+        {
+          text: 'Fica zerada',
+          feedback: 'A distribuidora cobra o mínimo da ligação trifásica.',
+        },
+        {
+          text: 'A distribuidora paga a diferença em dinheiro',
+          feedback: 'O excedente vira crédito de energia, não dinheiro.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O ponto de partida é o **consumo médio de 12 meses**, em kWh, e o tipo de ligação.
+- **Horas de sol pleno** juntam o sol do dia numa conta só: $E = P \times h \times 0{,}8$. O SunData do CRESESB dá o valor da sua cidade.
+- No Brasil, o telhado voltado para o **norte** rende mais; leste e oeste perdem pouco, o sul perde mais.
+- A inclinação perto da **latitude** é a melhor no ano, mas há folga.
+- A **sombra** muda com a hora e a estação e precisa ser conferida.
+
+Na próxima aula, os painéis se juntam: <LinkAula id="m20-energia-solar/02-paineis-em-serie-e-em-paralelo">em série e em paralelo</LinkAula>.

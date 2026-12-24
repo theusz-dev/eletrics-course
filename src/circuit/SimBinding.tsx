@@ -11,6 +11,7 @@ import {
   Component,
   Suspense,
   lazy,
+  useSyncExternalStore,
   type ComponentType,
   type LazyExoticComponent,
   type ReactNode,
@@ -75,6 +76,9 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
+const noSubscription = () => () => {};
+const LOADING = <p className="sim-3d__message">Carregando a cena 3D…</p>;
+
 export function SimBinding({
   scene,
   bindings,
@@ -93,6 +97,13 @@ export function SimBinding({
     }),
   );
   const Scene = LAZY_SCENES[scenePath(scene)];
+  // The scene mounts only in the browser: the first readouts arrive before a
+  // server-rendered one hydrates, and React would throw it away and start over.
+  const inBrowser = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   if (!Scene) {
     // The scene is not built yet: show what it would receive.
@@ -122,9 +133,13 @@ export function SimBinding({
   return (
     <div className="sim-3d" style={{ minHeight: height }} data-scene={scene}>
       <SceneBoundary>
-        <Suspense fallback={<p className="sim-3d__message">Carregando a cena 3D…</p>}>
-          <Scene {...nestProps(flat)} height={height} />
-        </Suspense>
+        {inBrowser ? (
+          <Suspense fallback={LOADING}>
+            <Scene {...nestProps(flat)} height={height} />
+          </Suspense>
+        ) : (
+          LOADING
+        )}
       </SceneBoundary>
     </div>
   );

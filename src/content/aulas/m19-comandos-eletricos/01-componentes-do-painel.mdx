@@ -1,0 +1,200 @@
+---
+titulo: Os componentes do painel
+modulo: m19-comandos-eletricos
+ordem: 1
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Reconhecer os aparelhos de um painel de motor e dizer o que cada um faz
+  - Separar o circuito de força do circuito de comando
+  - Explicar como a bobina de um contator move os contatos principais e auxiliares
+  - Escolher a proteção certa para curto-circuito e para sobrecarga
+prerequisitos:
+  - m05-magnetismo/06-reles-e-contatores
+  - m07-instalacoes/03-disjuntores-dr-e-dps
+tags: [painel, contator, relé térmico, disjuntor-motor, botoeira, sinaleiro, borne, comando]
+seguranca: rede
+rascunho: false
+---
+
+import ContactorTerminals from '../../../lessons/m05/figures/ContactorTerminals.astro';
+
+Você abre a porta do painel da bomba de um prédio e encontra uma fileira de aparelhos presos num trilho, fios coloridos dentro de canaletas e, na porta, dois botões e duas lâmpadas. Nada ali tem tela nem legenda longa, e quem conhece as peças lê o painel inteiro em um minuto. Esta aula apresenta cada uma delas. Na próxima, você liga todas numa partida de motor.
+
+## Força e comando
+
+Todo painel tem dois circuitos que andam juntos, mas fazem trabalhos diferentes.
+
+- O **circuito de força** leva a energia do motor. A corrente é alta e os fios são mais grossos: proteção, contator, relé térmico e motor.
+- O **circuito de comando** decide quando ligar. A corrente é pequena: botões, contatos auxiliares, a bobina do contator e os sinaleiros.
+
+Pense num interfone que abre um portão: o botão que você aperta não carrega a corrente do motor, ele só dá a ordem. A comparação para aí, porque no painel a ordem é um contato que fecha, sem nenhum sinal de rádio ou de dados.
+
+## O contator
+
+O <Term id="contator">contator</Term> é o aparelho que liga a força a pedido do comando. Você já viu a teoria dele na aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />. Aqui, olhe por dentro.
+
+<Model3D
+  part="contactor"
+  props={{}}
+  annotations
+  caption="Contator de três polos de 9 A. Gire e use a vista explodida e o corte para ver a bobina, o núcleo e as pontes móveis por dentro."
+/>
+
+Quando a bobina (bornes A1 e A2) recebe tensão, ela puxa a armadura. A armadura leva junto um porta-contatos com três pontes para os contatos principais e outras para os auxiliares. Quando a bobina perde a tensão, molas empurram tudo de volta.
+
+<Figure
+  caption="Figura 1. Os bornes de um contator e o símbolo dele. 1-2, 3-4 e 5-6 são os principais; 13-14 é um auxiliar normalmente aberto (NA) e 21-22, um normalmente fechado (NF)."
+  alt="Frente de um contator com os bornes A1, 1/L1, 3/L2, 5/L3, 13 e 21 em cima e A2, 2/T1, 4/T2, 6/T3, 14 e 22 embaixo, e o símbolo com a bobina, três contatos principais e dois auxiliares."
+  wide
+>
+  <ContactorTerminals />
+</Figure>
+
+Os números seguem a mesma regra em qualquer fabricante. O último algarismo do auxiliar diz o tipo: final **3-4** é NA, final **1-2** é NF.
+
+### Explore: a bobina manda nos contatos
+
+A simulação abaixo tem uma bobina de 127 V e três contatos dela: o principal 1-2, que liga uma carga, o 13-14 (NA), que acende o sinaleiro verde, e o 21-22 (NF), que acende o vermelho. O contator 3D ao lado acompanha a bobina.
+
+<Simulation circuit="m19/contator" layout="esquema+3d" autoplay instruments={['multimetro']} />
+
+1. Com S1 aberta, quais lâmpadas estão acesas?
+2. Feche S1. O que muda em cada lâmpada, e o que o contator 3D faz?
+3. Clique em K1 no esquema e leia a corrente da bobina.
+4. Abra S1. Quem volta a acender?
+
+Em repouso só o vermelho acende, porque o 21-22 é o único fechado. Com S1 fechada, o vermelho apaga, o verde e a carga acendem, e a bobina puxa cerca de 63 mA.
+
+### Exemplo resolvido: a potência da bobina
+
+Essa bobina consome 8 W quando atracada (valor típico de um contator pequeno em CA). Em 127 V:
+
+$$
+I = \frac{P}{V} = \frac{8\,\text{W}}{127\,\text{V}} \approx 0{,}063\,\text{A} = 63\,\text{mA}
+$$
+
+em que $I$ é a corrente na bobina, $P$ a potência e $V$ a tensão. É pouco: por isso um botão pequeno e um contato auxiliar de poucos ampères dão conta de comandar um motor que puxa vários ampères. Uma bobina real em CA puxa bem mais no instante em que atraca; o simulador não mostra esse pico.
+
+## A proteção contra curto: disjuntor ou fusível
+
+Num curto, a corrente sobe para centenas ou milhares de ampères e precisa ser cortada em milésimos de segundo. Quem faz isso são <Term id="disjuntor">disjuntores</Term> ou <Term id="fusivel">fusíveis</Term>. Fusíveis para motor são do tipo retardado, para não romperem com o pico da partida.
+
+Muitos painéis usam o <Term id="disjuntor-motor">disjuntor-motor</Term>: um disjuntor com botão de ajuste de corrente, que protege contra curto e contra sobrecarga e ainda serve de chave geral do motor.
+
+## A proteção contra sobrecarga: o relé térmico
+
+Sobrecarga é o motor puxando um pouco a mais por muito tempo: bomba travada pela sujeira, rolamento pegando, uma fase faltando. A corrente não chega a ser um curto, mas o enrolamento esquenta e queima. O <Term id="rele-de-sobrecarga">relé térmico</Term> fica logo abaixo do contator, e a corrente de cada fase aquece uma lâmina bimetálica dentro dele.
+
+Ele não abre a força sozinho. O que ele faz é mexer em dois contatos: o **95-96 (NF)**, que abre e solta a bobina do contator, e o **97-98 (NA)**, que fecha e acende o sinaleiro de falha. Você ajusta o dial na corrente escrita na placa do motor.
+
+## A botoeira e os sinaleiros
+
+A <Term id="botoeira">botoeira</Term> é o conjunto de botões de pulso, que voltam sozinhos quando você solta. No Brasil o mais comum é verde para ligar, com contato NA, e vermelho para desligar, com contato NF. Desligar em NF tem um motivo de segurança: se um fio do botão partir, o circuito se abre e o motor para, em vez de ficar impossível de desligar.
+
+Os <Term id="sinaleiro">sinaleiros</Term> mostram o estado sem abrir o painel: verde para funcionando e amarelo para falha são as escolhas mais comuns. A legenda do projeto é que define.
+
+## Bornes, trilho e canaleta
+
+- **<Term id="borne">Bornes</Term>:** pontos de ligação entre o painel e o que está fora dele, como o motor e a botoeira de campo. Permitem trocar um cabo sem mexer nos aparelhos.
+- **Trilho DIN:** a barra metálica de 35 mm onde os aparelhos encaixam.
+- **Canaleta:** a calha com tampa que organiza os fios.
+- **Anilhas:** números nos fios, iguais aos do diagrama.
+- **Terra (PE):** fio verde-amarelo, ligado na carcaça do motor e nas partes metálicas do painel.
+
+<RealCase title="O painel da bomba do prédio">
+
+Um técnico chega porque a bomba não liga. Antes de mexer em qualquer fio, ele olha os sinaleiros: o amarelo aceso indica que o térmico desarmou. Abre o painel, vê o indicador do relé em "desarmado" e, em vez de só rearmar, mede a corrente do motor com o <Term id="alicate-amperimetro">alicate amperímetro</Term> depois de religar. Se estiver acima da placa, o defeito está na bomba, e o relé só fez o trabalho dele.
+
+Saber o que cada peça faz permite chegar à causa antes de trocar peça à toa.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Confundir disjuntor com relé térmico.** Um protege do curto, o outro da sobrecarga. O disjuntor-motor faz os dois.
+- **Ajustar o térmico acima da corrente do motor** "para parar de desarmar". O motor queima sem proteção.
+- **Ligar carga de força num contato auxiliar.** Auxiliar é para comando.
+- **Usar o botão de parada como proteção.** O motor parou, mas o painel continua energizado.
+- **Achar que todo fio de comando é seguro.** O comando muitas vezes está em 127 V ou 220 V.
+
+Este curso ensina a montar e entender painéis em bancada e no simulador. Trabalhar em painel energizado é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'associar',
+      prompt: 'Associe cada par de bornes ao que ele é.',
+      pairs: [
+        ['A1-A2', 'Bobina do contator'],
+        ['13-14', 'Auxiliar normalmente aberto'],
+        ['95-96', 'Contato NF do relé térmico'],
+        ['97-98', 'Contato NA do relé térmico'],
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O motor de uma esteira está com o rolamento pegando e puxa 20% acima da placa. Quem deve desligar?',
+      options: [
+        {
+          text: 'O relé térmico',
+          correct: true,
+          feedback: 'É uma sobrecarga: lenta e moderada. O bimetal aquece e abre o 95-96.',
+        },
+        {
+          text: 'O disparo magnético do disjuntor',
+          feedback: 'O disparo magnético só age com correntes muitas vezes maiores, como num curto.',
+        },
+        {
+          text: 'O botão vermelho, que desarma sozinho',
+          feedback: 'O botão só age quando alguém o aperta.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma bobina de 220 V consome 11 W atracada. Qual a corrente, em miliampères?',
+      answer: 50,
+      tolerance: 0.03,
+      unit: 'mA',
+      explanation: 'I = P ÷ V = 11 W ÷ 220 V = 0,05 A = 50 mA.',
+    },
+    {
+      type: 'vf',
+      prompt: 'O relé térmico abre sozinho os três fios que vão para o motor.',
+      answer: false,
+      explanation: 'Ele muda os contatos 95-96 e 97-98. Quem abre as três fases é o contator, quando o 95-96 corta a bobina.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que o botão de desligar usa um contato NF?',
+      options: [
+        {
+          text: 'Para que um fio partido pare o motor em vez de impedir o desligamento',
+          correct: true,
+          feedback: 'A falha leva ao estado seguro, que é o motor parado.',
+        },
+        {
+          text: 'Porque contato NF aguenta mais corrente',
+          feedback: 'O tipo do contato não muda a capacidade de corrente.',
+        },
+        {
+          text: 'Para economizar energia na bobina',
+          feedback: 'A bobina consome o mesmo. A razão é segurança.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O painel tem **força**, que leva a energia do motor, e **comando**, que decide quando ligar.
+- A bobina **A1-A2** move os três contatos principais e os auxiliares: final 3-4 é NA, final 1-2 é NF.
+- **Disjuntor ou fusível** cortam o curto; o **relé térmico** (ou o disjuntor-motor) cuida da sobrecarga.
+- O relé térmico age pelos contatos **95-96** e **97-98**.
+- Botão de desligar em **NF**, botão de ligar em **NA**, sinaleiros para ler o estado de fora.
+
+Próxima aula: <LinkAula id="m19-comandos-eletricos/02-partida-direta" />, com tudo ligado.

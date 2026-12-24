@@ -1,0 +1,198 @@
+---
+titulo: 'MQTT: como os aparelhos da casa conversam'
+modulo: m21-casa-inteligente
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar o papel do broker e a diferença entre publicar e assinar
+  - Escolher nomes de tópicos e ler filtros com curingas
+  - Decidir quando usar mensagem retida, QoS 1, sessão persistente e última vontade
+  - Proteger o broker e prever o que para de funcionar quando ele cai
+prerequisitos:
+  - m12-microcontroladores/06-automacao-residencial
+  - m13-sem-fio/04-infravermelho-bluetooth-e-wifi
+tags: [MQTT, broker, automação, Home Assistant, ESP32, Wi-Fi, tópicos, QoS]
+seguranca: baixa-tensao
+---
+
+import BrokerMqtt from '../../../lessons/m21/BrokerMqtt';
+
+Você instalou um sensor de presença na sala, um relé na lâmpada e um aplicativo no celular. O sensor precisa acender a lâmpada, o celular precisa saber se ela está acesa e, mês que vem, você quer juntar uma segunda lâmpada. Se cada aparelho tivesse que conhecer todos os outros, cada novidade obrigaria a reprogramar tudo.
+
+A saída mais usada em automação é pôr alguém no meio. Ninguém fala direto com ninguém: cada aparelho entrega o recado a um servidor, e o servidor repassa a quem se interessa. Esse jeito de conversar se chama <Term id="mqtt">MQTT</Term>.
+
+## A ideia: um mural de recados
+
+Pense num mural com uma gaveta para cada assunto. O sensor deixa um recado na gaveta "presença da sala". Quem pediu para ser avisado sobre essa gaveta recebe uma cópia na hora. O sensor não sabe quem lê, e quem lê não precisa saber quem escreveu.
+
+No MQTT, os nomes são estes:
+
+- O <Term id="broker">broker</Term> é o mural: o programa central que recebe e entrega as mensagens.
+- **Publicar** é deixar uma mensagem num <Term id="topico-mqtt">tópico</Term>.
+- **Assinar** é pedir ao broker para receber as mensagens de um ou mais tópicos.
+- Cada aparelho ligado ao broker é um **cliente**, publique ele, assine ou faça as duas coisas.
+
+A comparação com o mural deixa de valer num ponto: o broker não guarda os recados antigos. Quem chega depois não vê o que foi publicado antes, a não ser a última mensagem marcada como retida, que você vai ver adiante.
+
+O MQTT roda sobre a rede da casa (<Term id="wi-fi">Wi-Fi</Term> ou cabo). A porta usual é a 1883, ou a 8883 quando a conversa é criptografada. O broker pode ficar num computador pequeno em casa, o que permite que tudo funcione sem internet.
+
+## Tópicos e curingas
+
+Um tópico é um texto em níveis separados por barra, do geral para o particular:
+
+```text
+casa/sala/presenca
+casa/sala/lampada/set
+casa/sala/lampada/estado
+```
+
+Repare no par `set` e `estado`, um costume que evita confusão. Em `set` vai o **pedido** ("ligue"); em `estado` vai o que o aparelho **fez** ("liguei"). O celular que mostra a lâmpada acesa deve ler o estado, não o pedido: o pedido pode não ter chegado.
+
+Maiúsculas contam (`Sala` e `sala` são tópicos diferentes). Para assinar muitos tópicos de uma vez, há dois curingas, usados só na assinatura:
+
+| Curinga | Vale por | Exemplo | Pega | Não pega |
+| --- | --- | --- | --- | --- |
+| `+` | exatamente um nível | `casa/+/presenca` | `casa/sala/presenca` | `casa/sala/lampada/estado` |
+| `#` | todos os níveis que sobram, no fim | `casa/sala/#` | `casa/sala/lampada/estado` | `casa/quarto/presenca` |
+
+## Explore: a casa no broker
+
+A sala abaixo tem quatro clientes: o sensor, a automação (que manda acender quando há presença), a lâmpada e o celular. O broker é simulado dentro desta página; nada sai do seu navegador.
+
+<BrokerMqtt client:visible />
+
+1. Aperte **Passar na frente do sensor**. Leia o registro de baixo para cima: quantas mensagens foram precisas para a lâmpada acender?
+2. Tire o **celular** da tomada e ligue de novo. Ele sabe que a lâmpada está acesa? Desmarque **Guardar o estado**, toque em **Recomeçar** (a opção volta marcada), desmarque outra vez, acenda a lâmpada e repita.
+3. Tire a **lâmpada** da tomada, mande acender pelo celular e ligue a lâmpada de novo. Depois marque **QoS 1** e **sessão persistente** e refaça.
+4. Tire o **sensor** da tomada. O que aparece na tela do celular?
+5. Mude o filtro do celular para `casa/+/presenca` e passe na frente do sensor. O que ele deixa de receber?
+
+No passo 1, são três mensagens: o sensor publica a presença, a automação publica o pedido em `set` e a lâmpada publica o `estado`. No passo 2, com o estado retido o celular descobre na hora que a lâmpada está acesa; sem isso, ele fica em branco até a próxima mudança. No passo 3, o primeiro comando se perde; com QoS 1 e sessão persistente, o broker o guarda e a lâmpada acende ao voltar. No passo 4, aparece `offline`, sem que o sensor tenha mandado nada. No passo 5, o celular só recebe a presença.
+
+## Os quatro recursos que evitam surpresas
+
+### Mensagem retida
+
+Marcada como retida, a mensagem fica guardada no broker como o último valor daquele tópico, e é entregue a quem assinar depois. Serve para **estados** (lâmpada acesa, temperatura, portão aberto). Não serve para **pedidos**: um "abra o portão" retido seria entregue outra vez toda vez que o portão se reconectasse. Para apagar uma mensagem retida, publica-se uma mensagem retida vazia no mesmo tópico.
+
+### QoS: quanto esforço na entrega
+
+QoS (qualidade de serviço) tem três níveis:
+
+| QoS | Garantia | Quando usar |
+| --- | --- | --- |
+| 0 | no máximo uma vez: se perder, perdeu | leituras que se repetem, como temperatura |
+| 1 | pelo menos uma vez: pode chegar repetida | comandos e avisos importantes |
+| 2 | exatamente uma vez, com mais trocas | quando a repetição causaria erro |
+
+A entrega usa o **menor** entre o QoS de quem publicou e o da assinatura. Como o QoS 1 pode repetir a mensagem, prefira pedidos que dão o mesmo resultado se chegarem duas vezes: "ligue" é seguro, "inverta" não é. A simulação mostra os níveis 0 e 1.
+
+### Sessão persistente
+
+Normalmente o broker esquece o cliente que sai. Com a sessão persistente, ele lembra as assinaturas e guarda as mensagens de QoS 1 e 2 para entregar na volta. Pense antes de usar em comandos: um "ligue a bomba" entregue horas depois pode ser pior do que um comando perdido.
+
+### Última vontade
+
+Ao se conectar, o cliente deixa com o broker uma mensagem para ser publicada **se ele sumir sem se despedir** (acabou a energia, caiu o Wi-Fi). É a última vontade, em inglês *last will*. Publicando `online` ao conectar e deixando `offline` como última vontade, o painel sempre sabe quem está vivo. Na prática, o broker leva algum tempo para perceber o sumiço; na simulação é na hora.
+
+## Exemplo resolvido: quanto um sensor ocupa a rede?
+
+Um sensor publica a temperatura a cada 10 s, com QoS 0, no tópico `casa/sala/temperatura`, com o valor `23.5`.
+
+**1. Quantas mensagens por dia?**
+
+$$
+\frac{86.400\,\text{s}}{10\,\text{s}} = 8.640
+$$
+
+**2. Qual o tamanho de cada uma?** São 2 bytes de cabeçalho fixo, 2 bytes que informam o tamanho do tópico, 21 bytes do tópico e 4 do valor: 29 bytes.
+
+**3. E por dia?**
+
+$$
+8.640 \times 29\,\text{B} = 250.560\,\text{B} \approx 250\,\text{kB}
+$$
+
+Os pacotes da rede somam algumas dezenas de bytes a cada mensagem, e mesmo assim o total fica abaixo de 1 MB por dia, muito menos que um único minuto de vídeo de câmera. Por isso o MQTT cabe em microcontroladores pequenos e em redes fracas.
+
+<RealCase title="O painel que mostrava a luz acesa, mas ela estava apagada">
+
+Um morador reclama: o aplicativo mostra a varanda acesa e ela está apagada. O relé ficou sem energia de madrugada, e o painel continuou com o último estado retido, `ON`. A correção tem três partes: o relé publica `offline` como última vontade, o painel passa a mostrar "indisponível" nesse caso, e o relé publica o estado real assim que reconecta. Sistemas como o Home Assistant e o ESPHome já fazem isso quando a opção de disponibilidade está configurada.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Broker sem senha.** Quem entra na sua rede passa a ler e mandar tudo. Crie usuário e senha para os clientes e, se puder, ponha os aparelhos da casa numa rede separada.
+- **Expor o broker na internet.** Abrir a porta 1883 no roteador entrega a casa a qualquer um. Para acesso de fora, use uma VPN ou um serviço com criptografia e autenticação.
+- **Reter comandos.** Retenha estados, não pedidos.
+- **Automação como única forma de comando.** Se o broker parar, o interruptor da parede e a botoeira precisam continuar funcionando.
+- **Portão, fechadura e bomba por mensagem sem confirmação.** Leia o estado de um sensor antes de considerar a ação feita, e mantenha as proteções do equipamento (fotocélula, boia, fim de curso) ligadas nele, não na automação.
+- **Mexer na rede elétrica.** Os relés que obedecem ao MQTT são ligados na rede. A instalação segue a aula <LinkAula id="m12-microcontroladores/06-automacao-residencial" />, sempre com o disjuntor desligado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'No MQTT, como o sensor de presença avisa a lâmpada?',
+      options: [
+        { text: 'Publica num tópico, e o broker entrega a quem assinou', correct: true, feedback: 'O sensor não precisa saber quem vai ler.' },
+        { text: 'Manda a mensagem direto para o endereço da lâmpada', feedback: 'No MQTT toda mensagem passa pelo broker.' },
+        { text: 'Grava num arquivo que a lâmpada lê de hora em hora', feedback: 'A entrega é imediata, para quem está conectado e assinou.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual filtro pega a presença de todos os cômodos, e nada mais?',
+      options: [
+        { text: 'casa/+/presenca', correct: true, feedback: 'O + vale por exatamente um nível, o do cômodo.' },
+        { text: 'casa/#', feedback: 'Pega a presença, mas também lâmpadas, estados e todo o resto.' },
+        { text: 'casa/presenca', feedback: 'É um tópico literal, sem o nível do cômodo.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'É uma boa ideia publicar o comando "abrir o portão" como mensagem retida.',
+      answer: false,
+      explanation: 'O broker entregaria o comando outra vez a cada reconexão, e o portão poderia abrir sozinho.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Para que serve a última vontade (last will)?',
+      options: [
+        { text: 'Avisar que um aparelho sumiu sem se despedir', correct: true, feedback: 'Quem publica é o broker, em nome do aparelho.' },
+        { text: 'Desligar o broker com segurança', feedback: 'Ela é uma mensagem de um cliente, não um comando ao broker.' },
+        { text: 'Guardar a última temperatura lida', feedback: 'Isso é a mensagem retida.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um sensor publica a cada 60 s. Quantas mensagens ele manda em um dia?',
+      answer: 1440,
+      tolerance: 0,
+      unit: 'mensagens',
+      explanation: '86.400 s ÷ 60 s = 1.440.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Publicação com QoS 1 e assinatura com QoS 0. Como a mensagem é entregue?',
+      options: [
+        { text: 'Com QoS 0', correct: true, feedback: 'Vale o menor dos dois.' },
+        { text: 'Com QoS 1', feedback: 'A assinatura pediu no máximo 0 para este cliente.' },
+        { text: 'Não é entregue', feedback: 'A entrega acontece, só que sem confirmação.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- No MQTT, os clientes **publicam** e **assinam** tópicos, e o **broker** faz a entrega.
+- Tópicos vão do geral ao particular; `+` vale por um nível e `#` por todos os que sobram.
+- **Retida** guarda o último estado; **QoS 1** insiste na entrega; a **sessão persistente** guarda mensagens para quem saiu; a **última vontade** avisa quem sumiu.
+- Proteja o broker com senha, não o exponha na internet e mantenha o comando local independente dele.
+
+Na aula sobre Home Assistant e ESPHome, que ainda vai ser publicada, esses tópicos viram dispositivos, painéis e regras.

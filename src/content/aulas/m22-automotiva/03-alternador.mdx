@@ -1,0 +1,206 @@
+---
+titulo: Alternador
+modulo: m22-automotiva
+ordem: 3
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como o alternador gera corrente contínua a partir de um eletroímã que gira
+  - Dizer o que o regulador faz e por que a tensão fica perto de 14 V
+  - Diagnosticar falta de carga e sobrecarga com o multímetro e a lâmpada do painel
+  - Reconhecer um diodo com defeito pela ondulação
+  - Saber por que carros novos variam a tensão de carga de propósito
+prerequisitos:
+  - m05-magnetismo/03-inducao-eletromagnetica
+  - m09-semicondutores/03-retificadores
+  - m22-automotiva/02-bateria-e-partida
+tags: [alternador, regulador, ponte retificadora, ondulação, correia, lâmpada de carga]
+seguranca: baixa-tensao
+---
+
+A lâmpada com o desenho de uma bateria acende no painel com o carro andando. Muita gente troca a bateria. Mas a lâmpada não avisa sobre a bateria: ela avisa que ninguém a está recarregando. Se você continuar rodando, o carro vai parar quando a carga acabar.
+
+## A ideia: um gerador com eletroímã
+
+O <Term id="alternador">alternador</Term> é puxado pela correia do motor. Dentro dele há um ímã girando dentro de bobinas paradas, e cada vez que o campo passa por uma bobina, induz tensão nela (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />). A diferença para um ímã comum é que este é um **eletroímã**: o <Term id="rotor">rotor</Term> é uma bobina dentro de garras de aço, alimentada por dois anéis e duas <Term id="escova">escovas</Term>. Mudando a corrente do rotor, muda-se a força do campo.
+
+<Model3D
+  part="alternator"
+  annotations
+  explode
+  height={420}
+  caption="Alternador separado: polia, carcaças, estator, rotor de garras, regulador com escovas e ponte de seis diodos."
+/>
+
+As peças e o papel de cada uma:
+
+| Peça | O que faz |
+| --- | --- |
+| Polia e correia | Giram o rotor mais rápido que o motor, tipicamente 2 a 3 vezes |
+| Rotor (bobina de campo) | Cria o campo magnético que gira |
+| <Term id="estator">Estator</Term> | Três enrolamentos parados, onde nasce a tensão |
+| Ponte de seis diodos | Transforma a CA trifásica em CC |
+| Regulador | Ajusta a corrente do rotor para manter a tensão |
+
+Como o rotor é eletroímã, ele precisa de um pouco de corrente para começar. Em muitos carros ela passa pela **lâmpada do painel**, que acende com a chave ligada e o motor parado. Quando o alternador começa a gerar, os dois lados da lâmpada ficam com a mesma tensão e ela se apaga.
+
+## O regulador: tensão constante
+
+O motor gira de 800 a 6.000 rpm e os consumidores mudam o tempo todo. O <Term id="regulador-de-tensao">regulador de tensão</Term> mede a saída e liga e desliga a corrente do rotor para mantê-la num valor, tipicamente entre **13,8 V e 14,4 V** em carros comuns:
+
+- tensão baixa: mais corrente no rotor, campo mais forte, mais tensão gerada;
+- tensão alta: menos corrente no rotor.
+
+A tensão precisa ficar **acima** da tensão da bateria, senão nenhuma corrente entra nela.
+
+## Do alternado ao contínuo
+
+Cada enrolamento do estator gera uma senoide, defasada das outras em um terço de ciclo. A ponte de seis diodos (aula <LinkAula id="m09-semicondutores/03-retificadores" />) deixa passar sempre a parte mais alta das três. A saída não é lisa: sobra uma pequena <Term id="ondulacao">ondulação</Term>, com seis "morros" por ciclo elétrico. A frequência elétrica depende da rotação:
+
+$$
+f = \frac{n_a \cdot p}{60}
+$$
+
+- $f$: frequência de cada fase, em hertz (Hz);
+- $n_a$: rotação do alternador, em rpm;
+- $p$: número de pares de polos do rotor (6, num rotor de 12 polos).
+
+Com o motor a 2.000 rpm e polia de relação 2,7, o alternador gira a 5.400 rpm: $f = 5.400 \cdot 6 / 60 = 540\,\text{Hz}$, e a ondulação tem $6 \cdot 540 = 3.240\,\text{Hz}$.
+
+## Explore: o sistema de carga
+
+O circuito tem alternador, lâmpada de carga, bateria e consumidores. Mexa na rotação e nos defeitos e observe a tensão na bateria, a corrente dela (negativa quer dizer **carregando**) e a lâmpada.
+
+<Simulation circuit="m22/sistema-de-carga" instruments={['multimetro']} />
+
+1. Deixe a rotação em 0 (motor desligado, chave ligada). O que a lâmpada mostra?
+2. Volte para 850 rpm e ligue os faróis, o desembaçador e a ventoinha. A tensão muda? Quanto o alternador entrega?
+3. Escolha **escovas gastas**. Qual é a corrente da bateria agora? Em quanto tempo ela esvaziaria?
+4. Teste **regulador travado no máximo**. O que acontece com a tensão?
+5. Teste a **correia patinando** em marcha lenta e depois a 2.500 rpm. Por que o defeito pode sumir na estrada?
+
+Carregando, a bateria fica perto de **14,1 V** e a lâmpada apagada. Com tudo ligado, o alternador entrega uns 34 A e a tensão se mantém. Com as escovas gastas, o rotor fica sem campo: a lâmpada acende e a bateria passa a fornecer cerca de 27 A sozinha. Com o regulador travado, a tensão passa de 16 V, o que ferve a bateria e queima lâmpadas e módulos.
+
+## Explore: a ondulação no osciloscópio
+
+Um multímetro em CC mostra quase a mesma coisa com um diodo ruim: a média continua perto de 14 V. A ondulação, não.
+
+<Simulation circuit="m22/ondulacao" instruments={['osciloscopio', 'multimetro']} />
+
+**Tarefa:** aperte o play e olhe o canal 2, que mostra só a parte que varia. Anote o pico a pico com os seis diodos bons. Depois escolha **um diodo aberto** e **um diodo em curto**, apertando o autoajuste do osciloscópio a cada troca. Na aba Multímetro, meça o canal 2 em CA.
+
+Com os diodos bons, a ondulação é de poucos centésimos de volt. Com um diodo aberto ou em curto, ela fica várias vezes maior, e falta um "morro" no desenho. No simulador, o multímetro em CA passa de cerca de 0,01 V para cerca de 0,1 V com o diodo aberto.
+
+## Exemplo resolvido
+
+Com as escovas gastas e tudo ligado, a simulação mostra a bateria fornecendo 27 A. A bateria é de 60 Ah. Se só metade pode ser usada antes de o motor não pegar mais:
+
+$$
+t = \frac{30\,\text{Ah}}{27\,\text{A}} \approx 1{,}1\,\text{h}
+$$
+
+Pouco mais de uma hora de estrada com tudo ligado. Desligar o que não é essencial aumenta esse tempo, mas o carro precisa de oficina.
+
+## Na prática
+
+<RealCase title="O roteiro de 5 minutos do sistema de carga">
+
+1. **Motor desligado:** meça a bateria. Perto de 12,6 V, carregada.
+2. **Chave ligada, motor parado:** a lâmpada de carga acende. Se não acende, verifique lâmpada e fiação, porque o alternador pode depender dela para começar.
+3. **Motor ligado, sem consumidores:** a tensão sobe para 13,8 V a 14,4 V (ou o que o manual disser).
+4. **Ligue faróis e desembaçador:** a tensão não deve desabar.
+5. **Multímetro em CA na bateria:** décimos de volt de ondulação indicam diodo ou estator com defeito.
+
+Antes de condenar o alternador, olhe a **correia** (frouxa, ressecada, brilhante), o cabo do B+ e a massa do motor.
+
+</RealCase>
+
+<Callout type="nota" title="Carros com alternador inteligente">
+Em muitos carros recentes, a central comanda o regulador: a tensão sobe e desce de propósito, por exemplo para carregar mais nas desacelerações e aliviar o motor nas acelerações. Nesses carros, 12,5 V em alguns momentos pode ser normal. Consulte o manual de serviço antes de diagnosticar, e use uma bateria do tipo que o carro pede (em sistemas com start-stop, geralmente EFB ou AGM).
+</Callout>
+
+## Erros comuns e segurança
+
+- **Soltar o cabo da bateria com o motor ligado** para "testar o alternador". A tensão dispara e pode queimar a central. Nunca faça isso.
+- **Inverter os polos** ao ligar a bateria ou a chupeta. Os diodos do alternador entram em curto.
+- **Trocar a bateria sem medir a carga.** A bateria nova também vai descarregar.
+- **Chegar perto da correia com o motor ligado.** Mangas, cabelos e pontas de prova podem ser puxados.
+- **Encostar ferramenta no B+.** Ele está ligado direto à bateria, sem fusível pequeno. Solte o negativo antes de mexer.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'A luz da bateria acende com o motor em funcionamento. O que ela indica?',
+      options: [
+        {
+          text: 'O alternador não está carregando',
+          correct: true,
+          feedback: 'A lâmpada vê a diferença entre a bateria e a saída do alternador.',
+        },
+        { text: 'A bateria está velha', feedback: 'Uma bateria velha não acende essa lâmpada com o alternador carregando.' },
+        { text: 'Um farol queimou', feedback: 'Os faróis têm outro circuito.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'O alternador gira a 6.000 rpm e o rotor tem 6 pares de polos. Qual é a frequência de cada fase, em hertz?',
+      answer: 600,
+      tolerance: 1,
+      unit: 'Hz',
+      explanation: 'f = 6.000 × 6 / 60 = 600 Hz.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Com o motor ligado, a bateria mede 16 V. O que fazer?',
+      options: [
+        {
+          text: 'Desligar e verificar o regulador',
+          correct: true,
+          feedback: 'Sobrecarga ferve a bateria e pode queimar equipamentos.',
+        },
+        { text: 'Nada: quanto mais tensão, melhor', feedback: 'Acima de cerca de 15 V há risco para a bateria e a eletrônica.' },
+        { text: 'Trocar a correia', feedback: 'A correia frouxa reduz a carga, não aumenta.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Um multímetro em CC é suficiente para descobrir um diodo do alternador em curto.',
+      answer: false,
+      explanation: 'A tensão média quase não muda. Meça a ondulação em CA ou olhe no osciloscópio.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que o rotor é um eletroímã e não um ímã permanente?',
+      options: [
+        {
+          text: 'Para o regulador poder mudar a força do campo',
+          correct: true,
+          feedback: 'É assim que a tensão fica constante em qualquer rotação.',
+        },
+        { text: 'Para girar mais rápido', feedback: 'A rotação vem da correia.' },
+        { text: 'Para dispensar os diodos', feedback: 'O estator gera CA, e os diodos continuam necessários.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma bateria de 60 Ah fornece sozinha 15 A. Quanto tempo leva para gastar 30 Ah, em horas?',
+      answer: 2,
+      tolerance: 0.05,
+      unit: 'h',
+      explanation: 't = 30 Ah / 15 A = 2 h.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O alternador é um eletroímã girando dentro de três enrolamentos, com seis diodos que viram CA em CC.
+- O regulador mantém cerca de 13,8 a 14,4 V controlando a corrente do rotor.
+- A lâmpada da bateria acesa quer dizer **falta de carga**.
+- Sem carga: veja correia, cabos, escovas. Tensão alta demais: regulador.
+- Diodo ruim aparece na **ondulação**, não na tensão média.
+
+Depois desta aula, a oficina do fim do módulo junta tudo num carro que amanhece sem bateria.

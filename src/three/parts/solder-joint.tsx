@@ -16,9 +16,13 @@
  * Cutaway: the plane z = 0 cuts through the three holes, showing the solder
  * inside the barrel (or the void in the bad joints).
  */
-import { useEffect, useMemo } from 'react';
-import { CatmullRomCurve3, Vector3, type BufferGeometry } from 'three';
-import { Anchor } from '../core/view';
+import { useFrame } from '@react-three/fiber';
+import { useEffect, useMemo, useRef } from 'react';
+import { CatmullRomCurve3, Vector3, type BufferGeometry, type Group } from 'three';
+import { useReducedMotion } from '../core/motion';
+import { useNextFrame } from '../core/pace';
+import { Anchor, useView } from '../core/view';
+import { Smoke } from '../fx/Smoke';
 import { Material } from '../materials/Material';
 import { PrintedCircuitBoard } from '../pcb/PrintedCircuitBoard';
 import type { PcbLayout } from '../pcb/layout';
@@ -373,19 +377,56 @@ function Fill({ x, amount }: { x: number; amount: number }) {
   );
 }
 
-function Joint({ x, joint }: { x: number; joint: JointQuality | 'parcial' }) {
+/** Time the solder takes to flow over the pad once the wire touches it (s). */
+const FLOW_S = 2.4;
+
+/**
+ * `flowing`: the solder melts and climbs from the pad while the wire feeds it,
+ * then stays; bright as a liquid.
+ */
+function Joint({
+  x,
+  joint,
+  flowing = false,
+}: {
+  x: number;
+  joint: JointQuality | 'parcial';
+  flowing?: boolean;
+}) {
+  const body = useRef<Group>(null);
+  const elapsed = useRef(0);
+  const reduced = useReducedMotion();
+  const { instant } = useView();
+  const nextFrame = useNextFrame();
+  useEffect(() => {
+    elapsed.current = 0;
+  }, [flowing, joint]);
+  useFrame((_, dt) => {
+    if (!body.current) return;
+    if (!flowing || reduced || instant) {
+      body.current.scale.setScalar(1);
+      return;
+    }
+    elapsed.current = Math.min(elapsed.current + Math.min(dt, 0.1), FLOW_S);
+    const t = elapsed.current / FLOW_S;
+    const k = 1 - (1 - t) ** 2;
+    body.current.scale.set(0.35 + 0.65 * k, 0.08 + 0.92 * t, 0.35 + 0.65 * k);
+    if (t < 1) nextFrame();
+  });
   const geometry = useMemo(() => jointGeometry(joint), [joint]);
   useEffect(() => () => geometry?.dispose(), [geometry]);
   if (!geometry) return null;
   const cold = joint === 'fria';
   return (
-    <mesh geometry={geometry} position={[x, TOP, 0]} castShadow receiveShadow>
-      {cold ? (
-        <Material preset="solder" color="#6f7273" roughness={0.55} clip />
-      ) : (
-        <Material preset="solder" clip />
-      )}
-    </mesh>
+    <group ref={body} position={[x, TOP, 0]}>
+      <mesh geometry={geometry} castShadow receiveShadow>
+        {cold ? (
+          <Material preset="solder" color="#6f7273" roughness={0.55} clip />
+        ) : (
+          <Material preset="solder" clip {...(flowing ? { roughness: 0.06 } : {})} />
+        )}
+      </mesh>
+    </group>
   );
 }
 
@@ -446,10 +487,20 @@ function SolderWire() {
     );
     return tube(curve, 0.5, { radial: 14 });
   }, []);
+  // The hand feeds the wire: it advances slowly and starts again.
+  const wire = useRef<Group>(null);
+  const reduced = useReducedMotion();
+  useFrame(({ clock }) => {
+    if (!wire.current || reduced) return;
+    const t = (clock.elapsedTime % FLOW_S) / FLOW_S;
+    wire.current.position.set(0.9 * (1 - t), 0.8 * (1 - t), 0.12 * (1 - t));
+  });
   return (
-    <mesh geometry={geometry} castShadow>
-      <Material preset="solder" roughness={0.3} />
-    </mesh>
+    <group ref={wire}>
+      <mesh geometry={geometry} castShadow>
+        <Material preset="solder" roughness={0.3} />
+      </mesh>
+    </group>
   );
 }
 
@@ -467,13 +518,21 @@ export default function SolderJoint(props: SolderJointProps) {
           <group key={i}>
             <Lead x={x} cut={cut} height={jointHeight(j)} />
             <Fill x={x} amount={fillOf(j)} />
-            <Joint x={x} joint={j} />
+            <Joint x={x} joint={j} flowing={i === 1 && p.stage === 'estanhar'} />
           </group>
         );
       })}
       {joint === 'ponte' && <Bridge />}
       {p.stage !== 'pronta' && <IronTip />}
       {p.stage === 'estanhar' && <SolderWire />}
+      {p.stage !== 'pronta' && (
+        <Smoke
+          position={[0, TOP + 0.6, 0]}
+          radius={0.5}
+          height={9}
+          intensity={p.stage === 'estanhar' ? 0.8 : 0.15}
+        />
+      )}
       <Anchor name="junta" position={[0, TOP + jointHeight(joint), 0]} />
     </group>
   );

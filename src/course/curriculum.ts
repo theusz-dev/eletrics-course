@@ -4,9 +4,9 @@
  *
  * The site uses it to show what is coming ("em breve") on the home page, the
  * module catalog and the tracks, and the track YAML files point to these ids.
- * When a module is published, its YAML and lesson files take over; content
- * fronts keep the slugs below, so the tracks keep pointing to the right lessons
- * (src/course/catalog.ts checks this at build time).
+ * Once a lesson is published, its file takes over; the others stay "em breve".
+ * Content fronts keep the slugs below, so the tracks keep pointing to the right
+ * lessons (src/course/catalog.ts checks this at build time).
  */
 import type { IconName } from '../components/icons';
 
@@ -21,7 +21,7 @@ export interface PlannedLesson {
 export interface PlannedModule {
   id: string;
   numero: number;
-  parte: 1 | 2 | 3 | 4;
+  parte: 1 | 2 | 3 | 4 | 5;
   titulo: string;
   resumo: string;
   icone: IconName;
@@ -335,6 +335,135 @@ export const CURRICULUM: PlannedModule[] = [
       ['05-sistema-eletrico-do-carro', 'Sistema elétrico do carro'],
       ['06-backup-de-energia', 'Backup de energia'],
       ['07-lampada-com-esp32', 'Automatizar uma lâmpada com ESP32 e relé'],
+    ],
+  ),
+
+  // Parte 5 · Especializações (docs/plano/06-especializacoes.md)
+  mod(
+    'm18-eletrodomesticos',
+    5,
+    'Conserto de eletrodomésticos',
+    'Do ferro à máquina de lavar: como cada aparelho funciona, onde costuma falhar e como achar o defeito medindo.',
+    'ferramenta',
+    [
+      ['01-antes-de-abrir', 'Antes de abrir o aparelho'],
+      ['02-ferro-sanduicheira-e-cafeteira', 'Ferro, sanduicheira e cafeteira'],
+      ['03-ventilador-de-mesa', 'Ventilador de mesa'],
+      ['04-liquidificador-e-furadeira', 'Liquidificador e furadeira'],
+      ['05-geladeira-e-ar-condicionado', 'Geladeira e ar-condicionado'],
+      ['06-maquina-de-lavar-por-dentro', 'Máquina de lavar por dentro'],
+      ['07-maquina-de-lavar-com-defeito', 'Máquina de lavar com defeito'],
+      ['08-micro-ondas', 'Micro-ondas'],
+      ['09-fontes-chaveadas-e-tv-led', 'Fontes chaveadas e TV LED'],
+      ['10-oficina-tres-aparelhos', 'Oficina: três aparelhos na bancada'],
+    ],
+  ),
+  mod(
+    'm19-comandos-eletricos',
+    5,
+    'Comandos elétricos e automação industrial',
+    'Do contator ao CLP: partidas de motor, inversor, sensores, segurança de máquinas e programação em Ladder.',
+    'motor',
+    [
+      ['01-componentes-do-painel', 'Os componentes do painel'],
+      ['02-partida-direta', 'Partida direta'],
+      ['03-reversao-de-sentido', 'Reversão de sentido'],
+      ['04-partida-estrela-triangulo', 'Partida estrela-triângulo'],
+      ['05-soft-starter-e-inversor', 'Soft-starter e inversor de frequência'],
+      ['06-sensores-e-comando-em-24-v', 'Sensores e o comando em 24 V'],
+      ['07-seguranca-de-maquinas', 'Segurança de máquinas'],
+      ['08-clp-por-dentro', 'O CLP por dentro'],
+      ['09-programar-em-ladder', 'Programar em Ladder'],
+      ['10-oficina-caixa-dagua-e-esteira', 'Oficina: caixa d’água e esteira'],
+    ],
+  ),
+  mod(
+    'm20-energia-solar',
+    5,
+    'Energia solar e baterias',
+    'Da conta de luz ao telhado: painéis em série e em paralelo, MPPT e inversor, sistema ligado à rede e isolado, baterias de lítio e recarga de carro elétrico.',
+    'sol',
+    [
+      ['01-consumo-e-sol', 'Quanto você consome e quanto o sol entrega'],
+      ['02-paineis-em-serie-e-em-paralelo', 'Painéis em série e em paralelo'],
+      ['03-mppt-e-inversor', 'MPPT e inversor'],
+      ['04-sistema-ligado-a-rede', 'Sistema ligado à rede'],
+      ['05-sistema-isolado-e-hibrido', 'Sistema isolado e híbrido'],
+      ['06-bancos-de-litio-e-bms', 'Bancos de lítio e BMS'],
+      ['07-protecao-do-lado-cc', 'Proteção do lado CC'],
+      ['08-carregador-de-carro-eletrico', 'Carregador de carro elétrico'],
+      ['09-dimensionar-uma-casa', 'Oficina: dimensionar uma casa'],
+    ],
+  ),
+  mod(
+    'm21-casa-inteligente',
+    5,
+    'Casa inteligente e segurança',
+    'Automação que funciona sem depender da nuvem: MQTT, Home Assistant, relés inteligentes, câmeras, alarme, cerca elétrica e controle de acesso.',
+    'casa',
+    [
+      ['01-como-a-casa-conversa', 'Como a casa conversa'],
+      ['02-mqtt', 'MQTT'],
+      ['03-home-assistant-e-esphome', 'Home Assistant e ESPHome'],
+      ['04-interruptores-e-reles-inteligentes', 'Interruptores e relés inteligentes'],
+      ['05-medir-o-consumo-da-casa', 'Medir o consumo da casa'],
+      ['06-cameras', 'Câmeras'],
+      ['07-alarme-e-cerca-eletrica', 'Alarme e cerca elétrica'],
+      ['08-interfone-e-controle-de-acesso', 'Interfone e controle de acesso'],
+      ['09-oficina-casa-completa', 'Oficina: a casa completa'],
+    ],
+  ),
+  mod(
+    'm22-automotiva',
+    5,
+    'Elétrica automotiva',
+    'Partida, carga, sensores, injeção, rede CAN e scanner: achar o defeito do carro com multímetro e método.',
+    'bateria',
+    [
+      ['01-esquema-eletrico-do-carro', 'Ler o esquema elétrico do carro'],
+      ['02-bateria-e-partida', 'Bateria e partida'],
+      ['03-alternador', 'Alternador'],
+      ['04-iluminacao-e-acessorios', 'Iluminação e acessórios'],
+      ['05-sensores-do-motor', 'Sensores do motor'],
+      ['06-ignicao-e-injecao', 'Ignição e injeção'],
+      ['07-rede-can', 'Rede CAN'],
+      ['08-scanner-obd', 'Scanner OBD-II'],
+      ['09-oficina-carro-sem-bateria', 'Oficina: o carro que amanhece sem bateria'],
+    ],
+  ),
+  mod(
+    'm23-audio',
+    5,
+    'Áudio e eletrônica analógica',
+    'Do microfone ao alto-falante: decibel, amplificador operacional, filtros, osciladores, ruído e amplificadores de potência, com o som do circuito para ouvir.',
+    'senoide',
+    [
+      ['01-som-como-sinal', 'Som como sinal elétrico'],
+      ['02-amplificador-operacional', 'Amplificador operacional'],
+      ['03-ganho-na-pratica', 'Ganho na prática'],
+      ['04-filtros-ativos-e-equalizador', 'Filtros ativos e equalizador'],
+      ['05-osciladores', 'Osciladores'],
+      ['06-pre-amplificador-e-ruido', 'Pré-amplificador e ruído'],
+      ['07-amplificador-de-potencia', 'Amplificador de potência'],
+      ['08-alto-falantes-e-caixas', 'Alto-falantes e caixas'],
+      ['09-amplificador-para-o-celular', 'Oficina: amplificador para o celular'],
+    ],
+  ),
+  mod(
+    'm24-projeto-de-placas',
+    5,
+    'Projeto de placas',
+    'Do esquema no KiCad à placa montada e testada: footprints, trilhas, fabricação, solda SMD e primeira energização.',
+    'placa',
+    [
+      ['01-da-protoboard-ao-projeto', 'Da protoboard ao projeto'],
+      ['02-esquema-no-kicad', 'Esquema no KiCad'],
+      ['03-encapsulamentos-e-footprints', 'Encapsulamentos e footprints'],
+      ['04-posicionamento-e-trilhas', 'Posicionamento e trilhas'],
+      ['05-conferir-e-fabricar', 'Conferir e fabricar'],
+      ['06-solda-smd', 'Solda SMD'],
+      ['07-primeira-energizacao', 'Primeira energização'],
+      ['08-oficina-modulo-de-rele', 'Oficina: módulo de relé com ESP32'],
     ],
   ),
 ];
