@@ -2,7 +2,17 @@ import { expect, test } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './helpers';
 
 const MODULE = 'm22-automotiva/';
-const LESSONS = ['02-bateria-e-partida', '03-alternador'];
+const LESSONS = [
+  '01-esquema-eletrico-do-carro',
+  '02-bateria-e-partida',
+  '03-alternador',
+  '04-iluminacao-e-acessorios',
+  '05-sensores-do-motor',
+  '06-ignicao-e-injecao',
+  '07-rede-can',
+  '08-scanner-obd',
+  '09-oficina-carro-sem-bateria',
+];
 
 test.describe('módulo 22: elétrica automotiva', () => {
   for (const slug of LESSONS) {
