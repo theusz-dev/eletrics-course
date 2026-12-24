@@ -94,7 +94,7 @@ test.describe('módulo 6: corrente alternada', () => {
     await expect(gerador.locator('[data-frequency]')).toContainText('50 Hz');
     await expect(gerador.locator('[data-period]')).toContainText('20 ms');
     await expect(gerador.locator('[data-cycles]')).toHaveText('2,5');
-    await gerador.getByRole('button', { name: 'Girar' }).click();
+    await gerador.getByRole('button', { name: 'Girar', exact: true }).click();
     await expect(gerador.getByRole('button', { name: 'Parar' })).toBeVisible();
     errors.expectClean();
   });

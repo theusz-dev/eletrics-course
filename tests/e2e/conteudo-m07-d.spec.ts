@@ -66,14 +66,14 @@ test.describe('módulo 7: iluminação e chuveiro', () => {
     await expect(sensor).toHaveAttribute('data-lamp', 'off');
     await sensor.getByRole('button', { name: 'Atravessar o corredor' }).click();
     await expect(sensor).toHaveAttribute('data-lamp', 'on');
-    await expect(sensor.locator('[data-status]')).toContainText('acendeu');
+    await expect(sensor.locator('p[data-status]')).toContainText('acendeu');
     // 6 s walking plus 10 s of TIME, at 5 times the real speed: about 3 s.
     await expect(sensor).toHaveAttribute('data-lamp', 'off', { timeout: 10_000 });
 
     // In daylight, above the LUX setting, the sensor sees the person and does nothing.
     await sensor.getByRole('combobox', { name: /Luz do ambiente/ }).selectOption('dia');
     await sensor.getByRole('button', { name: 'Atravessar o corredor' }).click();
-    await expect(sensor.locator('[data-status]')).toContainText('mais claro que o ajuste LUX');
+    await expect(sensor.locator('p[data-status]')).toContainText('mais claro que o ajuste LUX');
     await expect(sensor).toHaveAttribute('data-lamp', 'off');
     errors.expectClean();
   });

@@ -103,6 +103,21 @@ test.describe('módulo 11: eletrônica digital', () => {
     errors.expectClean();
   });
 
+  test('the 555 board of lesson 11.5 times one pulse per press', async ({ page }) => {
+    const errors = watchErrors(page);
+    await page.goto(`${MODULE}05-ci-555/`);
+    const widget = await hydrated(page, '.calc555');
+    await widget.getByText('Monoestável (temporizador)').click();
+    await widget.getByLabel('R (do VCC aos pinos 6 e 7)').selectOption('220000');
+    const output = widget.locator('[data-saida]');
+    await expect(output).toHaveAttribute('data-saida', 'baixa');
+    await widget.getByRole('button', { name: 'Apertar o botão de disparo' }).click();
+    await expect(output).toHaveAttribute('data-saida', 'alta');
+    // 1,1 · 220 kΩ · 10 µF = 2,4 s.
+    await expect(output).toHaveAttribute('data-saida', 'baixa', { timeout: 10_000 });
+    errors.expectClean();
+  });
+
   test('the ADC of lesson 11.6 shows the step and warns about too few samples', async ({
     page,
   }) => {

@@ -24,6 +24,7 @@ import TomadaExplodida from '../../../lessons/m07/figures/TomadaExplodida.astro'
 import TomadaLigacao from '../../../lessons/m07/figures/TomadaLigacao.astro';
 import TestadorTomada from '../../../lessons/m07/TestadorTomada';
 import Part3D from '../../../lessons/m02/Part3D.astro';
+import { getPoster } from '../../../three/catalog';
 
 Você comprou uma fritadeira elétrica nova, chegou em casa e o plugue não entra na tomada da cozinha. Os pinos dele são mais grossos que os furos. Na loja de material elétrico, o vendedor oferece um adaptador "que resolve". Antes de comprar, vale entender por que a fritadeira veio com esse plugue: ele está avisando que o aparelho puxa mais corrente do que aquela tomada foi feita para aguentar.
 
@@ -147,7 +148,7 @@ A NBR 5410 pede um número mínimo de tomadas em cada cômodo, conforme o tamanh
 
 O <Term id="testador-de-tomada">testador de tomada</Term> é um plugue com três luzes: cada uma fica entre dois furos e acende quando há tensão entre eles. O multímetro faz as mesmas três medidas com números, como na aula <LinkAula id="m03-medicoes/02-medindo-tensao" />.
 
-<TestadorTomada client:visible />
+<TestadorTomada client:visible poster={getPoster('outlet-tester')} />
 
 **Tarefas:**
 

@@ -23,6 +23,7 @@ import CampoGirante from '../../../lessons/m08/CampoGirante.tsx';
 import Nameplate from '../../../lessons/m08/figures/Nameplate.astro';
 import TerminalBox from '../../../lessons/m08/figures/TerminalBox.astro';
 import { TORQUE_CURVES } from '../../../lessons/m08/curva-torque';
+import { getPoster } from '../../../three/catalog';
 
 A bomba que enche a caixa d'água do prédio, o compressor da oficina, a esteira do supermercado e o exaustor da cozinha industrial têm quase sempre o mesmo motor: uma carcaça de ferro com aletas, um ventilador atrás, uma caixa de ligação em cima e três fios de fase. Ele não tem escovas nem comutador, e não há fio nenhum chegando à parte que gira. Mesmo assim, liga direto na rede e trabalha por décadas com pouca manutenção. Como um motor gira se ninguém leva corrente até o rotor? A resposta é um campo magnético que gira sozinho.
 
@@ -34,7 +35,7 @@ O <Term id="estator">estator</Term> do motor trifásico tem três <Term id="enro
 
 ## O campo girante
 
-<CampoGirante client:visible />
+<CampoGirante client:visible poster={getPoster('rotating-field')} />
 
 1. Deixe a ligação em **L1, L2 e L3 ligadas** e aperte **Girar**. Acompanhe a seta grossa.
 2. Pause e arraste o **Instante** de 0° a 120°. Qual bobina está no pico em 0°? E em 120°?
@@ -45,7 +46,7 @@ Em cada instante, as três setas finas têm tamanhos diferentes, e algumas apont
 
 ### A velocidade do campo
 
-Com três bobinas, como no desenho, o estator tem um polo norte e um polo sul: são 2 polos, e o campo dá uma volta por ciclo. Em 60 Hz, 60 voltas por segundo, ou 3.600 rpm. Se o estator tiver o dobro de bobinas, distribuídas em volta, forma 4 polos, e o campo anda só meia volta por ciclo. A velocidade do campo é a <Term id="velocidade-sincrona">velocidade síncrona</Term>:
+Com três bobinas, cada uma dividida em duas metades frente a frente, como no modelo acima, o estator tem um polo norte e um polo sul: são 2 polos, e o campo dá uma volta por ciclo. Em 60 Hz, 60 voltas por segundo, ou 3.600 rpm. Se o estator tiver o dobro de bobinas, distribuídas em volta, forma 4 polos, e o campo anda só meia volta por ciclo. A velocidade do campo é a <Term id="velocidade-sincrona">velocidade síncrona</Term>:
 
 $$
 n_s = \frac{120 \cdot f}{p}

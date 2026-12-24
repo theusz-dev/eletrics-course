@@ -5,6 +5,7 @@
  * really gives (led-calc.ts, the same LED model as the simulations).
  */
 import { useId, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import { formatNumber, formatSI } from '../m00/formato';
 import { LEDS, designResistor, type LedColor } from './led-calc';
 import '../m00/widget.css';
@@ -14,6 +15,14 @@ const SUPPLIES = [3.3, 5, 9, 12, 24];
 
 /** "2,0 V": forward voltages always with one decimal. */
 const volts1 = (v: number) => `${v.toFixed(1).replace('.', ',')} V`;
+/** The same colors in the 3D kit. */
+const KIT_COLOR: Record<LedColor, string> = {
+  red: 'vermelho',
+  yellow: 'amarelo',
+  green: 'verde',
+  blue: 'azul',
+  white: 'branco',
+};
 const COLORS = Object.keys(LEDS) as LedColor[];
 
 /** "1/4 W", "1 W". */
@@ -22,7 +31,7 @@ function ratingLabel(watts: number): string {
   return `${formatNumber(watts)} W`;
 }
 
-export default function LedCalculadora() {
+export default function LedCalculadora({ poster }: { poster?: string }) {
   const id = useId();
   const [supply, setSupply] = useState(5);
   const [color, setColor] = useState<LedColor>('red');
@@ -33,6 +42,19 @@ export default function LedCalculadora() {
   const design = designResistor(supply, color, count, milliamps / 1000);
   const lit = design.chosen !== undefined;
   const tight = lit && design.tight;
+
+  const scene = {
+    volts: supply,
+    ohms: design.chosen ?? 100,
+    watts: lit ? Math.min(2, design.rating) : 0.25,
+    leds: count,
+    color: KIT_COLOR[color],
+    // The eye is far from linear: 2 mA already looks well lit.
+    brightness: lit ? Math.min(1.2, Math.sqrt(design.current / 0.02)) : 0,
+  };
+  const sceneLabel = lit
+    ? `Protoboard com ${count} ${count > 1 ? 'LEDs acesos em série' : 'LED aceso'}, resistor de ${formatSI(design.chosen!, 'Ω')} e fonte de ${formatSI(supply, 'V')}.`
+    : `Protoboard com ${count} ${count > 1 ? 'LEDs apagados' : 'LED apagado'}: ${formatSI(supply, 'V')} não bastam.`;
 
   let status: { tone: 'ok' | 'warn' | 'danger'; label: string; note: string };
   if (!lit) {
@@ -131,6 +153,16 @@ export default function LedCalculadora() {
           </label>
         </div>
 
+        <div className="ledcalc__scene">
+          <Viewer
+            part="led-breadboard"
+            props={scene}
+            height={360}
+            label="LEDs em série na protoboard"
+            description={sceneLabel}
+            poster={poster}
+          />
+        </div>
         <div className="lw__output" aria-live="polite">
           <div className={`lw__status lw__status--${status.tone}`}>
             <span className="lw__status-dot" aria-hidden="true" />

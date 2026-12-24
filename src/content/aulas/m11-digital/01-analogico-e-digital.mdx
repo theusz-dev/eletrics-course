@@ -21,6 +21,7 @@ seguranca: baixa-tensao
 import BinarioBits from '../../../lessons/m11/BinarioBits';
 import LimiarRuido from '../../../lessons/m11/LimiarRuido';
 import NiveisLogicos from '../../../lessons/m11/figures/NiveisLogicos.astro';
+import { getPoster } from '../../../three/catalog';
 
 O fim de curso do portão é um contato que fecha quando o ímã chega perto. No fio que vai até a central, isso aparece como uma tensão: perto de 0 V com o ímã, perto de 5 V sem ele. Só que o fio passa dez metros ao lado dos cabos do motor, e a tensão que chega não é exatamente 0 V nem exatamente 5 V. Mesmo assim a central acerta, todas as vezes, se o portão chegou ou não. Ela não mede a tensão: ela só decide se é "zero" ou "um".
 
@@ -54,7 +55,7 @@ $$
 
 valores diferentes, de 0 a $2^n - 1$. Quatro bits dão 16 valores (0 a 15); oito bits, um **byte**, dão 256 (0 a 255); dez bits dão 1.024, a resolução da entrada analógica de um Arduino Uno.
 
-<BinarioBits client:visible />
+<BinarioBits client:visible poster={getPoster('byte-board')} />
 
 No quadro acima, ligue só os bits de peso 64, 32 e 4. Que número aparece? Depois tente escrever 200 em binário: comece pelo maior peso que cabe (128), veja quanto falta (72), e siga para a direita.
 

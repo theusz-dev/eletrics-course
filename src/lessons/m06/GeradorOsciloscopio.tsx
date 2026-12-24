@@ -8,6 +8,7 @@
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatNumber, formatSI } from '../m00/formato';
+import Viewer from '../../three/core/Viewer';
 import {
   SCOPE_DIV,
   SCOPE_VDIV,
@@ -24,11 +25,6 @@ import {
 } from './gerador';
 import '../m00/widget.css';
 import './gerador-osciloscopio.css';
-
-/* Generator drawing (viewBox 0 0 360 230). */
-const CX = 180;
-const CY = 92;
-const LOOP = 46;
 
 /* Scope (viewBox 0 0 360 210): 10 × 8 divisions. */
 const SX0 = 30;
@@ -63,7 +59,7 @@ interface Anim {
   last: number | undefined;
 }
 
-export default function GeradorOsciloscopio() {
+export default function GeradorOsciloscopio({ poster }: { poster?: string }) {
   const id = useId();
   const [f, setF] = useState(SPEED.initial);
   const [running, setRunning] = useState(false);
@@ -152,14 +148,6 @@ export default function GeradorOsciloscopio() {
   const showMarker = running ? sweeping : true;
   const path = tracePath(f, running ? drawn : SCOPE_WINDOW);
 
-  const rad = (theta * Math.PI) / 180;
-  const ax = CX + LOOP * Math.sin(rad);
-  const ay = CY - LOOP * Math.cos(rad);
-  const bx = CX - LOOP * Math.sin(rad);
-  const by = CY + LOOP * Math.cos(rad);
-  // Current direction in the conductors: A out of the page (•) when v > 0.
-  const sign = Math.abs(vNow) < peak(f) * 0.02 ? 0 : Math.sign(vNow);
-
   const cycles = cyclesOnScreen(f);
   const sceneLabel = `Gerador com a espira a ${formatNumber(theta, 0)} graus, girando ${formatNumber(f, 0)} voltas por segundo. Tensão agora: ${fmtV(vNow)}.`;
   const scopeLabel = `Osciloscópio, 5 V por divisão e 5 ms por divisão: ${formatNumber(cycles, 1)} ciclos de uma senoide com pico de ${fmtV(peak(f))} e período de ${formatSI(period(f), 's')}.`;
@@ -179,70 +167,18 @@ export default function GeradorOsciloscopio() {
 
       <div className="lw__body gerador__body">
         <div className="gerador__views">
-          <svg className="gerador__scene" viewBox="0 0 360 230" role="img" aria-label={sceneLabel}>
-            <path d="M20 50h40a42 42 0 0 1 0 84h-40z" className="gerador__pole gerador__pole--n" />
-            <path d="M340 50h-40a42 42 0 0 0 0 84h40z" className="gerador__pole gerador__pole--s" />
-            <text x={40} y={97} className="gerador__pole-text">
-              N
-            </text>
-            <text x={320} y={97} className="gerador__pole-text">
-              S
-            </text>
-            {[-30, -15, 0, 15, 30].map((dy) => (
-              <path key={dy} d={`M106 ${CY + dy}H254`} className="gerador__field" />
-            ))}
-            <circle cx={CX} cy={CY} r={LOOP + 8} className="gerador__orbit" />
-            <path
-              d={`M${CX + LOOP + 14} ${CY - 22}A${LOOP + 14} ${LOOP + 14} 0 0 1 ${CX + LOOP + 6} ${CY + 30}`}
-              className="gerador__spin"
-              markerEnd={`url(#${id}-arrow)`}
-            />
-            <defs>
-              <marker
-                id={`${id}-arrow`}
-                viewBox="0 0 10 10"
-                refX="5"
-                refY="5"
-                markerWidth="6"
-                markerHeight="6"
-                orient="auto-start-reverse"
-              >
-                <path d="M0 0L10 5L0 10z" className="gerador__arrowhead" />
-              </marker>
-            </defs>
-            <line x1={ax} y1={ay} x2={bx} y2={by} className="gerador__loop" />
-            <circle cx={CX} cy={CY} r={4} className="gerador__axle" />
-            <g className="gerador__cond">
-              <circle cx={ax} cy={ay} r={9} />
-              {sign > 0 && <circle cx={ax} cy={ay} r={2.5} className="gerador__dot" />}
-              {sign < 0 && (
-                <path
-                  d={`M${ax - 5} ${ay - 5}L${ax + 5} ${ay + 5}M${ax + 5} ${ay - 5}L${ax - 5} ${ay + 5}`}
-                />
-              )}
-            </g>
-            <g className="gerador__cond">
-              <circle cx={bx} cy={by} r={9} />
-              {sign < 0 && <circle cx={bx} cy={by} r={2.5} className="gerador__dot" />}
-              {sign > 0 && (
-                <path
-                  d={`M${bx - 5} ${by - 5}L${bx + 5} ${by + 5}M${bx + 5} ${by - 5}L${bx - 5} ${by + 5}`}
-                />
-              )}
-            </g>
-            <text x={ax + (ax >= CX ? 14 : -14)} y={ay + 4} className="gerador__cond-label">
-              A
-            </text>
-            <text x={CX} y={176} className="gerador__caption">
-              espira vista de topo · ângulo {formatNumber(theta, 0)}°
-            </text>
-            <text x={CX} y={196} className="gerador__caption">
-              • corrente saindo da tela · × corrente entrando
-            </text>
-            <text x={CX} y={216} className="gerador__caption gerador__caption--muted">
-              anéis coletores e escovas levam a tensão ao osciloscópio
-            </text>
-          </svg>
+          <Viewer
+            part="loop-generator"
+            props={{ angle: theta, output: vNow / peak(SPEED.max) }}
+            height={340}
+            label="Gerador de espira"
+            description={sceneLabel}
+            poster={poster}
+          />
+          <p className="lw__note">
+            A parte colorida da espira é o lado A. O ponteiro do voltímetro mostra a tensão nas
+            escovas.
+          </p>
 
           <svg className="gerador__scope" viewBox="0 0 360 210" role="img" aria-label={scopeLabel}>
             <rect
