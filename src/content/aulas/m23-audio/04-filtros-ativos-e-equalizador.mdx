@@ -1,0 +1,141 @@
+---
+titulo: 'Filtros ativos e equalizador'
+modulo: m23-audio
+ordem: 4
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Ler um diagrama de Bode
+  - Calcular a frequência de corte de um filtro
+  - Explicar o que o operacional acrescenta a um filtro RC
+  - Montar um controle de graves e agudos
+prerequisitos:
+  - m06-corrente-alternada/06-ressonancia-e-filtros
+  - m23-audio/03-ganho-na-pratica
+tags: [áudio, filtro ativo, passa-baixa, passa-alta, equalizador, Bode, Sallen-Key]
+seguranca: baixa-tensao
+---
+
+O som do vizinho atravessa a parede: você ouve o bumbo e quase nada da voz. A parede é um filtro. No aparelho de som, os botões de grave e agudo fazem de propósito a mesma coisa, escolhendo o que passa.
+
+## Filtro e frequência de corte
+
+Na aula de <LinkAula id="m06-corrente-alternada/06-ressonancia-e-filtros">ressonância e filtros</LinkAula> um resistor e um capacitor já formavam um filtro:
+
+- **<Term id="filtro-passa-baixas">passa-baixa</Term>:** resistor em série e capacitor para o terra. Passa graves.
+- **<Term id="filtro-passa-altas">passa-alta</Term>:** capacitor em série e resistor para o terra. Passa agudos.
+
+A fronteira é a <Term id="frequencia-de-corte">frequência de corte</Term>, onde a saída cai a 71 % da entrada (−3 dB):
+
+$$
+f_c = \frac{1}{2 \pi R C}
+$$
+
+em que $R$ é a resistência em ohms e $C$ a capacitância em farads.
+
+O <Term id="diagrama-de-bode">diagrama de Bode</Term> mostra o ganho em <Term id="decibel">decibéis</Term> contra a frequência, com o eixo de frequência em escala logarítmica.
+
+## O que o operacional acrescenta
+
+O filtro só com R e C tem dois problemas: o que se liga depois dele muda o resultado, e a queda é suave, 20 dB por década (dez vezes em frequência). Um **filtro ativo** usa um operacional para isolar a saída e para combinar duas seções sem que uma atrapalhe a outra. Com duas seções, a queda vai a 40 dB por década.
+
+A montagem mais comum se chama **Sallen-Key**. Para o passa-baixa com dois resistores iguais:
+
+$$
+f_c = \frac{1}{2 \pi R \sqrt{C_1 C_2}}
+$$
+
+## Explore: compare as duas curvas
+
+<Simulation circuit="m23/passa-baixa-ativo" instruments={[{ kind: 'bode', series: ['VOUT', 'VRC'] }]} />
+
+Os dois filtros cortam perto de 1,1 kHz.
+
+1. Em 2 kHz, qual deles já atenuou mais? E em 10 kHz?
+2. Antes do corte, qual curva fica mais plana?
+3. Aumente R1 e R2 juntos para 20 kΩ. Para onde vai o corte?
+
+Em 10 kHz o filtro ativo está perto de −38 dB, pouco mais de 1 % da entrada, e o RC simples perto de −20 dB, ou 10 %.
+
+## Exemplo resolvido
+
+Com $R = 10\,\text{k}\Omega$, $C_1 = 22\,\text{nF}$ e $C_2 = 10\,\text{nF}$:
+
+**Passo 1:** $\sqrt{22 \cdot 10} = 14{,}8\,\text{nF}$.
+
+**Passo 2:** $f_c = 1 / (2\pi \cdot 10.000 \cdot 14{,}8 \cdot 10^{-9}) = 1.073\,\text{Hz}$.
+
+**Passo 3:** dobrando os dois resistores, o corte cai à metade: cerca de 540 Hz.
+
+## Graves e agudos
+
+Um equalizador simples separa o som em faixas, regula cada uma e soma tudo outra vez. Aqui são três caminhos: o direto, os graves (passa-baixa em 340 Hz) e os agudos (passa-alta em 3,4 kHz). Cada filtro tem um seguidor, um operacional de ganho 1, e o <LinkAula id="m23-audio/03-ganho-na-pratica">somador</LinkAula> junta os três.
+
+<Simulation circuit="m23/equalizador" instruments={[{ kind: 'osciloscopio', series: ['VIN', 'VOUT'] }]} />
+
+Aperte o play e "Ouvir o alto-falante", com a bateria.
+
+1. Leve os graves ao máximo (resistor em 5 kΩ). Que instrumento aparece mais?
+2. Agora os graves ao mínimo (200 kΩ) e os agudos ao máximo.
+3. Troque o som para a voz e procure a combinação em que ela fica mais clara.
+
+O efeito no alto-falante pequeno é menor nos graves do que nos agudos: ele mesmo já é um filtro, que rende pouco abaixo da sua ressonância.
+
+<RealCase title="O divisor dentro da caixa de som">
+Caixas com dois alto-falantes usam um <Term id="divisor-de-frequencias">divisor de frequências</Term> para mandar graves ao grande e agudos ao pequeno. Ele fica depois do amplificador, onde a corrente é alta, e por isso usa bobinas e capacitores, sem operacional. Antes do amplificador, onde o sinal é fraco, os filtros ativos são menores e mais baratos.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar R e C de lugar** e transformar um passa-baixa em passa-alta.
+- **Errar o prefixo:** 10 nF e 10 µF diferem mil vezes, e o corte também.
+- **Reforçar demais os graves** num alto-falante pequeno. O cone passa do curso e o som estala.
+- **Volume:** reforçar uma faixa aumenta o nível total. Baixe antes de experimentar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Passa-baixa RC com R = 10 kΩ e C = 10 nF. Qual a frequência de corte?',
+      answer: 1592,
+      tolerance: 0.02,
+      unit: 'Hz',
+      explanation: '1 ÷ (2π × 10.000 × 0,00000001) ≈ 1.592 Hz.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Um filtro cai 40 dB por década. O que isso quer dizer?',
+      options: [
+        { text: 'A cada dez vezes na frequência, depois do corte, a saída fica cerca de cem vezes menor', correct: true, feedback: 'Isso: 40 dB em tensão são 100 vezes.' },
+        { text: 'A saída perde 40 V a cada dez hertz', feedback: 'Decibel é razão, e década é multiplicar por dez.' },
+        { text: 'O filtro dura 40 anos', feedback: 'Década aqui é de frequência.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Na frequência de corte o sinal é completamente bloqueado.',
+      answer: false,
+      explanation: 'Ele ainda passa com cerca de 71 % da amplitude (−3 dB).',
+    },
+    {
+      type: 'associar',
+      prompt: 'Associe.',
+      pairs: [
+        ['Passa-baixa', 'deixa o bumbo e tira os pratos'],
+        ['Passa-alta', 'deixa os pratos e tira o bumbo'],
+        ['Seguidor', 'isola o filtro do que vem depois'],
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- A frequência de corte de um RC é $1/(2\pi RC)$, onde a queda é de 3 dB.
+- O operacional isola e permite quedas mais íngremes.
+- O Bode mostra o ganho em dB ao longo das frequências.
+- Equalizar é separar em faixas, ajustar e somar.
+
+Na próxima aula, <LinkAula id="m23-audio/05-osciladores">osciladores</LinkAula>, o circuito passa a criar o próprio sinal.
