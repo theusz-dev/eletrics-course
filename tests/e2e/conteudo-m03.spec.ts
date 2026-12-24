@@ -12,7 +12,7 @@ const LESSONS = [
   '06-protoboard-e-fonte-de-bancada',
 ];
 
-/** With software WebGL (CI) each 3D canvas blocks the page while its shaders compile. */
+/** Lessons with 3D models hydrate slowly on CI (software WebGL). */
 const HYDRATION = { timeout: 20_000 };
 
 /** Scrolls through the page so every island hydrates, and waits for the simulations. */
@@ -22,7 +22,7 @@ async function hydrateAll(page: Page) {
     await expect(island).not.toHaveAttribute('ssr', HYDRATION);
   }
   for (const sim of await page.locator('[data-simulation]').all()) {
-    await expect(sim).toHaveAttribute('data-ready', '', HYDRATION);
+    await expect(sim).toHaveAttribute('data-ready', '');
   }
 }
 
