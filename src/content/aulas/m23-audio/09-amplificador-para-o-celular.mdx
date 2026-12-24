@@ -1,0 +1,140 @@
+---
+titulo: 'Oficina: amplificador para o celular'
+modulo: m23-audio
+ordem: 9
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Planejar fonte, volume, amplificador e alto-falante
+  - Montar o circuito em etapas e testar cada uma
+  - Ajustar o volume sem ceifar
+  - Diagnosticar silêncio, zumbido e distorção
+prerequisitos:
+  - m23-audio/07-amplificador-de-potencia
+  - m23-audio/08-alto-falantes-e-caixas
+  - m03-medicoes/06-protoboard-e-fonte-de-bancada
+tags: [áudio, oficina, amplificador, módulo, potenciômetro, montagem, diagnóstico]
+seguranca: baixa-tensao
+---
+
+Um alto-falante guardado, um celular e uma fonte de 9 V. Nesta oficina eles viram um amplificador que funciona, montado em etapas e medido em cada uma.
+
+## O plano
+
+| Bloco | Peça | Papel |
+|---|---|---|
+| Entrada | cabo de áudio do celular | entrega décimos de volt |
+| Volume | potenciômetro de 10 kΩ | escolhe quanto do sinal segue |
+| Acoplamento | capacitor de 1 µF | bloqueia a tensão contínua |
+| Potência | módulo amplificador integrado | fornece a corrente |
+| Saída | alto-falante de 8 Ω, 3 W | devolve o som ao ar |
+| Alimentação | fonte de 9 V | dá a energia |
+
+O **módulo** é uma plaquinha pronta com o circuito integrado e os capacitores dele. Confira no anúncio ou na folha de dados a tensão de alimentação, a impedância mínima e o ganho. Alguns têm a saída "em ponte", em que **nenhum** dos dois fios do alto-falante pode ir ao terra: siga o desenho do fabricante. O módulo do simulador tem a saída referida ao terra.
+
+## Monte e teste no simulador
+
+Toque em **Bancada 3D** para ver as peças na mesa.
+
+<Simulation circuit="m23/amplificador-para-o-celular" instruments={[{ kind: 'osciloscopio', series: ['VIN', 'VOUT'] }]} />
+
+Aperte o play e "Ouvir o alto-falante".
+
+1. Gire o volume do zero até o máximo. Onde o som começa a rasgar?
+2. Troque o som para "Tom puro" e olhe os topos da onda de saída.
+3. Ache a maior posição do potenciômetro sem achatamento.
+
+Com o tom e o celular em 0,4 V, o potenciômetro em 0,3 dá cerca de 0,35 W limpos. Em 0,6 a distorção já passa de 5 %, e no máximo passa de 20 %, com o topo cortado.
+
+## Exemplo resolvido: até onde dá para subir
+
+**Passo 1: quanto a saída alcança.** Com 9 V e saída referida ao meio da fonte, cerca de $9/2 - 0{,}8 = 3{,}7\,\text{V}$ de pico.
+
+**Passo 2: a maior entrada.** Com ganho 20: $3{,}7 / 20 = 0{,}185\,\text{V}$.
+
+**Passo 3: a posição do potenciômetro.** $0{,}185 / 0{,}4 = 0{,}46$, num potenciômetro linear.
+
+**Passo 4: a potência.** $3{,}7^2 / (2 \cdot 8) = 0{,}86\,\text{W}$.
+
+Quer mais volume? Fonte maior (dentro do limite do módulo), módulo em ponte ou alto-falante mais sensível. Aumentar só o ganho antecipa o corte.
+
+## Na bancada, em etapas
+
+1. **Fonte sozinha.** Meça os 9 V e a polaridade antes de ligar o módulo.
+2. **Módulo sem alto-falante,** com limite de corrente na fonte de bancada, se tiver. Nada deve esquentar.
+3. **Alto-falante.** Ligue com a fonte desligada. Religue: deve haver silêncio ou um chiado leve.
+4. **Sinal,** com o volume no zero e o celular baixo. Suba devagar.
+5. **Meça** a tensão na saída em <Term id="corrente-alternada">CA</Term> com um tom e calcule $P = V^2/R$.
+
+<Callout type="dica">
+Use um cabo que você possa cortar e um adaptador de fone, sem abrir o celular. Um cabo estéreo tem dois sinais: junte-os com um resistor de 1 kΩ em cada, nunca direto.
+</Callout>
+
+## Se não funcionar
+
+| Sintoma | Verifique |
+|---|---|
+| Silêncio | tensão no módulo, fios do alto-falante, volume, cabo |
+| Zumbido | fio de sinal longo ou sem blindagem, fonte mal filtrada (<LinkAula id="m23-audio/06-pre-amplificador-e-ruido">23.6</LinkAula>) |
+| Som rasgado | volume alto demais, fonte fraca |
+| Desliga sozinho | alto-falante abaixo da impedância mínima, calor |
+| Apito | entrada perto da saída, fios longos, falta de capacitor junto do módulo |
+
+<RealCase title="A caixinha que renasce">
+Muitas caixas de computador param por causa do cabo partido ou da fonte, com o alto-falante perfeito. Saber separar o aparelho em blocos (fonte, volume, amplificador, alto-falante) e testar um de cada vez é o mesmo método de qualquer conserto.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Inverter a alimentação** do módulo. Costuma queimar na hora.
+- **Aterrar uma saída em ponte.**
+- **Usar bateria de lítio sem proteção.** Para começar, use fonte pronta.
+- **Improvisar fonte ligada direto na rede.** Use uma fonte fechada e certificada.
+- **Encostar os fios da saída** com tudo ligado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Saída máxima de 3,7 V de pico e ganho 20. Qual a maior entrada de pico, sem cortar?',
+      answer: 185,
+      tolerance: 0.02,
+      unit: 'mV',
+      explanation: '3,7 ÷ 20 = 0,185 V.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Você mede 2 V eficazes em 8 Ω. Qual a potência?',
+      answer: 0.5,
+      tolerance: 0.02,
+      unit: 'W',
+      explanation: '2² ÷ 8 = 0,5 W.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que testar primeiro num amplificador mudo?',
+      options: [
+        { text: 'Se o módulo está alimentado', correct: true, feedback: 'Isso: é rápido e elimina metade das causas.' },
+        { text: 'Trocar o circuito integrado', feedback: 'Troque só depois de medir.' },
+        { text: 'Aumentar o volume ao máximo', feedback: 'Se voltar de repente, pode estourar o alto-falante e o ouvido.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Os dois canais de um cabo estéreo podem ser unidos torcendo os fios.',
+      answer: false,
+      explanation: 'As duas saídas brigariam. Use um resistor em cada.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Divida em blocos: entrada, volume, acoplamento, potência, saída e fonte.
+- Monte e teste um bloco por vez.
+- A fonte limita a potência limpa.
+- Confira a ligação da saída no desenho do módulo.
+
+Você percorreu o caminho do som inteiro. Para rever o começo, volte a <LinkAula id="m23-audio/01-som-como-sinal">som como sinal elétrico</LinkAula>.
