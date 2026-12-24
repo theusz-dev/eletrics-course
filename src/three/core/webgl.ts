@@ -1,5 +1,6 @@
 /** WebGL availability, checked once per page. */
 let cached: boolean | null = null;
+let software = false;
 
 export function hasWebGL(): boolean {
   if (cached !== null) return cached;
@@ -9,6 +10,7 @@ export function hasWebGL(): boolean {
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2');
     cached = !!gl;
+    software = !!gl && isSoftwareRenderer(gl);
     gl?.getExtension('WEBGL_lose_context')?.loseContext();
   } catch {
     cached = false;
@@ -21,4 +23,12 @@ export function isSoftwareRenderer(gl: WebGL2RenderingContext | WebGLRenderingCo
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
   return /swiftshader|llvmpipe|software/i.test(name);
+}
+
+/**
+ * Whether this browser draws WebGL on the CPU. Known before the first canvas,
+ * so it never prepares the heavy materials of a level it cannot run.
+ */
+export function drawsInSoftware(): boolean {
+  return hasWebGL() && software;
 }

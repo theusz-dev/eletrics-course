@@ -63,6 +63,37 @@
   font-weight: 600;
 }
 
+.sim-views {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 0.1875rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.625rem;
+  background: var(--surface-2);
+}
+
+.sim-views button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.125rem;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: transparent;
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sim-views button[aria-pressed='true'] {
+  background: var(--bg);
+  box-shadow: var(--shadow-sm);
+  color: var(--fg);
+}
+
 .sim-toolbar,
 .sim-toolbar__group {
   display: flex;

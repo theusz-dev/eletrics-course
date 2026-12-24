@@ -47,6 +47,20 @@ Pense num tanque de água dividido por uma membrana de borracha. Uma bomba passa
 
 A comparação tem limites. No capacitor, a energia fica no **campo elétrico** do dielétrico, não numa borracha. E nenhum isolante é perfeito: um pouco de carga vaza por dentro, e o capacitor esquecido perde a tensão em minutos, horas ou dias, conforme o tipo. É devagar o bastante para o capacitor de uma fonte dar choque bem depois de o aparelho sair da tomada. Onde ela acerta é no limite: estique demais e a membrana rasga; tensão demais e o dielétrico rompe.
 
+Mexa no capacitor abaixo. Cada bolinha azul representa um grupo de elétrons, e as setas laranja são o campo elétrico.
+
+<Part3D
+  part="capacitor-plates"
+  controls={['connected', 'gap', 'side', 'dielectric']}
+  height={420}
+  alt="Duas placas de metal separadas por um isolante e ligadas a uma bateria de 9 V. Os elétrons saem de uma placa e se juntam na outra pelos fios."
+/>
+
+1. **Com a bateria ligada, aproxime as placas** ou troque o ar por vidro. Mais elétrons passam pelos fios, e a tensão continua em 9 V.
+2. **Desligue a bateria e afaste as placas.** Nenhum elétron sai do lugar, mas a tensão sobe.
+
+A próxima seção põe números no que você viu.
+
 ## Capacitância: quanta carga por volt
 
 Alguns capacitores guardam muita carga com pouca tensão; outros, pouquíssima. Essa medida é a <Term id="capacitancia">capacitância</Term> ($C$):
@@ -97,7 +111,7 @@ Repare no $V^2$: dobrar a tensão quadruplica a energia. Um capacitor de 100 µF
 
 Na simulação, uma bateria de 9 V carrega um eletrolítico de 1.000 µF enquanto você segura **Carregar**. O botão **Descarregar no LED** liga o capacitor a um LED vermelho com um resistor de 470 Ω, sem bateria nenhuma no caminho.
 
-<Simulation circuit="m04/guardar-carga" instruments={['multimetro', 'grafico']} />
+<Simulation circuit="m04/guardar-carga" view="bancada" instruments={['multimetro', 'grafico']} />
 
 1. Aperte o play, segure **Carregar** por um segundo e leia a tensão no capacitor.
 2. Solte o botão. A tensão cai? Abra a **Tabela de valores** e procure a carga e a energia armazenada no capacitor.

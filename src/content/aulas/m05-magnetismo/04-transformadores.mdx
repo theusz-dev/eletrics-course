@@ -70,6 +70,20 @@ $$
 
 Se a tensão cai 17 vezes, a corrente **sobe** 17 vezes. Por isso o fio do secundário de um trafo abaixador é bem mais grosso que o do primário: ele carrega mais corrente.
 
+### Veja o fluxo no núcleo
+
+No modelo abaixo, as setas laranja são o fluxo dentro do ferro, em câmera muito lenta: na rede, elas trocam de sentido 120 vezes por segundo.
+
+<Part3D
+  part="transformer-flux"
+  controls={['secondary', 'supply']}
+  height={420}
+  alt="Dois enrolamentos no mesmo núcleo de ferro. O primário, de 1.700 espiras, está ligado na rede; o secundário acende uma lâmpada de 12 V."
+/>
+
+1. **Mude as espiras do secundário.** Com 100, saem 12,9 V. Com 50, metade. Com 160 ou mais, a tensão passa dos 20 V e a lâmpada de 12 V queima.
+2. **Troque a alimentação para a bateria.** As setas continuam lá, porque existe fluxo, mas param de mudar. A lâmpada apaga.
+
 ## Potência em VA
 
 A etiqueta de um trafo não diz a potência em watts, e sim em <Term id="volt-ampere">volt-ampères</Term> (VA): a tensão vezes a corrente que ele aguenta. O que esquenta o trafo é a corrente nos fios, e certas cargas (motores, fontes) puxam uma corrente maior do que a potência que de fato usam. A conta em VA cobre esses casos. A diferença entre VA e W é assunto da aula <LinkAula id="m06-corrente-alternada/05-potencia-e-fator-de-potencia" />.

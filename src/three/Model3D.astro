@@ -21,6 +21,8 @@ export interface Props {
   cutaway?: boolean;
   /** Start with the annotations visible. */
   annotations?: boolean;
+  /** Parameters shown open for the student to change; by default all of them, behind "Ajustar". */
+  controls?: string[] | false;
   height?: number;
   /** Caption below the view; defaults to the part's description. */
   caption?: string;
@@ -32,6 +34,7 @@ const {
   explode = false,
   cutaway = false,
   annotations = false,
+  controls,
   height = 360,
   caption,
 } = Astro.props;
@@ -55,6 +58,7 @@ const description = describePart(meta, partProps);
     explode={explode}
     cutaway={cutaway}
     annotations={annotations}
+    controls={controls}
     height={height}
     label={`Modelo 3D: ${meta.label}`}
     description={description}
