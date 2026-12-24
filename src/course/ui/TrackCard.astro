@@ -2,6 +2,7 @@
 import { available, plural, type CatalogTrack } from '../catalog';
 import { trackUrl } from '../data';
 import CourseIcon from './CourseIcon.astro';
+import { trackArt } from './module-art';
 import ProgressBar from './ProgressBar.astro';
 
 interface Props {
@@ -12,11 +13,23 @@ interface Props {
 }
 
 const { track, headingLevel = 3, featured = false } = Astro.props;
+const art = featured ? trackArt(track.id) : undefined;
 const ready = available(track.lessons);
 const Heading = `h${headingLevel}` as 'h2' | 'h3';
 ---
 
 <a href={trackUrl(track.id)} class:list={['card', 'tcard', { 'tcard--featured': featured }]}>
+  {art && (
+    <img
+      class="tcard__art"
+      src={art}
+      alt=""
+      width="960"
+      height="600"
+      loading="lazy"
+      decoding="async"
+    />
+  )}
   <span class="tcard__icon">
     <CourseIcon name={track.icone} size={featured ? 26 : 22} />
   </span>
@@ -131,9 +144,33 @@ const Heading = `h${headingLevel}` as 'h2' | 'h3';
       var(--bg);
   }
 
+  .tcard__art {
+    width: calc(100% + 3rem);
+    max-width: none;
+    height: 13rem;
+    margin: -1.5rem -1.5rem 0.5rem;
+    object-fit: cover;
+  }
+
+  :global([data-theme='dark']) .tcard__art {
+    filter: brightness(0.82);
+  }
+
   @media (min-width: 48rem) {
     .tcard--featured {
       padding: 2rem;
+    }
+
+    .tcard--featured:has(.tcard__art) {
+      padding-right: calc(48% + 2rem);
+    }
+
+    .tcard__art {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 48%;
+      height: 100%;
+      margin: 0;
     }
   }
 

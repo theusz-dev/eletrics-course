@@ -5,11 +5,12 @@
  * bloom for emissive parts, tone mapping), all scaled to the content and to
  * the quality level. Works for parts in millimetres and scenes in metres.
  */
-import { ContactShadows, Environment, OrbitControls } from '@react-three/drei';
+import { Environment, OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import {
+  Suspense,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -36,8 +37,11 @@ import { QUALITY, useQuality } from './quality';
 import type { Vec3 } from '../types';
 import type { OrbitControlsLike } from './controls';
 import { fitDistance, visibleBounds } from './framing';
+import { KeyLight } from './KeyLight';
 import { transitionStep } from './motion';
+import { SoftShadow } from './SoftShadow';
 import { renderStats } from './stats';
+import { Tabletop } from './Tabletop';
 
 export { fitDistance };
 
@@ -87,6 +91,8 @@ export interface StageProps {
   /** `studio`: soft gradient that follows the site theme; or a CSS colour. */
   background?: 'studio' | string;
   shadows?: boolean;
+  /** The surface under the content: the wooden bench top, or none (scenes with their own floor). */
+  ground?: 'bancada' | 'nenhum';
   /** Ambient occlusion and bloom; `undefined` follows the quality level. */
   ao?: boolean;
   bloom?: boolean;
@@ -108,12 +114,13 @@ export interface StageProps {
 export function Stage({
   children,
   environment = 'estudio',
-  environmentIntensity = 0.85,
+  environmentIntensity: requestedIntensity,
   environmentRotation = Math.PI / 2,
   toneMapping = 'neutral',
   exposure = 1,
   background = 'studio',
   shadows = true,
+  ground = 'bancada',
   ao,
   bloom,
   view = [1, 0.75, 1.6],
@@ -130,6 +137,10 @@ export function Stage({
   const content = useRef<Group>(null);
   const [bounds, setBounds] = useState<Bounds | null>(null);
 
+  const theme = useSiteTheme();
+  const onBench = ground === 'bancada';
+  // On the bench the lamp does part of the work, so its shadow reads as one.
+  const environmentIntensity = requestedIntensity ?? (onBench ? 0.42 : 0.85);
   const usePasses = quality.postprocessing;
   const tone = TONE_MAPPING[toneMapping];
   const gl = useThree((s) => s.gl);
@@ -174,8 +185,21 @@ export function Stage({
         environmentIntensity={environmentIntensity}
         environmentRotation={[0, envTurn, 0]}
       />
-      <StageBackground kind={background} />
-      <directionalLight position={[extent * 2, extent * 4, extent * 3]} intensity={0.6} />
+      <StageBackground kind={background} bench={onBench} />
+      {onBench ? (
+        <KeyLight content={content} bounds={bounds} shadowSize={shadows ? quality.keyShadow : 0} />
+      ) : (
+        <directionalLight position={[extent * 2, extent * 4, extent * 3]} intensity={0.6} />
+      )}
+      {onBench && bounds && (
+        <Suspense fallback={null}>
+          <Tabletop
+            y={shadowY - bounds.radius * 0.002}
+            radius={Math.max(shadowSpan * 2.6, bounds.radius * 9)}
+            dark={theme === 'dark'}
+          />
+        </Suspense>
+      )}
 
       <group ref={content}>{children}</group>
       {debug.includes('stats') && <StatsProbe content={content} />}
@@ -193,14 +217,15 @@ export function Stage({
         // drei blurs the shadow on a plane fixed at the world origin, so the
         // catcher must stay at x = z = 0 (and not above y = 0) or the blurred
         // shadow lands offset from the model.
-        <ContactShadows
+        <SoftShadow
           key={`${fitKey}-${quality.shadowResolution}`}
           position={[0, shadowY, 0]}
           scale={shadowSpan}
           far={Math.max(bounds.minY + bounds.size.y - shadowY, bounds.radius) * 1.2}
           blur={2.2}
-          opacity={0.5}
+          opacity={onBench ? 0.55 : 0.5}
           resolution={quality.shadowResolution}
+          refresh={quality.shadowRefresh}
           color="#1a1d22"
         />
       )}
@@ -269,7 +294,7 @@ function StatsProbe({ content }: { content: RefObject<Group | null> }) {
 }
 
 /** Soft vertical gradient in the site's light or dark palette. */
-function StageBackground({ kind }: { kind: string }) {
+function StageBackground({ kind, bench }: { kind: string; bench: boolean }) {
   const scene = useThree((s) => s.scene);
   const invalidate = useThree((s) => s.invalidate);
   const theme = useSiteTheme();
@@ -282,18 +307,18 @@ function StageBackground({ kind }: { kind: string }) {
     const ctx = canvas.getContext('2d')!;
     const gradient = ctx.createLinearGradient(0, 0, 0, 256);
     if (theme === 'dark') {
-      gradient.addColorStop(0, '#2a3039');
-      gradient.addColorStop(1, '#0f1217');
+      gradient.addColorStop(0, bench ? '#2b2c2f' : '#2a3039');
+      gradient.addColorStop(1, bench ? '#17171a' : '#0f1217');
     } else {
-      gradient.addColorStop(0, '#ffffff');
-      gradient.addColorStop(1, '#d9dee5');
+      gradient.addColorStop(0, bench ? '#e9e8e6' : '#ffffff');
+      gradient.addColorStop(1, bench ? '#cbc6bf' : '#d9dee5');
     }
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 4, 256);
     const map = new CanvasTexture(canvas);
     map.colorSpace = SRGBColorSpace;
     return map;
-  }, [kind, theme]);
+  }, [kind, theme, bench]);
 
   useLayoutEffect(() => {
     const previous = scene.background;

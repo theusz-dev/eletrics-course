@@ -4,7 +4,8 @@
  * `?peca=<id>` selects a part; `?poster` renders a bare view for the poster
  * generator (tests/e2e/kit3d-posters.spec.ts).
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { PartControls } from '../core/PartControls';
 import Viewer from '../core/Viewer';
 import { CATEGORY_LABELS, type PartCategory, type PartControl, type PartProps } from '../types';
 import './gallery.css';
@@ -146,6 +147,7 @@ export default function Gallery({ parts }: { parts: GalleryPart[] }) {
           explode={initial.explode && part.id === initial.id}
           cutaway={initial.cutaway && part.id === initial.id}
           annotations={initial.annotations && part.id === initial.id}
+          controls={false}
           keepAlive
           autoRotate={spin}
         />
@@ -154,17 +156,12 @@ export default function Gallery({ parts }: { parts: GalleryPart[] }) {
           <section aria-labelledby="gallery-props">
             <h3 id="gallery-props">Propriedades</h3>
             {Object.keys(part.controls).length === 0 && <p>Esta peça não tem propriedades.</p>}
-            <div className="gallery__controls">
-              {Object.entries(part.controls).map(([name, control]) => (
-                <ControlField
-                  key={`${part.id}-${name}`}
-                  name={name}
-                  control={control}
-                  value={values[name] ?? part.defaults[name]}
-                  onChange={(value) => setValues((v) => ({ ...v, [name]: value }))}
-                />
-              ))}
-            </div>
+            <PartControls
+              key={part.id}
+              controls={part.controls}
+              values={{ ...part.defaults, ...values }}
+              onChange={(name, value) => setValues((v) => ({ ...v, [name]: value }))}
+            />
             <button
               type="button"
               className="btn gallery__reset"
@@ -179,7 +176,7 @@ export default function Gallery({ parts }: { parts: GalleryPart[] }) {
             <pre className="gallery__code">
               <code>{snippet}</code>
             </pre>
-            <label className="gallery__check">
+            <label className="m3d__check">
               <input type="checkbox" checked={spin} onChange={(e) => setSpin(e.target.checked)} />
               Girar sem parar e medir o desempenho
             </label>
@@ -191,104 +188,6 @@ export default function Gallery({ parts }: { parts: GalleryPart[] }) {
           </section>
         </div>
       </div>
-    </div>
-  );
-}
-
-function ControlField({
-  name,
-  control,
-  value,
-  onChange,
-}: {
-  name: string;
-  control: PartControl;
-  value: PartProps[string];
-  onChange: (value: string | number | boolean) => void;
-}) {
-  const id = `control-${name}`;
-  let field: ReactNode;
-  switch (control.kind) {
-    case 'toggle':
-      return (
-        <label className="gallery__check" htmlFor={id}>
-          <input
-            id={id}
-            type="checkbox"
-            checked={!!value}
-            onChange={(e) => onChange(e.target.checked)}
-          />
-          {control.label}
-        </label>
-      );
-    case 'select':
-      field = (
-        <select
-          id={id}
-          value={String(value)}
-          onChange={(e) => {
-            const option = control.options.find((o) => String(o.value) === e.target.value);
-            onChange(option?.value ?? e.target.value);
-          }}
-        >
-          {control.options.map((o) => (
-            <option key={String(o.value)} value={String(o.value)}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      );
-      break;
-    case 'text':
-      field = (
-        <input
-          id={id}
-          type="text"
-          value={String(value ?? '')}
-          maxLength={control.maxLength}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      );
-      break;
-    case 'number': {
-      const n = Number(value);
-      const toSlider = (v: number) => (control.log ? Math.log10(Math.max(v, control.min)) : v);
-      const fromSlider = (v: number) => {
-        if (!control.log) return v;
-        const raw = 10 ** v;
-        const magnitude = 10 ** Math.floor(Math.log10(raw));
-        return (Math.round((raw / magnitude) * 10) / 10) * magnitude;
-      };
-      field = (
-        <span className="gallery__number">
-          <input
-            id={id}
-            type="range"
-            min={toSlider(control.min)}
-            max={toSlider(control.max)}
-            step={control.log ? 0.01 : (control.step ?? (control.max - control.min) / 100)}
-            value={toSlider(n)}
-            onChange={(e) => onChange(fromSlider(Number(e.target.value)))}
-          />
-          <input
-            type="number"
-            aria-label={`${control.label} (valor)`}
-            value={Number.isFinite(n) ? n : 0}
-            min={control.min}
-            max={control.max}
-            step="any"
-            onChange={(e) => onChange(Number(e.target.value))}
-          />
-          {control.unit && <span className="gallery__unit">{control.unit}</span>}
-        </span>
-      );
-      break;
-    }
-  }
-  return (
-    <div className="gallery__field">
-      <label htmlFor={id}>{control.label}</label>
-      {field}
     </div>
   );
 }

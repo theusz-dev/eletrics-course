@@ -7,6 +7,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import { Euler, Matrix4, Quaternion, Vector3 } from 'three';
 import { easeInOut, useReducedMotion } from '../core/motion';
+import { useNextFrame } from '../core/pace';
 import Multimeter, {
   TestLead,
   multimeterJackMouth,
@@ -21,6 +22,7 @@ export function useProbePoint(target: Vec3, lift: number): Vec3 {
   const [point, setPoint] = useState<Vec3>(target);
   const reduced = useReducedMotion();
   const invalidate = useThree((s) => s.invalidate);
+  const nextFrame = useNextFrame();
   const move = useRef({ from: target, to: target, t: 1 });
   const key = target.join();
   useEffect(() => {
@@ -42,7 +44,7 @@ export function useProbePoint(target: Vec3, lift: number): Vec3 {
       m.from[1] + (m.to[1] - m.from[1]) * f + hop,
       m.from[2] + (m.to[2] - m.from[2]) * f,
     ]);
-    invalidate();
+    nextFrame();
   });
   return point;
 }

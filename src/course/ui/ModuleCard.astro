@@ -2,6 +2,7 @@
 import { available, plural, upcoming, type CatalogModule } from '../catalog';
 import { withBase } from '../../lib/url';
 import CourseIcon from './CourseIcon.astro';
+import { moduleArt } from './module-art';
 import ProgressBar from './ProgressBar.astro';
 
 interface Props {
@@ -11,6 +12,7 @@ interface Props {
 }
 
 const { module, headingLevel = 3 } = Astro.props;
+const art = moduleArt(module.id);
 const ready = available(module.lessons);
 const href = module.href ?? withBase(`modulos/#${module.id}`);
 const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
@@ -21,6 +23,11 @@ const meta = module.published
 ---
 
 <a href={href} class:list={['card', 'mcard', { 'mcard--soon': !module.published }]}>
+  {art && (
+    <span class="mcard__art">
+      <img src={art} alt="" width="960" height="600" loading="lazy" decoding="async" />
+    </span>
+  )}
   <span class="mcard__top">
     <span class="mcard__icon">
       <CourseIcon name={module.icone} size={22} />
@@ -47,10 +54,46 @@ const meta = module.published
 <style>
   .mcard {
     display: grid;
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: auto auto auto 1fr auto;
     gap: 0.5rem;
     height: 100%;
+    overflow: hidden;
     padding: 1.125rem 1.125rem 1rem;
+  }
+
+  /* Without a picture the first row is missing. */
+  .mcard:not(:has(.mcard__art)) {
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .mcard__art {
+    margin: -1.125rem -1.125rem 0.375rem;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-2);
+  }
+
+  .mcard__art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.08);
+    transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  .mcard:is(:hover, :focus-visible) .mcard__art img {
+    transform: scale(1.16);
+  }
+
+  :global([data-theme='dark']) .mcard__art img {
+    filter: brightness(0.82);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mcard__art img {
+      transition: none;
+    }
   }
 
   .mcard__top {

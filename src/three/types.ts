@@ -96,10 +96,11 @@ export interface PartMeta {
   /** Preferred camera direction (from the target towards the camera). */
   view?: Vec3;
   /**
-   * How the stage lights this part. Whole scenes (a room, a street) replace the
-   * studio light and the workbench; a function when it depends on the props
-   * (day and night).
+   * What the part stands on: the wooden bench top (default), or nothing, for
+   * scenes that bring their own floor or have no scale of their own.
    */
+  ground?: 'bancada' | 'nenhum';
+  /** Light and backdrop of whole scenes (day and night, indoors); may follow the props. */
   stage?: PartStage | ((props: PartProps) => PartStage);
   /** Keeps rendering every frame (motors, blinking, smoke). */
   animated?: boolean | ((props: PartProps) => boolean);
@@ -108,14 +109,15 @@ export interface PartMeta {
 export interface PartStage {
   environment?: 'estudio' | 'externo' | 'interno';
   environmentIntensity?: number;
+  /** `neutral` keeps catalogue colours; `agx` and `aces` suit large scenes. */
   toneMapping?: 'neutral' | 'agx' | 'aces';
   exposure?: number;
-  /** `studio` or a CSS colour. */
+  /** `studio` (gradient that follows the theme) or a CSS colour. */
   background?: string;
-  /** Room around the content when framing (1 = tight; the default is 1.25). */
-  margin?: number;
-  /** `false` removes the workbench under the part. */
+  /** `false` removes the wooden bench top and its key light. */
   surface?: boolean;
+  /** Extra room around the content (1 = tight; default 1.25). Wide scenes want less. */
+  margin?: number;
 }
 
 export interface PartCut {

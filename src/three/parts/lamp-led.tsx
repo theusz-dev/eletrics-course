@@ -299,6 +299,8 @@ export default function LampLed(props: LampLedProps) {
           />
         </mesh>
         <Anchor name="dome" position={[DOME_R * 0.7, DOME_CENTER + DOME_R * 0.7, 0]} />
+        {/* Always in the scene: a light that comes and goes makes every shader compile again. */}
+        <pointLight position={[0, 64, 0]} color={lightColor} intensity={level * 900} decay={2} />
         {level > 0.01 && (
           <>
             <GlowSprite
@@ -307,12 +309,6 @@ export default function LampLed(props: LampLedProps) {
               intensity={level * 0.35}
               size={66}
               position={lightAt}
-            />
-            <pointLight
-              position={[0, 64, 0]}
-              color={lightColor}
-              intensity={level * 900}
-              decay={2}
             />
           </>
         )}
