@@ -88,10 +88,8 @@ export function moduleGroups(m: PvModule, c: PvConditions): GroupModel[] {
   const t = c.temperature + KELVIN;
   const tStc = T_STC + KELVIN;
   const isStc = m.isc / Math.expm1(m.voc / m.cells / (CELL_N * K_Q * tStc));
-  const is =
-    isStc * (t / tStc) ** 3 * Math.exp((BAND_GAP / (CELL_N * K_Q)) * (1 / tStc - 1 / t));
-  const iph =
-    m.isc * (Math.max(0, c.irradiance) / 1000) * (1 + ALPHA_I * (c.temperature - T_STC));
+  const is = isStc * (t / tStc) ** 3 * Math.exp((BAND_GAP / (CELL_N * K_Q)) * (1 / tStc - 1 / t));
+  const iph = m.isc * (Math.max(0, c.irradiance) / 1000) * (1 + ALPHA_I * (c.temperature - T_STC));
   const n = (CELL_N * K_Q * t) / VT;
   const perGroup = m.cells / m.groups;
   const shade = Math.min(1, Math.max(0, c.shade));

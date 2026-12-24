@@ -93,7 +93,12 @@ export default defineDevice({
         max: 100,
       },
       shade: { default: 0, label: 'Parte sombreada da pior célula (0 a 1)', min: 0, max: 1 },
-      shadedGroups: { default: 3, label: 'Grupos de células atingidos pela sombra', min: 0, max: 3 },
+      shadedGroups: {
+        default: 3,
+        label: 'Grupos de células atingidos pela sombra',
+        min: 0,
+        max: 3,
+      },
       bypass: { default: true, label: 'Diodos de bypass' },
       voc: {
         default: TYPICAL_MODULE.voc,

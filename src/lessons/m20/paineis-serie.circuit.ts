@@ -72,4 +72,23 @@ export default defineCircuit({
     { id: 'PS', kind: 'power', element: 'RL', label: 'Potência na carga' },
     { id: 'V2', kind: 'voltage', plus: 'P2.a', minus: 'P2.b', label: 'Tensão do painel 2' },
   ],
+  goals: [
+    {
+      id: 'potencia',
+      description: 'Com 6,9 Ω de carga, os dois painéis entregam cerca de 660 W.',
+      check: { readout: 'PS', op: 'between', value: [655, 667] },
+    },
+    {
+      id: 'sombra',
+      description: 'Ponha a sombra total no painel 2 e veja a potência cair para cerca de 200 W.',
+      check: { readout: 'PS', op: 'between', value: [194, 204] },
+      solution: { 'P2.shade': 1 },
+    },
+    {
+      id: 'nova-carga',
+      description: 'Com a sombra, ajuste a carga para perto de 3,3 Ω e recupere mais de 300 W.',
+      check: { readout: 'PS', op: 'between', value: [310, 322] },
+      solution: { 'P2.shade': 1, 'RL.resistance': 3.3 },
+    },
+  ],
 });
