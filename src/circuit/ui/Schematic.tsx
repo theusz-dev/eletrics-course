@@ -7,30 +7,14 @@ import { useEffect, useId, useMemo, useRef, type RefObject } from 'react';
 import type { SimFrame } from '../../engine/contract';
 import { voltageColor } from '../colors';
 import { formatSI } from '../format';
-import { wireCurrents, type FlowPath } from '../schematic/model';
+import { MIN_FLOW, flowCurrent, pinCurrentFrom } from '../schematic/flow';
+import { wireCurrents } from '../schematic/model';
 import { useDarkTheme, useSim, useSimState } from './context';
 import { ElementGlyph } from './ElementGlyph';
 
 /** Spacing of the current dots and their top speed (px, px/s). */
 const DOT_SPACING = 16;
 const MAX_SPEED = 90;
-/** Currents below 1 µA (leakage of an open switch, solver residue) show no dots. */
-const MIN_FLOW = 1e-6;
-
-function flowCurrent(f: FlowPath, frame: SimFrame, segCurrent: Float64Array): number {
-  if (f.kind === 'segment') return segCurrent[f.index]!;
-  // Current entering the part through a pin: a→b inside a two-terminal part.
-  const i = frame.readouts[`${f.id}.pin.${f.kind === 'element' ? 'a' : f.pin}`];
-  return typeof i === 'number' ? i : 0;
-}
-
-function pinCurrentFrom(frame: SimFrame) {
-  return (element: string, pin: string): number => {
-    const i = frame.readouts[`${element}.pin.${pin}`];
-    return typeof i === 'number' ? i : Number.NaN;
-  };
-}
-
 export function Schematic({
   maxHeight,
   svgRef,

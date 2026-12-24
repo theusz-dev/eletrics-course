@@ -18,9 +18,10 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { annotationsFor, cutFor, isAnimated, loadPart, resolveProps } from '../registry';
+import { annotationsFor, cutFor, isAnimated, loadPart, resolveProps, stageFor } from '../registry';
 import type { PartModule, PartProps } from '../types';
 import { AnnotationPins, Annotations, visibleAnnotations } from './Annotations';
+import { PartControls } from './PartControls';
 import { FrameRateMonitor, KeyboardOrbit, ReadySignal, ViewerErrorBoundary } from './helpers';
 import { useReducedMotion } from './motion';
 import { guessQuality, QUALITY, QUALITY_LABELS, useQuality, type QualityLevel } from './quality';
@@ -43,6 +44,11 @@ export interface ViewerProps {
   label: string;
   description?: string;
   poster?: string;
+  /**
+   * The part's parameters the student can change: the named ones, already
+   * open; by default all of them behind the "Ajustar" button; `false`, none.
+   */
+  controls?: string[] | false;
   /** Hide the toolbar (posters, thumbnails). */
   bare?: boolean;
   /** Keep the drawing buffer so the canvas can be saved as an image. */
@@ -66,6 +72,7 @@ export default function Viewer({
   label,
   description,
   poster,
+  controls: chosenControls,
   bare = false,
   capture = false,
   keepAlive = false,
@@ -77,6 +84,7 @@ export default function Viewer({
   const pins = useRef<HTMLDivElement>(null);
   const descriptionId = useId();
   const legendId = useId();
+  const tweaksId = useId();
   const reducedMotion = useReducedMotion();
   const near = useInView(root);
   const inView = keepAlive || near;
@@ -86,6 +94,8 @@ export default function Viewer({
   const [exploded, setExploded] = useState(initialExplode);
   const [cut, setCut] = useState(initialCutaway);
   const [showNotes, setShowNotes] = useState(initialAnnotations);
+  const [tuning, setTuning] = useState(Array.isArray(chosenControls));
+  const [tweaks, setTweaks] = useState<PartProps>({});
   const [fitKey, setFitKey] = useState(0);
   const [touchActive, setTouchActive] = useState(false);
   const [extent, setExtent] = useState(60);
@@ -126,10 +136,10 @@ export default function Viewer({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [touchActive]);
 
-  const resolved = useMemo(
-    () => (module ? resolveProps(module.meta, props) : (props ?? {})),
-    [module, props],
-  );
+  const resolved = useMemo(() => {
+    const wanted = { ...props, ...tweaks };
+    return module ? resolveProps(module.meta, wanted) : wanted;
+  }, [module, props, tweaks]);
   const meta = module?.meta;
   const notes = useMemo(
     () => (meta ? visibleAnnotations(annotationsFor(meta, resolved), exploded) : []),
@@ -139,8 +149,16 @@ export default function Viewer({
   const canCut = !!meta?.cutaway;
   const hasNotes = !!meta && annotationsFor(meta, resolved).length > 0;
   const cutPlane = meta ? cutFor(meta, resolved) : {};
+  const stage = meta ? stageFor(meta, resolved) : {};
   const animated = autoRotate || (!!meta && isAnimated(meta, resolved));
-  const text = description ?? (meta ? (meta.describe?.(resolved) ?? meta.summary) : label);
+  const controls = useMemo(() => {
+    const all = Object.entries(meta?.controls ?? {});
+    if (!chosenControls) return chosenControls === false ? [] : all;
+    return all.filter(([name]) => chosenControls.includes(name));
+  }, [meta, chosenControls]);
+  const tweaked = Object.keys(tweaks).length > 0;
+  const text =
+    (!tweaked && description) || (meta ? (meta.describe?.(resolved) ?? meta.summary) : label);
 
   // One canvas starts at a time (see startQueue.ts).
   const [turn, turnDone] = useStartTurn(!!(webgl && inView && module && status !== 'error'));
@@ -233,6 +251,13 @@ export default function Viewer({
                 >
                   <Stage
                     view={meta?.view}
+                    environment={stage.environment}
+                    environmentIntensity={stage.environmentIntensity}
+                    toneMapping={stage.toneMapping}
+                    exposure={stage.exposure}
+                    margin={stage.margin}
+                    background={stage.background}
+                    ground={stage.surface === false ? 'nenhum' : 'bancada'}
                     fitKey={`${part}:${fitKey}`}
                     followKey={exploded ? 'explodido' : 'montado'}
                     interactive={interactive}
@@ -299,6 +324,16 @@ export default function Viewer({
               Anotações
             </ToolbarToggle>
           )}
+          {controls.length > 0 && (
+            <ToolbarToggle
+              pressed={tuning}
+              onClick={() => setTuning((v) => !v)}
+              icon="ajustar"
+              controls={tuning ? tweaksId : undefined}
+            >
+              Ajustar
+            </ToolbarToggle>
+          )}
           <button type="button" className="m3d__btn" onClick={reframe}>
             <ToolIcon name="centralizar" />
             <span>Centralizar</span>
@@ -327,6 +362,24 @@ export default function Viewer({
           >
             <ToolIcon name="tela-cheia" />
           </button>
+        </div>
+      )}
+
+      {!bare && tuning && controls.length > 0 && (
+        <div id={tweaksId} className="m3d__tweaks" role="group" aria-label={`Ajustes: ${label}`}>
+          <PartControls
+            controls={Object.fromEntries(controls)}
+            values={resolved}
+            onChange={(name, value) => setTweaks((t) => ({ ...t, [name]: value }))}
+          />
+          {tweaked && (
+            <p className="m3d__now">
+              <span aria-live="polite">{text}</span>
+              <button type="button" className="m3d__btn" onClick={() => setTweaks({})}>
+                Voltar ao original
+              </button>
+            </p>
+          )}
         </div>
       )}
 
@@ -404,9 +457,11 @@ function ToolbarToggle({
   );
 }
 
-type IconName = 'explodir' | 'corte' | 'anotacoes' | 'centralizar' | 'tela-cheia';
+type IconName = 'ajustar' | 'explodir' | 'corte' | 'anotacoes' | 'centralizar' | 'tela-cheia';
 
 const ICONS: Record<IconName, string> = {
+  ajustar:
+    'M4 7h9m5 0h2M4 17h2m5 0h9M15.5 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM8.5 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   explodir: 'M12 3v5m0 8v5M3 12h5m8 0h5M7 7l2 2m6 6 2 2M17 7l-2 2m-6 6-2 2',
   corte: 'M4 20 20 4M6 4h4v4H6zM14 16h4v4h-4z',
   anotacoes:

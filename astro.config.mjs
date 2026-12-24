@@ -16,7 +16,7 @@ const base = '/eletrics-course';
 // remark-math + rehype-katex (docs/plano/02-arquitetura.md, section 2;
 // plugin list in src/lib/math.ts).
 export default defineConfig({
-  site: 'https://matheusz-nied.github.io',
+  site: 'https://theusz-dev.github.io',
   base,
   trailingSlash: 'always',
   integrations: [

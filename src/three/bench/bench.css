@@ -1,0 +1,21 @@
+/* 3D bench inside a simulation. */
+
+/* Taps reach the parts while the page still scrolls under the finger. */
+.bench .m3d__viewport[data-touch='inativo'] .m3d__canvas {
+  pointer-events: auto;
+}
+
+.bench .m3d__viewport[data-touch='inativo'] canvas {
+  touch-action: pan-y !important;
+}
+
+.bench .sim-inspector {
+  max-height: calc(100% - 1rem);
+  overflow: auto;
+}
+
+.bench__hint {
+  align-self: center;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}

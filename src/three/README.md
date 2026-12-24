@@ -17,6 +17,7 @@ Galeria para conferir tudo: **`/dev/pecas/`** (`pnpm dev` → http://localhost:4
 | `part` | id da peça (nome do arquivo em `parts/` ou `instruments/`). Id desconhecido quebra o build com uma mensagem clara. |
 | `props` | propriedades da peça (veja a galeria; o snippet MDX aparece lá) |
 | `explode`, `cutaway`, `annotations` | começa com a vista explodida, o corte ou as anotações ligados |
+| `controls` | propriedades que o aluno muda, já abertas: `controls={['on', 'speed']}`. Sem o prop, todas ficam no botão **Ajustar**; `false` esconde |
 | `height` | altura da vista em px (padrão 360) |
 | `caption` | legenda; o padrão é a descrição gerada pela peça |
 
@@ -43,9 +44,15 @@ import { ViewProvider } from '../three/core/view';
 </Canvas>
 ```
 
-- `Stage`: HDRI (`estudio`, `externo`, `interno`), fundo que segue o tema, sombras de contato, enquadramento automático, órbita e pós-processamento conforme o nível de qualidade (`core/quality.ts`).
+- `Stage`: HDRI (`estudio`, `externo`, `interno`), fundo que segue o tema, tampo de bancada em madeira, luz de luminária com sombra projetada, sombras de contato, enquadramento automático, órbita e pós-processamento conforme o nível de qualidade (`core/quality.ts`).
 - Fora de um `ViewProvider`, as peças aparecem montadas e sem corte.
 - Peças que reagem à simulação recebem os valores como props (`brightness`, `burned`, `closed`, `rpm`…).
+
+### Bancada 3D das simulações
+
+`bench/` monta qualquer circuito de `<Simulation>` com as peças do kit, na mesma disposição do esquema, lendo o mesmo `SimController`. O botão **Bancada 3D** aparece sozinho quando todos os elementos do circuito têm um dispositivo em `bench/devices/<tipo>.ts`; `<Simulation view="bancada" />` já começa nela.
+
+Para dar suporte a mais um tipo de elemento, crie `bench/devices/<tipo>.ts` com um `BenchDevice` (`bench/types.ts`): qual peça usar, as props dela a partir dos parâmetros e das leituras ao vivo, e o tamanho na mesa em milímetros. O registro é automático.
 
 ## Escrever uma peça nova
 
@@ -85,6 +92,12 @@ Regras:
 - **Lint:** o React Compiler não é usado aqui; arquivos que mudam objetos do three.js dentro de `useFrame` podem começar com `/* eslint-disable react-hooks/immutability -- … */`.
 - **Custo:** `?efeitos=stats` grava no `<canvas>` (`data-stats`) as chamadas de desenho, os triângulos e a memória de texturas da peça. Para o celular médio, mire em menos de 60 chamadas e 150 mil triângulos por peça no nível `baixa`.
 - **Testes:** `src/three/__tests__/catalog.test.ts` confere metadados, padrões e descrições de todas as peças.
+
+### O palco da peça
+
+- Por padrão a peça fica sobre o tampo de madeira. `ground: 'nenhum'` tira o tampo (modelos ampliados, sem escala de bancada).
+- `stage` (objeto ou função das props) muda ambiente, exposição, fundo, tampo (`surface`) e folga do enquadramento (`margin`); serve para cenas inteiras, dia e noite.
+- Toda malha opaca projeta e recebe sombra. Para deixar uma de fora: `userData={{ noShadow: true }}`.
 
 ## Placas de circuito impresso
 
