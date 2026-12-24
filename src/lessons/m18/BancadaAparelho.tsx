@@ -1,10 +1,10 @@
 /*
- * Lessons 18.2 and 18.3: an unplugged appliance with one hidden fault. The
- * student moves two ohmmeter probes between named points (and, on the fan,
- * measures the capacitor and turns the shaft by hand) and names the culprit.
+ * Lessons 18.2 to 18.5 and 18.10: an unplugged appliance with one hidden fault. The
+ * student moves two ohmmeter probes between named points (and does
+ * other tests, such as turning the shaft by hand) and names the culprit.
  * Model and numbers in ./bancada.ts.
  */
-import { useId, useState } from 'react';
+import { Fragment, useId, useState, type ReactNode } from 'react';
 import {
   APPLIANCES,
   measure,
@@ -12,18 +12,17 @@ import {
   reading,
   type Appliance,
   type ApplianceId,
+  type BenchFault,
   type BenchPart,
 } from './bancada';
 import '../m00/widget.css';
 import './m18.css';
 
-const comma = (v: number) => v.toLocaleString('pt-BR');
-
 /** One part between its two points: a wire with a box, a zigzag or two plates. */
 function PartShape({ part, appliance }: { part: BenchPart; appliance: Appliance }) {
   const at = (id: string) => appliance.points.find((p) => p.id === id)!.at;
   const [x1, y1] = at(part.a);
-  const [x2, y2] = at(part.b);
+  const [x2, y2] = part.drawTo ?? at(part.b);
   const length = Math.hypot(x2 - x1, y2 - y1);
   const angle = (Math.atan2(y2 - y1, x2 - x1) * 180) / Math.PI;
   const vertical = Math.abs(x2 - x1) < Math.abs(y2 - y1);
@@ -73,33 +72,33 @@ function Drawing({
 }) {
   return (
     <svg viewBox="0 0 410 215" className="aparelho__desenho" aria-hidden="true">
-      {appliance.id === 'ferro' && (
+      {appliance.body && (
         <>
-          <path d="M196 118H310" className="aparelho__base" />
-          <text x="196" y="140" className="aparelho__rotulo">
-            base de metal
+          <path
+            d={`M${appliance.body.from.join(' ')}L${appliance.body.to.join(' ')}`}
+            className="aparelho__base"
+          />
+          <text
+            x={appliance.body.from[0]}
+            y={appliance.body.from[1] + 22}
+            className="aparelho__rotulo"
+          >
+            {appliance.body.name}
           </text>
         </>
       )}
-      {appliance.id === 'ventilador' && <path d="M235 170H345" className="aparelho__fio" />}
       {appliance.parts
         .filter((p) => p.id !== 'isolacao')
         .map((p) => (
-          <PartShape
-            key={p.id}
-            part={p}
-            appliance={
-              // The auxiliary winding is drawn straight down, then along to C.
-              p.id === 'auxiliar'
-                ? {
-                    ...appliance,
-                    points: appliance.points.map((q) =>
-                      q.id === 'C' ? { ...q, at: [345, 170] as [number, number] } : q,
-                    ),
-                  }
-                : appliance
-            }
-          />
+          <Fragment key={p.id}>
+            <PartShape part={p} appliance={appliance} />
+            {p.drawTo && (
+              <path
+                d={`M${p.drawTo.join(' ')}L${appliance.points.find((q) => q.id === p.b)!.at.join(' ')}`}
+                className="aparelho__fio"
+              />
+            )}
+          </Fragment>
         ))}
       {appliance.points.map(({ id, at: [x, y] }) => (
         <g
@@ -119,11 +118,18 @@ function Drawing({
   );
 }
 
-export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId }) {
+export interface BancadaProps {
+  appliance: Appliance;
+  fault: BenchFault;
+  kicker?: string;
+  /** Shown after the answer, instead of nothing. */
+  after?: ReactNode;
+  onAnswer?: (right: boolean) => void;
+}
+
+/** One appliance with one fault, up to the answer. Mount it again (key) for another fault. */
+export function Bancada({ appliance, fault, kicker = 'Bancada', after, onAnswer }: BancadaProps) {
   const id = useId();
-  const appliance = APPLIANCES[aparelho];
-  const [turn, setTurn] = useState(0);
-  const fault = pickFault(appliance, turn);
   const [red, setRed] = useState('P1');
   const [black, setBlack] = useState('P2');
   const [log, setLog] = useState<string[]>([]);
@@ -133,14 +139,6 @@ export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId })
   const right = guess === fault.id;
   const value = reading(measure(appliance, fault, red, black));
   const note = (text: string) => setLog((l) => (l.includes(text) ? l : [...l, text]));
-  const restart = () => {
-    setTurn(turn + 1);
-    setRed('P1');
-    setBlack('P2');
-    setLog([]);
-    setGuess(null);
-    setDone(false);
-  };
   // A click on a point moves the red probe; with the red already there, the black.
   const pick = (p: string) => (p === red ? setBlack(p) : setRed(p));
   const probe = (label: string, key: string, current: string, set: (p: string) => void) => (
@@ -157,9 +155,9 @@ export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId })
   );
 
   return (
-    <section className="lw aparelho" aria-labelledby={`${id}-titulo`} data-aparelho={aparelho}>
+    <section className="lw aparelho" aria-labelledby={`${id}-titulo`} data-aparelho={appliance.id}>
       <header className="lw__head">
-        <p className="lw__kicker">Bancada</p>
+        <p className="lw__kicker">{kicker}</p>
         <h3 id={`${id}-titulo`} className="lw__title">
           {appliance.title}
         </h3>
@@ -189,34 +187,16 @@ export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId })
             >
               Anotar a medida
             </button>
-            {appliance.capacitance !== undefined && (
+            {appliance.tests?.map((t) => (
               <button
+                key={t.id}
                 type="button"
                 className="lw__btn"
-                onClick={() =>
-                  note(
-                    `Capacitor (gravado ${comma(appliance.capacitance!)} µF): ${comma(fault.capacitance ?? appliance.capacitance!)} µF`,
-                  )
-                }
+                onClick={() => note(fault.tests?.[t.id] ?? t.normal)}
               >
-                Medir o capacitor
+                {t.label}
               </button>
-            )}
-            {appliance.shaft && (
-              <button
-                type="button"
-                className="lw__btn"
-                onClick={() =>
-                  note(
-                    fault.stuck
-                      ? 'Eixo girado com a mão: preso, para logo'
-                      : 'Eixo girado com a mão: livre, dá várias voltas',
-                  )
-                }
-              >
-                Girar o eixo com a mão
-              </button>
-            )}
+            ))}
           </div>
         </div>
         {log.length > 0 && (
@@ -253,11 +233,7 @@ export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId })
                 <strong>{right ? 'Achou!' : `Não era isso. O defeito: ${fault.name}.`}</strong>{' '}
                 {fault.cause}
               </p>
-              <div>
-                <button type="button" className="lw__btn lw__btn--primary" onClick={restart}>
-                  Outro defeito
-                </button>
-              </div>
+              {after}
             </>
           ) : (
             <div>
@@ -265,7 +241,10 @@ export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId })
                 type="button"
                 className="lw__btn lw__btn--primary"
                 disabled={guess === null}
-                onClick={() => setDone(true)}
+                onClick={() => {
+                  setDone(true);
+                  onAnswer?.(right);
+                }}
               >
                 Confirmar
               </button>
@@ -274,5 +253,28 @@ export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId })
         </div>
       </div>
     </section>
+  );
+}
+
+export default function BancadaAparelho({ aparelho }: { aparelho: ApplianceId }) {
+  const appliance = APPLIANCES[aparelho];
+  const [turn, setTurn] = useState(0);
+  return (
+    <Bancada
+      key={turn}
+      appliance={appliance}
+      fault={pickFault(appliance, turn)}
+      after={
+        <div>
+          <button
+            type="button"
+            className="lw__btn lw__btn--primary"
+            onClick={() => setTurn(turn + 1)}
+          >
+            Outro defeito
+          </button>
+        </div>
+      }
+    />
   );
 }

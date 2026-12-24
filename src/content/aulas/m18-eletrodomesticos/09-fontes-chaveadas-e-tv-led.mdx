@@ -1,0 +1,172 @@
+---
+titulo: Fontes chaveadas e TV LED
+modulo: m18-eletrodomesticos
+ordem: 9
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Separar o lado quente do lado frio de uma fonte chaveada
+  - Seguir a ordem em que uma TV liga e achar a etapa que faltou
+  - Reconhecer capacitor com ESR alta, MOSFET em curto e barra de LED aberta
+  - Saber por que trocar só o fusível não resolve
+prerequisitos:
+  - m10-fontes/02-fontes-chaveadas
+  - m15-diagnostico/02-testando-componentes
+  - m18-eletrodomesticos/01-antes-de-abrir
+tags: [fonte chaveada, TV, LED, capacitor, ESR, MOSFET, luz de fundo, conserto]
+seguranca: rede
+---
+
+import Diagnostico from '../../../lessons/m18/Diagnostico';
+
+A TV tem som, troca de canal e obedece ao controle, mas a tela está preta. Apague a luz da sala e encoste uma lanterna no vidro: lá está o jogo, fraquinho. A imagem sempre esteve ali. O que falta é a luz atrás dela.
+
+Uma TV é uma placa principal, uma tela e uma <Term id="fonte-chaveada">fonte chaveada</Term>. O que você aprender na fonte dela vale para o monitor, o computador, o carregador e a central de portão mais moderna.
+
+<Callout type="seguranca-rede">
+  Metade da fonte está ligada direto à rede. O capacitor grande guarda cerca de 180 V em 127 V, e 311 V em
+  220 V, mesmo fora da tomada. Tire o plugue, deixe-o à vista, meça e descarregue esse capacitor com um
+  resistor antes de tocar na placa. Medir com a TV aberta e ligada é serviço para quem tem treinamento,
+  com transformador isolador e DR. Se for mexer na tomada, desligue o disjuntor, sinalize o quadro e
+  confira a ausência de tensão. Nunca trabalhe sozinho em rede energizada, e chame um profissional
+  habilitado quando não tiver segurança.
+</Callout>
+
+## Lado quente e lado frio
+
+A fonte faz quatro coisas em seguida:
+
+1. **Retifica** a rede. O capacitor grande fica com a tensão de pico, 180 V em 127 V.
+2. **Pica** essa tensão com um <Term id="mosfet">MOSFET</Term>, dezenas de milhares de vezes por segundo.
+3. **Transforma** os pulsos num transformador pequeno. A frequência alta é o que permite ele ser pequeno.
+4. **Retifica e filtra** de novo, com capacitores de baixa <Term id="esr">ESR</Term>, para entregar 5 V, 12 V ou 24 V.
+
+Um <Term id="optoacoplador">optoacoplador</Term> leva a informação da saída de volta ao lado da rede, para a fonte se corrigir. A luz atravessa, e a corrente, não.
+
+O que vem antes do transformador é o **lado quente**, ligado à rede. O que vem depois é o **lado frio**, com <Term id="isolacao-galvanica">isolação galvânica</Term>. Na placa, uma faixa sem trilhas separa os dois. O optoacoplador e o transformador são as únicas peças que a atravessam, junto com um ou outro capacitor especial.
+
+<Callout type="atencao">
+  Os dois lados têm **terras diferentes**. A ponta preta do multímetro num terra do lado errado dá leituras
+  sem sentido. A garra de terra de um osciloscópio comum no lado quente fecha um curto com a rede.
+</Callout>
+
+## A ordem em que a TV liga
+
+1. Com o plugue na tomada, só a fonte de **5 V de espera** trabalha. O LED vermelho acende.
+2. O controle manda ligar. A placa principal responde com o sinal **PS_ON**.
+3. A fonte principal entrega **12 V** à placa e à tela.
+4. A placa carrega o sistema e manda o sinal **BL_ON**.
+5. O <Term id="driver-de-led">driver</Term> sobe a tensão e acende as barras de LED, a <Term id="luz-de-fundo">luz de fundo</Term>.
+
+Cada passo depende do anterior. É a mesma ideia da máquina de lavar: **descubra o último passo que aconteceu** e procure entre ele e o seguinte. Os nomes mudam de um fabricante para outro, e costumam vir impressos junto ao conector entre as placas.
+
+## Os defeitos clássicos
+
+### Capacitor com ESR alta
+
+O capacitor eletrolítico seca com o calor. A capacitância cai e a resistência interna, a ESR, sobe. A cada pulso de corrente, ela gera uma queda de tensão:
+
+$$
+\Delta V = I \cdot ESR
+$$
+
+Com pulsos de 2 A e um capacitor novo, de 0,03 Ω, a ondulação é de 0,06 V. Com 0,4 Ω, chega a **0,8 V**. Uma linha de 5 V que cai a 4,2 V a cada pulso reinicia o processador sem parar. A TV fica piscando o LED ou leva vários minutos para ligar, até o capacitor se aquecer e melhorar um pouco.
+
+O topo estufado entrega o defeito, mas nem todo capacitor ruim estufa. O medidor de ESR tira a dúvida.
+
+### MOSFET em curto
+
+Um surto na rede ou a idade fazem o MOSFET conduzir direto. Os 180 V encontram um curto e o fusível abre na hora. Fusível com o **vidro escurecido** é sinal de corrente enorme. Antes de pôr outro, meça o MOSFET, a ponte retificadora e o resistor de baixo valor ligado à fonte do MOSFET. Trocar só o fusível produz outro estalo.
+
+### Barra de LED aberta
+
+Os LEDs da luz de fundo ficam **em série**. Numa barra com 40 LEDs de 3 V, o driver entrega 120 V. Quando um só LED abre, a corrente para em todos. O driver sobe a tensão tentando acendê-los, passa do limite e se desliga. Daí a luz que pisca por um instante ao ligar.
+
+### Placa principal
+
+Com 5 V firmes e nenhum PS_ON, a fonte está esperando uma ordem que não vem. O defeito é da placa principal.
+
+## Na bancada: quatro TVs
+
+<Diagnostico client:visible aparelho="tv" />
+
+**O que você deve ter visto.** O LED vermelho já divide o problema:
+
+- **apagado:** nem o 5 V existe. Fusível e lado quente;
+- **aceso e firme, sem reação:** a fonte está pronta. Placa principal;
+- **piscando:** a fonte começa e cai. Capacitores;
+- **ligou, tem som e não tem imagem:** faça o teste da lanterna.
+
+## Exemplo resolvido: o monitor que demora a acender
+
+Um monitor leva dez minutos para ligar. Em dias frios, demora mais.
+
+**1. A pista.** Defeito que melhora com o calor aponta para capacitor eletrolítico ou solda.
+
+**2. O olhar.** Fora da tomada e descarregado, dois capacitores de 1.000 µF e 16 V no lado frio têm o topo levemente estufado.
+
+**3. A medida.** Fora da placa, um deles mostra 310 µF e ESR de 1,1 Ω. Um novo, de baixa ESR, teria perto de 0,03 Ω.
+
+**4. A escolha da peça.** Mesma capacitância, tensão **igual ou maior** (serve 25 V, se couber), 105 °C e baixa ESR. Um capacitor comum funcionaria por poucas semanas.
+
+**5. A montagem.** A faixa clara do corpo é o negativo. Invertido, ele estoura.
+
+**6. O teste.** Primeira ligação com a lâmpada em série. Ela pisca enquanto o capacitor grande carrega e quase se apaga. O monitor acende em segundos.
+
+A lâmpada que **fica** acesa forte numa fonte chaveada indica curto no lado quente. Desligue e volte a medir.
+
+<RealCase title="A TV que voltou preta">
+
+Uma oficina troca uma barra de LED queimada e devolve a TV. Quinze dias depois, tela preta outra vez: abriu um LED de outra barra. As barras tinham o mesmo tempo de uso e o mesmo desgaste. No segundo conserto, o técnico trocou o conjunto inteiro e, nos ajustes da TV, baixou a luz de fundo de 100 % para 70 %. Os LEDs passaram a trabalhar mais frios, e a TV não voltou mais.
+
+</RealCase>
+
+## Vale a pena consertar?
+
+Capacitores custam pouco, e a troca quase sempre compensa. Placa de fonte usada ou nova, comprada **pelo código impresso nela**, também costuma valer. Barras de LED são baratas, mas a tela de uma TV grande é uma folha de vidro fina que se quebra ao ser retirada: some o risco e a mão de obra. Tela trincada não tem conserto que compense.
+
+## Erros comuns e segurança
+
+- **Trocar o fusível por um maior** ou por um fio.
+- **Medir tensão no lado quente com o terra do lado frio.**
+- **Descarregar o capacitor grande com chave de fenda.**
+- **Tocar no conector das barras com a TV ligada.** São mais de 100 V contínuos.
+- **Olhar de perto para uma barra de LED acesa** sem o difusor.
+- **Forçar a tela.** Trabalhe em dupla, sobre superfície macia e plana.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A TV tem som, a tela está preta e a lanterna mostra a imagem. O que falhou?", options: [
+      { text: "A placa principal", feedback: "Ela está gerando som e imagem." },
+      { text: "A luz de fundo", correct: true, feedback: "A tela mostra a imagem, mas não há luz atrás dela." },
+      { text: "A fonte de 5 V", feedback: "Sem ela, a TV nem ligaria." },
+    ] },
+    { type: 'numerica', prompt: "Um capacitor de saída recebe pulsos de 3 A e está com ESR de 0,3 Ω. Qual é a queda de tensão que ela provoca?", answer: 0.9, tolerance: 0.02, unit: "V", explanation: "ΔV = I · ESR = 3 × 0,3 = 0,9 V." },
+    { type: 'multipla', prompt: "O fusível da fonte está com o vidro preto. O que fazer antes de trocá-lo?", options: [
+      { text: "Nada: fusível queima com o tempo", feedback: "Vidro escurecido indica corrente muito alta, e a causa continua lá." },
+      { text: "Medir MOSFET, ponte retificadora e as peças em volta", correct: true, feedback: "Um deles está em curto. Sem trocá-lo, o fusível novo abre na hora." },
+      { text: "Usar um de corrente maior", feedback: "O curto queimaria mais peças antes de o fusível agir." },
+    ] },
+    { type: 'numerica', prompt: "Uma barra de luz de fundo tem 28 LEDs de 3,1 V em série. Que tensão o driver precisa entregar?", answer: 86.8, tolerance: 1, unit: "V", explanation: "28 × 3,1 = 86,8 V." },
+    { type: 'numerica', prompt: "Em 220 V, que tensão fica no capacitor grande da fonte?", answer: 311, tolerance: 4, unit: "V", explanation: "A tensão de pico: 220 × 1,414 = 311 V." },
+    { type: 'multipla', prompt: "O LED vermelho está aceso e firme, o 5 V está bom, mas o PS_ON não aparece. Qual é o suspeito?", options: [
+      { text: "O MOSFET do primário", feedback: "Ele está trabalhando, porque o 5 V existe." },
+      { text: "A placa principal", correct: true, feedback: "É ela que manda o PS_ON." },
+      { text: "A barra de LED", feedback: "Ela só entra em cena no último passo." },
+    ] },
+    { type: 'vf', prompt: "Um capacitor de 1.000 µF e 16 V pode ser trocado por um de 1.000 µF e 25 V, com baixa ESR e do mesmo tamanho.", answer: true, explanation: "Tensão maior é permitida. O que não pode é usar tensão menor, ESR alta ou inverter a polaridade." },
+  ]}
+/>
+
+## Resumo
+
+- Na fonte chaveada, o **lado quente** está ligado à rede e guarda até 311 V. O **lado frio** é isolado.
+- A TV liga em ordem: **5 V, PS_ON, 12 V, BL_ON, luz de fundo**. Ache o último passo que aconteceu.
+- **Capacitor com ESR alta** faz a TV piscar o LED ou demorar a ligar.
+- **Fusível preto** significa curto. Ache o curto antes.
+- Som sem imagem: **teste da lanterna**. Um LED aberto apaga a barra inteira.
+- Capacitor novo: mesma capacitância, tensão igual ou maior, 105 °C, baixa ESR e polaridade certa.
+
+Falta juntar tudo e decidir como quem trabalha com isso: <LinkAula id="m18-eletrodomesticos/10-oficina-tres-aparelhos" />.

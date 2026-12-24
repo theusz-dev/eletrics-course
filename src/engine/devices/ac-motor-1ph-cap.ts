@@ -84,6 +84,12 @@ export default defineDevice({
         min: 0.1,
         max: 10,
       },
+      auxResistance: {
+        default: 0,
+        label: 'Resistência extra do enrolamento 2 (partida, de fio mais fino)',
+        unit: 'Ω',
+        min: 0,
+      },
     },
     readouts: [
       'rpm',
@@ -107,8 +113,12 @@ export default defineDevice({
     },
   },
   analyses: ['dc', 'quasi-static'],
-  create({ id, params, pins: [w1, w2, common], branch, node }) {
+  create({ id, params, pins: [w1, w2pin, common], branch, node }) {
     const star = node();
+    // Split-phase motors have a start winding of thinner wire: its extra resistance in series.
+    const split = num(params, 'auxResistance') > 0;
+    const w2 = split ? node() : w2pin;
+    const gAux = () => 1 / Math.max(num(params, 'auxResistance'), 1e-3);
     const ba = branch();
     const bb = branch();
     const zero = (): Complex => ({ re: 0, im: 0 });
@@ -182,6 +192,7 @@ export default defineDevice({
         m.branch(ba, w1, star, 0, r1);
         m.branch(bb, w2, star, 0, r1);
         m.conductance(star, common, gProtector());
+        if (split) m.conductance(w2pin, w2, gAux());
       },
       stampAc(m, ctx) {
         omega = ctx.omega;
@@ -192,6 +203,7 @@ export default defineDevice({
         m.add(ba, bb, -t.zd.im, t.zd.re);
         m.add(bb, ba, t.zd.im, -t.zd.re);
         m.admittance(star, common, gProtector());
+        if (split) m.admittance(w2pin, w2, gAux());
       },
       update(step, x, ctx) {
         iaDc = x.x[ba];
