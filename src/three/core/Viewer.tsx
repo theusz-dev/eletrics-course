@@ -22,7 +22,13 @@ import { annotationsFor, cutFor, isAnimated, loadPart, resolveProps, stageFor } 
 import type { PartModule, PartProps } from '../types';
 import { AnnotationPins, Annotations, visibleAnnotations } from './Annotations';
 import { PartControls } from './PartControls';
-import { FrameRateMonitor, KeyboardOrbit, ReadySignal, ViewerErrorBoundary } from './helpers';
+import {
+  FrameRateMonitor,
+  KeyboardOrbit,
+  ReadySignal,
+  ViewerErrorBoundary,
+  Warmup,
+} from './helpers';
 import { useReducedMotion } from './motion';
 import { guessQuality, QUALITY, QUALITY_LABELS, useQuality, type QualityLevel } from './quality';
 import { Stage } from './Stage';
@@ -269,6 +275,7 @@ export default function Viewer({
                   </Stage>
                   <ContinuousRender active={animated} />
                 </ViewProvider>
+                <Warmup passes={quality.postprocessing} />
                 <ReadySignal onReady={handleReady} />
               </Suspense>
               <ContextLossWatch onLost={() => setStatus('error')} />

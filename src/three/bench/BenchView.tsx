@@ -15,7 +15,13 @@ import {
 } from 'react';
 import { Inspector } from '../../circuit/ui/Inspector';
 import { SimContext, useSim } from '../../circuit/ui/context';
-import { FrameRateMonitor, KeyboardOrbit, ReadySignal, ViewerErrorBoundary } from '../core/helpers';
+import {
+  FrameRateMonitor,
+  KeyboardOrbit,
+  ReadySignal,
+  ViewerErrorBoundary,
+  Warmup,
+} from '../core/helpers';
 import { guessQuality, QUALITY, useQuality, type QualityLevel } from '../core/quality';
 import { Stage } from '../core/Stage';
 import { useStartTurn } from '../core/startQueue';
@@ -163,6 +169,7 @@ export default function BenchView({ height }: { height: number }) {
                       <BenchScene devices={kit.devices} parts={kit.parts} />
                     </SimpleGlass.Provider>
                   </Stage>
+                  <Warmup passes={quality.postprocessing} />
                   <ReadySignal onReady={handleReady} />
                 </Suspense>
               </SimContext.Provider>

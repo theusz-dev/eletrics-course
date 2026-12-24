@@ -4,6 +4,7 @@
  * can be fixed by the student (saved in localStorage).
  */
 import { create } from 'zustand';
+import { drawsInSoftware } from './webgl';
 
 export type QualityLevel = 'alta' | 'media' | 'baixa';
 
@@ -88,7 +89,7 @@ interface NavigatorHints {
 export function guessQuality(): QualityLevel {
   if (typeof navigator === 'undefined') return 'media';
   const hints = navigator as Navigator & NavigatorHints;
-  if (hints.connection?.saveData) return 'baixa';
+  if (hints.connection?.saveData || drawsInSoftware()) return 'baixa';
   const cores = navigator.hardwareConcurrency || 4;
   const memory = hints.deviceMemory ?? 8;
   if (cores <= 2 || memory <= 2) return 'baixa';

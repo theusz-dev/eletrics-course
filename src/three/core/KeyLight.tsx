@@ -43,7 +43,8 @@ export function KeyLight({
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const nextScan = useRef(0);
-  const on = shadowSize > 0 && !!bounds;
+  // On from the first frame: turning shadows on later would prepare every shader twice.
+  const on = shadowSize > 0;
 
   useLayoutEffect(() => {
     gl.shadowMap.enabled = shadowSize > 0;
