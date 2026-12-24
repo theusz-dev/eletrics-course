@@ -1,0 +1,202 @@
+---
+titulo: Alarme e cerca elétrica
+modulo: m21-casa-inteligente
+ordem: 7
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Diferenciar zonas NA, NF e com resistores de fim de linha, e prever o que a central percebe quando mexem no cabo
+  - Calcular a tensão numa zona com resistor de fim de linha
+  - Explicar como o eletrificador dá um choque curto e percebe o fio cortado ou aterrado
+  - Entender o papel da haste de aterramento e as exigências da lei da cerca elétrica
+  - Inspecionar a instalação com segurança, sem abrir nem modificar o eletrificador
+prerequisitos:
+  - m05-magnetismo/05-sensores-magneticos
+  - m12-microcontroladores/06-automacao-residencial
+tags: [alarme, zona, resistor de fim de linha, sensor magnético, cerca elétrica, eletrificador, aterramento]
+seguranca: rede
+---
+
+Um ladrão corta o fio do sensor da janela e a sirene toca. O mesmo ladrão, mais esperto, junta os dois fios antes de abrir a janela, e nada acontece. A diferença entre um alarme que ele engana e um que ele não engana são dois resistores que custam centavos.
+
+Do lado de fora, a cerca elétrica faz o mesmo tipo de vigilância: além do choque, ela percebe quando o fio é cortado ou encostado no muro. Nesta aula você vai sabotar os dois sistemas num simulador, onde sabotar não faz mal a ninguém.
+
+<Callout type="seguranca-rede">
+A central de alarme e o eletrificador são ligados na rede e têm bateria. Desligue o disjuntor **e** desconecte a bateria antes de mexer nos bornes. Os fios da cerca ficam em alta tensão enquanto o eletrificador estiver ligado.
+</Callout>
+
+## A central e suas zonas
+
+A <Term id="central-de-alarme">central de alarme</Term> vigia os sensores por **zonas**: cada zona é um par de bornes onde chega um cabo. O sensor mais comum em portas e janelas é o magnético, um <Term id="reed-switch">reed switch</Term> no batente e um ímã na folha.
+
+<Model3D
+  part="reed-switch"
+  annotations
+  caption="Reed switch: duas lâminas dentro de uma ampola de vidro, que se tocam perto de um ímã."
+/>
+
+A central não enxerga a porta. Ela só enxerga **a resistência do cabo** entre os dois bornes. Para medi-la, liga a zona a uma fonte interna por um resistor e lê a tensão que sobra, um <Term id="divisor-de-tensao">divisor de tensão</Term>:
+
+$$
+V_{zona} = V_{fonte} \cdot \frac{R_{cabo}}{R_{cabo} + R_{interno}}
+$$
+
+Aqui usamos valores de exemplo, $V_{fonte} = 5\,\text{V}$ e $R_{interno} = 2.200\,\Omega$. Cada central tem os seus: confira no manual.
+
+## Zona sem resistor: NF e NA
+
+Numa zona **NF** (normalmente fechada), o contato fica fechado com a porta fechada. A central lê quase 0 Ω quando está tudo bem e circuito aberto quando a porta abre. Numa zona **NA**, é o contrário. A NF é a preferida para intrusão, porque um fio cortado aparece como porta aberta.
+
+<Simulation circuit="m21/zona-nf" />
+
+1. Abra a porta. A sirene toca? Quanto marca a tensão na zona?
+2. Feche a porta, desative e ative o alarme para silenciar e desligue **Cabo inteiro**. A central percebe?
+3. Recomece, ponha os **fios em curto** e só então abra a porta.
+4. Com o alarme desativado, corte o cabo. Alguém fica sabendo?
+
+Porta aberta e cabo cortado dão a mesma leitura, cerca de 5 V, e disparam a sirene, que puxa uns 0,29 A. Com os fios em curto, a zona fica em 0 V, igual à porta fechada: você abre a porta e nada acontece. E com o alarme desativado, o corte passa em silêncio e pode ser preparado de dia.
+
+## Com dois resistores de fim de linha
+
+A solução é fazer o "tudo bem" ter um valor que um pedaço de fio não imita. Dois <Term id="resistor-de-fim-de-linha">resistores de fim de linha</Term> de 2.200 Ω vão **junto do sensor**: um em série com o cabo e outro em paralelo com o contato.
+
+| Situação | Resistência do cabo | Tensão na zona | A central entende |
+| --- | --- | --- | --- |
+| Fios em curto | 0 Ω | 0 V | sabotagem |
+| Porta fechada | 2.200 Ω | 2,5 V | normal |
+| Porta aberta | 4.400 Ω | 3,33 V | violada |
+| Cabo cortado | aberto | 5 V | sabotagem |
+
+<Simulation circuit="m21/zona-dupla" />
+
+1. Confira os 2,5 V da porta fechada e abra a porta.
+2. Feche a porta, **desative** o alarme e ponha os fios em curto. E agora?
+3. Religue o alarme para silenciar, desative e corte o cabo.
+
+Os quatro estados agora são diferentes. Abrir a porta só dispara com o alarme ativado, mas curto e corte disparam sempre. É comum chamar essa proteção do cabo de *tamper*.
+
+Há um limite: quem souber os valores e tiver acesso ao cabo pode colocar um resistor igual no lugar certo. Os resistores dificultam muito, mas cabo escondido e sensor bem montado continuam importantes. Outra armadilha comum do instalador é pôr os resistores **nos bornes da central**: a leitura fica certa, mas o cabo fica sem proteção nenhuma.
+
+### Exemplo resolvido: a tensão com a porta aberta
+
+Com a porta aberta, o contato não desvia mais o segundo resistor, e os dois ficam em série: $R_{cabo} = 2.200 + 2.200 = 4.400\,\Omega$.
+
+$$
+V_{zona} = 5\,\text{V} \cdot \frac{4.400}{4.400 + 2.200} = 3{,}33\,\text{V}
+$$
+
+É o valor do multímetro na simulação.
+
+## A cerca elétrica
+
+O <Term id="eletrificador-de-cerca">eletrificador</Term> carrega um <Term id="capacitor">capacitor</Term> e, a cada segundo e pouco, descarrega-o num transformador que eleva a tensão a milhares de volts. O pulso sai por um fio, percorre a cerca e **volta** por outro. Se volta fraco, o alarme dispara.
+
+O choque dói e faz recuar, mas é curto e de energia limitada. A energia guardada num capacitor é $E = \tfrac{1}{2}CV^2$. No simulador, cada pulso sai com 9.000 V e 0,5 J. Os limites que um aparelho deve cumprir vêm de normas (a IEC 60335-2-76 trata de eletrificadores): compre um produto certificado e nunca improvise um.
+
+O circuito só se fecha pelo **solo**: quem está no chão e encosta no fio leva a corrente até a terra, que a devolve ao eletrificador pela **haste de aterramento** própria da cerca.
+
+<Simulation circuit="m21/cerca-pulso" layout="esquema+3d" autoplay instruments={['osciloscopio']} />
+
+1. Com o osciloscópio rodando, quanto volta no retorno com a cerca inteira?
+2. Encoste a **pessoa**. O que acontece com a tensão, a corrente e o alarme?
+3. Solte a pessoa e encoste o **galho**. O alarme dispara?
+4. Corte o **fio**.
+5. Religue o fio, **desligue a haste** e encoste a pessoa.
+
+Com a cerca inteira, voltam cerca de 8.200 V. Com a pessoa, a tensão cai para uns 2.000 V, passam cerca de 3,4 A durante menos de 0,1 ms e ela recebe perto de 0,11 J: o alarme dispara. O galho úmido derruba a cerca para uns 4.300 V **sem** disparar, mas com menos da metade da força; por isso a poda é parte da manutenção. Com o fio cortado, quase nada volta. E sem a haste, o pulso volta inteiro e quem encosta quase não sente: a cerca parece perfeita na central e não protege nada.
+
+<Callout type="atencao">
+O valor de 3,4 A vem de um modelo simplificado (a pessoa como 500 Ω) e dura uma fração de milésimo de segundo. Não significa que o choque seja inofensivo. Criança, pessoa com marca-passo, contato na cabeça ou no pescoço e quem fica enroscado no fio correm risco real.
+</Callout>
+
+## O que a lei exige
+
+A Lei federal 13.477, de 2017, trata da cerca eletrificada em área urbana e rural. Em linguagem simples, ela pede:
+
+- choque **em pulsos**, com corrente que não seja mortal, conforme as normas da ABNT;
+- primeiro fio numa altura compatível com a finalidade da cerca e, na cidade, **altura mínima** do chão para reduzir o choque acidental;
+- **placas de aviso** nos dois lados, com símbolos que pessoas que não sabem ler entendam;
+- distância de botijões e tanques de gás, conforme as normas da ABNT.
+
+Ela prevê multa para o proprietário ou síndico (R$ 5.000,00) e para o responsável técnico (R$ 10.000,00), sem contar as responsabilidades civil e criminal. A lei federal não fixa o número da altura; estados e municípios podem ter regras próprias. Confira a da sua cidade antes de instalar. _Conferido em dezembro de 2026._
+
+<RealCase title="A cerca que disparava toda madrugada">
+
+A cerca dispara quase sempre de madrugada, sem ninguém por perto. O técnico desliga o eletrificador e a bateria, percorre o muro e encontra uma trepadeira encostando no fio e um isolador rachado. De dia, seca, a fuga era pequena; com o orvalho, a planta molhada conduzia o bastante para o retorno cair abaixo do limite. Poda e troca do isolador resolveram. Aumentar a potência ou desligar o alarme não resolveria a causa.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Resistores de fim de linha na central.** Eles vão junto do sensor.
+- **Aterramento da cerca no neutro, num cano ou no aterramento da casa.** A cerca tem haste própria, afastada da outra, como pede o manual do aparelho.
+- **Ligar o fio da cerca à rede elétrica ou a um transformador improvisado.** É uma armadilha mortal e crime. Só um eletrificador certificado alimenta a cerca.
+- **Abrir ou modificar o eletrificador** para "dar mais choque". O capacitor guarda carga, e o limite de energia existe para não matar.
+- **Mexer nos fios com o aparelho ligado.** Desligue a chave, a rede e a bateria. Desligar só o disjuntor não basta, porque a bateria assume.
+- **Cerca ao alcance da rua, sem placa ou junto de fios e plantas.** Vistorie a altura, os isoladores, as placas e a distância da fiação.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Numa zona NF sem resistor, o que acontece se os dois fios do cabo forem postos em curto?',
+      options: [
+        { text: 'A central continua lendo zona normal, mesmo com a porta aberta', correct: true, feedback: 'O curto imita o contato fechado.' },
+        { text: 'A sirene toca na hora', feedback: 'Sem resistor, curto e contato fechado são iguais para a central.' },
+        { text: 'A central queima', feedback: 'O resistor interno limita a corrente.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Zona de 5 V com resistor interno de 2.200 Ω. O cabo mede 2.200 Ω. Quantos volts há na zona?',
+      answer: 2.5,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: 'Divisor com duas resistências iguais: metade de 5 V.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Onde ficam os resistores de fim de linha?',
+      options: [
+        { text: 'Junto do sensor, no fim do cabo', correct: true, feedback: 'Assim qualquer mexida no cabo muda a resistência medida.' },
+        { text: 'Nos bornes da central', feedback: 'O cabo ficaria desprotegido: um curto no meio dele não seria percebido como tal.' },
+        { text: 'Em qualquer ponto, tanto faz', feedback: 'Só o trecho antes dos resistores é vigiado.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Sem a haste de aterramento, a central da cerca avisa que há um problema.',
+      answer: false,
+      explanation: 'O pulso vai e volta pelos fios normalmente. Quem encosta é que quase não sente, e nada dispara.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual destas é uma exigência da Lei 13.477/2017?',
+      options: [
+        { text: 'Placas de aviso nos dois lados da cerca', correct: true, feedback: 'Com símbolos que dispensem a leitura.' },
+        { text: 'Choque contínuo de baixa tensão', feedback: 'O choque é pulsativo.' },
+        { text: 'Aterramento no neutro da rede', feedback: 'A cerca tem aterramento próprio.' },
+      ],
+    },
+    {
+      type: 'ordenar',
+      prompt: 'Coloque em ordem a vistoria de uma cerca que dispara sozinha.',
+      items: [
+        'Desligar o eletrificador, o disjuntor e a bateria',
+        'Percorrer a cerca procurando plantas, fios partidos e isoladores rachados',
+        'Corrigir o defeito encontrado e conferir placas e haste',
+        'Religar e observar a central',
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- A central só enxerga a **resistência do cabo**; sem resistor, um curto imita a porta fechada.
+- **Dois resistores de fim de linha**, junto do sensor, separam normal, violado, curto e corte.
+- O eletrificador manda **pulsos curtos** e confere o **retorno**; galho e umidade enfraquecem a cerca, às vezes sem alarme.
+- O choque se fecha pelo solo e pela **haste própria**; sem ela, a cerca não protege e não avisa.
+- A lei pede pulsos, placas nos dois lados e altura mínima na cidade; nunca se abre ou modifica o eletrificador.

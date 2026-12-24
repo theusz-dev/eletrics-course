@@ -1,0 +1,70 @@
+/* BrokerMqtt.tsx, lesson 21.2. Classes start with mqtt. */
+
+.mqtt .lw__body,
+.mqtt .lw__body > * {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mqtt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lw.mqtt .mqtt__clients {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+
+.lw .mqtt__client {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.lw .mqtt__client.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.lw .mqtt__client.is-off {
+  border-style: dashed;
+}
+
+.mqtt__name {
+  font-weight: 700;
+}
+
+.mqtt__state {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.mqtt__phone div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.mqtt__phone dd {
+  font-weight: 700;
+}
+
+.mqtt__log {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
