@@ -258,8 +258,8 @@ export default function ComponentTest(props: ComponentTestProps) {
   return (
     <Shadowed>
       <Slab
-        size={[520, 24, 290]}
-        position={[86, -12, 0]}
+        size={[560, 24, 400]}
+        position={[86, -12, 60]}
         color="#33505c"
         roughness={0.88}
         radius={6}

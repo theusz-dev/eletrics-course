@@ -230,7 +230,7 @@ function PainelPir({ uid }: { uid: string }) {
 
   return (
     <div ref={setRoot} className="labsens__grid">
-      <div className="labsens__scene">
+      <div className="labsens__scene labsens__scene--3d">
         <Palco
           part="scene-smart-room"
           label={`Sala com sensor de presença: pessoa ${zona === null ? 'fora do campo do sensor' : `na zona ${zona + 1} da lente`}`}

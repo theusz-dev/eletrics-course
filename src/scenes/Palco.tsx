@@ -10,6 +10,11 @@ import type { PartProps } from '../three/types';
 import { useToque } from './use-toque';
 import './palco.css';
 
+const POSTERS = import.meta.glob<string>(
+  ['../three/posters/scene-*.webp', '../three/posters/{sliding-gate,wire-splice}.webp'],
+  { eager: true, query: '?url', import: 'default' },
+);
+
 const nothing = () => {};
 
 export default function Palco({
@@ -31,7 +36,13 @@ export default function Palco({
   useToque(root, onPick);
   return (
     <div ref={root} className="palco">
-      <Viewer part={part} props={stable} label={label} height={height} />
+      <Viewer
+        part={part}
+        props={stable}
+        label={label}
+        height={height}
+        poster={POSTERS[`../three/posters/${part}.webp`]}
+      />
     </div>
   );
 }
