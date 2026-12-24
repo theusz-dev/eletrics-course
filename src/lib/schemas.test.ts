@@ -42,7 +42,7 @@ describe('moduleSchema', () => {
   });
 
   it('accepts only parts 1 to 4', () => {
-    expect(moduleSchema.safeParse({ ...moduleExample, parte: 5 }).success).toBe(false);
+    expect(moduleSchema.safeParse({ ...moduleExample, parte: 6 }).success).toBe(false);
   });
 });
 
@@ -108,7 +108,7 @@ describe('trackSchema', () => {
   };
 
   it('accepts lessons and whole modules as items', () => {
-    expect(trackSchema.parse(track)).toEqual(track);
+    expect(trackSchema.parse(track)).toEqual({ ...track, grupo: 'inicio' });
   });
 
   it('rejects an item that is neither a module nor a lesson id', () => {

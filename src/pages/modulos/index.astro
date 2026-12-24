@@ -5,6 +5,7 @@ import {
   formatDuration,
   minutesOf,
   plural,
+  upcoming,
   type CatalogModule,
 } from '../../course/catalog';
 import { getCourseData } from '../../course/data';
@@ -24,7 +25,7 @@ const readyCount = available(lessons).length;
   title="Módulos e aulas"
   eyebrow="Currículo"
   icon="lista"
-  lead={`O currículo completo: ${plural(modules.length, 'módulo', 'módulos')} e ${plural(lessons.length, 'aula', 'aulas')}, dos princípios da eletricidade aos projetos reais. Os módulos abrem à medida que ficam prontos.`}
+  lead={`O currículo completo: ${plural(modules.length, 'módulo', 'módulos')} e ${plural(lessons.length, 'aula', 'aulas')}, dos princípios da eletricidade às especializações. As aulas novas abrem à medida que ficam prontas.`}
 >
   <p class="catalog__status" slot="header">
     <span class="chip">
@@ -74,6 +75,9 @@ const readyCount = available(lessons).length;
                       <>
                         {plural(ready.length, 'aula', 'aulas')}
                         {minutes > 0 && <> · {formatDuration(minutes)}</>}
+                        {upcoming(m.lessons).length > 0 && (
+                          <> · {upcoming(m.lessons).length} em breve</>
+                        )}
                       </>
                     ) : (
                       <>

@@ -1,6 +1,6 @@
 # 01 · Currículo
 
-O curso tem **4 partes, 18 módulos e cerca de 113 aulas**. Ele leva o aluno dos princípios da eletricidade até tarefas reais, como trocar o motor de um portão eletrônico, ligar um interruptor paralelo ou diagnosticar uma fonte queimada.
+O curso base tem **4 partes, 18 módulos e cerca de 113 aulas** (a Parte 5, com as especializações, está em [06-especializacoes.md](06-especializacoes.md)). Ele leva o aluno dos princípios da eletricidade até tarefas reais, como trocar o motor de um portão eletrônico, ligar um interruptor paralelo ou diagnosticar uma fonte queimada.
 
 Legenda usada em cada aula:
 
