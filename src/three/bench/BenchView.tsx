@@ -22,7 +22,14 @@ import {
   ViewerErrorBoundary,
   Warmup,
 } from '../core/helpers';
-import { guessQuality, QUALITY, useQuality, type QualityLevel } from '../core/quality';
+import { Pacer } from '../core/pace';
+import {
+  canvasSettings,
+  guessQuality,
+  QUALITY,
+  useQuality,
+  type QualityLevel,
+} from '../core/quality';
 import { Stage } from '../core/Stage';
 import { useStartTurn } from '../core/startQueue';
 import { useInView } from '../core/useInView';
@@ -72,6 +79,7 @@ export default function BenchView({ height }: { height: number }) {
   const level = useQuality((s) => s.level);
   const fixed = useQuality((s) => s.fixed);
   const quality = QUALITY[level];
+  const canvas = canvasSettings(level);
   const [ceiling] = useState<QualityLevel>(guessQuality);
 
   useEffect(() => initQuality(), [initQuality]);
@@ -141,10 +149,10 @@ export default function BenchView({ height }: { height: number }) {
               key={quality.postprocessing ? 'composer' : 'direct'}
               className="m3d__canvas"
               frameloop="demand"
-              dpr={quality.dpr}
+              dpr={canvas.dpr}
               camera={{ fov: 30, near: 1, far: 5000, position: [40, 300, 300] }}
               gl={{
-                antialias: !quality.postprocessing,
+                antialias: canvas.antialias,
                 alpha: false,
                 powerPreference: 'high-performance',
                 stencil: false,
@@ -156,6 +164,7 @@ export default function BenchView({ height }: { height: number }) {
               }}
             >
               <SimContext.Provider value={sim}>
+                <Pacer />
                 <Suspense fallback={null}>
                   <Stage
                     // A narrow screen is limited by the width: nothing to crop, and

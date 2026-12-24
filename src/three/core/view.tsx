@@ -18,6 +18,7 @@ import {
 import { Euler, Plane, Quaternion, Vector3, type Group, type Object3D } from 'three';
 import { damp, easeInOut, transitionStep } from './motion';
 import type { Vec3 } from '../types';
+import { useNextFrame } from './pace';
 
 export interface ViewState {
   /** Exploded-view factor, 0 (assembled) to 1 (exploded), animated. */
@@ -184,7 +185,8 @@ export function Anchor({ name, position = [0, 0, 0] }: { name: string; position?
 
 /** Keeps the render loop running while `active` (for `frameloop="demand"`). */
 export function useContinuousRender(active: boolean) {
-  useFrame(({ invalidate }) => {
-    if (active) invalidate();
+  const next = useNextFrame();
+  useFrame(() => {
+    if (active) next();
   });
 }

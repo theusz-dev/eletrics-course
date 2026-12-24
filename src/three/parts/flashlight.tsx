@@ -368,15 +368,14 @@ export default function Flashlight(props: FlashlightProps) {
           <Material color="#4a4a4d" metalness={0.6} roughness={0.5} {...glow} />
         </mesh>
         <GlowSprite color="#ffc27a" intensity={lit ? 0.9 : 0} size={26} position={FILAMENT} />
-        {lit && (
-          <pointLight
-            position={FILAMENT}
-            color="#ffbd70"
-            intensity={900}
-            distance={120}
-            decay={2}
-          />
-        )}
+        {/* Always in the scene: a light that comes and goes makes every shader compile again. */}
+        <pointLight
+          position={FILAMENT}
+          color="#ffbd70"
+          intensity={lit ? 900 : 0}
+          distance={120}
+          decay={2}
+        />
         <Anchor name="bulb" position={[65, 4, 3]} />
       </Explode>
 

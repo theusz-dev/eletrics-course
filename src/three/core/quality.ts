@@ -77,6 +77,16 @@ export const QUALITY: Record<QualityLevel, QualitySettings> = {
   },
 };
 
+/**
+ * What the canvas is created with. Drawing on the CPU pays for every pixel, so
+ * the lowest level gives up some sharpness there to keep the page responsive.
+ */
+export function canvasSettings(level: QualityLevel): { dpr: [number, number]; antialias: boolean } {
+  const { dpr, postprocessing } = QUALITY[level];
+  if (level === 'baixa' && drawsInSoftware()) return { dpr: [0.75, 0.75], antialias: false };
+  return { dpr, antialias: !postprocessing };
+}
+
 const ORDER: QualityLevel[] = ['baixa', 'media', 'alta'];
 const STORAGE_KEY = 'curso:v1:qualidade-3d';
 

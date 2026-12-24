@@ -31,6 +31,7 @@ import { MIN_FLOW, pinCurrentFrom } from '../../circuit/schematic/flow';
 import { wireCurrents, type ElementView } from '../../circuit/schematic/model';
 import { useSim, useSimState } from '../../circuit/ui/context';
 import { fromFraction, isOn, primaryControl, toFraction } from '../../circuit/ui/control-utils';
+import { useNextFrame } from '../core/pace';
 import { Smoke } from '../fx/Smoke';
 import { Material } from '../materials/Material';
 import { FONT_SANS, fitText, useCanvasTexture } from '../materials/textures';
@@ -54,8 +55,8 @@ export function BenchScene({
   const sim = useSim();
   const layout = useMemo(() => benchLayout(sim.model), [sim]);
   const colors = useMemo(() => nodeColors(sim.doc, sim.model), [sim]);
-  const invalidate = useThree((s) => s.invalidate);
-  useEffect(() => sim.onFrame(() => invalidate()), [sim, invalidate]);
+  const next = useNextFrame();
+  useEffect(() => sim.onFrame(next), [sim, next]);
 
   return (
     <>
@@ -165,7 +166,8 @@ function Current({ layout }: { layout: BenchLayout }) {
     [sim, beads],
   );
 
-  useFrame(({ invalidate }, delta) => {
+  const next = useNextFrame();
+  useFrame((_, delta) => {
     const m = mesh.current;
     const frame = sim.store.getState().frame;
     if (!m) return;
@@ -198,7 +200,7 @@ function Current({ layout }: { layout: BenchLayout }) {
       }
     });
     m.instanceMatrix.needsUpdate = true;
-    if (moving && sim.isVisible) invalidate();
+    if (moving && sim.isVisible) next();
   });
 
   const color = useMemo(
