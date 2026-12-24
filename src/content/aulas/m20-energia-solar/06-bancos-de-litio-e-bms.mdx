@@ -1,0 +1,109 @@
+---
+titulo: Bancos de lítio e BMS
+modulo: m20-energia-solar
+ordem: 6
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Comparar LiFePO4 e chumbo-ácido em uso diário
+  - Explicar o que o BMS protege e o que é balancear
+  - Ver por que a tensão do banco esconde uma célula fora da faixa
+  - Ler ciclos, profundidade de descarga e temperatura numa folha de dados
+prerequisitos:
+  - m10-fontes/03-baterias-e-nobreak
+  - m20-energia-solar/05-sistema-isolado-e-hibrido
+tags: [bateria de lítio, LiFePO4, chumbo-ácido, BMS, balanceamento, ciclos]
+seguranca: rede
+---
+
+import CellBalance from '../../../lessons/m20/CellBalance.tsx';
+
+Duas baterias anunciadas com 100 Ah e 12 V podem custar o dobro uma da outra e, depois de três anos de uso diário, a barata estar morta e a cara quase nova. A diferença está na química, no quanto se descarrega e em quem toma conta das células.
+
+<Callout type="seguranca-rede">
+  Um banco de baterias não tem como ser desligado por dentro e entrega correntes enormes num curto. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## Lítio ferro-fosfato e chumbo-ácido
+
+| | LiFePO4 | Chumbo-ácido estacionária |
+|---|---|---|
+| Tensão por célula | 3,2 V | 2,0 V |
+| Descarga recomendada | 80 a 90 % | até 50 % |
+| Ciclos típicos | 3.000 a 6.000 | 500 a 1.500 |
+| Peso para a mesma energia útil | menor | várias vezes maior |
+| Carga abaixo de 0 °C | não pode | pode, mais devagar |
+
+São valores típicos; vale o que está na folha de dados. Um **ciclo** é uma descarga e uma recarga completas, e o número anunciado só vale na profundidade e na temperatura em que foi medido. Outros tipos de lítio, como o NMC, guardam mais energia por quilo, mas toleram menos abuso e são mais sujeitos a incêndio. Para instalação fixa em casa, o LiFePO4 é a escolha usual.
+
+## O BMS
+
+Quatro células de 3,2 V em série fazem um banco de 12,8 V. O carregador mede só o conjunto. Se uma célula está mais cheia que as outras, ela chega ao limite antes, e o carregador não percebe. O <Term id="bms">BMS</Term> mede cada uma e abre o circuito em caso de:
+
+- tensão de célula alta (perto de 3,65 V) ou baixa (perto de 2,5 V);
+- corrente alta ou curto-circuito;
+- temperatura fora da faixa.
+
+Ele também **balanceia**: tira um pouco de carga das células adiantadas, por um resistor ou transferindo energia, até todas ficarem iguais. A corrente de balanceamento é pequena, então um banco muito desequilibrado leva dias.
+
+## Explore: a célula adiantada
+
+<CellBalance client:visible />
+
+1. Com BMS, clique em **Carregar**. O BMS corta quando a célula 3 chega a 3,65 V, e as outras ficam sem encher.
+2. Clique em **Balancear** e carregue de novo.
+3. Recomece, desligue o **Com BMS** e carregue. O banco para em 14,4 V, que parece certo, mas a célula 3 foi muito além do limite.
+4. Sem BMS, descarregue e olhe cada célula.
+
+A curva do LiFePO4 é muito plana no meio e íngreme nas pontas. Por isso a tensão diz pouco sobre a carga no dia a dia, e os bons sistemas **contam os ampères-hora** que entram e saem.
+
+## Exemplo resolvido: quanto dura o banco
+
+Um banco de 48 V e 100 Ah guarda $48 \times 100 = 4800$ Wh, na prática 51,2 V e 5,12 kWh. Usando 80 % por dia, são cerca de 4,1 kWh diários. Com 4.000 ciclos, são 4.000 dias, perto de 11 anos, se a temperatura ajudar. O calor é o que mais encurta a vida: instale em local fresco e ventilado, longe do sol.
+
+Para ligar bancos em paralelo, use baterias iguais, da mesma idade e com cabos do mesmo comprimento. Veja se o fabricante permite e quantas.
+
+<DeepDive title="Por que as células se desequilibram">
+  Células do mesmo lote nunca são idênticas. Uma tem um pouco menos de capacidade, outra perde um pouco mais de carga sozinha, outra fica mais perto de uma fonte de calor. A cada ciclo a diferença se acumula. Como em série a corrente é a mesma para todas, a célula com menos capacidade é a primeira a encher e a primeira a esvaziar. O banco inteiro passa a ter a capacidade dela.
+
+  O balanceamento **passivo** queima a sobra num resistor; o **ativo** passa carga da célula cheia para a vazia e desperdiça menos. Nos dois, a correção costuma acontecer no topo da carga, onde a curva sobe e a diferença aparece. Um banco que nunca chega a 100 % pode ficar meses sem balancear, e muitos fabricantes recomendam uma carga completa de tempos em tempos.
+
+  Em bancos de fábrica para casa, o BMS também conversa com o inversor por um cabo de comunicação e diz a ele quanto pode carregar e descarregar a cada momento. Por isso vale conferir a lista de inversores compatíveis antes de comprar. Sem essa conversa o sistema até funciona por tensão, mas com menos precisão e mais cortes inesperados.
+</DeepDive>
+
+<RealCase title="O banco que se desligava com 40 por cento">
+   Um banco montado com células usadas desligava com o indicador ainda em 40 %. O aplicativo do BMS mostrava
+   uma célula em 2,5 V enquanto as outras estavam em 3,2 V: ela tinha perdido capacidade. O banco vale o que
+   vale a pior célula. Trocar a célula e balancear resolveu, e é por isso que células de procedência
+   desconhecida costumam sair caras.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Montar banco sem BMS** ou com BMS de corrente menor que a do inversor.
+- **Carregar lítio abaixo de 0 °C.**
+- **Usar carregador de chumbo** com perfil de equalização num banco de lítio.
+- **Deixar terminais expostos.** Uma chave de boca entre os polos vira solda em segundos; use capas e ferramenta isolada, sem anel no dedo.
+- **Esquecer o fusível** próximo do polo positivo.
+- **Usar célula inchada ou amassada.** Descarte em ponto de coleta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quantas células LiFePO4 de 3,2 V em série formam um banco de 51,2 V?', answer: 16, tolerance: 0.001, unit: 'células', explanation: '51,2 ÷ 3,2 = 16.' },
+    { type: 'numerica', prompt: 'Um banco de 5 kWh usado a 80 % entrega quanta energia por ciclo?', answer: 4, tolerance: 0.02, unit: 'kWh', explanation: '5 × 0,8 = 4 kWh.' },
+    { type: 'vf', prompt: 'Se a tensão do banco está normal, todas as células estão dentro dos limites.', answer: false, explanation: 'Uma pode estar alta e outra baixa, e a soma parecer certa.' },
+    { type: 'multipla', prompt: 'O que é balancear um banco?', options: [{ text: 'Igualar a carga das células', correct: true, feedback: 'Isso.' }, { text: 'Pesar as baterias', feedback: 'É a carga que se iguala.' }, { text: 'Ligar mais células em paralelo', feedback: 'Isso aumenta a capacidade.' }] },
+  ]}
+/>
+
+## Resumo
+
+- LiFePO4 aceita descarga mais funda e muito mais ciclos que o chumbo-ácido.
+- O **BMS** protege célula por célula e balanceia.
+- A tensão do banco esconde a célula fora da faixa.
+- Calor encurta a vida; frio impede a recarga do lítio.
+- Fusível, terminais cobertos e ferramenta isolada sempre.
