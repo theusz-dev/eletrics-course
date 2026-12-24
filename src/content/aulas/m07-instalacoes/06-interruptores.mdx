@@ -23,6 +23,7 @@ import IntermediarioLigacao from '../../../lessons/m07/figures/IntermediarioLiga
 import InterruptorParaleloVerso from '../../../lessons/m07/figures/InterruptorParaleloVerso.astro';
 import MontarParalelo from '../../../lessons/m07/MontarParalelo';
 import Part3D from '../../../lessons/m02/Part3D.astro';
+import { getPoster } from '../../../three/catalog';
 
 A luz da escada tem um interruptor lá embaixo. Você sobe, chega ao andar de cima e a luz fica acesa atrás de você, ou você apaga lá embaixo e sobe no escuro. A solução que toda casa conhece é um interruptor em cada ponta: qualquer um dos dois acende e qualquer um apaga. Parece mágica, mas são duas chaves reversíveis e dois fios bem escolhidos.
 
@@ -114,7 +115,7 @@ A corrente da lâmpada acesa é de cerca de 0,47 A, como dá a conta $I = P / V 
 
 Ver a ligação pronta é uma coisa; montar é outra. No simulador abaixo, você escolhe o fio de cada borne dos dois interruptores e da lâmpada. A fase e o neutro chegam do quadro; o retorno e os dois viajantes são os fios que você passa entre as caixas.
 
-<MontarParalelo client:visible />
+<MontarParalelo client:visible poster={getPoster('stair-lights')} />
 
 **Tarefas:**
 

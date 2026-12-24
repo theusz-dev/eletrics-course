@@ -20,6 +20,7 @@ rascunho: false
 
 import MotorDePasso from '../../../lessons/m08/MotorDePasso.tsx';
 import ServoPulso from '../../../lessons/m08/ServoPulso.tsx';
+import { getPoster } from '../../../three/catalog';
 
 Uma impressora 3D desenha uma peça camada por camada, com o bico parando exatamente onde deve, centenas de vezes por segundo, e não tem nenhum sensor dizendo onde o bico está. Um drone de corrida acelera os quatro motores de zero a 30.000 rpm em uma fração de segundo, e esses motores não têm escovas. O braço de um robô de brinquedo vai ao ângulo pedido e fica lá, mesmo que você empurre. São três motores diferentes do motor CC da aula <LinkAula id="m08-motores/01-motor-cc" />, todos comandados por eletrônica: o motor de passo, o servo e o motor brushless.
 
@@ -27,18 +28,18 @@ Uma impressora 3D desenha uma peça camada por camada, com o bico parando exatam
 
 O <Term id="motor-de-passo">motor de passo</Term> não gira sozinho quando recebe tensão. Ele tem duas bobinas no estator, chamadas A e B, e um rotor com ímã. O circuito que comanda o motor, o **driver**, liga uma bobina, depois a outra, depois a primeira com a corrente invertida, e assim por diante. A cada troca, o campo do estator muda de direção, o ímã do rotor se alinha com ele, e o eixo anda um passo.
 
-<MotorDePasso client:visible />
+<MotorDePasso client:visible poster={getPoster('stepper-model')} />
 
 1. Dê alguns passos à frente e acompanhe a tabela. Qual bobina liga em cada passo, e com que sinal?
 2. Volte dois passos. A sequência é a mesma, de trás para a frente?
 3. Mude para **Duas bobinas juntas**. Onde o rotor para agora, e o que acontece com o torque?
 4. Mude para **Meio passo** e dê oito passos.
 
-Com uma bobina por vez, a sequência é A+, B+, A−, B−: o rotor dá um quarto de volta a cada passo no desenho. Voltando, a sequência roda ao contrário, e é só isso que o driver muda para inverter o sentido. Com duas bobinas juntas, o rotor para entre dois polos, e o torque para segurar o eixo sobe para cerca de 1,4 vez, porque as duas bobinas puxam juntas. O meio passo alterna os dois modos e dobra o número de posições.
+Com uma bobina por vez, a sequência é A+, B+, A−, B−: o rotor dá um quarto de volta a cada passo no modelo. Voltando, a sequência roda ao contrário, e é só isso que o driver muda para inverter o sentido. Com duas bobinas juntas, o rotor para entre dois polos, e o torque para segurar o eixo sobe para cerca de 1,4 vez, porque as duas bobinas puxam juntas. O meio passo alterna os dois modos e dobra o número de posições.
 
 ### Por que 200 passos
 
-O desenho tem quatro passos por volta. O motor de passo de verdade, o **híbrido**, tem 8 polos no estator, cada um com vários dentes pequenos, e um rotor feito de dois copos de aço com 50 dentes cada, um copo norte e o outro sul, com um ímã entre eles. Os dentes do rotor e os do estator só se alinham de um jeito por vez, e cada troca de bobina desloca o rotor um quarto de dente. O resultado são 200 passos por volta, ou $360^\circ \div 200 = 1{,}8^\circ$ por passo, o número que vem na etiqueta.
+O modelo tem quatro passos por volta. O motor de passo de verdade, o **híbrido**, tem 8 polos no estator, cada um com vários dentes pequenos, e um rotor feito de dois copos de aço com 50 dentes cada, um copo norte e o outro sul, com um ímã entre eles. Os dentes do rotor e os do estator só se alinham de um jeito por vez, e cada troca de bobina desloca o rotor um quarto de dente. O resultado são 200 passos por volta, ou $360^\circ \div 200 = 1{,}8^\circ$ por passo, o número que vem na etiqueta.
 
 <Model3D part="stepper-motor" props={{ position: 3 }} cutaway annotations />
 
@@ -74,7 +75,7 @@ O <Term id="servomotor">servo</Term> de modelismo, como o micro servo de 9 g que
 
 O servo tem três fios: **marrom** (ou preto) é o GND, **vermelho** é o +5 V e **laranja** (ou amarelo ou branco) é o sinal. O sinal é um pulso de 5 V (ou 3,3 V) repetido a cada 20 ms, 50 vezes por segundo. A **largura** do pulso diz o ângulo: 1 ms é um extremo, 1,5 ms é o meio, 2 ms é o outro extremo.
 
-<ServoPulso client:visible />
+<ServoPulso client:visible poster={getPoster('servo-dial')} />
 
 Os números de 1 a 2 ms são o padrão antigo do modelismo. Muitos servos de 180° pedem de 0,5 a 2,5 ms para usar todo o curso, e a biblioteca Servo do Arduino trabalha com essa faixa mais larga. Na dúvida, comece no meio, 1,5 ms, e vá abrindo aos poucos: forçar o servo contra o batente esquenta o motor e gasta as engrenagens.
 

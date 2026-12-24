@@ -4,6 +4,7 @@
  * for an appliance with a metal case. Logic in ./testador-tomada.ts.
  */
 import { useId, useState } from 'react';
+import Viewer from '../../three/core/Viewer';
 import {
   CASES,
   FEED_LABEL,
@@ -14,17 +15,10 @@ import {
   readingText,
   type CaseId,
   type Feed,
-  type Hole,
   type Pair,
 } from './testador-tomada';
 import '../m00/widget.css';
 import './testador-tomada.css';
-
-const HOLES: { id: Hole; x: number; y: number; name: string }[] = [
-  { id: 'F', x: 52, y: 78, name: 'F' },
-  { id: 'N', x: 128, y: 78, name: 'N' },
-  { id: 'T', x: 90, y: 90, name: 'T' },
-];
 
 const PAIR_TEXT: Record<Pair, string> = {
   'F-N': 'F–N',
@@ -40,11 +34,10 @@ const SHORT: Record<Feed, string> = {
   solto: 'solto',
 };
 
-const feedClass = (f: Feed) => `tt__feed tt__feed--${f}`;
-
-export default function TestadorTomada() {
+export default function TestadorTomada({ poster }: { poster?: string }) {
   const id = useId();
   const [caseId, setCaseId] = useState<CaseId>('correta');
+  const [tester, setTester] = useState(true);
   const c = getCase(caseId);
   const lit = PAIRS.map((p) => lampLit(c, p));
   const litText = PAIRS.filter((_, i) => lit[i])
@@ -83,46 +76,31 @@ export default function TestadorTomada() {
           </div>
         </fieldset>
 
-        <svg className="tt__scene" viewBox="0 0 360 180" role="img" aria-label={summary}>
-          {/* Outlet seen from the front: plate, recess and the three holes. */}
-          <rect x={10} y={14} width={160} height={152} rx={16} className="tt__plate" />
-          <path d="M50 40 H130 L156 84 L130 128 H50 L24 84 Z" className="tt__recess" />
-          {HOLES.map((h) => (
-            <g key={h.id}>
-              <circle cx={h.x} cy={h.y} r={8} className={feedClass(c.feeds[h.id])} />
-              <text x={h.x} y={h.id === 'T' ? h.y + 25 : h.y - 15} className="tt__hole-name">
-                {h.name}
-              </text>
-            </g>
-          ))}
-          <text x={90} y={146} className="tt__caption">
-            F: {SHORT[c.feeds.F]} · N: {SHORT[c.feeds.N]}
-          </text>
-          <text x={90} y={160} className="tt__caption">
-            T: {SHORT[c.feeds.T]}
-          </text>
-
-          {/* The tester: one lamp per pair of holes. */}
-          <rect x={196} y={30} width={150} height={120} rx={14} className="tt__tester" />
-          <text x={271} y={52} className="tt__caption">
-            testador de tomada
-          </text>
-          {PAIRS.map((p, i) => (
-            <g key={p}>
-              <circle
-                cx={226 + i * 45}
-                cy={90}
-                r={13}
-                className={lit[i] ? 'tt__lamp is-on' : 'tt__lamp'}
-                data-lamp={p}
-                data-lit={lit[i] ? 'sim' : 'nao'}
-              />
-              <text x={226 + i * 45} y={124} className="tt__lamp-name">
-                {PAIR_TEXT[p]}
-              </text>
-            </g>
-          ))}
-        </svg>
+        <div className="tt__scene">
+          <Viewer
+            part="outlet-tester"
+            props={{
+              f: c.feeds.F,
+              n: c.feeds.N,
+              t: c.id === 'neutro-no-terra' ? 'ponte' : c.feeds.T,
+              lampFN: lit[0]!,
+              lampFT: lit[1]!,
+              lampNT: lit[2]!,
+              tester,
+            }}
+            height={360}
+            label="Tomada com o testador"
+            description={summary}
+            poster={poster}
+          />
+          <p className="tt__feeds">
+            Furo F: {SHORT[c.feeds.F]} · Furo N: {SHORT[c.feeds.N]} · Furo T: {SHORT[c.feeds.T]}
+          </p>
+          <label className="lw__check">
+            <input type="checkbox" checked={tester} onChange={(e) => setTester(e.target.checked)} />
+            Testador encaixado na tomada
+          </label>
+        </div>
 
         <div className="lw__output" aria-live="polite">
           <div className="tt__table-wrap">
@@ -142,7 +120,10 @@ export default function TestadorTomada() {
                     <td className="num" data-reading={p}>
                       {readingText(reading(c, p))}
                     </td>
-                    <td>{lit[i] ? 'acesa' : 'apagada'}</td>
+                    <td data-lamp={p} data-lit={lit[i] ? 'sim' : 'nao'}>
+                      <span className={lit[i] ? 'tt__led is-on' : 'tt__led'} aria-hidden="true" />
+                      {lit[i] ? 'acesa' : 'apagada'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

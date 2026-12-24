@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useState } from 'react';
 import { formatNumber } from '../m00/formato';
+import Viewer from '../../three/core/Viewer';
 import {
   AMBIENTS,
   isOn,
@@ -30,14 +31,11 @@ const SUB_STEP = 0.1;
 const WINDOW = 120;
 const SPEEDS = [1, 5, 20];
 
-/* Scene (viewBox 0 0 360 176). */
-const CEIL = 26;
-const FLOOR = 158;
-const SENSOR_X = 200;
-const LAMP_X = 112;
+/* The walk along the hallway, from the door to the far end. */
 const X_IN = 40;
 const X_OUT = 336;
-const X_STOP = SENSOR_X;
+/** Under the sensor. */
+const X_STOP = 200;
 
 type Mode = 'fora' | 'andando' | 'parado';
 
@@ -147,7 +145,7 @@ const OUTCOME_TEXT: Record<MotionOutcome, string> = {
     'O sensor viu movimento, mas o ambiente está mais claro que o ajuste LUX: a luz não acende.',
 };
 
-export default function SensorPresenca() {
+export default function SensorPresenca({ poster }: { poster?: string }) {
   const id = useId();
   const [time, setTime] = useState(30);
   const [luxId, setLuxId] = useState('meio');
@@ -186,6 +184,7 @@ export default function SensorPresenca() {
 
   const busy = state.mode === 'andando';
   const waving = state.t < state.wavingUntil;
+  const place = (state.x - X_IN) / (X_OUT - X_IN);
   const night = ambient.lux < 10;
   const dusk = !night && ambient.lux < 100;
 
@@ -220,81 +219,21 @@ export default function SensorPresenca() {
       </header>
 
       <div className="lw__body">
-        <svg
-          className="sensor-presenca__scene"
-          viewBox="0 0 360 176"
-          role="img"
-          aria-label={summary}
-        >
-          <rect
-            x={0}
-            y={CEIL}
-            width={360}
-            height={FLOOR - CEIL}
-            className={`sensor-presenca__room${night ? ' is-night' : dusk ? ' is-dusk' : ''}`}
-          />
-          {on && (
-            <polygon
-              points={`${LAMP_X - 6},${CEIL + 12} ${LAMP_X + 6},${CEIL + 12} ${LAMP_X + 90},${FLOOR} ${LAMP_X - 90},${FLOOR}`}
-              className="sensor-presenca__beam"
-            />
-          )}
-          {/* Field of view of the PIR. */}
-          <path
-            d={`M${SENSOR_X} ${CEIL + 8} L${X_IN - 8} ${FLOOR} M${SENSOR_X} ${CEIL + 8} L${X_OUT + 8} ${FLOOR}`}
-            className="sensor-presenca__fov"
-          />
-          {/* Window with the sky. */}
-          <rect x={290} y={46} width={50} height={44} rx={3} className="sensor-presenca__window" />
-          {night ? (
-            <path d="M322 58a9 9 0 1 0 6 15a7 7 0 1 1 -6 -15z" className="sensor-presenca__moon" />
-          ) : (
-            <circle cx={315} cy={68} r={dusk ? 6 : 9} className="sensor-presenca__sun" />
-          )}
-          <line x1={0} x2={360} y1={CEIL} y2={CEIL} className="sensor-presenca__line" />
-          <line x1={0} x2={360} y1={FLOOR} y2={FLOOR} className="sensor-presenca__line" />
-
-          {/* Lamp. */}
-          <line x1={LAMP_X} x2={LAMP_X} y1={CEIL} y2={CEIL + 4} className="sensor-presenca__line" />
-          <circle
-            cx={LAMP_X}
-            cy={CEIL + 12}
-            r={8}
-            className={on ? 'sensor-presenca__bulb is-on' : 'sensor-presenca__bulb'}
-          />
-          <text x={LAMP_X} y={CEIL - 8} className="sensor-presenca__label">
-            lâmpada
-          </text>
-
-          {/* Sensor dome. */}
-          <path
-            d={`M${SENSOR_X - 9} ${CEIL} a9 9 0 0 0 18 0z`}
-            className="sensor-presenca__sensor"
-          />
-          <text x={SENSOR_X} y={CEIL - 8} className="sensor-presenca__label">
-            sensor
-          </text>
-
-          {state.mode !== 'fora' && (
-            <g
-              className="sensor-presenca__person"
-              transform={`translate(${state.x.toFixed(1)} ${FLOOR})`}
-            >
-              <circle cx={0} cy={-62} r={8} />
-              <path d="M0 -53 V-24" />
-              <path d={busy ? 'M0 -24 L-9 0 M0 -24 L9 0' : 'M0 -24 L-4 0 M0 -24 L4 0'} />
-              <path
-                d={
-                  waving
-                    ? 'M0 -46 L-11 -32 M0 -46 L12 -62'
-                    : busy
-                      ? 'M0 -46 L-10 -30 M0 -46 L10 -30'
-                      : 'M0 -46 L-6 -28 M0 -46 L6 -28'
-                }
-              />
-            </g>
-          )}
-        </svg>
+        <Viewer
+          part="presence-hallway"
+          props={{
+            x: place,
+            mode: state.mode,
+            waving,
+            lit: on,
+            sky: ambientId,
+            seeing: busy || waving,
+          }}
+          height={340}
+          label="Corredor com sensor de presença"
+          description={summary}
+          poster={poster}
+        />
 
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">

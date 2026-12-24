@@ -93,6 +93,11 @@ export interface PartMeta {
   describe?: (props: PartProps) => string;
   /** Preferred camera direction (from the target towards the camera). */
   view?: Vec3;
+  /**
+   * What the part stands on: the workbench top (default), or nothing, for
+   * scenes that bring their own floor.
+   */
+  ground?: 'bancada' | 'nenhum';
   /** Keeps rendering every frame (motors, blinking, smoke). */
   animated?: boolean | ((props: PartProps) => boolean);
 }

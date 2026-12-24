@@ -22,6 +22,7 @@ import ChuveiroExplodido from '../../../lessons/m07/figures/ChuveiroExplodido.as
 import ChuveiroDiafragma from '../../../lessons/m07/figures/ChuveiroDiafragma.astro';
 import ChuveiroLigacao from '../../../lessons/m07/figures/ChuveiroLigacao.astro';
 import AguaDoChuveiro from '../../../lessons/m07/AguaDoChuveiro';
+import { getPoster } from '../../../three/catalog';
 
 Duas reclamações chegam todo inverno a qualquer eletricista. A primeira: "o chuveiro só esquenta no inverno; no verão sai água fria". A segunda: "troquei a resistência, liguei, e ela queimou na hora". As duas têm explicação simples quando você conhece as quatro peças que fazem um chuveiro funcionar: a resistência, o diafragma, a chave de temperatura e o fio terra.
 
@@ -101,7 +102,7 @@ Compare com o chuveiro de 5.500 W da aula 1.5: 8,8 Ω e 25 A no inverno. Mais po
 
 Os **chuveiros eletrônicos**, com um botão giratório no lugar das posições, dosam a potência sem degraus. Dentro deles há um <Term id="triac">TRIAC</Term> fazendo <Term id="controle-de-fase">controle de fase</Term>, o mesmo princípio do dimmer (aula <LinkAula id="m09-semicondutores/09-tiristores-e-isolamento" />). O botão no mínimo não é desligamento: para mexer no chuveiro, desligue o disjuntor.
 
-<AguaDoChuveiro client:visible />
+<AguaDoChuveiro client:visible poster={getPoster('shower-stall')} />
 
 ### Por que o chuveiro costuma ser de 220 V
 

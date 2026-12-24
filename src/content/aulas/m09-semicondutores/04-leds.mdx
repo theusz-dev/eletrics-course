@@ -21,6 +21,7 @@ seguranca: baixa-tensao
 import Part3D from '../../../lessons/m02/Part3D.astro';
 import LedPeca from '../../../lessons/m09/figures/LedPeca.astro';
 import LedCalculadora from '../../../lessons/m09/LedCalculadora';
+import { getPoster } from '../../../three/catalog';
 
 Você pega um LED vermelho, encosta as pernas numa bateria de 9 V e ele dá um clarão e apaga para sempre. O mesmo LED, com um resistor de alguns centavos no caminho, ficaria aceso por dezenas de milhares de horas. A diferença está numa conta de uma linha, e é ela que faz funcionar as luzes de painel, os indicadores dos aparelhos e as fitas de LED da sua casa.
 
@@ -173,7 +174,7 @@ Para controlar o brilho sem desperdiçar energia no resistor, os circuitos ligam
 
 Use a calculadora para conferir o exemplo resolvido e responder às perguntas abaixo.
 
-<LedCalculadora client:visible />
+<LedCalculadora client:visible poster={getPoster('led-breadboard')} />
 
 1. Confira o exemplo: LED vermelho em 5 V com 10 mA.
 2. Três LEDs brancos em série numa fonte de 12 V, com 20 mA. Que resistor sai?

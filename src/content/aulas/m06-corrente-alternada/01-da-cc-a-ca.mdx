@@ -22,6 +22,7 @@ import CcCaGraphs from '../../../lessons/m06/figures/CcCaGraphs.astro';
 import AcGeneratorSketch from '../../../lessons/m06/figures/AcGeneratorSketch.astro';
 import SineCycleAnatomy from '../../../lessons/m06/figures/SineCycleAnatomy.astro';
 import GeradorOsciloscopio from '../../../lessons/m06/GeradorOsciloscopio.tsx';
+import { getPoster } from '../../../three/catalog';
 
 Pegue o carregador do seu celular e leia as letrinhas gravadas nele. Uma etiqueta típica diz algo como **Entrada: 100–240 V~ 50/60 Hz** e **Saída: 5 V ⎓ 2 A**. Numa caixinha do tamanho de um dedo, entram e saem dois tipos de corrente diferentes: o "~" e o "⎓". A central de um portão eletrônico faz a mesma coisa, com a rede de um lado e os 12 V da placa do outro.
 
@@ -70,7 +71,7 @@ A cada volta, a espira passa por duas posições especiais. De frente para o cam
 
 O osciloscópio, que você conheceu na aula <LinkAula id="m03-medicoes/05-osciloscopio" />, desenha a tensão ao longo do tempo. No gerador abaixo, ele mostra 50 ms na tela, 5 ms por divisão.
 
-<GeradorOsciloscopio client:visible />
+<GeradorOsciloscopio client:visible poster={getPoster('loop-generator')} />
 
 1. **Aperte Girar**, com 60 voltas por segundo. Acompanhe o ponto no osciloscópio e a espira juntos. Quando a espira passa na vertical, de frente para o campo, a tensão está em zero. Na horizontal, está no pico. Conte quantos ciclos cabem na tela: 3.
 2. **Mude para 50 voltas por segundo.** Agora cabem 2,5 ciclos, e o período sobe para 20 ms. Repare também que o pico cai de 12 V para 10 V: com ímãs fixos, girar mais devagar muda o fluxo mais devagar e induz menos tensão.

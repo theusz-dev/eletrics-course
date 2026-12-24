@@ -8,14 +8,12 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatNumber } from '../m00/formato';
+import Viewer from '../../three/core/Viewer';
 import { usePrefersReducedMotion } from './reduced-motion';
 import {
-  COIL_AXES,
   PHASES,
   coilCurrents,
-  coilField,
   direction,
-  fieldLocus,
   magnitude,
   rotation,
   statorField,
@@ -23,12 +21,6 @@ import {
 } from './campo-girante';
 import '../m00/widget.css';
 import './campo-girante.css';
-
-/* Stator drawing (viewBox 0 0 320 320). */
-const C = 160;
-const SCALE = 52; // px per one coil's peak field
-const RING_IN = 112;
-const RING_OUT = 138;
 
 /* Waves (viewBox 0 0 360 200). */
 const WX0 = 34;
@@ -51,8 +43,8 @@ const SPEEDS = [
   { id: 'rapido', label: 'Mais rápido', cps: 0.8 },
 ] as const;
 
-const DEG = Math.PI / 180;
-const px = (v: { x: number; y: number }) => ({ x: C + v.x * SCALE, y: C - v.y * SCALE });
+/** Slip of the cage in the animation (a loaded motor has 2 to 5 %; more here, to be seen). */
+const SLIP = 0.1;
 
 function wavePath(k: 0 | 1 | 2, feed: Feed): string {
   let d = '';
@@ -61,20 +53,6 @@ function wavePath(k: 0 | 1 | 2, feed: Feed): string {
     d += `${d ? 'L' : 'M'}${wx(t).toFixed(1)} ${wy(i).toFixed(1)}`;
   }
   return d;
-}
-
-/** Arrow from the centre to `tip` (px), with a head that scales down when short. */
-function arrow(tip: { x: number; y: number }, head: number): string {
-  const dx = tip.x - C;
-  const dy = tip.y - C;
-  const len = Math.hypot(dx, dy);
-  if (len < 1) return '';
-  const ux = dx / len;
-  const uy = dy / len;
-  const h = Math.min(head, len * 0.6);
-  const bx = tip.x - ux * h;
-  const by = tip.y - uy * h;
-  return `M${C} ${C}L${bx.toFixed(1)} ${by.toFixed(1)}M${tip.x.toFixed(1)} ${tip.y.toFixed(1)}L${(bx - uy * h * 0.55).toFixed(1)} ${(by + ux * h * 0.55).toFixed(1)}L${(bx + uy * h * 0.55).toFixed(1)} ${(by - ux * h * 0.55).toFixed(1)}Z`;
 }
 
 const SENSE_TEXT = {
@@ -92,9 +70,11 @@ const NOTES: Record<Feed, string> = {
     'Sem L3, as bobinas de L1 e L2 ficam em série e levam a mesma corrente. O campo só cresce, encolhe e troca de lado sobre a mesma linha: parado, o motor ronca e não parte.',
 };
 
-export default function CampoGirante() {
+export default function CampoGirante({ poster }: { poster?: string }) {
   const id = useId();
   const [theta, setTheta] = useState(0);
+  /** Degrees of field turned since the page opened, without wrapping. */
+  const [turned, setTurned] = useState(0);
   const [feed, setFeed] = useState<Feed>('normal');
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]['id']>('lento');
   const [playing, setPlaying] = useState(false);
@@ -109,6 +89,7 @@ export default function CampoGirante() {
       const dt = last === undefined ? 0 : Math.min(0.1, (time - last) / 1000);
       last = time;
       setTheta((t) => (t + dt * cps * 360) % 360);
+      setTurned((t) => t + dt * cps * 360);
       raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
@@ -119,12 +100,7 @@ export default function CampoGirante() {
   const field = statorField(theta, feed);
   const size = magnitude(field);
   const sense = rotation(feed);
-  const tip = px(field);
 
-  const locus = useMemo(() => {
-    const pts = fieldLocus(feed).map(px);
-    return pts.map((p, k) => `${k ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('');
-  }, [feed]);
   const waves = useMemo(
     () => [wavePath(0, feed), wavePath(1, feed), wavePath(2, feed)] as const,
     [feed],
@@ -135,6 +111,8 @@ export default function CampoGirante() {
     size < 0.02
       ? 'o campo resultante está zerado neste instante'
       : `o campo resultante tem ${formatNumber(size, 2)} vez o de uma bobina e aponta para ${formatNumber(direction(field), 0)}°`;
+  // The cage follows the field, a little slower (slip); without rotation it stays still.
+  const cage = sense === 0 ? 0 : sense * turned * (1 - SLIP);
   const statorLabel = `Estator com três bobinas a 120°, L1 em cima. Correntes agora: ${PHASES.map((p, k) => `${p} ${formatNumber(currents[k]!, 2)}`).join(', ')}. Neste instante ${fieldText}. Sentido de giro: ${SENSE_TEXT[sense].toLowerCase()}.`;
   const wavesLabel = `Correntes nas três bobinas ao longo de um ciclo, com o cursor em ${deg}°.${feed === 'falta-fase' ? ' A corrente de L3 é zero e as de L1 e L2 são iguais e opostas.' : ' As três ondas são iguais, defasadas de um terço de ciclo.'}`;
 
@@ -153,52 +131,18 @@ export default function CampoGirante() {
 
       <div className="lw__body campo__body">
         <div className="campo__views">
-          <svg className="campo__stator" viewBox="0 0 320 320" role="img" aria-label={statorLabel}>
-            <circle cx={C} cy={C} r={(RING_IN + RING_OUT) / 2} className="campo__ring" />
-            <circle cx={C} cy={C} r={RING_IN - 30} className="campo__rotor" />
-            <text x={C} y={C + RING_IN - 38} className="campo__caption">
-              rotor
-            </text>
-            {COIL_AXES.map((axis, k) => {
-              const i = currents[k]!;
-              return (
-                <g key={axis} transform={`rotate(${-axis + 90} ${C} ${C})`}>
-                  <rect
-                    x={C - 20}
-                    y={C - RING_OUT + 2}
-                    width={40}
-                    height={RING_OUT - RING_IN + 8}
-                    rx={5}
-                    className={`campo__coil campo__coil--${k + 1}`}
-                    style={{ fillOpacity: 0.15 + 0.75 * Math.abs(i) }}
-                  />
-                </g>
-              );
-            })}
-            {COIL_AXES.map((axis, k) => {
-              const r = RING_OUT + 14;
-              return (
-                <text
-                  key={`t${axis}`}
-                  x={C + Math.cos(axis * DEG) * r}
-                  y={C - Math.sin(axis * DEG) * r + 5}
-                  className={`campo__phase campo__phase--${k + 1}`}
-                >
-                  {PHASES[k]}
-                </text>
-              );
-            })}
-            <path d={locus} className="campo__locus" />
-            {COIL_AXES.map((axis, k) => (
-              <path
-                key={`a${axis}`}
-                d={arrow(px(coilField(currents[k]!, k as 0 | 1 | 2)), 9)}
-                className={`campo__arrow campo__arrow--${k + 1}`}
-              />
-            ))}
-            <path d={arrow(tip, 15)} className="campo__field" />
-            <circle cx={C} cy={C} r={4} className="campo__pivot" />
-          </svg>
+          <Viewer
+            part="rotating-field"
+            props={{ i1: currents[0], i2: currents[1], i3: currents[2], rotor: cage }}
+            height={400}
+            label="Estator com três pares de bobinas e rotor gaiola"
+            description={statorLabel}
+            poster={poster}
+          />
+          <p className="lw__note">
+            O rotor gira um pouco mais devagar que o campo. Na animação, a diferença está exagerada
+            para dar para ver.
+          </p>
 
           <svg className="campo__waves" viewBox="0 0 360 200" role="img" aria-label={wavesLabel}>
             <line x1={WX0} x2={WX1} y1={WY} y2={WY} className="campo__axis" />
