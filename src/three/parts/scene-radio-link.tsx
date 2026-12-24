@@ -104,6 +104,7 @@ export const meta: PartMeta = {
     ].filter(Boolean);
     return `Maquete fora de escala: pessoa com o controle a ${formatNumber(p.distance)} m do receptor, que tem ${formatNumber(p.antenna, 1)} cm de antena. ${things.length ? `No caminho: ${things.join(', ')}.` : 'Nada no caminho.'} O sinal ${p.distance <= p.range ? 'chega e o LED do receptor acende' : 'não chega ao receptor'}.`;
   },
+  animated: (props) => resolve(props).sending,
   view: [0.12, 0.42, 1],
   stage: {
     environment: 'externo',
