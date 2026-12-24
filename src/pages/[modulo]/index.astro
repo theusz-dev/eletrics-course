@@ -1,19 +1,29 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import ModuleLayout from '../../layouts/ModuleLayout.astro';
+import { getCourseData } from '../../course/data';
+import { upcoming } from '../../course/catalog';
 import { getCourse, lessonsOf } from '../../lib/content';
 import { neighbors } from '../../lib/course';
 import { moduleUrl } from '../../lib/url';
 
 export const getStaticPaths = (async () => {
   const { modules, listed } = await getCourse();
+  const catalog = (await getCourseData()).modules;
   return modules.map((module) => {
     const { prev, next } = neighbors(modules, module.id);
     const link = (m: typeof prev) =>
       m && { href: moduleUrl(m.id), kicker: `Módulo ${m.data.numero}`, title: m.data.titulo };
+    const planned = catalog.find((m) => m.id === module.id)?.lessons ?? [];
     return {
       params: { modulo: module.id },
-      props: { module, lessons: lessonsOf(listed, module.id), prev: link(prev), next: link(next) },
+      props: {
+        module,
+        lessons: lessonsOf(listed, module.id),
+        upcoming: upcoming(planned).map((l) => ({ number: l.number, title: l.titulo })),
+        prev: link(prev),
+        next: link(next),
+      },
     };
   });
 }) satisfies GetStaticPaths;

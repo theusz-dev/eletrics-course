@@ -12,11 +12,13 @@ interface Props {
   module: Module;
   /** Listed lessons of the module, in order. */
   lessons: Lesson[];
+  /** Planned lessons not written yet. */
+  upcoming?: { number: string; title: string }[];
   prev?: PagerLink | undefined;
   next?: PagerLink | undefined;
 }
 
-const { module, lessons, prev, next } = Astro.props;
+const { module, lessons, upcoming = [], prev, next } = Astro.props;
 const data = module.data;
 const minutes = totalMinutes(lessons);
 const duration =
@@ -88,6 +90,18 @@ const duration =
           As aulas deste módulo estão sendo escritas e aparecem aqui assim que ficarem prontas.
         </p>
       )}
+      {upcoming.length > 0 && (
+        <div class="module__upcoming">
+          <h3>Em breve neste módulo</h3>
+          <ul>
+            {upcoming.map((l) => (
+              <li>
+                <span class="num">{l.number}</span> {l.title}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
 
     <div class="module__pager">
@@ -97,6 +111,29 @@ const duration =
 </BaseLayout>
 
 <style>
+  .module__upcoming {
+    margin-top: 1.5rem;
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
+  }
+
+  .module__upcoming h3 {
+    margin-bottom: 0.5rem;
+    color: var(--fg);
+    font-size: 1rem;
+    font-weight: 650;
+  }
+
+  .module__upcoming ul {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .module__upcoming .num {
+    display: inline-block;
+    min-width: 2.75rem;
+  }
+
   .module {
     max-width: 56rem;
     margin: 0 auto;

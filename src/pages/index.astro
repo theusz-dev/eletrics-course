@@ -17,19 +17,19 @@ import { withBase } from '../lib/url';
 
 const { modules, lessons, tracks, terms } = await getCourseData();
 const ready = available(lessons);
+const parts = new Map<number, CatalogModule[]>();
+for (const m of modules) parts.set(m.parte, [...(parts.get(m.parte) ?? []), m]);
 const modulesLead =
-  `${plural(modules.length, 'módulo', 'módulos')} em quatro partes` +
+  `${plural(modules.length, 'módulo', 'módulos')} em ${parts.size} partes` +
   (ready.length < lessons.length
-    ? '. O curso está sendo publicado módulo a módulo; os que ainda não abriram aparecem como "em breve".'
+    ? ', do primeiro circuito às especializações. As aulas novas abrem aos poucos; as que ainda não saíram aparecem como "em breve".'
     : ', do primeiro circuito ao projeto completo. Cada aula mostra no topo o que vale ver antes dela.');
 const first = ready[0];
 const startHref = first?.href ?? modules[0]?.href ?? withBase('modulos/');
 
-const parts = new Map<number, CatalogModule[]>();
-for (const m of modules) parts.set(m.parte, [...(parts.get(m.parte) ?? []), m]);
-
 const gate = tracks.find((t) => t.id === 'portao-eletronico');
-const otherTracks = tracks.filter((t) => t !== gate);
+const otherTracks = tracks.filter((t) => t !== gate && t.grupo === 'inicio');
+const deeperTracks = tracks.filter((t) => t !== gate && t.grupo === 'aprofundar');
 
 const stats = [
   { value: modules.length, label: 'módulos' },
@@ -166,6 +166,18 @@ const gatePhases = [
             </li>
           ))}
         </ul>
+        {deeperTracks.length > 0 && (
+          <>
+            <h3 class="tracks__title">Para aprofundar</h3>
+            <ul class="tracks__others">
+              {deeperTracks.map((t) => (
+                <li>
+                  <TrackCard track={t} />
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     </section>
 
@@ -519,6 +531,12 @@ const gatePhases = [
   .tracks {
     display: grid;
     gap: 1rem;
+  }
+
+  .tracks__title {
+    margin-top: 1.5rem;
+    font-size: 1.25rem;
+    font-weight: 650;
   }
 
   .tracks__others {

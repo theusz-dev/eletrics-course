@@ -25,13 +25,14 @@ const text = z.string().trim().min(1);
 export const iconSchema = z.enum(ICON_NAMES);
 
 export const LEVELS = ['B', 'I', 'A'] as const;
+export const TRACK_GROUPS = ['inicio', 'aprofundar'] as const;
 export const SAFETY_LEVELS = ['nenhum', 'baixa-tensao', 'rede'] as const;
 
 /** src/content/modulos/mNN-*.yaml */
 export const moduleSchema = z.object({
   id: moduleId,
   numero: z.number().int().min(0).max(99),
-  parte: z.number().int().min(1).max(4),
+  parte: z.number().int().min(1).max(5),
   titulo: text,
   resumo: text,
   icone: iconSchema,
@@ -72,6 +73,8 @@ export const trackSchema = z.object({
   resumo: text,
   ordem: z.number().int().min(0),
   icone: iconSchema.optional(),
+  /** Starting point, or a specialization that builds on the course. */
+  grupo: z.enum(TRACK_GROUPS).default('inicio'),
   /** In study order: a module id (whole module) or a lesson id. */
   itens: z.array(z.union([lessonId, moduleId])).min(1),
 });
