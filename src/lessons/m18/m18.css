@@ -1,0 +1,96 @@
+/* Module 18: the appliance on the bench (BancadaAparelho.tsx). */
+
+.aparelho__sintoma {
+  margin: 0;
+}
+
+.aparelho__desenho {
+  display: block;
+  width: 100%;
+  max-width: 36rem;
+  height: auto;
+  margin: 0 auto;
+  font-family: var(--font-sans);
+}
+
+.aparelho__fio {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aparelho__peca {
+  fill: var(--surface-2);
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.aparelho__base {
+  stroke: var(--copper);
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+
+.aparelho__rotulo {
+  fill: var(--fg-muted);
+  font-size: 12px;
+}
+
+.aparelho__rotulo--meio {
+  text-anchor: middle;
+}
+
+.aparelho__ponto {
+  cursor: pointer;
+}
+
+.aparelho__alvo {
+  fill: transparent;
+}
+
+.aparelho__no {
+  fill: var(--bg);
+  stroke: var(--fg);
+  stroke-width: 2;
+}
+
+.aparelho__ponto[data-probe='red'] .aparelho__no {
+  fill: #d0312d;
+  stroke: #d0312d;
+}
+
+.aparelho__ponto[data-probe='black'] .aparelho__no {
+  fill: var(--fg);
+}
+
+.aparelho__nome {
+  fill: var(--fg);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.aparelho__leitura {
+  font-variant-numeric: tabular-nums;
+}
+
+.aparelho__botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.aparelho__log ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.aparelho__resultado[data-ok='sim'] strong {
+  color: var(--success);
+}
+
+.aparelho__resultado[data-ok='nao'] strong {
+  color: var(--danger);
+}
