@@ -90,7 +90,13 @@
   background: var(--surface);
 }
 
-.labsens__scene svg,
+.labsens__scene--3d {
+  grid-column: 1 / -1;
+  padding: 0;
+  border: 0;
+}
+
+.labsens__scene > svg,
 .labsens__plot svg {
   display: block;
   width: 100%;
@@ -254,53 +260,6 @@
 }
 
 /* PIR */
-
-.labsens-zone {
-  fill: var(--accent-soft);
-  stroke: var(--border);
-  stroke-width: 0.75;
-}
-
-.labsens-zone.is-alt {
-  fill: var(--surface);
-}
-
-.labsens-zone.is-here {
-  fill: var(--warning-soft);
-  stroke: var(--warning-border);
-}
-
-.labsens-walk {
-  stroke: var(--border-strong);
-  stroke-dasharray: 4 4;
-}
-
-.labsens-person circle {
-  fill: var(--copper);
-  opacity: 0.85;
-}
-
-.labsens-person .labsens-person__head {
-  fill: var(--bg);
-  opacity: 1;
-}
-
-.labsens-pir rect {
-  fill: var(--surface);
-  stroke: var(--fg-subtle);
-  stroke-width: 1.5;
-}
-
-.labsens-pir path {
-  fill: var(--bg);
-  stroke: var(--fg-subtle);
-  stroke-width: 1.5;
-}
-
-.labsens-pir.is-on path {
-  fill: var(--success-soft);
-  stroke: var(--success);
-}
 
 /* Ultrasound */
 

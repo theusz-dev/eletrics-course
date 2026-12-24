@@ -184,4 +184,14 @@ export default defineCircuit({
       at: 1,
     },
   ],
+  scene3d: {
+    scene: 'farol',
+    bindings: {
+      left: 'L1.brightness',
+      right: 'L2.brightness',
+      relay: 'K1.closed',
+      blown: 'F1.blown',
+      short: 'CC.closed',
+    },
+  },
 });

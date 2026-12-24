@@ -5,6 +5,7 @@
  * camera sees it. Logic in nec.ts.
  */
 import { useEffect, useId, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import { formatNumber, NBSP } from '../m00/formato';
 import {
   ADDRESS,
@@ -50,6 +51,31 @@ function place(pulses: Pulse[], t0 = 0): Placed[] {
   return out;
 }
 
+interface Tv {
+  on: boolean;
+  volume: number;
+  channel: number;
+  muted: boolean;
+}
+
+/** What the TV does with each command; off, it only listens to the power key. */
+function obey(tv: Tv, key: string): Tv {
+  if (key === 'liga') return { ...tv, on: !tv.on };
+  if (!tv.on) return tv;
+  switch (key) {
+    case 'vol-mais':
+      return { ...tv, volume: Math.min(20, tv.volume + 1), muted: false };
+    case 'vol-menos':
+      return { ...tv, volume: Math.max(0, tv.volume - 1), muted: false };
+    case 'canal-mais':
+      return { ...tv, channel: (tv.channel % 13) + 1 };
+    case 'mudo':
+      return { ...tv, muted: !tv.muted };
+    default:
+      return tv;
+  }
+}
+
 export default function ControleIR() {
   const id = useId();
   const [key, setKey] = useState(KEYS[0]!.id);
@@ -57,6 +83,7 @@ export default function ControleIR() {
   const [camera, setCamera] = useState(false);
   const [presses, setPresses] = useState(0);
   const [flashing, setFlashing] = useState(false);
+  const [tv, setTv] = useState({ on: true, volume: 8, channel: 4, muted: false });
 
   useEffect(() => {
     if (!presses) return;
@@ -93,6 +120,12 @@ export default function ControleIR() {
         </p>
       </header>
 
+      <Palco
+        part="scene-tv-remote"
+        label={`TV ${tv.on ? `ligada no canal ${tv.channel}, volume ${tv.muted ? 'mudo' : tv.volume}` : 'desligada'}`}
+        height={340}
+        props={{ ...tv, sending: flashing, camera }}
+      />
       <div className="lw__body">
         <div className="ir__top">
           <svg
@@ -164,6 +197,7 @@ export default function ControleIR() {
               onClick={() => {
                 setPresses((n) => n + 1);
                 setFlashing(true);
+                setTv((t) => obey(t, key));
               }}
             >
               Apertar

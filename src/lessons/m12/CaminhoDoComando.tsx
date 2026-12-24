@@ -7,6 +7,7 @@
  * in caminho.ts. Used as `<CaminhoDoComando client:visible />`.
  */
 import { useEffect, useId, useState } from 'react';
+import Palco from '../../scenes/Palco';
 import { formatNumber } from '../m00/formato';
 import {
   CASA_INICIAL,
@@ -251,6 +252,23 @@ export default function CaminhoDoComando({
           </button>
         </div>
 
+        <Palco
+          part="scene-smart-room"
+          label={`Sala com o relé inteligente: lâmpada ${acesa ? 'acesa' : 'apagada'}`}
+          height={400}
+          props={{
+            network: true,
+            lamp: acesa ? 1 : 0,
+            day: 0.05,
+            person: -1,
+            sensor: false,
+            phoneAway: cond.foraDeCasa,
+            switchOn: casa.lampada,
+            power: !cond.faltaEnergia,
+            ...trechoNaSala(envio, progresso, ultimo),
+          }}
+          onPick={(id) => id === 'interruptor' && mandar('interruptor')}
+        />
         <div ref={setFigura} className="caminho__figure">
           <Mapa
             d={d}
@@ -306,6 +324,17 @@ export default function CaminhoDoComando({
       </div>
     </section>
   );
+}
+
+/** The hop the command is on now, for the room; the cloud is out of the window. */
+function trechoNaSala(envio: Envio | null, progresso: number, ultimo: Resultado | null) {
+  const r = envio?.resultado ?? ultimo;
+  if (!r || (!envio && r.chegou)) return { hop: '', broken: false };
+  const k = envio ? Math.min(Math.floor(progresso), r.caminho.length - 1) : r.paradaEm!;
+  const tr = r.caminho[k]!;
+  const lugar = (n: No) => (n === 'nuvem' ? 'internet' : n);
+  const [de, para] = [lugar(tr.de), lugar(tr.para)];
+  return { hop: de === para ? '' : `${de}>${para}`, broken: r.paradaEm === k };
 }
 
 function Toggle({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {

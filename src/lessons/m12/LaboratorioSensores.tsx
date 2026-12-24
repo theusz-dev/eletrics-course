@@ -14,6 +14,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import Palco from '../../scenes/Palco';
 import { NBSP, formatNumber } from '../m00/formato';
 import { PIR_DT, PIR_JANELA, PirSim } from './pir-sim';
 import {
@@ -24,7 +25,6 @@ import {
   IR_VCC,
   LSB,
   PIR,
-  PIR_CAMPO,
   PIR_TEMPOS,
   REDE_HZ,
   REDE_V,
@@ -221,6 +221,7 @@ function PainelPir({ uid }: { uid: string }) {
   useVisivel(root, onVisible);
 
   const alto = s.estado.saida;
+  const zona = zonaPir(s.x);
   let situacao: string;
   if (alto) situacao = `fica em HIGH por mais ${fix(s.estado.restante, 1)} s`;
   else if (s.estado.bloqueio > 0)
@@ -229,8 +230,20 @@ function PainelPir({ uid }: { uid: string }) {
 
   return (
     <div ref={setRoot} className="labsens__grid">
-      <div className="labsens__scene">
-        <PirScene x={s.x} detectando={alto} />
+      <div className="labsens__scene labsens__scene--3d">
+        <Palco
+          part="scene-smart-room"
+          label={`Sala com sensor de presença: pessoa ${zona === null ? 'fora do campo do sensor' : `na zona ${zona + 1} da lente`}`}
+          height={360}
+          props={{
+            sensor: true,
+            detecting: alto,
+            lamp: alto ? 1 : 0,
+            day: 0.05,
+            person: Number(s.x.toFixed(2)),
+            walking: s.andando,
+          }}
+        />
       </div>
       <div className="lw__controls">
         <Faixa
@@ -305,51 +318,6 @@ function PainelPir({ uid }: { uid: string }) {
         </p>
       </div>
     </div>
-  );
-}
-
-/** Top view: sensor at the bottom, lens zones fanning out, person walking along y = 64. */
-function PirScene({ x, detectando }: { x: number; detectando: boolean }) {
-  const sx = 180;
-  const sy = 176;
-  const line = 64;
-  const px = 20 + x * 320;
-  const zona = zonaPir(x);
-  const bounds = Array.from(
-    { length: PIR_CAMPO.zonas + 1 },
-    (_, k) => 20 + (PIR_CAMPO.de + ((PIR_CAMPO.ate - PIR_CAMPO.de) * k) / PIR_CAMPO.zonas) * 320,
-  );
-  // Extend each ray from the sensor through the walking line up to y = 14.
-  const far = (bx: number) => sx + ((bx - sx) * (sy - 14)) / (sy - line);
-  return (
-    <svg
-      viewBox="0 0 360 196"
-      role="img"
-      aria-label={`Pessoa a ${pct(x)} da largura da sala, ${zona === null ? 'fora do campo do sensor' : `na zona ${zona + 1} da lente`}.`}
-    >
-      {bounds.slice(0, -1).map((b, k) => (
-        <polygon
-          key={k}
-          className={`labsens-zone${k % 2 ? ' is-alt' : ''}${zona === k ? ' is-here' : ''}`}
-          points={`${sx},${sy} ${far(b)},14 ${far(bounds[k + 1]!)},14`}
-        />
-      ))}
-      <line className="labsens-walk" x1="12" y1={line} x2="348" y2={line} />
-      <g className="labsens-person" transform={`translate(${px} ${line})`}>
-        <circle r="11" />
-        <circle className="labsens-person__head" r="5" />
-      </g>
-      <g className={`labsens-pir${detectando ? ' is-on' : ''}`}>
-        <rect x={sx - 18} y={sy - 4} width="36" height="16" rx="2" />
-        <path d={`M${sx - 12} ${sy - 4} a12 12 0 0 1 24 0`} />
-      </g>
-      <text className="labsens-label" x="12" y="190">
-        lente de Fresnel: 8 zonas
-      </text>
-      <text className="labsens-label" x="348" y="190" textAnchor="end">
-        {detectando ? 'OUT em HIGH' : 'OUT em LOW'}
-      </text>
-    </svg>
   );
 }
 

@@ -8,9 +8,14 @@
  * touch only at points (high contact resistance, heats and blackens).
  * `tape` covers the splice with PVC electrical tape, half-overlapped turns,
  * extending past the bare copper onto the insulation.
+ *
+ * `heat` is the power lost in the contact (W): the insulation next to the
+ * splice browns, then chars and smokes, and the copper starts to glow.
  */
-import { CatmullRomCurve3, Vector3, type BufferGeometry } from 'three';
+import { CatmullRomCurve3, Color, Vector3, type BufferGeometry } from 'three';
 import { formatNumber } from '../core/format';
+import { emission, GlowSprite } from '../fx/glow';
+import { Smoke } from '../fx/Smoke';
 import { Material } from '../materials/Material';
 import { axialLathe, tube } from '../shapes/geometry';
 import { useDisposable } from '../shapes/Wire';
@@ -27,6 +32,8 @@ export interface WireSpliceProps {
   tape?: boolean;
   /** Wires in the pigtail (2 or 3). */
   wires?: number;
+  /** Heat made in the contact (W), 0 to 60. */
+  heat?: number;
 }
 
 const KINDS: SpliceKind[] = ['prolongamento', 'rabo-de-rato', 'derivacao'];
@@ -49,6 +56,7 @@ function resolve(props: PartProps) {
     loose: p.quality === 'frouxa',
     tape: p.tape === true,
     wires: Number(p.wires) === 3 ? 3 : 2,
+    heat: Math.min(60, Math.max(0, Number(p.heat) || 0)),
   };
 }
 
@@ -58,7 +66,14 @@ export const meta: PartMeta = {
   category: 'conexoes',
   summary:
     'Emendas de fio rígido feitas à mão: prolongamento, rabo de rato e derivação, bem apertadas ou frouxas, com ou sem fita isolante.',
-  defaults: { type: 'prolongamento', section: 2.5, quality: 'firme', tape: false, wires: 2 },
+  defaults: {
+    type: 'prolongamento',
+    section: 2.5,
+    quality: 'firme',
+    tape: false,
+    wires: 2,
+    heat: 0,
+  },
   controls: {
     type: {
       kind: 'select',
@@ -80,6 +95,7 @@ export const meta: PartMeta = {
     },
     tape: { kind: 'toggle', label: 'Fita isolante' },
     wires: { kind: 'number', label: 'Fios no rabo de rato', min: 2, max: 3, step: 1 },
+    heat: { kind: 'number', label: 'Calor no contato', min: 0, max: 60, step: 1, unit: 'W' },
   },
   annotations: (props) => {
     const p = resolve(props);
@@ -130,7 +146,15 @@ export const meta: PartMeta = {
     const tape = p.tape
       ? ' A emenda está coberta com fita isolante.'
       : ' Sem fita: o cobre aparece.';
-    return `${what[p.type]}, ${formatNumber(p.section)} mm². ${fit}${tape}`;
+    const heat =
+      p.heat < 1
+        ? ''
+        : p.heat < 5
+          ? ' O contato está morno.'
+          : p.heat < 15
+            ? ' O contato está quente: a isolação ao lado escureceu.'
+            : ' O contato está em brasa: a isolação queimou e solta fumaça.';
+    return `${what[p.type]}, ${formatNumber(p.section)} mm². ${fit}${tape}${heat}`;
   },
   view: [0.2, 1, 1],
 };
@@ -157,12 +181,59 @@ function copperTube(points: Vec3[], radius: number): BufferGeometry {
   return tube(curve, radius, { radial: 10, segments: points.length * 3 });
 }
 
-function Copper({ points, radius }: { points: Vec3[]; radius: number }) {
+function Copper({ points, radius, heat = 0 }: { points: Vec3[]; radius: number; heat?: number }) {
   const geometry = useDisposable(() => copperTube(points, radius), [points, radius]);
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <Material preset="copper" roughness={0.3} />
+      <Material
+        preset="copper"
+        roughness={0.3 + 0.5 * Math.min(1, heat / 15)}
+        color={heatedCopper(heat)}
+        {...emission('#ff5a1c', glowOf(heat), 1.1)}
+      />
     </mesh>
+  );
+}
+
+/** Copper starts to glow somewhere above 15 W in so small a contact. */
+const glowOf = (heat: number) => Math.min(1, Math.max(0, (heat - 12) / 30));
+
+/** Copper oxidizes as it heats: bright, brown, almost black. */
+const heatedCopper = (heat: number) =>
+  `#${new Color('#c87443').lerp(new Color('#2e1a14'), Math.min(1, heat / 18)).getHexString()}`;
+
+/** Thin layers that add up, so the burn fades along the wire. */
+const CHAR_BANDS = [1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2];
+
+/** Browned and charred insulation, creeping away from the splice (`from` → outwards). */
+function Char({ from, dir, r, heat }: { from: number; dir: 1 | -1; r: number; heat: number }) {
+  const amount = Math.min(1, Math.max(0, (heat - 2) / 16));
+  if (amount <= 0) return null;
+  return (
+    <>
+      {CHAR_BANDS.map((part, i) => {
+        const length = 22 * amount * part + 1;
+        return (
+          <mesh
+            key={part}
+            position={[from + (dir * length) / 2, 0, 0]}
+            rotation={[0, 0, Math.PI / 2]}
+          >
+            <cylinderGeometry
+              args={[r + 0.012 * (i + 1), r + 0.012 * (i + 1), length, 32, 1, true]}
+            />
+            <Material
+              preset="pvc"
+              color="#1a0f0a"
+              roughness={0.95}
+              transparent
+              opacity={0.12 + 0.2 * amount}
+              depthWrite={false}
+            />
+          </mesh>
+        );
+      })}
+    </>
   );
 }
 
@@ -300,7 +371,7 @@ export default function WireSplice(props: WireSpliceProps) {
           [-wrap, 0, 0],
         ]}
         section={p.section}
-        color="preto"
+        color={p.heat > 0 ? 'vermelho' : 'preto'}
         strip={0}
         stripEnd={0.01}
         marking={false}
@@ -311,7 +382,7 @@ export default function WireSplice(props: WireSpliceProps) {
           [wrap, 0, 0],
         ]}
         section={p.section}
-        color="preto"
+        color={p.heat > 0 ? 'vermelho' : 'preto'}
         strip={0}
         stripEnd={0.01}
         marking={false}
@@ -323,6 +394,7 @@ export default function WireSplice(props: WireSpliceProps) {
           [0.6, 0, 0],
         ]}
         radius={rc}
+        heat={p.heat}
       />
       <Copper
         points={[
@@ -331,9 +403,21 @@ export default function WireSplice(props: WireSpliceProps) {
           [-0.6, 0, 0],
         ]}
         radius={rc}
+        heat={p.heat}
       />
-      <Copper points={helix(0.6, wrap, d, pitch)} radius={rc} />
-      <Copper points={helix(-0.6, -wrap, d, pitch, Math.PI)} radius={rc} />
+      <Copper points={helix(0.6, wrap, d, pitch)} radius={rc} heat={p.heat} />
+      <Copper points={helix(-0.6, -wrap, d, pitch, Math.PI)} radius={rc} heat={p.heat} />
+      <Char from={wrap} dir={1} r={D / 2} heat={p.heat} />
+      <Char from={-wrap} dir={-1} r={D / 2} heat={p.heat} />
+      {p.heat > 8 && (
+        <Smoke
+          position={[0, d, 0]}
+          radius={5}
+          height={70}
+          intensity={Math.min(1.6, (p.heat - 8) / 18)}
+        />
+      )}
+      <GlowSprite color="#ff6a28" intensity={glowOf(p.heat) * 0.8} size={46} />
       {p.tape && <Tape x0={-wrap - 7} x1={wrap + 7} r={D * 1.05} />}
     </group>
   );

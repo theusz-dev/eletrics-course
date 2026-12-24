@@ -195,4 +195,13 @@ export default defineCircuit({
       solution: { 'S1.pressed': true, 'RC.resistance': GATE_CABLES.dobrado },
     },
   ],
+  scene3d: {
+    scene: 'portao-social',
+    bindings: {
+      house: 'S1.pressed',
+      garden: 'S2.pressed',
+      open: 'FE1.open',
+      current: 'FE1.current',
+    },
+  },
 });
