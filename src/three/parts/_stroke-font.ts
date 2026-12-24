@@ -63,12 +63,10 @@ export function strokeText(text: string, [cx, cy]: Point, size: number): Point[]
       out.push(
         stroke
           .split('-')
-          .map(
-            (p): Point => [
-              cx + (i * advance + Number(p[0]) - width / 2) * k,
-              cy + (Number(p[1]) - 3) * k,
-            ],
-          ),
+          .map((p): Point => [
+            cx + (i * advance + Number(p[0]) - width / 2) * k,
+            cy + (Number(p[1]) - 3) * k,
+          ]),
       );
   });
   return out;
