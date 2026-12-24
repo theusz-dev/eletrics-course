@@ -1,0 +1,181 @@
+---
+titulo: Conferir e fabricar
+modulo: m24-projeto-de-placas
+ordem: 5
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Rodar o verificador de regras e entender o que ele não confere
+  - Reconhecer cada arquivo do pacote de fabricação (Gerber e furação)
+  - Conferir o pacote num visualizador antes de enviar
+  - Escolher as opções do pedido sabendo o que muda em cada uma
+prerequisitos:
+  - m24-projeto-de-placas/04-posicionamento-e-trilhas
+  - m14-placas/02-anatomia-da-placa
+tags: [Gerber, furação, Excellon, DRC, fabricação de placas, KiCad]
+seguranca: baixa-tensao
+rascunho: false
+---
+
+import { getPoster } from '../../../three/catalog';
+import CamadasGerber from '../../../lessons/m24/CamadasGerber.tsx';
+
+Você desenhou a placa, a tela mostra tudo verde e a vontade é clicar em "fazer pedido". Placas erradas quase nunca vêm de um erro visível no editor: vêm de um arquivo que faltou, de uma fenda que não foi exportada ou de um furo do tamanho errado. A fábrica produz o que está no pacote, não o que você quis dizer.
+
+## Duas conferências antes de enviar
+
+**1. Regras de projeto (DRC).** O programa confere as <Term id="regra-de-projeto">regras de projeto</Term>: largura mínima de trilha, distância mínima entre cobres, cobre perto da borda, furo mínimo. No KiCad, ele fica em *Inspecionar → Verificador de regras de design*. Antes de rodar, ajuste as regras aos limites da fábrica que vai usar. O verificador não sabe se o circuito está certo, se a corrente cabe na trilha (a menos que você tenha criado regras para isso) nem se uma peça existe com aquele encaixe.
+
+**2. Comparação com o esquema.** Confira que não sobra ligação sem rotear e que o desenho ainda bate com o esquema. Imprima a placa em escala 1:1 e ponha as peças reais por cima do papel: é a forma mais barata de pegar um encaixe errado.
+
+## O que vai no pacote
+
+A fábrica recebe um arquivo <Term id="gerber">Gerber</Term> por camada, mais um arquivo de furação:
+
+| Arquivo | O que descreve |
+|---|---|
+| Cobre de cima e de baixo | Trilhas, ilhas e planos de cada face |
+| Máscara de cima e de baixo | As **aberturas** na tinta, onde o cobre fica exposto |
+| Serigrafia | Textos e contornos impressos em branco |
+| Contorno (*Edge.Cuts*) | O formato da placa, incluindo recortes e fendas |
+| Furação (*.drl*) | Posição e diâmetro de cada furo |
+
+Repare na máscara: o arquivo lista **onde não vai tinta**. Se ele sair vazio, a placa vem coberta de tinta, inclusive as ilhas.
+
+No KiCad, o caminho é *Arquivo → Fabricação → Gerbers* e, dentro dessa janela, *Gerar arquivos de furação*. Junte tudo num `.zip`. A documentação e os nomes de menu mudam entre versões, então confira a versão que você usa.
+
+## Explore: os quatro pacotes
+
+<CamadasGerber client:visible poster={getPoster('relay-driver-board')} />
+
+1. No pacote que você está olhando, deixe só **Cobre de baixo** ligado. Onde está o plano de terra? O que são os círculos escuros em volta de algumas ilhas?
+2. Ligue só o **Contorno** e compare entre os pacotes.
+3. Ligue o **Cobre de cima** e a **Furação**. Cada ilha tem um furo no meio?
+4. Só então responda o que há de errado em cada pacote.
+
+## Exemplo resolvido: um arquivo por dentro
+
+Um Gerber é texto. No cobre de cima do pacote certo aparecem linhas como estas:
+
+```text
+%FSLAX46Y46*%
+%MOMM*%
+%ADD10C,0.800*%
+D10*
+X6050000Y25080000D02*
+X6050000Y32000000D01*
+```
+
+- `%MOMM*%` diz que a unidade é milímetro, e `%FSLAX46Y46*%`, que os números têm 6 casas decimais. Então `X6050000` é 6,05 mm.
+- `%ADD10C,0.800*%` cria a "ferramenta" D10: um círculo de 0,8 mm. A trilha que usa D10 tem essa largura.
+- `D02` leva a ponta até o ponto sem desenhar; `D01` desenha até o ponto.
+- No Gerber, o eixo Y aponta para cima, ao contrário da tela.
+
+Essa conta de casas decimais é a causa de um erro clássico: ler um arquivo em polegadas como se fosse milímetros faz a placa vir 25,4 vezes menor ou maior.
+
+## As opções do pedido
+
+Fábricas pedem mais alguns dados. Os mais comuns, e o que mudam:
+
+| Opção | O que decide |
+|---|---|
+| Camadas | 2 no nosso módulo |
+| Espessura da placa | 1,6 mm é o padrão |
+| Espessura do cobre | 35 µm (1 oz); 70 µm para correntes altas, mais caro |
+| Cor da máscara | Estética; o verde é o mais barato e fácil de inspecionar |
+| Acabamento | HASL (estanhado) é o barato; ENIG (ouro) é liso, bom para SMD pequeno |
+| Quantidade | Há um mínimo, em geral 5 unidades |
+
+Confira as **capacidades** da fábrica antes de desenhar: trilha mínima, distância mínima, menor furo e largura mínima de fenda. Elas variam de uma para outra e mudam com o tempo.
+
+<RealCase title="A fenda que não chegou à fábrica">
+
+Uma fonte pequena tinha uma fenda desenhada na camada de serigrafia, para lembrar onde cortar. A fábrica imprimiu a linha em branco e não cortou nada: as dez placas vieram inteiras, com o primário e o secundário separados só por tinta. A fenda precisa estar no arquivo de contorno. O erro apareceria num visualizador de Gerber antes do pedido.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Enviar sem abrir o pacote num visualizador.** Abrir os arquivos exportados leva cinco minutos.
+- **Exportar só as camadas que aparecem na tela.** Camadas escondidas também precisam ser marcadas na exportação.
+- **Confundir furo com ilha.** A ilha precisa ser maior que o furo, com folga para a perna e para a solda.
+- **Achar que DRC sem erros é projeto certo.** Ele confere regras, não o circuito.
+- **Placa para a rede.** Uma placa que comuta 127 V ou 220 V precisa de isolação conferida e caixa fechada antes de ligar. A primeira energização é assunto da aula 24.7.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'associar',
+      prompt: 'Associe cada arquivo ao que ele descreve.',
+      pairs: [
+        ['Máscara', 'Onde a tinta não vai'],
+        ['Contorno', 'Formato da placa e fendas'],
+        ['Furação', 'Posição e diâmetro dos furos'],
+        ['Serigrafia', 'Textos impressos'],
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Num Gerber com `%MOMM*%` e formato 4.6, `X25400000` é quantos milímetros?',
+      answer: 25.4,
+      tolerance: 0.001,
+      unit: 'mm',
+      explanation: 'São 6 casas decimais: 25.400.000 / 1.000.000 = 25,4 mm (uma polegada).',
+    },
+    {
+      type: 'vf',
+      prompt: 'Um arquivo de máscara vazio faz a placa vir com as ilhas descobertas.',
+      answer: false,
+      explanation:
+        'É o contrário: a máscara lista as aberturas. Vazia, a tinta cobre tudo, inclusive as ilhas.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O DRC passou sem erros. O que ele NÃO garante?',
+      options: [
+        {
+          text: 'Que o circuito vai funcionar e que as peças cabem',
+          correct: true,
+          feedback: 'Ele confere o desenho contra as regras escritas. Circuito e encaixe você confere de outra forma.',
+        },
+        {
+          text: 'Que nenhum cobre de redes diferentes se toca',
+          feedback: 'Isso o DRC confere: curto entre redes é o erro mais básico.',
+        },
+        {
+          text: 'Que a distância mínima é respeitada',
+          feedback: 'Também é uma regra que o DRC confere.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual é a forma mais barata de pegar um encaixe de peça errado antes de fabricar?',
+      options: [
+        {
+          text: 'Imprimir em escala 1:1 e pôr as peças sobre o papel',
+          correct: true,
+          feedback: 'Custa uma folha e evita um lote perdido.',
+        },
+        {
+          text: 'Fabricar um lote e testar',
+          feedback: 'Funciona, mas custa dinheiro e semanas. Confira antes.',
+        },
+        {
+          text: 'Aumentar os furos por garantia',
+          feedback: 'Furos grandes demais dificultam a solda e não corrigem o espaçamento entre pinos.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Antes de enviar: DRC com as regras da fábrica, nada sem rotear e papel em escala 1:1.
+- O pacote é um Gerber por camada, um arquivo de furação e o contorno com os recortes.
+- A máscara lista **aberturas**, não a tinta.
+- Abra o pacote num visualizador de Gerber antes do pedido.
+- Cor e acabamento mudam preço e solda; a espessura do cobre muda a corrente que a placa aguenta.
