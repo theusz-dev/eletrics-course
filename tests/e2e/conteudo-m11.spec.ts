@@ -108,7 +108,7 @@ test.describe('módulo 11: eletrônica digital', () => {
     await page.goto(`${MODULE}05-ci-555/`);
     const widget = await hydrated(page, '.calc555');
     await widget.getByText('Monoestável (temporizador)').click();
-    await widget.getByLabel('R (do VCC aos pinos 6 e 7)').selectOption({ label: '220 kΩ' });
+    await widget.getByLabel('R (do VCC aos pinos 6 e 7)').selectOption('220000');
     const output = widget.locator('[data-saida]');
     await expect(output).toHaveAttribute('data-saida', 'baixa');
     await widget.getByRole('button', { name: 'Apertar o botão de disparo' }).click();

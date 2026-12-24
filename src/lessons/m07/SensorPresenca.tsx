@@ -5,7 +5,7 @@
  * lamp does. The rules are in ./sensor-presenca.ts (unit-tested); this file
  * only runs the clock and draws.
  */
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { formatNumber } from '../m00/formato';
 import Viewer from '../../three/core/Viewer';
 import {
@@ -188,7 +188,7 @@ export default function SensorPresenca({ poster }: { poster?: string }) {
   const night = ambient.lux < 10;
   const dusk = !night && ambient.lux < 100;
 
-  const summary = `Corredor ${
+  const sceneText = `Corredor ${
     night ? 'à noite' : dusk ? 'no fim de tarde' : 'de dia'
   }, ${ambient.lux} lx. ${
     state.mode === 'fora'
@@ -196,7 +196,30 @@ export default function SensorPresenca({ poster }: { poster?: string }) {
       : state.mode === 'parado'
         ? 'Uma pessoa parada embaixo do sensor.'
         : 'Uma pessoa andando pelo corredor.'
-  } Luz ${on ? `acesa, apaga em ${formatNumber(left, 0)} s se nada se mexer` : 'apagada'}.`;
+  } Luz ${on ? 'acesa' : 'apagada'}.`;
+
+  // The clock ticks ten times a second: the 3D scene only redraws when something in it changes.
+  const { mode } = state;
+  const scene = useMemo(
+    () => (
+      <Viewer
+        part="presence-hallway"
+        props={{
+          x: place,
+          mode: mode,
+          waving,
+          lit: on,
+          sky: ambientId,
+          seeing: mode === 'andando' || waving,
+        }}
+        height={340}
+        label="Corredor com sensor de presença"
+        description={sceneText}
+        poster={poster}
+      />
+    ),
+    [place, mode, waving, on, ambientId, sceneText, poster],
+  );
 
   // Timeline (viewBox 0 0 360 70).
   const tx = (t: number) => 10 + ((t - (state.t - WINDOW)) / WINDOW) * 340;
@@ -219,21 +242,7 @@ export default function SensorPresenca({ poster }: { poster?: string }) {
       </header>
 
       <div className="lw__body">
-        <Viewer
-          part="presence-hallway"
-          props={{
-            x: place,
-            mode: state.mode,
-            waving,
-            lit: on,
-            sky: ambientId,
-            seeing: busy || waving,
-          }}
-          height={340}
-          label="Corredor com sensor de presença"
-          description={summary}
-          poster={poster}
-        />
+        {scene}
 
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">
