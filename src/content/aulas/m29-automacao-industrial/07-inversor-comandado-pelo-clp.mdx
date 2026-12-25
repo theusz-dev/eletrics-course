@@ -1,0 +1,156 @@
+---
+titulo: O inversor comandado pelo CLP
+modulo: m29-automacao-industrial
+ordem: 7
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Ligar o inversor ao CLP por bornes digitais, referência analógica e sinais de retorno
+  - Calcular a distância de parada de uma esteira com a rampa e o tempo de reação
+  - Explicar por que a varredura espalha o ponto de parada e como a segunda velocidade resolve
+  - Separar o comando de operação da parada de segurança do inversor
+prerequisitos:
+  - m19-comandos-eletricos/05-soft-starter-e-inversor
+  - m29-automacao-industrial/04-encoder-e-contagem-rapida
+tags: [inversor de frequência, CLP, rampa, posicionamento, esteira, multivelocidade, STO]
+seguranca: rede
+---
+
+import ParadaNaEsteira from '../../../lessons/m29/ParadaNaEsteira.tsx';
+
+<Callout type="seguranca-rede">
+  O inversor é ligado à rede e guarda energia nos capacitores do barramento por minutos depois de
+  desligado. Antes de mexer nos bornes de força ou de comando: desligue, bloqueie e sinalize, espere o
+  tempo indicado no manual e meça a ausência de tensão na entrada, na saída e no barramento com um
+  instrumento testado. Os bornes de comando ficam a centímetros dos de força. Não trabalhe sozinho em
+  painel energizado. Aqui você trabalha no simulador.
+</Callout>
+
+Um robô pega caixas no fim de uma esteira. Ele foi programado para fechar a garra num ponto fixo, e aceita no máximo 2 mm de diferença entre uma caixa e outra. A esteira anda a 600 mm/s, puxada por um motor num <Term id="inversor-de-frequencia">inversor de frequência</Term>. Quando um sensor vê a caixa, o CLP manda parar. Algumas caixas param no lugar; outras, 5 mm adiante, e o robô erra. Ninguém mexeu em nada. Nesta aula você vai descobrir de onde vem essa diferença e como as fábricas resolvem.
+
+## Três jeitos de o CLP mandar no inversor
+
+Na <LinkAula id="m19-comandos-eletricos/05-soft-starter-e-inversor" /> você ajustou um inversor pelo teclado. Na máquina automática, quem manda é o CLP, e há três caminhos, muitas vezes usados juntos:
+
+**1. Bornes digitais.** Entradas de 24 V no inversor, ligadas a saídas do CLP:
+
+- **Gira / para:** com o sinal, o inversor acelera pela rampa até a frequência ajustada; sem o sinal, desacelera pela rampa até parar.
+- **Sentido:** horário ou anti-horário.
+- **Multivelocidade:** duas ou três entradas que, combinadas, escolhem uma entre várias frequências pré-ajustadas nos parâmetros (por exemplo, 60 Hz e 10 Hz).
+- **Rearme de falha.**
+
+**2. Referência analógica.** Uma saída analógica do CLP, de 0 a 10 V ou 4 a 20 mA, numa entrada analógica do inversor. O inversor transforma a faixa em frequência (0 a 10 V → 0 a 60 Hz, conforme os parâmetros). Permite qualquer velocidade, como pede o PID de uma bomba.
+
+**3. Rede.** Comando, velocidade e leituras como números, por um par de fios ou cabo de rede. É a <LinkAula id="m29-automacao-industrial/08-redes-industriais" />.
+
+E o caminho de volta: o inversor tem uma **saída a relé de falha** (vai a uma entrada do CLP, que alarma e para a linha), saídas como "em velocidade" ou "motor girando", e uma saída analógica que pode mostrar a corrente ou a frequência.
+
+## Parar no ponto: as contas
+
+Quando a caixa chega ao sensor S2, duas coisas acontecem antes de a correia parar:
+
+1. **Tempo de reação.** O CLP só lê o sensor na próxima varredura (de 0 a uma varredura inteira de espera), processa e liga a saída; a entrada do inversor também leva alguns milissegundos. Nesse tempo, a correia continua na velocidade cheia.
+2. **Rampa de desaceleração.** O inversor baixa a frequência até zero no tempo ajustado. A correia freia com desaceleração quase constante.
+
+$$
+d = v \cdot t_r + \frac{v^2}{2a}
+\qquad
+a = \frac{v_{60}}{t_\text{rampa}}
+$$
+
+onde $d$ é a distância de parada, $v$ a velocidade da correia, $t_r$ o tempo de reação, $a$ a desaceleração, $v_{60}$ a velocidade a 60 Hz e $t_\text{rampa}$ o tempo de rampa de 60 Hz a zero.
+
+### Exemplo resolvido: 600 mm/s, rampa de 1 s
+
+Varredura de 10 ms e 8 ms de atraso típico de saída e de entrada do inversor; no pior caso, $t_r = 18$ ms.
+
+1. Desaceleração: $a = 600 \div 1 = 600\,\text{mm/s}^2$.
+2. Reação: $600 \cdot 0{,}018 = 10{,}8\,\text{mm}$.
+3. Rampa: $600^2 \div (2 \cdot 600) = 300\,\text{mm}$.
+4. Total: cerca de **311 mm**.
+
+Os 300 mm da rampa são sempre iguais: dá para compensar pondo o sensor 300 mm antes do ponto do robô. O problema é a reação. Ela varia entre 8 e 18 ms, conforme a caixa chega no começo ou no fim de uma varredura. A 600 mm/s, **10 ms de variação são 6 mm de diferença** entre uma caixa e outra. Nenhum ajuste de posição do sensor tira isso.
+
+## Explore: vinte caixas no ponto do robô
+
+<ParadaNaEsteira client:visible />
+
+1. Com 60 Hz, rampa de 1 s e varredura de 10 ms, quanto as caixas se espalham? Passa dos 2 mm do robô?
+2. Baixe a varredura para 2 ms. E agora? Quanto custaria isso num CLP real com um programa grande?
+3. Volte a 10 ms e baixe a velocidade de trabalho para 30 Hz. O que acontece com a diferença e com a produção?
+4. Volte a 60 Hz e marque "usar o sensor S1 e a segunda velocidade", com 10 Hz e S1 a 400 mm de S2. A diferença cabe no robô?
+5. Aproxime S1 de S2 até aparecer o aviso. Por que a diferença volta a crescer?
+6. Ponha a rampa em 0,2 s. Que aviso aparece?
+
+**O que você deve ter visto.** Com uma velocidade só, as caixas se espalham por quase 6 mm. Com 2 ms de varredura, cerca de 1 mm, mas exigir isso do CLP inteiro é caro. A 30 Hz, a diferença cai à metade, e a produção também. Com a segunda velocidade, a caixa chega a S2 a 100 mm/s e as paradas ficam dentro de 1 mm, sem perder produção no resto do percurso. Se S1 estiver perto demais, a correia ainda não chegou à velocidade lenta quando a caixa alcança S2. Com rampa muito curta, o motor devolve energia demais e o inversor tende a desarmar por sobretensão, a menos que tenha resistor de frenagem.
+
+### A distância mínima de S1 a S2
+
+A correia precisa ir de 600 mm/s a 100 mm/s antes de S2, contando a reação:
+
+$$
+d_{S1} = v_1 \cdot t_r + \frac{v_1^2 - v_2^2}{2a} = 600 \cdot 0{,}018 + \frac{600^2 - 100^2}{2 \cdot 600} \approx 302\,\text{mm}
+$$
+
+Com folga, 400 mm.
+
+## Outros caminhos para posicionar
+
+A segunda velocidade é o recurso mais comum em esteiras. Quando a precisão precisa ser maior ou o ponto de parada muda de produto para produto, entram:
+
+- **Encoder e contador rápido**, como na <LinkAula id="m29-automacao-industrial/04-encoder-e-contagem-rapida" />, com o CLP calculando onde começar a frear.
+- **Entradas rápidas ou de interrupção**, que reagem ao sensor sem esperar a varredura.
+- **Servoacionamentos**, que controlam a posição do eixo diretamente.
+
+## Parada de operação não é parada de segurança
+
+Tirar o sinal de "gira" para a correia pela rampa, mas é um comando comum: um defeito no CLP, no fio ou no parâmetro pode manter o motor girando. Para a parada de emergência, muitos inversores têm uma entrada própria de **desligamento seguro de torque** (STO, do inglês *safe torque off*), que corta os pulsos dos transistores por um caminho de segurança e é ligada a um relé de segurança, como na <LinkAula id="m19-comandos-eletricos/07-seguranca-de-maquinas" />. Como fazer essa ligação, e se ela basta para a máquina, depende da análise de riscos e do manual do inversor.
+
+<RealCase title="O robô que errava uma caixa em cada dez">
+
+A história do começo da aula aconteceu numa fábrica de alimentos. A equipe primeiro tentou mudar o sensor de lugar, e só trocou o erro de lado. Um técnico ligou o osciloscópio no sensor e na saída do CLP e viu o atraso variando entre 9 e 19 ms. A solução foi a segunda velocidade: um sensor S1 a 450 mm do ponto, a 10 Hz na aproximação, e a multivelocidade do inversor comandada por uma saída a mais do CLP. A produção não mudou, e o robô parou de errar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Compensar a variação mudando o sensor de lugar.** A média se corrige; a diferença entre caixas, não.
+- **Rampa curta demais sem resistor de frenagem.** O inversor desarma por sobretensão no barramento. Aumente a rampa ou instale o resistor indicado no manual.
+- **Contator entre o inversor e o motor abrindo com o motor girando.** Pode danificar o inversor; só se o manual permitir.
+- **Referência analógica com cabo comum, junto da força.** A velocidade oscila. Cabo blindado, separado dos cabos do motor.
+- **Usar o "gira" como parada de emergência.** Emergência é por caminho de segurança, como a entrada STO ligada a relé de segurança.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Correia a 400 mm/s, desaceleração de 800 mm/s². Qual a distância da rampa, sem contar a reação?", answer: 100, tolerance: 0.5, unit: "mm", explanation: "v² ÷ (2a) = 160.000 ÷ 1.600 = 100 mm." },
+    { type: 'numerica', prompt: "A 500 mm/s, quanto a correia anda durante uma variação de 10 ms no tempo de reação?", answer: 5, tolerance: 0.05, unit: "mm", explanation: "500 × 0,010 = 5 mm." },
+    { type: 'multipla', prompt: "Por que mover o sensor de lugar não resolve a diferença entre as caixas?", options: [
+      { text: "Porque o sensor muda a velocidade da esteira", feedback: "Ele não mexe na velocidade." },
+      { text: "Porque muda a posição média, mas não a variação causada pela varredura", correct: true, feedback: "A diferença vem do tempo de reação que varia." },
+      { text: "Porque a rampa muda com a posição do sensor", feedback: "A rampa depende só do parâmetro e da velocidade." },
+    ] },
+    { type: 'multipla', prompt: "Qual destes sinais vai do inversor para o CLP?", options: [
+      { text: "Gira / para", feedback: "Esse vai do CLP para o inversor." },
+      { text: "Relé de falha", correct: true, feedback: "O CLP lê e alarma." },
+      { text: "Seleção de multivelocidade", feedback: "Vai do CLP para o inversor." },
+    ] },
+    { type: 'vf', prompt: "Tirar o sinal de gira do inversor é suficiente como parada de emergência.", answer: false, explanation: "É um comando de operação; a emergência usa um caminho de segurança, como a entrada STO com relé de segurança." },
+    { type: 'multipla', prompt: "Com a segunda velocidade, a diferença entre as caixas diminui porque:", options: [
+      { text: "A rampa fica mais curta", feedback: "A rampa é a mesma." },
+      { text: "A caixa chega ao sensor de parada devagar, e a variação da reação vira poucos milímetros", correct: true, feedback: "A 100 mm/s, 10 ms são 1 mm." },
+      { text: "O CLP passa a varrer mais rápido", feedback: "A varredura continua igual." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O CLP manda no inversor por **bornes digitais**, **referência analógica** ou **rede**; o inversor devolve **falha** e **estado**.
+- Distância de parada: **reação + rampa**, $d = v t_r + v^2 / (2a)$.
+- A **varredura** faz a reação variar, e a parada se espalha por **velocidade × variação**.
+- A **segunda velocidade** antes do ponto de parada resolve sem perder produção; confira a distância mínima de S1.
+- Emergência por **caminho de segurança** (como a entrada STO), nunca só pelo comando de gira.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/08-redes-industriais" />.

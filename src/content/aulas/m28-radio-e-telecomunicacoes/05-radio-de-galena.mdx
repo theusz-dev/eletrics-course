@@ -1,0 +1,140 @@
+---
+titulo: O rádio de galena
+modulo: m28-radio-e-telecomunicacoes
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como um rádio sem pilha transforma a onda em som
+  - Descrever o detector de envelope e o papel do diodo, do capacitor e do fone
+  - Escolher o diodo e o fone certos para um rádio de galena
+  - Instalar a antena e o terra com segurança
+prerequisitos:
+  - m28-radio-e-telecomunicacoes/02-modulacao-am
+  - m28-radio-e-telecomunicacoes/04-circuito-sintonizado
+  - m09-semicondutores/02-diodo
+tags: [rádio de galena, detector, diodo de germânio, envelope, fone de cristal, antena, terra, AM]
+seguranca: baixa-tensao
+---
+
+Na Segunda Guerra, prisioneiros montavam rádios com uma lâmina de barbear enferrujada, um grafite de lápis e um fio esticado no teto, e ouviam as notícias sem pilha nenhuma. O princípio é o mesmo do primeiro rádio que muita gente montou na escola, o **rádio de galena**: um circuito sintonizado, um diodo e um fone. A única energia que chega ao ouvido é a que a antena tirou da onda.
+
+<Callout type="atencao" title="Antena longa e terra">
+  O rádio de galena precisa de uma antena de fio comprida. Estique-a **longe de qualquer fio de energia
+  dos postes e da casa**, nunca por cima nem por baixo deles, com isoladores nas pontas. Use como terra
+  uma haste enterrada ou um cano de água metálico, **nunca o terra, o neutro ou a fase de uma tomada**.
+  Em dia de tempestade, desligue a antena do rádio e deixe-a ligada direto no terra, do lado de fora.
+</Callout>
+
+## As quatro peças
+
+<Model3D
+  part="crystal-radio"
+  annotations
+  caption="Rádio de galena montado numa tábua: bobina em tubo de papelão, capacitor variável, diodo de germânio, bornes da antena e do terra e um fone de cristal."
+/>
+
+1. **Antena e terra.** Um fio de 10 a 30 m, o mais alto possível, e uma ligação boa à terra. Os dois formam o caminho por onde a corrente da onda passa pelo rádio.
+2. **Circuito sintonizado.** Bobina e capacitor variável, como na aula anterior, escolhem a estação.
+3. **Detector.** Um diodo com um capacitor pequeno tira o som de dentro da portadora.
+4. **Fone.** Um fone de cristal, de alta impedância, que faz som com quase nenhuma corrente.
+
+O nome vem do detector original: um cristal de galena (sulfeto de chumbo) tocado por um fio fino, o "bigode de gato". O contato entre o metal e o cristal conduz bem num sentido e mal no outro. Era um diodo, antes de existir a palavra.
+
+## O detector de envelope
+
+A estação AM chega ao topo do circuito sintonizado como uma senoide de 1 MHz que sobe e desce de tamanho no ritmo do som. O fone não consegue tremer a 1 MHz, e a média de uma senoide é zero: ligado direto, ele não tocaria nada. O som está no **envelope**, e é ele que o <Term id="detector-de-envelope">detector de envelope</Term> recupera, em dois passos:
+
+1. **O diodo corta a metade de baixo.** Só os semiciclos positivos passam. Agora a média não é mais zero: ela acompanha o envelope.
+2. **O capacitor alisa.** Um capacitor de 1 nF carrega no pico de cada ciclo da portadora e descarrega um pouco pelo fone até o próximo. Ele segue o envelope e ignora a portadora.
+
+A escolha do capacitor é um equilíbrio. A constante de tempo com o fone, $\tau = R\,C$, precisa ser longa perto do período da portadora (1 µs em 1 MHz), para segurar a tensão entre um pico e outro, e curta perto do período do som mais agudo (uns 200 µs para 5 kHz), para acompanhar o envelope. Com 47 kΩ e 1 nF:
+
+$$
+\tau = 47.000\,\Omega \cdot 1 \times 10^{-9}\,\text{F} = 47\,\mu\text{s}
+$$
+
+quase 50 vezes o período da portadora e um quarto do período do som de 5 kHz.
+
+## O diodo e o fone certos
+
+O sinal no topo do circuito é pequeno: de alguns milivolts a um volt, conforme a antena e a distância da emissora. O diodo de silício comum só conduz direito acima de uns 0,6 V e "come" os sinais pequenos. Por isso o rádio de galena usa um **diodo de germânio** (como o 1N34A) ou um Schottky de sinal, que conduzem a partir de uns 0,2 V.
+
+O fone também é especial. Um fone de ouvido comum tem 16 Ω a 32 Ω e puxaria tanta corrente que derrubaria o $Q$ do circuito e a tensão do detector. O **fone de cristal** é uma pastilha piezoelétrica que se deforma com a tensão: tem dezenas de quilohms e funciona com microampères.
+
+## Explore: o rádio de galena em frequência real
+
+<Simulation circuit="m28/radio-de-galena" instruments={['osciloscopio']} />
+
+Esta simulação roda com as frequências de verdade: três estações, em 640 kHz, 1.000 kHz e 1.400 kHz, com tons de 400 Hz, 1 kHz e 2 kHz. Para isso, cada passo dura 20 ns, e a simulação anda mil vezes mais devagar que o tempo real. Comece com o capacitor em 180 pF e rode. Depois sintonize a estação de 1.000 kHz (perto de 106 pF), a de 640 kHz (perto de 258 pF) e a de 1.400 kHz (perto de 54 pF). Por fim, desligue o capacitor de 1 nF.
+
+**O que você deve ter visto.** Em 180 pF, entre duas estações, o circuito sintonizado fica em menos de 0,5 V e o fone recebe uma mistura fraca, com picos de uns 0,16 V. Sintonizando 1.000 kHz, a tensão no circuito chega perto de 0,9 V e o fone recebe o tom de 1 kHz com cerca de 0,5 V de pico, sobre um nível contínuo: o envelope, limpo. Em 640 kHz, o tom de 400 Hz, mais lento e mais forte. Sem o capacitor de 1 nF, a saída vira uma sequência de picos da portadora retificada: o som ainda está lá, mas metade da energia é portadora jogada fora no fone.
+
+## Exemplo resolvido: o volume que dá para esperar
+
+A estação mais forte da cidade, a 5 km, chega com uns 0,9 V de pico no topo do circuito sintonizado.
+
+**1. Depois do diodo.** Um diodo de germânio perde uns 0,2 V. Sobra, no pico, cerca de 0,7 V no capacitor.
+
+**2. O áudio.** Com modulação de 60 %, o envelope vai de 40 % a 160 % da portadora: o áudio no fone tem algumas centenas de milivolts de pico.
+
+**3. A potência no fone.** Com 0,3 V de pico em 47 kΩ:
+
+$$
+P = \frac{(0{,}3/\sqrt{2})^2}{47.000} \approx 1\,\mu\text{W}
+$$
+
+Um microwatt. Parece nada, mas o fone de cristal, colado no ouvido em silêncio, toca audivelmente com isso. Um alto-falante precisaria de milhares de vezes mais: para ele, o rádio precisa de um amplificador e de pilha, assunto da oficina.
+
+<RealCase title="O rádio de galena que só pegava uma estação">
+
+Um grupo de escoteiros montou rádios de galena e todos pegavam a mesma emissora, a AM mais forte da cidade, em qualquer posição do dial. A antena de 30 m estava ligada direto no topo da bobina e o fone de cristal tinha sido trocado por um fone de celular de 32 Ω. As duas cargas derrubavam o $Q$ e o circuito não escolhia nada. Com a antena numa derivação a um quarto da bobina e de volta ao fone de cristal, cada rádio passou a separar três estações.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar diodo de silício.** Ele só conduz acima de 0,6 V: estações fracas somem. Use germânio ou Schottky de sinal.
+- **Usar fone de baixa impedância.** Derruba o circuito sintonizado. O fone de cristal, de alta impedância, é parte do projeto.
+- **Usar a tomada como terra.** O terra, o neutro e a fase da tomada fazem parte da instalação elétrica e podem ter tensão. Terra de rádio é haste ou cano metálico enterrado.
+- **Antena perto da rede elétrica.** Um fio que cai sobre a rede, ou que a rede toca, leva a tensão da rede até você. Estique a antena longe dos postes e dos fios da casa.
+- **Deixar a antena ligada na tempestade.** Um raio próximo induz milhares de volts num fio comprido. Desligue a antena do rádio e ligue-a ao terra, do lado de fora.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que o fone não toca se for ligado direto no circuito sintonizado, sem diodo?", options: [
+      { text: "Porque a portadora é rápida demais para o fone e a média dela é zero", correct: true, feedback: "Sem retificar, o envelope não aparece." },
+      { text: "Porque falta pilha", feedback: "O rádio de galena funciona sem pilha; o que falta é o detector." },
+      { text: "Porque a tensão é alta demais", feedback: "A tensão é de no máximo alguns volts." },
+    ] },
+    { type: 'numerica', prompt: "Qual é a constante de tempo de um detector com 1 nF e um fone de 47 kΩ?", answer: 47, tolerance: 1, unit: "µs", explanation: "τ = 47.000 × 1 n = 47 µs." },
+    { type: 'multipla', prompt: "Por que o rádio de galena usa diodo de germânio e não de silício?", options: [
+      { text: "Porque o germânio conduz a partir de uns 0,2 V e não perde os sinais fracos", correct: true, feedback: "O silício precisa de uns 0,6 V." },
+      { text: "Porque o germânio aguenta mais corrente", feedback: "A corrente aqui é de microampères." },
+      { text: "Porque o germânio é mais barato", feedback: "É o contrário, hoje." },
+    ] },
+    { type: 'multipla', prompt: "Qual é um terra adequado para o rádio de galena?", options: [
+      { text: "O pino de terra da tomada", feedback: "A tomada faz parte da instalação elétrica e não deve ser usada." },
+      { text: "Uma haste metálica enterrada ou um cano de água metálico", correct: true, feedback: "E longe da instalação elétrica." },
+      { text: "O neutro da tomada", feedback: "O neutro pode ter tensão e é perigoso." },
+    ] },
+    { type: 'numerica', prompt: "O áudio no fone de cristal tem 0,2 V de pico e o fone tem 47 kΩ. Qual é a potência, em microwatts?", answer: 0.43, tolerance: 0.02, unit: "µW", explanation: "(0,2/√2)² / 47.000 = 0,02 / 47.000 ≈ 0,43 µW." },
+    { type: 'multipla', prompt: "Sem o capacitor de 1 nF, o que sai do detector?", options: [
+      { text: "Nada", feedback: "Os picos da portadora retificada continuam saindo." },
+      { text: "Picos da portadora retificada, com o som misturado", correct: true, feedback: "O capacitor é que alisa e deixa só o envelope." },
+      { text: "Só o som, mais alto", feedback: "Sem alisar, metade da energia é portadora." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O **rádio de galena** tem antena e terra, circuito sintonizado, **detector** e fone, e funciona **sem pilha**.
+- O **diodo** corta a metade de baixo; o **capacitor** segue o envelope e ignora a portadora.
+- A constante de tempo do detector fica **entre** o período da portadora e o do som.
+- **Diodo de germânio** e **fone de cristal** são parte do projeto: sinais fracos, cargas leves.
+- **Antena longe da rede elétrica**, terra em haste ou cano, e antena desligada na tempestade.
+
+O rádio de galena separa mal estações vizinhas. O receptor que resolve isso, e está em todos os rádios desde os anos 1930: <LinkAula id="m28-radio-e-telecomunicacoes/06-receptor-super-heterodino" />.

@@ -1,0 +1,154 @@
+---
+titulo: Controle PID de processo
+modulo: m29-automacao-industrial
+ordem: 6
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Identificar a variável de processo, o valor desejado e a variável manipulada numa malha
+  - Explicar por que o controle só proporcional deixa um erro e o integral o tira
+  - Usar o tempo integral e o tempo derivativo da forma industrial do PID
+  - Ajustar uma malha de temperatura com atraso, sem oscilação e sem sobressinal grande
+prerequisitos:
+  - m29-automacao-industrial/02-sinais-analogicos
+  - m26-robotica/05-controle-pid
+tags: [PID, controle de processo, temperatura, estufa, relé de estado sólido, sintonia]
+seguranca: rede
+---
+
+import FornoPid from '../../../lessons/m29/FornoPid.tsx';
+
+<Callout type="seguranca-rede">
+  A estufa desta aula tem resistências de 220 V comandadas por relé de estado sólido. Antes de abrir o
+  painel ou a caixa de ligação da estufa: desligue o disjuntor, bloqueie e sinalize, e teste a ausência de
+  tensão com um instrumento que você acabou de testar numa fonte energizada. Relé de estado sólido pode
+  falhar em curto e deixar a resistência ligada: por isso a estufa precisa de um limitador de temperatura
+  independente do CLP. Não trabalhe sozinho em painel energizado. Os ajustes desta aula são simulados.
+</Callout>
+
+Uma estufa de secagem de pintura precisa ficar em 150 °C. A primeira versão do programa ligava a resistência abaixo de 148 °C e desligava acima de 152 °C. As peças saíam manchadas: a temperatura passava de 160 °C e caía para perto de 140 °C, o tempo todo. O sensor e a resistência estavam bons. O problema era o jeito de decidir. Você conheceu o PID controlando a velocidade de uma roda na <LinkAula id="m26-robotica/05-controle-pid">aula de robótica</LinkAula>; aqui ele vai para um processo lento, com atraso, como a maioria dos processos de fábrica.
+
+## Três números de toda malha
+
+- **PV**, a <Term id="variavel-de-processo">variável de processo</Term>: o que se mede. A temperatura da estufa, que chega ao CLP por um transmissor de 4 a 20 mA, como na <LinkAula id="m29-automacao-industrial/02-sinais-analogicos" />.
+- **SP**, o valor desejado (*setpoint*): 150 °C.
+- **MV**, a variável manipulada: o que o controle mexe. Aqui, a potência da resistência, de 0 a 100 %.
+
+O erro é $e = \text{SP} - \text{PV}$. O controle olha o erro e decide a MV.
+
+A resistência é ligada por um **relé de estado sólido** (SSR), comandado por uma saída a transistor. Para entregar 60 % da potência, o CLP liga o SSR 60 % de um ciclo de alguns segundos e desliga o resto: é um <Term id="pwm">PWM</Term> lento. A estufa é lenta demais para perceber o liga-desliga dentro do ciclo.
+
+## Por que o liga-desliga oscila
+
+A estufa tem **atraso**. O calor leva alguns segundos para sair da resistência, aquecer o ar e chegar ao sensor. Nesta estufa, uns 8 s. Quando o sensor marca 152 °C e o controle desliga, a resistência ainda está quente e o ar ainda vai esquentar. Quando o sensor marca 148 °C e liga, a resistência demora para esquentar de novo. Resultado: a temperatura passa do ponto nos dois sentidos, bem além da <Term id="histerese">histerese</Term> de 2 °C.
+
+## O proporcional e o erro que fica
+
+No controle **P**, a potência é proporcional ao erro:
+
+$$
+\text{MV} = K_p \cdot e
+$$
+
+onde $K_p$ é o ganho, aqui em % de potência por °C de erro. O problema: para manter 150 °C, a estufa precisa de uma potência fixa (nesta estufa, 62,5 %, porque ela perde calor para fora). Com o controle P, potência só existe se houver erro. Então a temperatura para **abaixo** do desejado, no ponto em que o erro dá exatamente a potência que segura aquela temperatura.
+
+### Exemplo resolvido: quanto fica faltando
+
+A estufa ganha 2 °C para cada 1 % de potência, partindo de 25 °C do ambiente. Com $K_p = 3$:
+
+$$
+T = 25 + 2 \cdot \text{MV} = 25 + 2 \cdot 3 \cdot (150 - T)
+\quad\Rightarrow\quad
+7T = 925
+\quad\Rightarrow\quad
+T \approx 132{,}1\,°\text{C}
+$$
+
+Faltam cerca de **18 °C**. Aumentar $K_p$ diminui esse erro, mas com o atraso da estufa um ganho alto demais faz a temperatura oscilar.
+
+## O integral tira o erro
+
+O termo **integral** soma o erro ao longo do tempo. Enquanto houver erro, ele continua crescendo, até a potência ser a que segura exatamente 150 °C. Nos controladores industriais, ele é ajustado pelo **tempo integral** $T_i$ (em segundos), na forma padrão do PID:
+
+$$
+\text{MV} = K_p \left( e + \frac{1}{T_i} \int e \, dt + T_d \frac{de}{dt} \right)
+$$
+
+onde $T_i$ é o tempo integral e $T_d$ o tempo derivativo. Repare que $T_i$ fica **embaixo**: quanto **menor** o tempo integral, **mais forte** a ação integral. Se alguém disser "aumenta o integral", pergunte se é o ganho ou o tempo.
+
+O **derivativo** reage à velocidade da mudança e freia a correção quando a temperatura já está subindo depressa. Na indústria ele é calculado sobre a **medida**, não sobre o erro, para que uma mudança do valor desejado não dê um tranco na saída. Em processos com ruído na medida, muita gente deixa $T_d = 0$ e usa só PI.
+
+### Duas proteções que todo PID industrial tem
+
+- **Anti-windup.** Na partida, a estufa está fria e a potência já está em 100 %. Se o integral continuasse somando esse erro enorme, ele "enrolaria" e a estufa passaria muito de 150 °C antes de ele desenrolar. O controlador para de somar enquanto a saída está no limite.
+- **Manual e automático sem tranco.** Na manutenção, o operador põe a malha em manual e fixa a potência. Ao voltar para automático, o controlador começa da potência em que estava, sem salto.
+
+## Explore: a estufa a 150 °C
+
+<FornoPid client:visible />
+
+1. Escolha **liga-desliga** com histerese de 2 °C. Quanto a temperatura passa de 150 °C e quanto oscila?
+2. Escolha **P** com $K_p = 3$. Onde a temperatura para? Confira com o exemplo resolvido. Suba $K_p$ para 15: o que acontece?
+3. Escolha **PI** com $K_p = 3$ e $T_i = 60$ s. O erro sumiu? Em quanto tempo estabiliza?
+4. Ainda em PI, baixe $T_i$ para 30 s e depois suba para 240 s. Qual fica mais rápido, qual passa do ponto, qual demora?
+5. Veja o que acontece aos 10 minutos, quando a porta abre, em cada ajuste.
+
+**O que você deve ter visto.** O liga-desliga passa uns 7 °C de 150 e oscila uns 17 °C de pico a pico: o atraso aumenta a oscilação muito além dos 2 °C da histerese. O P sozinho para perto de 132 °C; com $K_p = 15$, o erro diminui mas a temperatura passa a oscilar. O PI tira o erro e estabiliza em cerca de 3 minutos. Com $T_i = 30$ s fica mais rápido, mas passa um pouco do ponto; com 240 s, demora tanto que ainda não chegou quando a porta abre. Ao abrir a porta, o PI aumenta a potência e recupera; o P fica com um erro ainda maior enquanto a porta está aberta.
+
+## Como ajustar na prática
+
+Não existe um ajuste certo de catálogo: cada estufa, tanque e tubulação tem o seu. Um caminho seguro, com a máquina em operação normal:
+
+1. **Conheça o processo.** Em manual, dê um degrau de potência (por exemplo, de 50 % para 60 %) e registre a temperatura. Anote quanto ela sobe no fim, quanto demora para começar a subir (o atraso) e quanto demora para chegar a dois terços da subida (a constante de tempo).
+2. **Comece conservador.** Regras de sintonia, como as de Ziegler-Nichols ou o método lambda, dão um ponto de partida a partir desses números. Comece com ganho menor do que a regra indica.
+3. **Ajuste um de cada vez.** Primeiro $K_p$ até a resposta ficar firme sem oscilar; depois diminua $T_i$ até o erro sumir no tempo desejado; só use $T_d$ se precisar.
+4. **Teste as perturbações reais:** porta aberta, carga fria entrando, troca de valor desejado.
+
+<RealCase title="A estufa que manchava a pintura">
+
+A estufa da abertura desta aula trocou o liga-desliga por um PI no próprio CLP, com o anti-windup ligado e a potência pelo SSR em ciclos de 2 s. A temperatura passou a ficar dentro de ±1 °C, e a passagem de 160 °C sumiu. A equipe também acrescentou um **limitador de temperatura independente**, com sensor próprio e um contator que corta a resistência, porque um SSR em curto deixaria a resistência ligada mesmo com o PID pedindo 0 %.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ganho alto para "responder rápido".** Com atraso no processo, ganho alto é oscilação. Primeiro estabilidade, depois velocidade.
+- **Confundir tempo integral com ganho integral.** Diminuir $T_i$ aumenta a ação integral. Leia o manual do bloco PID do seu CLP.
+- **Derivativo com medida ruidosa.** A saída pula com o ruído e o SSR ou a válvula sofrem. Filtre a medida ou use PI.
+- **Sintonizar com o processo vazio.** A estufa vazia responde diferente da estufa cheia. Ajuste na condição real.
+- **Confiar só no PID para a segurança.** Superaquecimento se evita com limitador independente, não com o programa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Na estufa, qual é a variável manipulada (MV)?", options: [
+      { text: "A temperatura medida", feedback: "Essa é a PV." },
+      { text: "Os 150 °C desejados", feedback: "Esse é o SP." },
+      { text: "A potência da resistência", correct: true, feedback: "É o que o controle mexe." },
+    ] },
+    { type: 'numerica', prompt: "A estufa ganha 2 °C por 1 % de potência, a partir de 25 °C. Que potência mantém 120 °C?", answer: 47.5, tolerance: 0.1, unit: "%", explanation: "(120 − 25) ÷ 2 = 47,5 %." },
+    { type: 'numerica', prompt: "Com controle só P e Kp = 4 % por °C, onde a temperatura para, se o SP é 150 °C? (Mesma estufa.)", answer: 136.1, tolerance: 0.3, unit: "°C", explanation: "T = 25 + 2 × 4 × (150 − T) → 9T = 1.225 → T ≈ 136,1 °C." },
+    { type: 'multipla', prompt: "Diminuir o tempo integral Ti faz a ação integral:", options: [
+      { text: "Ficar mais forte", correct: true, feedback: "Ti fica no denominador." },
+      { text: "Ficar mais fraca", feedback: "Isso acontece ao aumentar Ti." },
+      { text: "Não mudar", feedback: "Muda, e bastante." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o anti-windup?", options: [
+      { text: "Para o integral não acumular erro enquanto a saída está no limite", correct: true, feedback: "Evita a passagem enorme do ponto depois de uma partida a frio." },
+      { text: "Para filtrar o ruído da medida", feedback: "Isso é filtro." },
+      { text: "Para desligar a resistência em caso de superaquecimento", feedback: "Isso é o limitador independente." },
+    ] },
+    { type: 'vf', prompt: "Num processo com atraso, o liga-desliga pode oscilar bem mais do que a histerese ajustada.", answer: true, explanation: "O calor continua chegando depois do desligamento e demora a chegar depois do religamento." },
+  ]}
+/>
+
+## Resumo
+
+- Toda malha tem **PV** (medida), **SP** (desejado) e **MV** (o que se mexe); o erro é SP − PV.
+- O **liga-desliga** oscila, e oscila mais quando o processo tem **atraso**.
+- O **P** sozinho deixa um **erro permanente**; o **I** tira, mais forte quanto **menor o Ti**.
+- PID industrial tem **anti-windup**, **derivativo na medida** e **manual sem tranco**.
+- Ajuste com o processo real, **um termo de cada vez**, e mantenha um **limitador independente**.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/07-inversor-comandado-pelo-clp" />.

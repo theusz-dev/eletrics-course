@@ -1,0 +1,148 @@
+---
+titulo: A fábrica automatizada
+modulo: m29-automacao-industrial
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Reconhecer os níveis de uma fábrica automatizada, do sensor ao sistema de gestão
+  - Separar sensores, atuadores, controladores e supervisão numa máquina real
+  - Explicar a diferença entre malha aberta e malha fechada
+  - Saber o que este módulo acrescenta ao que você viu em comandos elétricos
+prerequisitos:
+  - m19-comandos-eletricos/08-clp-por-dentro
+  - m19-comandos-eletricos/09-programar-em-ladder
+tags: [automação industrial, CLP, pirâmide da automação, sensores, atuadores, supervisório]
+seguranca: rede
+---
+
+import Piramide from '../../../lessons/m29/Piramide.tsx';
+
+<Callout type="seguranca-rede">
+  Máquinas automáticas têm 127 V, 220 V ou 380 V no painel, ar comprimido nos cilindros e peças que se
+  movem sem aviso, porque quem decide é o programa. Antes de pôr a mão em qualquer parte: desligue o
+  disjuntor e a válvula geral de ar, bloqueie com cadeado e etiqueta, alivie o ar, e teste a ausência de
+  tensão com um instrumento que você acabou de testar numa fonte energizada. Não trabalhe sozinho em
+  painel energizado e, na dúvida, chame um profissional habilitado, como pedem a <Term id="nr-10">NR-10</Term>
+  e a <Term id="nr-12">NR-12</Term>. Todos os exercícios deste módulo são simulados.
+</Callout>
+
+Uma linha de envase de água enche 60 garrafas por minuto, o dia inteiro. Ninguém aperta botão para cada garrafa: um sensor vê a garrafa chegar, o <Term id="clp">CLP</Term> abre a válvula pelo tempo certo, uma esteira leva a garrafa para a tampadora, e uma tela na sala ao lado mostra quantas foram feitas e por que a linha parou às 14:32. No <LinkAula id="m19-comandos-eletricos">módulo de comandos elétricos</LinkAula> você ligou motores, sensores e um CLP com Ladder. Este módulo leva isso para dentro da fábrica.
+
+## Quatro níveis, quatro velocidades
+
+Uma fábrica automatizada costuma ser desenhada em camadas. Cada camada trabalha numa escala de tempo diferente e conversa com a de cima e a de baixo:
+
+| Nível | O que tem | Em quanto tempo decide |
+| --- | --- | --- |
+| **Campo** | Sensores (os olhos) e atuadores (as mãos): sensor óptico, transmissor de nível, cilindro, motor, válvula | O processo acontece aqui |
+| **Controle** | CLP, inversor de frequência, controlador de temperatura | Milissegundos |
+| **Supervisão** | <Term id="ihm">IHM</Term> no painel e <Term id="scada">supervisório</Term> na sala de controle | Segundos |
+| **Gestão** | Sistemas de pedidos, estoque, manutenção e custo | Horas e dias |
+
+O desenho é chamado de **pirâmide da automação**: muitos aparelhos embaixo, poucos sistemas em cima. Uma linha tem centenas de sensores, algumas dezenas de CLPs e inversores, algumas telas e um sistema de gestão.
+
+A regra que vale para o resto do módulo: **cada nível só decide o que consegue decidir no tempo dele.** A IHM não liga a válvula da garrafa, porque a tela atualiza a cada meio segundo e a garrafa passa em um. Quem liga é o CLP. E o sistema de gestão não para a esteira quando uma garrafa tomba: ele nem fica sabendo na hora.
+
+## Explore: quem faz o quê
+
+<Piramide client:visible />
+
+Coloque cada equipamento da linha de envase no nível dele e confira. Depois pense: o inversor da esteira tem um processador dentro e uma tela pequena. Por que ele fica no nível de controle, e não no de supervisão?
+
+**O que você deve ter visto.** Sensores, válvula e motor ficam no campo; o CLP e o inversor, no controle; a IHM e o supervisório, na supervisão; o sistema de pedidos, na gestão. O inversor tem tela, mas o trabalho dele é controlar a velocidade do motor em milissegundos, seguindo o comando do CLP. A tela é só para configurar.
+
+## O que tem no campo
+
+Você já conhece os sensores digitais de três fios (indutivo, capacitivo, óptico) e as bobinas de contator. Numa máquina automática aparecem mais três famílias, e cada uma tem uma aula neste módulo:
+
+- **Instrumentos analógicos.** Não dizem só "tem" ou "não tem": dizem quanto. Nível da caixa em metros, pressão em bar, temperatura em graus. A maioria manda a medida num <Term id="sinal-4-20-ma">sinal de 4 a 20 mA</Term>. É a <LinkAula id="m29-automacao-industrial/02-sinais-analogicos" />.
+- **Pneumática.** Cilindros movidos a ar comprimido, comandados por <Term id="valvula-direcional">válvulas</Term> com bobina de 24 V. São as mãos baratas e rápidas da fábrica: empurram, prendem, levantam. É a <LinkAula id="m29-automacao-industrial/03-pneumatica-e-eletrovalvulas" />.
+- **Encoders.** Medem quanto um eixo girou, e com isso a posição de uma peça na esteira. É a <LinkAula id="m29-automacao-industrial/04-encoder-e-contagem-rapida" />.
+
+<Model3D
+  part="pneumatic-cylinder"
+  annotations
+  caption="Cilindro pneumático de dupla ação: o ar entra por trás para avançar e pela frente para recuar. Os sensores na camisa dizem ao CLP onde o êmbolo está."
+/>
+
+## Malha aberta e malha fechada
+
+Quando o CLP liga a válvula da enchedora por 3,0 segundos e confia que a garrafa encheu, isso é **malha aberta**: ninguém confere o resultado. Se a pressão da água cair, a garrafa sai meio vazia e o CLP nem fica sabendo.
+
+Quando uma balança pesa a garrafa e o CLP fecha a válvula ao chegar a 500 g, isso é **malha fechada**: a medida volta para o controle, que corrige. É a <Term id="realimentacao">realimentação</Term>.
+
+A malha fechada custa um sensor a mais e um programa um pouco mais esperto, mas aguenta variações que ninguém previu. A aula de <LinkAula id="m29-automacao-industrial/06-controle-pid-de-processo">controle PID</LinkAula> mostra como fazer isso com temperatura, onde a correção precisa ser suave.
+
+### Exemplo resolvido: a enchedora em malha aberta
+
+A válvula deixa passar 0,20 L/s com a pressão normal da rede. O CLP abre por 2,5 s:
+
+$$
+V = Q \cdot t = 0{,}20\,\tfrac{\text{L}}{\text{s}} \cdot 2{,}5\,\text{s} = 0{,}50\,\text{L}
+$$
+
+onde $V$ é o volume, $Q$ a vazão e $t$ o tempo aberto. Se a pressão cai e a vazão vai a 0,16 L/s, os mesmos 2,5 s dão só 0,40 L: 20 % a menos em cada garrafa, sem nenhum alarme. Com a balança na malha fechada, o CLP simplesmente deixa a válvula aberta mais tempo, até a garrafa pesar o certo.
+
+## Como os níveis conversam
+
+No <LinkAula id="m19-comandos-eletricos/06-sensores-e-comando-em-24-v">comando em 24 V</LinkAula>, cada sensor tinha seu próprio fio até uma entrada do CLP. Isso continua valendo no campo. Entre o CLP e os níveis de cima, e entre o CLP e aparelhos mais espertos como o inversor, a conversa é por **rede industrial**: um par de fios ou um cabo de rede levando números, não só "ligado" e "desligado". O inversor recebe a velocidade em hertz, a IHM lê o nível da caixa, o supervisório guarda tudo. É a <LinkAula id="m29-automacao-industrial/08-redes-industriais" />.
+
+<Callout type="nota" title="Segurança continua fora do programa">
+  Nada disso muda a regra da <LinkAula id="m19-comandos-eletricos/07-seguranca-de-maquinas" />: parada
+  de emergência, portas de proteção e cortinas de luz vão em relé de segurança ou em CLP de segurança, não
+  no programa comum nem na tela da IHM.
+</Callout>
+
+<RealCase title="A linha que parava toda tarde">
+
+Uma linha de garrafas PET parava duas ou três vezes por tarde. O operador rearmava o inversor da esteira e ela voltava. Ninguém via a causa, porque a tela da IHM mostrava os alarmes por prioridade, e o primeiro da lista era sempre "enchedora sem garrafa". Quando o técnico ordenou os alarmes por hora, o primeiro era um aviso de prioridade baixa: o sensor de acúmulo da esteira ficava ocupado um segundo antes de tudo. Uma garrafa tombava sempre no mesmo ponto, numa emenda da guia. Bastou ajustar a guia. A aula de <LinkAula id="m29-automacao-industrial/09-ihm-alarmes-e-oee">IHM e alarmes</LinkAula> volta a esse caso.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Querer resolver tudo no CLP.** Um sensor mal escolhido, um cilindro fraco ou uma guia torta não se consertam com programa. Comece pelo campo.
+- **Pôr a lógica da máquina na IHM.** A tela pode travar ou perder a comunicação. O CLP precisa funcionar sozinho, com a IHM desligada.
+- **Confiar em malha aberta onde a variação importa.** Se o resultado muda com pressão, temperatura ou desgaste, meça.
+- **Esquecer a energia guardada.** Ar comprimido, molas, peças suspensas e capacitores de inversor guardam energia com o painel desligado. Bloqueio e etiquetagem incluem o ar.
+- **Usar o programa comum para proteger pessoas.** Proteção de pessoas é com dispositivos e circuitos de segurança.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Em que nível fica o sensor que detecta a garrafa na esteira?", options: [
+      { text: "Campo", correct: true, feedback: "Ele mede o processo diretamente." },
+      { text: "Controle", feedback: "Controle é quem decide a partir do sensor: o CLP." },
+      { text: "Supervisão", feedback: "Supervisão mostra e registra; não toca no processo." },
+    ] },
+    { type: 'multipla', prompt: "Por que a IHM não deve abrir a válvula de cada garrafa?", options: [
+      { text: "Porque a IHM não tem saídas digitais", feedback: "Mesmo que tivesse, o problema é outro." },
+      { text: "Porque ela trabalha em segundos e depende da rede; a decisão de milissegundos é do CLP", correct: true, feedback: "Cada nível decide no tempo dele." },
+      { text: "Porque a norma proíbe telas na fábrica", feedback: "Não há proibição assim; telas são comuns." },
+    ] },
+    { type: 'vf', prompt: "Ligar uma válvula por um tempo fixo, sem medir o resultado, é controle em malha fechada.", answer: false, explanation: "É malha aberta: nada volta para conferir se o resultado saiu certo." },
+    { type: 'numerica', prompt: "Uma válvula passa 0,25 L/s. Por quanto tempo o CLP deve abri-la para encher 1,5 L?", answer: 6, tolerance: 0.05, unit: "s", explanation: "t = V ÷ Q = 1,5 ÷ 0,25 = 6 s." },
+    { type: 'multipla', prompt: "A parada de emergência da linha deve ser feita por:", options: [
+      { text: "Um botão na tela da IHM", feedback: "A tela pode travar; não é um dispositivo de segurança." },
+      { text: "Uma linha a mais no programa do CLP comum", feedback: "CLP comum não tem a redundância exigida." },
+      { text: "Botão de emergência ligado a relé ou CLP de segurança", correct: true, feedback: "É a regra da aula de segurança de máquinas." },
+    ] },
+    { type: 'multipla', prompt: "O que este módulo acrescenta aos sensores digitais de três fios?", options: [
+      { text: "Instrumentos analógicos, pneumática e encoders", correct: true, feedback: "Cada um tem uma aula." },
+      { text: "Só botoeiras novas", feedback: "Botoeiras você já conhece do módulo 19." },
+      { text: "Lâmpadas de sinalização", feedback: "Também já vistas." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A fábrica tem **campo, controle, supervisão e gestão**, cada nível num tempo diferente.
+- **Sensores e atuadores** ficam no campo; **CLP e inversor** decidem em milissegundos; **IHM e supervisório** mostram e registram.
+- **Malha aberta** confia; **malha fechada** mede e corrige.
+- Entre os níveis, os números andam por **rede industrial**; no campo, cada sensor ainda tem seu fio.
+- **Segurança de pessoas** fica em dispositivos próprios, nunca na tela nem no programa comum.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/02-sinais-analogicos" />.

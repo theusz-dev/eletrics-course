@@ -1,0 +1,148 @@
+---
+titulo: 'Oficina: a esteira de separação'
+modulo: m29-automacao-industrial
+ordem: 10
+nivel: A
+duracaoMin: 75
+objetivos:
+  - Ler a lista de entradas e saídas de uma máquina e prever o que cada LED deve fazer
+  - Diagnosticar cinco defeitos reais de uma esteira de separação comparando com a linha boa
+  - Separar defeito de sensor, de fiação, de pneumática, de encoder e de programa com uma medida cada
+  - Seguir o roteiro de diagnóstico e entrega com bloqueio de energia elétrica e de ar
+prerequisitos:
+  - m29-automacao-industrial/03-pneumatica-e-eletrovalvulas
+  - m29-automacao-industrial/04-encoder-e-contagem-rapida
+  - m29-automacao-industrial/07-inversor-comandado-pelo-clp
+  - m19-comandos-eletricos/06-sensores-e-comando-em-24-v
+tags: [oficina, diagnóstico, esteira, CLP, encoder, pneumática, sensor, manutenção]
+seguranca: rede
+---
+
+import OficinaSeparacao from '../../../lessons/m29/OficinaSeparacao.tsx';
+
+<Callout type="seguranca-rede">
+  A esteira tem motor trifásico no inversor, 24 V de comando, ar comprimido a 6 bar e um cilindro que
+  empurra sem aviso. Testes com a máquina ligada só com a proteção no lugar e em modo manual, sem pôr a
+  mão na esteira ou na frente do cilindro. Para trocar qualquer peça: desligue o disjuntor do painel e a
+  válvula geral de ar, bloqueie os dois com cadeado e etiqueta, alivie o ar, espere o tempo dos
+  capacitores do inversor e teste a ausência de tensão com um instrumento que você acabou de testar
+  numa fonte energizada. Não trabalhe sozinho e, na dúvida, chame um profissional habilitado. Aqui, os
+  defeitos são simulados.
+</Callout>
+
+Uma fábrica de peças recicla o refugo da produção: peças de metal e de plástico chegam misturadas, uma de cada vez, e uma esteira separa. As de metal seguem até o fim e caem numa caixa; as de plástico são empurradas por um cilindro para outra caixa. Você é o técnico de manutenção, e hoje chegaram cinco chamados. Esta oficina junta o módulo inteiro: sensores, encoder, pneumática, inversor e o método de achar o defeito medindo, sem trocar peça no chute.
+
+## A máquina
+
+A correia anda a 300 mm/s, com o inversor em 45 Hz. Ao longo dela:
+
+| Posição | Equipamento | Ligado em |
+| --- | --- | --- |
+| 0 mm | Sensor óptico difuso: vê cada peça que entra | Entrada I0 |
+| 120 mm | Sensor indutivo PNP: vê só metal | Entrada I1 |
+| 520 mm | Cilindro empurrador, válvula 5/2 de simples solenoide | Saída Q1 (bobina Y1) |
+| no cilindro | Sensores magnéticos de recuado e avançado | Entradas I2 e I3 |
+| rolo | Encoder de 1.000 PPR, 0,2 mm por contagem, no contador rápido | Entrada de contagem rápida |
+| motor | Inversor, comando de gira | Saída Q0 |
+| 800 mm | Fim da correia: caixa de metal | — |
+
+O programa faz o que você viu nas aulas anteriores:
+
+1. Na **subida de I0**, guarda a contagem do encoder: começou a acompanhar uma peça.
+2. Se **I1** acende enquanto essa peça está passando pelo indutivo (de 110 a 180 mm depois do óptico), marca a peça como metal.
+3. Quando a peça andou **545 mm** (o centro dela no eixo do cilindro), se não for metal, liga **Q1 por 200 ms**.
+
+## O método
+
+O mesmo da <LinkAula id="m15-diagnostico/01-metodo-de-diagnostico">aula de método de diagnóstico</LinkAula>, aplicado a uma máquina com CLP:
+
+1. **Confirme o sintoma** e conte: quantas peças erradas, de que tipo, para que caixa.
+2. **Compare com o normal.** Rode a linha boa e veja o que cada LED faz. Você só reconhece o anormal se souber o normal.
+3. **Siga o sinal**, por partes: do objeto ao sensor, do sensor à entrada do CLP, do programa à saída, da saída à válvula, da válvula ao cilindro. Cada fronteira tem um LED ou uma medida.
+4. **Uma medida decide.** Escolha o teste que separa duas hipóteses de uma vez.
+5. **Conserte só o que a medida apontou** e teste com peças conhecidas.
+
+### Exemplo resolvido: o cilindro que dava alarme
+
+Um chamado de outra semana: "a esteira para com o alarme *cilindro não recuou*". O técnico:
+
+1. **Sintoma.** Depois de cada empurrão, a esteira para e a IHM mostra o alarme. O cilindro, olhando de perto, recua normalmente.
+2. **Normal.** Na linha boa, I2 (recuado) apaga quando o cilindro sai e acende quando ele volta.
+3. **Siga o sinal.** Com o cilindro recuado e parado, o LED de I2 está apagado. O LED do próprio sensor magnético também.
+4. **Uma medida.** Com a máquina bloqueada, ele solta o parafuso do sensor e o desliza pelo rasgo até o LED do sensor acender com o êmbolo encostado. O sensor tinha escorregado 8 mm na última manutenção.
+5. **Conserto e teste.** Trava o parafuso, rearma, roda vinte peças. Sem alarme.
+
+Repare que o programa estava certo o tempo todo: ele só reclamou do que o sensor disse.
+
+## Explore: cinco chamados
+
+<OficinaSeparacao client:visible />
+
+Primeiro rode a **linha boa** até o fim e anote: em que caixa vai cada tipo de peça, quando cada LED acende, e o resultado de cada teste. Depois abra os chamados, um por vez. Para cada um:
+
+1. Rode as 16 peças e conte os erros nas duas caixas.
+2. Observe os LEDs das entradas e das saídas enquanto a linha roda.
+3. Faça **um** teste de cada vez, escolhendo o que mais separa as hipóteses que sobraram.
+4. Diga o defeito e confira.
+
+Algumas pistas, sem entregar as respostas:
+
+- Se peças **de metal** vão para a caixa de plástico, o CLP não ficou sabendo que eram metal. Onde essa informação pode se perder?
+- Se **nenhuma** peça de plástico é empurrada, compare o LED de Q1 com o movimento do cilindro.
+- Se o cilindro **empurra no ar** ou acerta a peça de trás, o CLP errou onde a peça está. Quem diz isso a ele?
+- Se o erro é **de vez em quando**, compare quantas peças passaram com quantas o CLP viu.
+
+<Workshop id="esteira-de-separacao" />
+
+<RealCase title="O sensor trocado que separava errado">
+
+Numa recicladora, depois de trocar um sensor indutivo danificado, a esteira começou a mandar todo o metal para a caixa de plástico. O LED do sensor novo acendia em cada peça de metal, e a equipe concluiu que o sensor estava bom e o problema era o CLP. Perderam uma manhã revendo o programa. O técnico do turno seguinte olhou o LED da entrada do CLP: apagado. O sensor novo era NPN; o antigo, PNP. A entrada nunca via os 24 V. Com o sensor do tipo certo, a esteira voltou a separar. A regra que ficou na parede do painel: **compare o LED do sensor com o LED da entrada antes de abrir o programa.**
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Abrir o programa primeiro.** Programa que funcionou por anos raramente estraga sozinho. Siga o sinal pelos LEDs antes.
+- **Trocar peças no chute.** Cada troca sem medida custa tempo e dinheiro e às vezes cria um segundo defeito.
+- **Testar sensor com a mão na esteira em movimento.** Pare, ponha em manual, passe a peça com a proteção no lugar.
+- **Esquecer o ar.** Painel desligado não é máquina parada: o cilindro ainda pode empurrar com o ar preso. Bloqueie e alivie o ar.
+- **Não registrar.** Sintoma, medida, causa e conserto no histórico da máquina encurtam o próximo diagnóstico.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O LED do sensor indutivo acende em cada peça de metal, mas o LED da entrada I1 do CLP não. Onde está o defeito?", options: [
+      { text: "No programa", feedback: "O programa nem recebe o sinal." },
+      { text: "Entre a saída do sensor e a entrada do CLP: tipo do sensor, fio ou comum", correct: true, feedback: "O sensor vê; o sinal não chega." },
+      { text: "No sensor, que não detecta", feedback: "O LED do sensor mostra que ele detecta." },
+    ] },
+    { type: 'multipla', prompt: "Q1 acende, o LED do conector da válvula acende, mas o cilindro não se mexe; com o acionamento manual da válvula ele avança. O defeito é:", options: [
+      { text: "Pneumático", feedback: "Com o manual ele avança: o ar está lá." },
+      { text: "Elétrico, na bobina", correct: true, feedback: "A tensão chega e a bobina não puxa o carretel." },
+      { text: "No programa", feedback: "O programa ligou Q1." },
+    ] },
+    { type: 'numerica', prompt: "A correia andou 220 mm medidos com régua e o encoder contou 880, a 0,2 mm por contagem. Quantos milímetros o CLP acha que a correia andou?", answer: 176, tolerance: 0.5, unit: "mm", explanation: "880 × 0,2 = 176 mm: o CLP acha que a correia andou menos do que andou. A roda do encoder está patinando." },
+    { type: 'multipla', prompt: "De vez em quando uma peça de plástico chega à caixa de metal; o cilindro funciona bem nas outras. O que comparar primeiro?", options: [
+      { text: "Quantas peças passaram e quantas o sensor óptico contou", correct: true, feedback: "Peça que o CLP não viu não é acompanhada nem empurrada." },
+      { text: "A pressão de ar", feedback: "Pressão baixa falharia em quase todas, não de vez em quando." },
+      { text: "A frequência do inversor", feedback: "Com encoder, a velocidade não muda onde a peça está." },
+    ] },
+    { type: 'vf', prompt: "Com o painel desligado e bloqueado, o cilindro pneumático não pode mais se mexer.", answer: false, explanation: "Ar preso nas mangueiras pode movê-lo. Feche a válvula geral, alivie e bloqueie o ar também." },
+    { type: 'multipla', prompt: "Por que rodar a linha boa antes dos chamados?", options: [
+      { text: "Para aquecer o motor", feedback: "Não é esse o motivo." },
+      { text: "Para saber o que é normal em cada LED e em cada teste", correct: true, feedback: "Só se reconhece o anormal conhecendo o normal." },
+      { text: "Para zerar o encoder", feedback: "O programa acompanha cada peça pela diferença de contagem." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **Lista de entradas e saídas** na mão: cada fronteira do sinal tem um LED ou uma medida.
+- **Compare com a linha boa**: o normal de cada LED e de cada teste.
+- **LED do sensor × LED da entrada**: separa sensor de fiação; **LED da saída × movimento**: separa programa de válvula; **acionamento manual**: separa elétrico de pneumático.
+- **Encoder com régua** e **contagem do óptico** pegam os defeitos que aparecem "de vez em quando".
+- Conserte o que a medida apontou, **teste com peças conhecidas** e **registre**; bloqueie energia **e ar** antes de mexer.
+
+Com esta oficina você termina o módulo de automação industrial: do sinal de 4 a 20 mA à esteira que separa sozinha, sempre lendo o que a máquina diz antes de mexer nela.

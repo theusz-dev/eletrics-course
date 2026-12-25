@@ -1,0 +1,159 @@
+---
+titulo: Encoder e contagem rápida
+modulo: m29-automacao-industrial
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Calcular a frequência dos pulsos de um encoder numa esteira
+  - Explicar por que o programa perde pulsos e o contador rápido não
+  - Converter contagens em milímetros de correia
+  - Escolher a resolução e o tipo de saída do encoder para a entrada do CLP
+prerequisitos:
+  - m29-automacao-industrial/01-a-fabrica-automatizada
+  - m26-robotica/03-encoder-e-odometria
+  - m19-comandos-eletricos/08-clp-por-dentro
+tags: [encoder, contador rápido, HSC, quadratura, esteira, posição, CLP]
+seguranca: baixa-tensao
+---
+
+import ContagemRapida from '../../../lessons/m29/ContagemRapida.tsx';
+
+Uma esteira separa peças: a peça passa por um sensor, anda 520 mm e um cilindro a empurra para fora. Com a esteira sempre na mesma velocidade, daria para usar um temporizador. Mas o inversor muda a velocidade conforme o pedido, a correia escorrega um pouco quando a carga aumenta, e o cilindro precisa acertar a peça com poucos milímetros de folga. O CLP precisa saber **quanto a correia andou**, e quem diz isso é um <Term id="encoder-incremental">encoder</Term>.
+
+## O encoder na esteira, em uma página
+
+Você viu como o encoder funciona na <LinkAula id="m26-robotica/03-encoder-e-odometria">aula de encoder do módulo de robótica</LinkAula>: um disco com fendas, um LED e fotodetectores, e dois canais, **A** e **B**, defasados de um quarto de período. Pela ordem em que A e B sobem, sabe-se o sentido.
+
+<Model3D
+  part="incremental-encoder"
+  annotations
+  cutaway
+  caption="Encoder incremental industrial de Ø 58 mm, em corte: o disco com fendas gira entre o LED e os fotodetectores dos canais A e B."
+/>
+
+Na indústria, o encoder vem num corpo de metal com eixo e flange, e é ligado a um rolo da esteira por um **acoplamento flexível**, ou a uma **roda de medição** apertada contra a correia por uma mola. Três números da placa importam:
+
+- **Pulsos por volta** (PPR): 100, 360, 500, 1.000, 2.500…
+- **Tipo de saída**: *push-pull* de 24 V (HTL), que vai direto numa entrada de 24 V, ou de 5 V diferencial (TTL, RS-422), que precisa de entrada própria ou de conversor.
+- **Frequência máxima** de saída.
+
+Muitos têm também um terceiro canal, o **Z**, que dá um pulso por volta. Ele serve de referência para achar o "zero" da máquina.
+
+## Quantos pulsos por segundo
+
+A frequência do canal A depende da rotação e dos pulsos por volta:
+
+$$
+f = \text{PPR} \cdot \frac{n}{60}
+\qquad
+n = \frac{v}{C} \cdot 60
+$$
+
+onde $f$ é a frequência em hertz, $n$ a rotação em rpm, $v$ a velocidade da correia em mm/s e $C$ a circunferência do rolo em mm.
+
+### Exemplo resolvido: o rolo de 200 mm
+
+O rolo tem Ø 63,66 mm, então cada volta é $\pi \cdot 63{,}66 \approx 200\,\text{mm}$ de correia. Encoder de 1.000 PPR, correia a 1 m/s:
+
+1. Rotação: $1.000\,\text{mm/s} \div 200\,\text{mm} = 5\,\text{voltas/s} = 300\,\text{rpm}$.
+2. Frequência: $1.000 \cdot 5 = 5.000\,\text{Hz}$.
+3. Resolução: $200\,\text{mm} \div 1.000 = 0{,}2\,\text{mm}$ por pulso.
+
+São 5.000 pulsos por segundo. E o CLP lê uma entrada comum **uma vez por varredura**.
+
+## Por que o programa perde pulsos
+
+Lembre o <LinkAula id="m19-comandos-eletricos/08-clp-por-dentro">ciclo de varredura</LinkAula>: o CLP copia as entradas, roda o programa e escreve as saídas. Se a varredura leva 10 ms, a entrada é lida 100 vezes por segundo. Para o programa ver um pulso, o nível alto e o nível baixo precisam durar, cada um, **mais que uma varredura**. Como a varredura varia um pouco, com uma margem:
+
+$$
+f_\text{máx} \approx \frac{1}{2 \cdot 1{,}1 \cdot t_\text{varredura}}
+$$
+
+Com 10 ms, uns 45 Hz. A 5 kHz, entre uma leitura e outra passam 50 pulsos inteiros. O programa conta alguns por acaso e perde o resto.
+
+A solução é o <Term id="contador-rapido">contador rápido</Term> (HSC, do inglês *high-speed counter*): uma entrada especial que conta cada borda **por hardware**, na hora, sem esperar a varredura. O programa só lê o total quando precisa. A frequência máxima vem no manual do CLP; dezenas de quilohertz são comuns em CLPs compactos (típico), e muitos contam em **quadratura**, usando A e B para saber o sentido e até multiplicar a resolução por 4, contando as subidas e descidas dos dois canais.
+
+## Explore: o programa contra o contador rápido
+
+<ContagemRapida client:visible />
+
+1. Comece com 0,10 m/s, 100 PPR e varredura de 10 ms. O programa acompanha?
+2. Suba a velocidade até o programa começar a perder pulsos. Em que frequência isso acontece? Confira com a fórmula.
+3. Volte para 0,10 m/s e mude para 1.000 PPR. E agora?
+4. Ponha a correia a 2 m/s com 2.500 PPR. O que o contador rápido diz?
+
+**O que você deve ter visto.** Com 0,10 m/s e 100 PPR, são 50 Hz: já no limite de uma varredura de 10 ms, e o programa começa a errar. Com 1.000 PPR, a 500 Hz, ele conta uma pequena fração e acha que a correia quase não andou. O contador rápido acerta todos. A 2 m/s com 2.500 PPR, são 25 kHz: dentro do limite típico de 100 kHz desta simulação, mas um encoder de 10.000 PPR passaria.
+
+## Mais pulsos não é sempre melhor
+
+Escolha a resolução pelo que a máquina precisa, não pelo maior número do catálogo. Para empurrar uma peça com folga de ±35 mm, 0,2 mm por pulso sobra. Um encoder de 2.500 PPR na mesma esteira gera 2,5 vezes mais frequência, sem ganho real, e pode passar do limite da entrada.
+
+A regra prática:
+
+1. Decida a resolução necessária (mm por pulso), com folga de umas 5 a 10 vezes sobre a precisão pedida.
+2. Calcule a frequência na velocidade máxima.
+3. Confira se cabe no contador rápido e se o tipo de saída (HTL 24 V ou TTL 5 V) bate com a entrada.
+
+## Da contagem à posição da peça
+
+Com o contador rápido somando sempre, o programa marca o valor da contagem quando a peça passa pelo sensor de entrada, e depois compara:
+
+$$
+\text{distância} = (\text{contagem agora} - \text{contagem na entrada}) \cdot 0{,}2\,\text{mm}
+$$
+
+Quando a distância chegar a 520 mm, empurra. Isso funciona em qualquer velocidade, e mesmo se a esteira parar no meio. É assim que a <LinkAula id="m29-automacao-industrial/10-oficina-esteira-de-separacao">esteira da oficina</LinkAula> acompanha cada peça.
+
+<Callout type="dica" title="Encoder incremental esquece">
+  O encoder incremental só conta a partir de onde começou. Ao ligar a máquina, ela não sabe onde está:
+  por isso eixos de posição fazem uma **busca de referência** (vão até um sensor ou até o pulso Z e zeram).
+  Quem não pode perder a posição usa um **encoder absoluto**, que dá um código diferente para cada
+  posição.
+</Callout>
+
+<RealCase title="A embaladora que cortava o filme fora do lugar">
+
+Uma embaladora de saquinhos cortava o filme plástico no meio da estampa depois de aumentarem a velocidade. O programa contava os pulsos do encoder do rolo de filme numa entrada comum, porque na velocidade antiga, com 360 PPR e varredura de 8 ms, a frequência era baixa. Na velocidade nova, a frequência passou do limite da varredura e o programa começou a perder pulsos: achava que o filme andava menos e cortava depois da hora. O técnico passou o encoder para a entrada do contador rápido e trocou a lógica do programa para ler o contador. Nada de peça nova.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Encoder numa entrada comum.** Funciona na bancada, devagar, e falha na velocidade de produção. Calcule a frequência máxima.
+- **Roda de medição patinando.** A contagem fica menor e varia. Confira a pressão da mola e a limpeza da correia, e compare com uma régua.
+- **Acoplamento rígido.** O desalinhamento força o eixo do encoder e quebra o rolamento. Use acoplamento flexível.
+- **Saída errada para a entrada.** Encoder TTL de 5 V numa entrada de 24 V não é lido; encoder de 24 V numa entrada de 5 V pode queimá-la.
+- **Cabo do encoder junto do cabo do motor.** Ruído vira pulso falso. Use cabo blindado e passe longe da saída do inversor.
+- **Ajustar o encoder com a esteira girando.** Pare, bloqueie e só então mexa no acoplamento.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um encoder de 500 PPR gira a 600 rpm. Qual a frequência do canal A?", answer: 5000, tolerance: 1, unit: "Hz", explanation: "f = 500 × 600 ÷ 60 = 5.000 Hz." },
+    { type: 'numerica', prompt: "Rolo de 200 mm por volta, encoder de 1.000 PPR. Quantos milímetros de correia valem 2.600 contagens?", answer: 520, tolerance: 0.5, unit: "mm", explanation: "2.600 × 0,2 mm = 520 mm." },
+    { type: 'numerica', prompt: "Com varredura de 5 ms, qual a maior frequência, aproximada, que o programa consegue contar numa entrada comum?", answer: 91, tolerance: 3, unit: "Hz", explanation: "1 ÷ (2 × 1,1 × 0,005) ≈ 91 Hz." },
+    { type: 'multipla', prompt: "Por que o contador rápido não perde pulsos?", options: [
+      { text: "Porque roda o programa mais vezes", feedback: "O programa continua na mesma velocidade." },
+      { text: "Porque conta cada borda por hardware, sem esperar a varredura", correct: true, feedback: "O programa só lê o total." },
+      { text: "Porque usa um encoder com menos pulsos", feedback: "O encoder é o mesmo." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o canal Z?", options: [
+      { text: "Para saber o sentido de giro", feedback: "O sentido vem de A e B juntos." },
+      { text: "Para dar uma referência, um pulso por volta", correct: true, feedback: "Ajuda a achar o zero da máquina." },
+      { text: "Para alimentar o encoder", feedback: "A alimentação tem seus próprios fios." },
+    ] },
+    { type: 'vf', prompt: "Um encoder incremental lembra a posição depois que a máquina é desligada.", answer: false, explanation: "Ele só conta a partir de onde começou; quem guarda a posição é o encoder absoluto." },
+  ]}
+/>
+
+## Resumo
+
+- **f = PPR × rpm ÷ 60**; numa esteira, a rotação vem da velocidade da correia e da circunferência do rolo.
+- Uma entrada comum é lida **uma vez por varredura**: acima de uns $1 \div (2{,}2 \cdot t_\text{varredura})$ o programa perde pulsos.
+- O **contador rápido** conta por hardware; o programa só lê o total.
+- Escolha a **resolução pelo que a máquina precisa**, e confira frequência e tipo de saída.
+- Encoder incremental **esquece** ao desligar: busca de referência ou encoder absoluto.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/05-sequencias-com-grafcet" />.

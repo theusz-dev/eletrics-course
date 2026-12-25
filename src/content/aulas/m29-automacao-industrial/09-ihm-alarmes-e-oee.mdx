@@ -1,0 +1,159 @@
+---
+titulo: IHM, alarmes e OEE
+modulo: m29-automacao-industrial
+ordem: 9
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Dizer o que a IHM e o supervisório fazem e o que não devem fazer
+  - Achar a causa de uma parada pela ordem dos alarmes
+  - Escrever alarmes que pedem uma ação, com prioridade e mensagem úteis
+  - Calcular o OEE de um turno e dizer qual perda atacar primeiro
+prerequisitos:
+  - m29-automacao-industrial/01-a-fabrica-automatizada
+  - m29-automacao-industrial/08-redes-industriais
+tags: [IHM, supervisório, SCADA, alarmes, OEE, produtividade, manutenção]
+seguranca: baixa-tensao
+---
+
+import AlarmesDaLinha from '../../../lessons/m29/AlarmesDaLinha.tsx';
+import CalculadoraOee from '../../../lessons/m29/CalculadoraOee.tsx';
+
+Às 14:32 a linha de envase parou. Em dois segundos a tela encheu de mensagens vermelhas: enchedora sem garrafa, esteira parada, rotuladora vazia. O operador apertou "reconhecer todos", rearmou o inversor e a linha voltou. Às 15:10, parou de novo. O que a tela mostrou estava certo; o jeito de mostrar escondeu a causa. Nesta aula você vai ler alarmes como um técnico e medir quanto essas paradas custam.
+
+## O que a IHM faz
+
+A <Term id="ihm">IHM</Term> é a tela no painel da máquina. Ela lê e escreve variáveis do CLP (as **tags**) pela rede, como você viu na aula anterior, e mostra:
+
+- **o estado da máquina:** em produção, parada, em falha, em manual; a etapa ativa da sequência;
+- **os valores do processo:** temperatura, nível, velocidade, contagem de peças;
+- **os alarmes**, com hora, prioridade e o que fazer;
+- **os comandos do operador:** partida, parada no fim do ciclo, troca de receita, modo manual.
+
+O <Term id="scada">supervisório</Term> faz o mesmo para a fábrica inteira, num computador, e guarda o **histórico**: tendências de cada variável, registro dos alarmes e das ações do operador.
+
+Duas regras para não errar:
+
+1. **A máquina funciona sem a tela.** Se a IHM travar ou perder a rede, o CLP continua e para a máquina no seguro.
+2. **Segurança não passa pela tela.** Botão de emergência é botão de verdade, ligado a relé de segurança, como na <LinkAula id="m19-comandos-eletricos/07-seguranca-de-maquinas" />.
+
+### Telas que ajudam
+
+Uma tela cheia de cores vivas e animações cansa e esconde o que importa. As telas industriais mais modernas usam fundo neutro, equipamentos em tons de cinza e **cor só para o que está anormal**. Assim, quando algo fica vermelho, o olho vai direto. Números vêm com unidade e, quando faz sentido, com a faixa normal ao lado.
+
+## Alarmes que funcionam
+
+Um **alarme** é um aviso que pede uma **ação do operador**. Se ninguém precisa fazer nada, é um evento: vai para o registro, não para a tela de alarmes. As normas de gestão de alarmes, como a ISA-18.2, partem dessa ideia.
+
+Cada alarme tem:
+
+- **Mensagem** que diz o que e onde: "Esteira 1: sensor de acúmulo ocupado há mais de 1 s", e não "Falha 17".
+- **Prioridade**, pela consequência e pela urgência.
+- **Hora com milissegundos**, carimbada pelo CLP no momento em que aconteceu.
+- **Estados:** ativo, reconhecido pelo operador, normalizado (a condição sumiu).
+
+### A causa é o primeiro
+
+Numa parada, um defeito puxa outros: a esteira trava, o inversor desarma, a máquina seguinte fica sem produto, a outra também. Todos são verdadeiros. Mas **só o primeiro é a causa**, e muitas vezes ele não é o de prioridade mais alta. Por isso: **ordene por hora**, olhe o primeiro e só depois rearme.
+
+## Explore: a linha que parou às 14:32
+
+<AlarmesDaLinha client:visible />
+
+A tela começa ordenada por prioridade, como estava na linha. Antes de ordenar por hora, tente achar a causa só pelas mensagens. Depois ordene por hora e responda: qual é a causa, e o que acontece se o operador só rearmar o inversor?
+
+**O que você deve ter visto.** Por prioridade, o primeiro da lista é "esteira 2 parada com produto", que é consequência. Por hora, o primeiro é um aviso de prioridade **baixa**: "Esteira 1: sensor de acúmulo ocupado há mais de 1 s", às 14:32:01,204. Um milissegundo depois, o inversor desarmou por sobrecorrente. Uma garrafa tombada travou a esteira 1. Rearmar o inversor sem tirar a garrafa só repete a falha.
+
+<Callout type="dica" title="Inundação de alarmes">
+  Quando uma parada gera dezenas de alarmes de uma vez, o operador para de ler. Duas melhorias comuns:
+  agrupar as consequências sob a causa (o alarme "enchedora sem garrafa" fica suprimido enquanto a
+  esteira de entrada estiver em falha) e revisar a lista de alarmes da máquina, tirando o que não pede
+  ação.
+</Callout>
+
+## Quanto custam as paradas: OEE
+
+O supervisório guarda o tempo parado, as peças contadas e as peças refugadas. Com isso se calcula o <Term id="oee">OEE</Term> (do inglês *overall equipment effectiveness*, eficiência global do equipamento):
+
+$$
+\text{OEE} = D \cdot P \cdot Q
+$$
+
+onde:
+
+- $D$, **disponibilidade**: tempo rodando ÷ tempo planejado (perdas por paradas);
+- $P$, **desempenho**: peças feitas ÷ peças que a velocidade ideal permitiria no tempo rodando (perdas por lentidão e pequenas paradas);
+- $Q$, **qualidade**: peças boas ÷ peças feitas (perdas por refugo e retrabalho).
+
+### Exemplo resolvido: o turno da tarde
+
+Turno de 480 min, 30 min de refeição (parada planejada), 45 min de paradas não planejadas, velocidade ideal de 60 garrafas por minuto, 19.000 garrafas feitas, 400 refugadas.
+
+1. Tempo planejado: $480 - 30 = 450$ min. Rodando: $450 - 45 = 405$ min.
+2. $D = 405 \div 450 = 90{,}0\,\%$.
+3. Possíveis no tempo rodando: $405 \cdot 60 = 24.300$. $P = 19.000 \div 24.300 = 78{,}2\,\%$.
+4. Boas: $19.000 - 400 = 18.600$. $Q = 18.600 \div 19.000 = 97{,}9\,\%$.
+5. $\text{OEE} = 0{,}900 \cdot 0{,}782 \cdot 0{,}979 \approx 68{,}9\,\%$.
+
+A maior perda não são as paradas registradas, nem o refugo: é o **desempenho**. A linha roda abaixo da velocidade ideal, ou para por segundos várias vezes sem que isso vire "parada" no registro. É exatamente o que uma garrafa que tomba de vez em quando faz.
+
+<CalculadoraOee client:visible />
+
+Experimente:
+
+1. Confira os números do exemplo.
+2. Corte as paradas não planejadas pela metade, sem mudar as peças produzidas. O que acontece com a disponibilidade, com o desempenho e com o OEE?
+3. Volte as paradas e suba as peças produzidas para 22.000. Quanto sobe o OEE agora?
+4. Ponha 26.000 peças produzidas. Que aviso aparece, e o que ele diz sobre o cadastro da velocidade ideal?
+
+**O que você deve ter visto.** Cortar as paradas sem produzir mais **não muda o OEE**: a disponibilidade sobe, mas o desempenho cai na mesma proporção, porque o tempo ganho não virou garrafa. O OEE só melhora quando sai mais peça boa do mesmo tempo planejado. Com 22.000 peças, ele vai de 68,9 % para 80,0 %. Com 26.000 peças, a linha teria feito mais do que a velocidade ideal permite: o número da velocidade ideal está errado, e o OEE perde o sentido até ser corrigido.
+
+<RealCase title="As pequenas paradas que ninguém via">
+
+Na linha de envase desta aula, o supervisório registrava como "parada" só o que passava de 5 minutos. As garrafas tombadas paravam a linha por 20 a 60 segundos, 30 vezes por turno: não apareciam nas paradas, mas derrubavam o desempenho. Com o alarme do sensor de acúmulo ordenado por hora e um contador de microparadas na IHM, a equipe achou a emenda da guia que derrubava as garrafas. O desempenho subiu de 78 % para 90 %, sem comprar máquina nova.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **"Reconhecer todos" e rearmar.** Reconhecer não resolve: olhe o primeiro alarme por hora e trate a causa.
+- **Alarme sem ação.** Se o operador não tem o que fazer, é evento. Alarmes demais escondem os importantes.
+- **Mensagem codificada.** "Falha 17" obriga a procurar uma tabela no meio da parada. Escreva o que e onde.
+- **Relógio do CLP e do supervisório desencontrados.** A ordem dos alarmes fica errada. Sincronize os relógios.
+- **Velocidade ideal chutada.** Use o valor de placa da máquina ou o melhor ciclo já medido, senão o OEE engana.
+- **Comandos perigosos na tela sem confirmação.** Partida, modo manual e troca de receita pedem confirmação e, às vezes, senha; segurança de pessoas continua no hardware.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Numa parada com vários alarmes, qual costuma ser a causa?", options: [
+      { text: "O de prioridade mais alta", feedback: "Pode ser só a consequência mais grave." },
+      { text: "O primeiro, pela hora", correct: true, feedback: "Os outros vêm depois, puxados por ele." },
+      { text: "O que aparece mais vezes", feedback: "Repetição indica sintoma frequente, não causa." },
+    ] },
+    { type: 'vf', prompt: "Uma mensagem que não pede nenhuma ação do operador deve ir para a lista de alarmes.", answer: false, explanation: "É um evento: vai para o registro, não para os alarmes." },
+    { type: 'numerica', prompt: "Tempo planejado de 400 min, 40 min parado. Qual a disponibilidade?", answer: 90, tolerance: 0.1, unit: "%", explanation: "(400 − 40) ÷ 400 = 0,90 = 90 %." },
+    { type: 'numerica', prompt: "D = 95 %, P = 80 %, Q = 99 %. Qual o OEE?", answer: 75.2, tolerance: 0.1, unit: "%", explanation: "0,95 × 0,80 × 0,99 = 0,7524 ≈ 75,2 %." },
+    { type: 'multipla', prompt: "Garrafas tombando e parando a linha por 30 segundos, várias vezes por turno, aparecem principalmente em qual parte do OEE?", options: [
+      { text: "Disponibilidade", feedback: "Se as microparadas não são registradas como parada, não aparecem aqui." },
+      { text: "Desempenho", correct: true, feedback: "A linha produz menos no tempo que parece estar rodando." },
+      { text: "Qualidade", feedback: "As garrafas podem até ser boas." },
+    ] },
+    { type: 'multipla', prompt: "A IHM perdeu a comunicação com o CLP. O que deve acontecer com a máquina?", options: [
+      { text: "Parar na hora, porque a tela comanda a máquina", feedback: "A tela não deveria comandar a lógica." },
+      { text: "Continuar sob o CLP, que decide parar no seguro se for preciso", correct: true, feedback: "A máquina funciona sem a tela." },
+      { text: "Ligar todas as saídas", feedback: "Nunca." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **IHM** mostra estado, valores e alarmes e recebe comandos; o **supervisório** faz isso para a fábrica e guarda o histórico.
+- A máquina **funciona sem a tela**, e a **segurança não passa por ela**.
+- Alarme é o que **pede ação**; mensagem clara, prioridade e **hora com milissegundos**.
+- Numa parada, **ordene por hora**: o primeiro alarme é a causa.
+- **OEE = disponibilidade × desempenho × qualidade**; ataque primeiro a maior perda.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/10-oficina-esteira-de-separacao" />.
