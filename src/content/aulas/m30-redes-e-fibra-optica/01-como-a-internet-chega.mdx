@@ -1,0 +1,134 @@
+---
+titulo: Como a internet chega até a sua casa
+modulo: m30-redes-e-fibra-optica
+ordem: 1
+nivel: B
+duracaoMin: 25
+objetivos:
+  - Seguir o caminho de uma mensagem do celular até a central da operadora
+  - Dizer em que trechos os bits viajam como rádio, como eletricidade e como luz
+  - Reconhecer a ONU, o roteador, o cabo drop e a caixa do poste
+  - Separar a rede em trechos para achar onde está um problema
+prerequisitos:
+  - m13-sem-fio/04-infravermelho-bluetooth-e-wifi
+tags: [internet, fibra óptica, ONU, roteador, Wi-Fi, GPON, rede]
+seguranca: baixa-tensao
+---
+
+import CaminhoDosDados from '../../../lessons/m30/CaminhoDosDados.tsx';
+
+Você manda uma mensagem pelo celular e, em menos de um décimo de segundo, ela está do outro lado da cidade. No caminho, os mesmos bits viraram ondas de rádio, depois tensão num par de fios, depois pulsos de luz num fio de vidro mais fino que um cabelo. Quando a internet "cai", um desses trechos falhou. Esta trilha ensina a enxergar cada um deles e a medir qual é.
+
+## O caminho, de dentro para fora
+
+Numa casa com internet por fibra, o caminho típico é este:
+
+1. **Celular.** Manda os dados pelo <Term id="wi-fi">Wi-Fi</Term> até o roteador, a alguns metros.
+2. **Roteador.** Recebe os dados de todos os aparelhos e os encaminha para fora.
+3. **Cabo de rede.** Leva os dados do roteador até a ONU, como tensão em pares de fios de cobre.
+4. **<Term id="onu">ONU</Term>.** A caixinha que a operadora instala, que muita gente chama de "modem". É nela que a eletricidade vira luz.
+5. **Cabo drop.** O cabo preto e fino que entra pela fachada e sobe até o poste. Dentro dele há uma única <Term id="fibra-optica">fibra óptica</Term>.
+6. **Caixa no poste.** A caixa de terminação, que os técnicos chamam de CTO, com um <Term id="divisor-optico">divisor óptico</Term> que reparte a luz entre 8 ou 16 casas.
+7. **Cabos de distribuição.** Cabos com dezenas de fibras seguem pelos postes até a central.
+8. **<Term id="olt">OLT</Term>.** O equipamento da central que conversa com todas as ONUs da região, e de onde os dados seguem para o resto da internet.
+
+<Model3D
+  part="optical-network-terminal"
+  annotations
+  caption="Uma ONU genérica vista de trás: a porta óptica verde, onde chega a fibra, as portas de rede amarelas e a entrada da fonte de 12 V. Em cima, as luzes POWER, PON e LOS."
+/>
+
+Repare numa coisa importante do trecho 6: entre a sua casa e a central não há nada ligado na tomada. O divisor no poste é um pedacinho de vidro que reparte a luz sem energia. Por isso essa rede se chama **rede óptica passiva**, e a tecnologia mais comum dela no Brasil é a <Term id="gpon">GPON</Term>. A aula <LinkAula id="m30-redes-e-fibra-optica/08-gpon-e-orcamento-de-potencia" /> mostra como ela funciona por dentro.
+
+## Três jeitos de levar um bit
+
+Um bit é só um "sim" ou "não". O que muda de trecho para trecho é o jeito de representar esse sim ou não:
+
+| Trecho | O que leva o bit | Onde você aprende mais |
+| --- | --- | --- |
+| Celular ao roteador | Ondas de rádio de 2,4 GHz ou 5 GHz | <LinkAula id="m13-sem-fio/01-ondas-eletromagneticas" /> e <LinkAula id="m30-redes-e-fibra-optica/06-wi-fi-na-pratica" /> |
+| Roteador à ONU | Diferença de tensão entre dois fios trançados | <LinkAula id="m30-redes-e-fibra-optica/02-bits-no-par-trancado" /> |
+| ONU à central | Pulsos de luz infravermelha num fio de vidro | <LinkAula id="m30-redes-e-fibra-optica/07-luz-dentro-do-vidro" /> |
+
+Cada meio tem um ponto forte. O rádio dispensa fios, mas perde força rápido com a distância e com as paredes. O cobre é barato e fácil de instalar, mas só leva gigabits por cerca de 100 metros. A fibra leva a mesma luz por 20 km perdendo pouco, e não pega interferência elétrica, porque vidro não conduz eletricidade.
+
+## Explore: siga a mensagem
+
+<CaminhoDosDados client:visible />
+
+Passe por todos os trechos e responda:
+
+1. Em qual trecho o sinal deixa de ser elétrico e vira luz?
+2. Qual trecho tem o maior atraso típico, e por quê?
+3. Quantos aparelhos que precisam de tomada existem entre a ONU e a OLT?
+
+**O que você deve ter visto.** A luz começa na ONU, no trecho 4, e vai até a OLT. O trecho de maior atraso costuma ser o próprio Wi-Fi, que divide o ar com todos os aparelhos e com os vizinhos; o vidro adiciona só uns 5 µs por quilômetro. E entre a ONU e a OLT não há nenhum aparelho ligado na tomada: só cabos, caixas de emenda e divisores.
+
+## Exemplo resolvido: quanto tempo a luz leva até a central
+
+A central fica a 8 km da casa. A luz no vidro anda a cerca de 200.000 km/s, dois terços da velocidade no vácuo, porque o índice de refração do vidro é perto de 1,5.
+
+$$
+t = \frac{d}{v} = \frac{8\,\text{km}}{200.000\,\text{km/s}} = 0{,}00004\,\text{s} = 40\,\mu\text{s}
+$$
+
+Ida e volta: 80 µs, ou 0,08 ms. Quando um teste de velocidade mostra 10 ms de "ping" até um servidor da cidade, quase todo esse tempo é gasto nos equipamentos e nas filas, não na fibra.
+
+## Na prática: dividir para achar
+
+O caminho em trechos é a ferramenta mais útil desta trilha. Quando alguém diz "a internet não funciona", cada pergunta corta o caminho ao meio:
+
+- **A luz LOS da ONU está vermelha?** O problema está na fibra, entre a ONU e a central. Nada do que você mexer dentro de casa vai resolver.
+- **O notebook ligado por cabo no roteador está rápido?** Então a fibra e o roteador estão bons, e o problema é o Wi-Fi.
+- **Só um aparelho está ruim?** O problema é desse aparelho ou do lugar onde ele está.
+
+É a mesma divisão ao meio da <LinkAula id="m15-diagnostico/01-metodo-de-diagnostico" />, aplicada a uma rede.
+
+<RealCase title="A queixa que não era da operadora">
+
+Uma família reclamou com a operadora três vezes: "a internet não pega no quarto". Cada visita técnica media a potência óptica na ONU, achava −19 dBm (ótimo) e ia embora. O problema nunca esteve na fibra: o roteador ficava no canto da sala, atrás da TV, e o quarto estava do outro lado de um banheiro com azulejo. Mudar o roteador para o corredor resolveu. Saber em que trecho está o problema evita gastar com quem não pode resolver.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Desligar e ligar a ONU várias vezes seguidas.** Às vezes resolve, mas esconde a causa. Antes, olhe as luzes e anote o que elas mostram.
+- **Trocar o roteador quando a LOS está vermelha.** Sem luz chegando na ONU, nenhum roteador novo resolve.
+- **Mexer no cabo drop ou na caixa do poste.** São da operadora, e a caixa do poste fica perto da rede elétrica. Trabalho em poste é para técnico treinado e autorizado.
+- **Olhar a ponta de uma fibra.** A luz da rede é infravermelha e invisível, e pode ferir o olho. A aula <LinkAula id="m30-redes-e-fibra-optica/09-conectores-emendas-e-ferramentas" /> mostra como lidar com ela.
+- **Abrir a fonte da ONU.** É uma fonte chaveada ligada na rede elétrica de 127 V ou 220 V. Fonte com defeito se troca inteira, por outra com a mesma tensão, polaridade e conector.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Em que aparelho os bits deixam de ser eletricidade e viram luz, numa casa com fibra?", options: [
+      { text: "No roteador", feedback: "O roteador trabalha com sinais elétricos e rádio." },
+      { text: "Na ONU", correct: true, feedback: "O laser da ONU transforma os bits em pulsos de luz na fibra." },
+      { text: "Na caixa do poste", feedback: "Ali a luz já chega como luz; o divisor só a reparte." },
+    ] },
+    { type: 'vf', prompt: "Entre a ONU e a OLT de uma rede GPON há divisores que precisam de energia elétrica.", answer: false, explanation: "Os divisores são passivos: pedaços de vidro que repartem a luz sem energia nenhuma." },
+    { type: 'numerica', prompt: "A central fica a 15 km. Quanto tempo, em microssegundos, a luz leva só de ida? (Use 200.000 km/s.)", answer: 75, tolerance: 1, unit: "µs", explanation: "t = 15 / 200.000 = 0,000075 s = 75 µs." },
+    { type: 'multipla', prompt: "A luz LOS da ONU está vermelha. O que faz sentido?", options: [
+      { text: "Trocar o roteador", feedback: "O roteador está depois da ONU: ele não tem como fazer luz chegar." },
+      { text: "Procurar o problema na fibra, da ONU para fora", correct: true, feedback: "LOS significa que não chega luz suficiente na ONU." },
+      { text: "Mudar o canal do Wi-Fi", feedback: "O Wi-Fi não tem relação com a luz da fibra." },
+    ] },
+    { type: 'multipla', prompt: "O notebook no cabo, ligado no roteador, faz 480 Mb/s num plano de 500. O celular no quarto faz 15 Mb/s. Onde está o problema?", options: [
+      { text: "Na fibra", feedback: "Se a fibra estivesse ruim, o notebook no cabo também estaria." },
+      { text: "No Wi-Fi até o quarto", correct: true, feedback: "Até o roteador tudo está bom; o trecho que falha é o rádio até o quarto." },
+      { text: "Na OLT da operadora", feedback: "A OLT entregou 480 Mb/s ao notebook." },
+    ] },
+    { type: 'vf', prompt: "A fibra óptica não pega interferência de cabos de energia passando ao lado, porque o vidro não conduz eletricidade.", answer: true, explanation: "A luz no vidro não é afetada por campos elétricos e magnéticos de cabos vizinhos." },
+  ]}
+/>
+
+## Resumo
+
+- O caminho típico: **celular, Wi-Fi, roteador, cabo de rede, ONU, cabo drop, caixa no poste, cabos de distribuição, OLT**.
+- Os bits viajam como **rádio**, como **tensão em pares de fios** e como **luz**; a ONU é onde a eletricidade vira luz.
+- Entre a ONU e a central não há nada ligado na tomada: a rede é **óptica e passiva**.
+- Separar o caminho em trechos e testar cada um é o método para achar qualquer problema de internet.
+- Cabo drop, caixa do poste e fonte da ONU ligada na tomada **não são para mexer**: são da operadora ou da rede elétrica.
+
+A seguir, por que o cabo de rede tem os fios trançados aos pares: <LinkAula id="m30-redes-e-fibra-optica/02-bits-no-par-trancado" />.

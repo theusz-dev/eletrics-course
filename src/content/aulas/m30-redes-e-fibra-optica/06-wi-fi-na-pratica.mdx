@@ -1,0 +1,155 @@
+---
+titulo: 'Wi-Fi na prática: sinal, paredes e canais'
+modulo: m30-redes-e-fibra-optica
+ordem: 6
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Ler a intensidade do sinal Wi-Fi em dBm e saber o que é bom e o que é ruim
+  - Estimar quanto as paredes e a distância tiram do sinal em 2,4 GHz e em 5 GHz
+  - Escolher a posição do roteador e o lugar de um ponto mesh
+  - Escolher canais para fugir dos vizinhos
+prerequisitos:
+  - m13-sem-fio/04-infravermelho-bluetooth-e-wifi
+  - m13-sem-fio/02-antenas
+  - m30-redes-e-fibra-optica/05-switch-roteador-e-enderecos
+tags: [Wi-Fi, dBm, '2,4 GHz', 5 GHz, mesh, canal, cobertura, roteador]
+seguranca: nenhum
+---
+
+import MapaWiFi from '../../../lessons/m30/MapaWiFi.tsx';
+
+"A internet é de 500 mega, mas no quarto não pega." É a queixa mais comum de quem tem fibra em casa, e quase nunca é culpa da fibra. A fibra entrega a velocidade na sala; o resto do caminho é rádio, atravessando paredes. Na <LinkAula id="m13-sem-fio/04-infravermelho-bluetooth-e-wifi" /> você viu o que é o Wi-Fi. Aqui você aprende a medir o sinal e a levá-lo aonde ele precisa ir.
+
+## O sinal em dBm
+
+O roteador transmite com uma potência de cerca de 100 mW, que é 20 dBm. No celular, a alguns metros, chegam bilionésimos de miliwatt. Para não escrever tantos zeros, o sinal recebido é dado em dBm, a escala de <Term id="decibel">decibéis</Term> que compara com 1 mW:
+
+$$
+P_\text{dBm} = 10 \cdot \log_{10}\frac{P}{1\,\text{mW}}
+$$
+
+Os valores são negativos, e quanto mais perto de zero, melhor. Cada 10 dB a menos é dez vezes menos potência, e 3 dB a menos é a metade.
+
+| Sinal recebido | O que dá para fazer | Típico |
+| --- | --- | --- |
+| −30 a −55 dBm | Tudo, na velocidade máxima | Ótimo |
+| −55 a −67 dBm | Vídeo em alta resolução e chamadas | Bom |
+| −67 a −75 dBm | Navegar; vídeo e chamada falham às vezes | Fraco |
+| −75 a −82 dBm | Conecta, mas lento e instável | Ruim |
+| Abaixo de −82 dBm | Desconecta | Sem conexão |
+
+Para ver o sinal, use um aplicativo analisador de Wi-Fi no celular. Ele mostra o dBm da sua rede e das vizinhas, em cada canal.
+
+## Para onde o sinal vai
+
+O sinal perde força por dois motivos:
+
+- **Distância.** No espaço livre, cada vez que a distância dobra, o sinal cai 6 dB. Dentro de casa, com móveis e reflexões, cai mais: perto de 9 dB a cada vez que a distância dobra é um número típico.
+- **Paredes.** Cada parede tira um pedaço. Os valores mudam muito com o material, mas uma parede de tijolo tira tipicamente de 5 a 10 dB em 2,4 GHz e mais em 5 GHz. Azulejo, concreto, laje, espelho, aquário e geladeira são os piores, e a parede com o quadro de energia e eletrodutos de metal também.
+
+O ponto central é a **frequência**: o 5 GHz perde mais nas paredes e com a distância do que o 2,4 GHz. Em troca, tem muito mais canais e muito mais velocidade. A regra prática:
+
+- **5 GHz** para os cômodos perto do roteador ou com um ponto mesh perto.
+- **2,4 GHz** para longe e atrás de paredes, com menos velocidade.
+
+## Explore: leve o sinal à casa toda
+
+<MapaWiFi client:visible />
+
+A fibra chega no canto da sala, e é ali que o técnico costuma deixar o roteador. Faça, em ordem:
+
+1. Roteador no canto da sala, 5 GHz, sem mesh. Quais cômodos ficam sem conexão?
+2. Passe para 2,4 GHz. O que melhora? Quanto você perde de velocidade perto do roteador?
+3. Volte para 5 GHz e ponha um ponto mesh no corredor. Por que ele não ajuda?
+4. Leve o roteador para o corredor, no centro da casa. Qual cômodo ainda fica abaixo de −67 dBm?
+5. Agora ache uma combinação com todos os cômodos pelo menos "bom", em 5 GHz.
+
+**O que você deve ter visto.** Do canto da sala em 5 GHz, o quarto 2 fica sem conexão: está longe e atrás de duas paredes de azulejo do banheiro. Em 2,4 GHz ele conecta, mas com pouca velocidade. O mesh no corredor recebe só uns −75 dBm do roteador: não tem o que repetir. Com o roteador no centro da casa, só o quarto 1 fica fraco, de novo por causa do banheiro. Um ponto mesh na sala, perto da porta do quarto 1, fecha a cobertura.
+
+O modelo do mapa usa valores típicos e deixa de fora móveis, pessoas e reflexões. Na casa real, confira com o aplicativo analisador, medindo no lugar onde o aparelho fica.
+
+## Mesh e repetidores
+
+Uma <Term id="rede-mesh">rede mesh</Term> tem vários pontos que formam uma rede só, com o mesmo nome e senha, e os aparelhos passam de um para o outro andando pela casa. Cada ponto precisa receber bem o anterior: a regra prática é pôr o ponto mesh **no meio do caminho**, num lugar onde o sinal do roteador ainda está bom, não no cômodo onde não pega.
+
+Quando der, ligue os pontos mesh por cabo de rede. Sem cabo, o ponto usa o próprio rádio para falar com o roteador e com os aparelhos, e a velocidade cai. Um repetidor simples faz o mesmo de um jeito pior: cria outra rede e divide o rádio.
+
+## Canais e vizinhos
+
+O Wi-Fi divide cada faixa em <Term id="canal-wi-fi">canais</Term>. Redes no mesmo canal se revezam para falar, como pessoas numa sala: quanto mais redes, mais espera, mesmo com sinal forte.
+
+- Em **2,4 GHz**, os canais 1 a 13 se sobrepõem. Só **1, 6 e 11** ficam livres entre si. Escolher o 3 atrapalha quem está no 1 e no 6 ao mesmo tempo.
+- Em **5 GHz** há muito mais canais que não se sobrepõem, e o sinal mais fraco nas paredes ajuda: as redes dos vizinhos chegam menos.
+
+O modo automático do roteador costuma acertar. Se o analisador mostrar muitas redes fortes no seu canal, troque para o menos ocupado entre 1, 6 e 11, ou passe os aparelhos para 5 GHz.
+
+## Exemplo resolvido: quanto chega no quarto
+
+Roteador de 20 dBm em 5 GHz. O quarto fica a 8 m e atrás de duas paredes de tijolo, de cerca de 10 dB cada em 5 GHz. A perda a 1 m em 5 GHz é de cerca de 46 dB, e dentro de casa ela cresce perto de 30 dB a cada vez que a distância fica dez vezes maior.
+
+**1. Distância.** $46 + 30 \cdot \log_{10} 8 = 46 + 27{,}1 = 73{,}1\,\text{dB}$.
+
+**2. Paredes.** $2 \times 10 = 20\,\text{dB}$.
+
+**3. Sinal no quarto.**
+
+$$
+P = 20 - 73{,}1 - 20 = -73{,}1\,\text{dBm}
+$$
+
+Fraco. Em 2,4 GHz, com 40 dB a 1 m e paredes de 6 dB: $20 - 40 - 27{,}1 - 12 = -59{,}1\,\text{dBm}$, bom. Ou o roteador mais perto, e os dois ficam bons.
+
+<RealCase title="O roteador dentro do rack de metal">
+
+Num apartamento novo, o instalador deixou a ONU e o roteador dentro do quadro de telecomunicações, uma caixa de metal embutida na parede do corredor. O sinal mal saía do corredor. Tirar o roteador da caixa, pôr na estante da sala e ligar por um cabo de rede de 5 m até a ONU levou o sinal do quarto de −81 para −60 dBm. Caixa de metal é uma gaiola para o rádio.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Roteador no chão, atrás da TV ou dentro de armário.** Alto, no centro da casa e longe de metal e espelhos.
+- **Ponto mesh onde não pega.** Ele precisa de um bom sinal do roteador para repetir. Ponha no meio do caminho, ou ligue por cabo.
+- **Repetidor ligado em cima do roteador.** Não ajuda nada e ocupa o canal.
+- **Desligar o 5 GHz "porque o celular velho não vê".** Deixe as duas faixas ligadas; os aparelhos novos usam a melhor.
+- **Rede aberta ou senha fraca.** Use WPA2 ou WPA3 e uma senha longa. Uma rede para visitas e outra para os aparelhos da casa ajudam a separar.
+- **Esticar a antena dentro de um poste ou de uma torre.** Instalação de antena externa em altura e perto da rede elétrica é para profissional, com cinto e linha de vida.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual destes sinais é o melhor?", options: [
+      { text: "−78 dBm", feedback: "Ruim: mais longe de zero." },
+      { text: "−52 dBm", correct: true, feedback: "Ótimo: mais perto de zero." },
+      { text: "−67 dBm", feedback: "Bom, mas pior que −52." },
+    ] },
+    { type: 'numerica', prompt: "O sinal caiu de −50 dBm para −60 dBm. Quantas vezes menos potência chega?", answer: 10, tolerance: 0, unit: "vezes", explanation: "10 dB a menos é dez vezes menos potência." },
+    { type: 'multipla', prompt: "Qual faixa atravessa melhor as paredes?", options: [
+      { text: "2,4 GHz", correct: true, feedback: "Frequência menor perde menos nas paredes, em troca de menos velocidade e menos canais." },
+      { text: "5 GHz", feedback: "Perde mais nas paredes, mas é mais rápida." },
+      { text: "As duas são iguais", feedback: "A frequência muda a perda." },
+    ] },
+    { type: 'multipla', prompt: "Quais canais de 2,4 GHz não se sobrepõem?", options: [
+      { text: "1, 2 e 3", feedback: "Esses se sobrepõem quase inteiros." },
+      { text: "1, 6 e 11", correct: true, feedback: "São os três canais livres entre si." },
+      { text: "Todos de 1 a 13", feedback: "Os vizinhos se sobrepõem." },
+    ] },
+    { type: 'multipla', prompt: "Onde pôr um ponto mesh sem cabo para cobrir o quarto dos fundos?", options: [
+      { text: "No próprio quarto, onde não pega", feedback: "Ele precisa receber bem o roteador para repetir." },
+      { text: "No meio do caminho, onde o sinal do roteador ainda está bom", correct: true, feedback: "Assim ele recebe bem e chega ao quarto." },
+      { text: "Ao lado do roteador", feedback: "Não leva o sinal para mais longe." },
+    ] },
+    { type: 'numerica', prompt: "Roteador de 20 dBm. Até o cômodo, a perda pela distância é de 70 dB e há uma parede de 8 dB. Qual o sinal recebido?", answer: -58, tolerance: 0.5, unit: "dBm", explanation: "20 − 70 − 8 = −58 dBm: bom." },
+  ]}
+/>
+
+## Resumo
+
+- O sinal é dado em **dBm**: mais perto de zero é melhor. Acima de **−67 dBm** é bom para vídeo e chamadas.
+- Distância e paredes tiram decibéis, que **se somam**. Azulejo, concreto, metal, espelho e água são os piores.
+- **5 GHz**: rápido, perde mais nas paredes. **2,4 GHz**: alcança mais, mais lento e mais disputado.
+- Roteador **alto e no centro**; ponto mesh **no meio do caminho**, de preferência por cabo.
+- Em 2,4 GHz, só os canais **1, 6 e 11** não se sobrepõem.
+
+A seguir, saímos de casa e entramos na fibra: <LinkAula id="m30-redes-e-fibra-optica/07-luz-dentro-do-vidro" />.
