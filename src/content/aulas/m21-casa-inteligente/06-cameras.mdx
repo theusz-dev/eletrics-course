@@ -1,0 +1,159 @@
+---
+titulo: Câmeras
+modulo: m21-casa-inteligente
+ordem: 6
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Escolher lente, resolução e posição pelo que precisa ver
+  - Entender alimentação pelo cabo de rede (PoE) e o gravador
+  - Calcular o espaço em disco da gravação
+  - Proteger as imagens, as senhas e a privacidade dos vizinhos
+prerequisitos:
+  - m21-casa-inteligente/01-como-a-casa-conversa
+tags: [câmera, CFTV, PoE, NVR, privacidade, pixels por metro]
+seguranca: baixa-tensao
+---
+
+import CamerasNoTerreno from '../../../lessons/m21/CamerasNoTerreno';
+
+Roubaram a bicicleta da garagem e a câmera gravou tudo: uma mancha cinza do tamanho de um polegar andando no escuro. A imagem existia, mas não dizia quem. O problema não foi o preço da câmera, e sim onde ela estava e o que se esperava dela.
+
+## A ideia: dividir pixels pela largura
+
+A câmera tem um número fixo de pixels de largura. Eles se espalham por tudo o que a lente cobre. Uma lente aberta vê muito, com poucos pixels em cada metro. Uma fechada vê pouco, com muitos.
+
+$$
+\text{ppm} = \frac{\text{pixels de largura}}{2 \cdot d \cdot \tan(\theta / 2)}
+$$
+
+em que $d$ é a distância em metros, $\theta$ o ângulo horizontal da lente e **ppm** é pixels por metro.
+
+A escala DORI, ligada à norma IEC 62676-4, usa valores de referência: cerca de **25** ppm para detectar, **62** para observar, **125** para reconhecer e **250** para identificar. Trate-os como guia: luz ruim, movimento e compressão tiram detalhe mesmo com muitos pixels.
+
+## Explore: o campo de visão
+
+<CamerasNoTerreno client:visible />
+
+1. Com Full HD, lente de 90° e pessoa a 5 m, quantos pixels por metro você tem?
+2. Leve a pessoa a 12 m. Em que nível ela cai?
+3. Sem mudar a distância, aumente a resolução e depois feche a lente para 40°. Qual rende mais?
+4. Some quatro câmeras a 4 Mbit/s por 15 dias. Que disco é preciso?
+
+Fechar a lente multiplica o detalhe sem comprar nada a mais, mas o que fica fora do ângulo não aparece. Muitas instalações usam duas câmeras: uma aberta para saber o que aconteceu e outra fechada num ponto de passagem (o portão) para saber quem.
+
+## Exemplo resolvido
+
+Câmera Full HD, 90°, pessoa a 5 m.
+
+**1. Largura coberta:** $2 \times 5 \times \tan 45° = 10\,\text{m}$.
+
+**2. Pixels por metro:** $1.920 \div 10 = 192$. Dá para reconhecer (125), mas não para identificar um desconhecido (250).
+
+**3. Para identificar**, com a mesma câmera a 5 m: a largura precisa ser $1.920 \div 250 \approx 7{,}7\,\text{m}$, ou seja, uma lente de cerca de 75°.
+
+## Posição
+
+- Altura que evita alcance fácil, mas não tão alta que só se veja o topo das cabeças.
+- Sem sol ou farol de frente: contraluz apaga o rosto.
+- À noite, o LED infravermelho reflete em vidro, parede próxima e teia de aranha.
+- Cubra os **pontos de passagem obrigatória**: portão, porta, escada.
+
+## Alimentação e gravação
+
+| Opção | Como é | Cuidado |
+| --- | --- | --- |
+| Wi-Fi com fonte | só o cabo de energia | sinal fraco derruba a gravação |
+| <Term id="poe">PoE</Term> | um cabo de rede leva dados e energia | o switch precisa ter potência total suficiente |
+| Gravador (<Term id="nvr">NVR</Term>) | caixa com disco que grava as câmeras | guarde-o escondido: quem rouba a casa leva o gravador |
+| Cartão na câmera | simples e barato | vai embora junto com a câmera |
+
+No PoE, o padrão IEEE 802.3af entrega até 15,4 W na porta (12,95 W no aparelho) e o 802.3at, até 30 W. Some o consumo de todas as câmeras, inclusive com infravermelho ligado, e compare com o total que o switch fornece.
+
+## Quanto disco?
+
+A taxa de cada câmera (bitrate) é o que ocupa o disco:
+
+$$
+\text{GB por dia} = \frac{\text{Mbit/s}}{8} \times 86.400 \div 1.000
+$$
+
+A 4 Mbit/s são 43,2 GB por dia por câmera; quatro câmeras em 15 dias pedem cerca de 2,6 TB. Gravar só com movimento, compactar com H.265 e reduzir quadros economizam muito, ao custo de perder cenas se o detector falhar.
+
+## Privacidade e senhas
+
+- Aponte para **o que é seu**. Filmar a janela ou o quintal do vizinho já gerou condenações na Justiça por violação da intimidade; a rua deve aparecer só o necessário.
+- A LGPD não se aplica ao uso por pessoa física para fins exclusivamente particulares, mas isso não apaga o direito à imagem e à intimidade, e muda quando há uso comercial ou divulgação.
+- Não publique vídeos de pessoas; entregue à polícia.
+- **Troque a senha de fábrica**, atualize o firmware e não exponha a câmera na internet abrindo portas no roteador. Para ver de fora, use VPN ou o serviço com autenticação em dois fatores.
+- Desligue o microfone se não precisar: gravar conversas é ainda mais sensível.
+
+<RealCase title="A câmera que o mundo via">
+
+Alguém instalou uma câmera na sala, abriu uma porta no roteador para assistir do trabalho e deixou a senha de fábrica. Programas que varrem a internet encontram aparelhos assim em pouco tempo. A correção é fechar a porta, trocar a senha, atualizar a câmera e acessar por VPN.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- Comprar resolução e instalar com lente muito aberta, longe.
+- Esquecer a noite: teste depois que escurecer.
+- Gravador à vista, sem nobreak.
+- Cabo de rede externo sem proteção contra surtos e sem caixa vedada nas emendas.
+- Trabalhar em escada sozinho: queda é o risco maior na instalação.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Uma cena de 12 m de largura numa câmera de 1.920 pixels. Quantos pixels por metro?',
+      answer: 160,
+      tolerance: 1,
+      unit: 'ppm',
+      explanation: '1.920 ÷ 12 = 160.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Como conseguir mais detalhe num portão distante sem trocar de câmera?',
+      options: [
+        { text: 'Usar uma lente mais fechada', correct: true, feedback: 'Os mesmos pixels cobrem menos metros.' },
+        { text: 'Aumentar o ângulo', feedback: 'Isso espalha os pixels.' },
+        { text: 'Gravar mais dias', feedback: 'Dias não mudam o detalhe.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'No PoE, o mesmo cabo de rede leva dados e energia.',
+      answer: true,
+      explanation: 'É o que dispensa uma tomada junto da câmera.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma câmera a 2 Mbit/s grava o dia todo. Quantos GB por dia?',
+      answer: 21.6,
+      tolerance: 0.2,
+      unit: 'GB',
+      explanation: '2 ÷ 8 × 86.400 ÷ 1.000 = 21,6 GB.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual é a forma mais segura de ver as câmeras de fora de casa?',
+      options: [
+        { text: 'VPN ou serviço com autenticação em dois fatores', correct: true, feedback: 'Sem abrir a câmera para a internet.' },
+        { text: 'Abrir a porta da câmera no roteador', feedback: 'Expõe o aparelho a qualquer um.' },
+        { text: 'Deixar a senha de fábrica para não esquecer', feedback: 'É a primeira que tentam.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O detalhe é **pixels por metro**: depende de resolução, lente e distância.
+- Coloque câmeras nos pontos de passagem e teste à noite.
+- **PoE** e **gravador** simplificam; disco se calcula pela taxa.
+- Respeite vizinhos e a rua, troque senhas e não exponha nada na internet.
+
+Para saber quando alguém invade, e não só vê-lo depois, veja <LinkAula id="m21-casa-inteligente/07-alarme-e-cerca-eletrica" />.

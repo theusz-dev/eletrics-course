@@ -1,0 +1,503 @@
+/* Ladder editor and simulated machine (lessons 19.8 to 19.10). */
+
+.lad {
+  --lad-on: var(--success);
+  --lad-off: var(--border-strong);
+
+  container-type: inline-size;
+}
+
+.lad-editor,
+.lad-workbench__program,
+.lad-machine,
+.lad-goal,
+.lad-check {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  align-content: start;
+}
+
+.lad-workbench {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+@container (min-width: 52rem) {
+  .lad-workbench {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (max-width: 30rem) {
+  .lad .lw__body {
+    padding: 0.75rem;
+  }
+}
+
+.lw .lad-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lad-item {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+}
+
+.lad-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+
+.lad-item__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.lad-mini,
+.lad-add {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lad-add {
+  align-self: flex-start;
+  margin-top: 0.6rem;
+  border-style: dashed;
+  white-space: nowrap;
+}
+
+.lad-mini:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lad-scroll {
+  overflow-x: auto;
+  padding: 0.5rem 0.4rem;
+}
+
+/* Every wire sits at the same height (--wire) inside its row. */
+.lad-rung {
+  --wire: 2rem;
+
+  display: flex;
+  align-items: stretch;
+  min-width: max-content;
+}
+
+.lad-rail {
+  flex: none;
+  width: 4px;
+  background: var(--lad-off);
+}
+
+.lad-rail[data-on] {
+  background: var(--lad-on);
+}
+
+.lad-wire {
+  flex: 1;
+  height: 3px;
+  min-width: 0.4rem;
+  background: var(--lad-off);
+}
+
+.lad-wire[data-on] {
+  background: var(--lad-on);
+}
+
+.lad-wire--grow {
+  flex: 1 0 0.5rem;
+  align-self: flex-start;
+  margin-top: calc(var(--wire) - 1.5px);
+}
+
+.lad-series,
+.lad-parallel {
+  display: flex;
+  border-radius: 0.5rem;
+}
+
+.lad-parallel {
+  flex-direction: column;
+}
+
+.lad-series[data-chosen],
+.lad-parallel[data-chosen] {
+  outline: 2px dashed var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+
+.lad-branch {
+  position: relative;
+  display: flex;
+  padding: 0 3px;
+}
+
+/* The vertical bars that join the branches, from the first wire to the last. */
+.lad-branch::before,
+.lad-branch::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--lad-off);
+  content: '';
+}
+
+.lad-branch::before {
+  left: 0;
+}
+
+.lad-branch::after {
+  right: 0;
+}
+
+.lad-branch[data-first]::before,
+.lad-branch[data-first]::after {
+  top: var(--wire);
+}
+
+.lad-branch[data-last]::before,
+.lad-branch[data-last]::after {
+  bottom: auto;
+  height: var(--wire);
+}
+
+.lad-branch[data-in]::before,
+.lad-branch[data-out]::after {
+  background: var(--lad-on);
+}
+
+.lw .lad-cell {
+  display: grid;
+  flex: none;
+  grid-template-rows: 1.25rem 1.5rem auto;
+  align-content: start;
+  justify-items: stretch;
+  width: 4.5rem;
+  min-height: 4.25rem;
+  padding: 0 0 0.25rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: center;
+}
+
+button.lad-cell {
+  cursor: pointer;
+}
+
+button.lad-cell:hover {
+  background: var(--surface);
+}
+
+.lw .lad-cell[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--accent-soft);
+}
+
+/* Phones: four contacts and a coil still fit without scrolling. */
+@container (max-width: 26rem) {
+  .lw .lad-cell {
+    width: 3.6rem;
+  }
+
+  .lad-scroll {
+    padding-inline: 0.2rem;
+  }
+}
+
+.lad-tag {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+}
+
+.lad-symbol {
+  display: flex;
+  align-items: center;
+  height: 1.5rem;
+}
+
+.lad-plates {
+  position: relative;
+  flex: none;
+  width: 0.9rem;
+  height: 1.3rem;
+  border-inline: 3px solid var(--fg);
+}
+
+.lad-plates[data-conducts] {
+  border-color: var(--lad-on);
+  background: var(--success-soft);
+}
+
+.lad-plates[data-nc]::after {
+  position: absolute;
+  top: 50%;
+  left: -0.25rem;
+  width: 1.4rem;
+  height: 2px;
+  background: currentcolor;
+  content: '';
+  transform: translate(-0.05rem, -50%) rotate(-55deg);
+}
+
+.lad-name {
+  overflow: hidden;
+  padding: 0 0.15rem;
+  color: var(--fg-muted);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.lad-outputs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
+
+.lad-outputs .lad-cell {
+  position: relative;
+}
+
+.lad-coil,
+.lad-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  margin-right: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.lad-coil {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 3px solid var(--fg);
+  border-radius: 999px;
+}
+
+.lad-box {
+  width: 2.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--fg);
+  border-radius: 0.25rem;
+}
+
+.lad-coil[data-on],
+.lad-box[data-on],
+.lad-coil[data-bit],
+.lad-box[data-bit] {
+  border-color: var(--lad-on);
+}
+
+.lad-coil[data-bit],
+.lad-box[data-bit] {
+  background: var(--success-soft);
+}
+
+.lad-panel {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 0.75rem 0.75rem;
+  background: var(--surface);
+}
+
+.lad-panel__title {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.lad-panel__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.6rem;
+}
+
+.lad-panel__buttons,
+.lad-machine__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lad-pick {
+  max-width: 24rem;
+  margin-top: 0.5rem;
+}
+
+.lad-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lad-input {
+  display: inline-grid;
+  gap: 0.2rem;
+  justify-items: center;
+  min-width: 6.5rem;
+  min-height: 3.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 2px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+button.lad-input {
+  cursor: pointer;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.lad-input--push {
+  border-radius: 1.75rem;
+  touch-action: none;
+}
+
+.lad-input[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.lad-input--sensor {
+  border-style: dashed;
+}
+
+.lad-led {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.lad-led > span[aria-hidden] {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-2, var(--surface));
+}
+
+.lad-led[data-on] > span[aria-hidden] {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.lw .lad-devices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lad-device {
+  display: grid;
+  gap: 0.2rem;
+  justify-items: center;
+  min-width: 6.5rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.lad-device svg {
+  width: 2.5rem;
+  height: 2.5rem;
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 2.5;
+}
+
+.lad-device[data-on] svg {
+  stroke: var(--success);
+}
+
+.lad-device[data-on][data-icon='lampada'] circle {
+  fill: var(--warning-soft);
+}
+
+.lad-device[data-on][data-icon='falha'] svg {
+  stroke: var(--warning);
+}
+
+.lad-device[data-on][data-icon='sirene'] svg {
+  stroke: var(--danger);
+}
+
+.lad-device__word {
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+}
+
+.lad-conveyor {
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  fill: var(--fg-muted);
+}
+
+.lad-conveyor__belt {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+}
+
+.lad-conveyor__box {
+  fill: var(--copper);
+}
+
+.lad-conveyor__sensor {
+  stroke: var(--border-strong);
+  stroke-width: 8;
+}
+
+.lad-conveyor__sensor[data-on] {
+  stroke: var(--success);
+}

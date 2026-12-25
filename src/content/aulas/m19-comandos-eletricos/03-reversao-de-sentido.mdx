@@ -1,0 +1,185 @@
+---
+titulo: Reversão de sentido
+modulo: m19-comandos-eletricos
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Inverter o giro de um motor trifásico trocando duas fases
+  - Ler os diagramas de força e de comando de uma reversão com dois contatores
+  - Explicar o intertravamento elétrico e o mecânico, e o que acontece sem eles
+  - Parar antes de inverter e saber por quê
+prerequisitos:
+  - m19-comandos-eletricos/02-partida-direta
+  - m08-motores/03-motor-de-inducao-trifasico
+tags: [reversão, intertravamento, contator, motor trifásico, curto entre fases, troca de fases]
+seguranca: rede
+rascunho: false
+---
+
+<Callout type="seguranca-rede">
+
+Faça esta aula no simulador ou numa bancada protegida. Antes de tocar num painel real, desligue o disjuntor, sinalize e bloqueie, teste a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, e nunca trabalhe sozinho. Painel energizado é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
+
+</Callout>
+
+A talha de uma oficina sobe e desce com o mesmo motor. O portão de um galpão abre e fecha. Nos dois casos, o painel precisa fazer o motor girar para os dois lados, sem que ninguém troque fio nenhum. E há um jeito de errar essa ligação que termina em estouro dentro do painel.
+
+## Trocar duas fases
+
+No motor trifásico, o sentido de giro vem da ordem em que as três fases chegam. Elas criam um <Term id="campo-girante">campo girante</Term>, e o rotor vai atrás dele (aula <LinkAula id="m08-motores/03-motor-de-inducao-trifasico" />). Se você **trocar duas das três fases**, a ordem se inverte, o campo gira ao contrário e o motor também.
+
+| Contator | Terminal U | Terminal V | Terminal W | Giro |
+| --- | --- | --- | --- | --- |
+| K1 (avanço) | L1 | L2 | L3 | direto |
+| K2 (reverso) | L3 | L2 | L1 | contrário |
+
+Trocar quais duas fases não importa. O costume é cruzar L1 com L3 e deixar L2 reta. Trocar as três em rodízio (L1 por L2, L2 por L3, L3 por L1) **não** inverte nada.
+
+## Dois contatores e um perigo
+
+A força usa dois contatores lado a lado. K1 liga as fases retas; K2 liga as mesmas fases com duas cruzadas. Os dois saem para o mesmo relé térmico e o mesmo motor.
+
+Agora imagine os dois fechados ao mesmo tempo. O terminal U estaria ligado a L1 por K1 e a L3 por K2. Isso une L1 e L3 sem nada no meio: um <Term id="curto-circuito">curto-circuito</Term> entre fases. Pelos contatos passariam milhares de ampères, até a proteção abrir, com arco e contatos soldados ou destruídos.
+
+## Intertravamento
+
+<Term id="intertravamento">Intertravamento</Term> é o que impede os dois de ligarem juntos. Painéis de reversão usam duas formas, uma somada à outra.
+
+- **Elétrico:** o contato auxiliar **21-22 (NF)** de cada contator fica em série com a bobina **do outro**. Enquanto K1 está atracado, o 21-22 dele está aberto, e apertar o botão de reverso não faz nada.
+- **Mecânico:** uma peça encaixada entre os dois contatores trava a armadura de um enquanto a do outro está puxada. Funciona mesmo com um contato soldado, um fio trocado ou alguém empurrando o contator com uma ferramenta.
+
+Por que os dois? O elétrico depende de o contato estar bom e de o fio estar certo. E o contato NF só abre depois que a armadura já se moveu: se os dois botões forem apertados exatamente no mesmo instante, os dois contatores podem fechar juntos. O mecânico segura esses casos. Alguns comandos acrescentam ainda um terceiro cuidado, botões de dois contatos, em que apertar um sentido corta o ramo do outro.
+
+## Explore: inverta e depois veja o que o intertravamento evita
+
+À esquerda está a força; à direita, o comando em 127 V, com um ramo para cada sentido. Cada ramo tem o selo do próprio contator (13-14) e o 21-22 do outro. O simulador não tem a trava mecânica nem a resistência da rede de verdade.
+
+<Simulation circuit="m19/reversao" height={460} instruments={['multimetro', 'grafico']} />
+
+1. Aperte o play (▶). Aperte e solte **B1**. Anote o sentido e a rotação do motor (clique em M1).
+2. Com o motor girando, aperte **B2**. O que acontece? Qual contato está aberto no ramo dele?
+3. Aperte **B0**, espere o motor parar e aperte **B2**. Para que lado ele gira agora?
+4. Reinicie. Ligue as duas chaves de **defeito**, X1 e X2, que curto-circuitam os dois contatos 21-22. É como ter um painel sem intertravamento.
+5. Aperte B1 e espere. Depois aperte **B2** e olhe os fusíveis F1 e F3 e as mensagens.
+
+O que você deve ver: com B1, o motor gira a cerca de +1.746 rpm, puxando 2,3 A. Com o intertravamento, B2 não faz nada enquanto K1 está ligado. Depois de parar, B2 leva o motor a −1.746 rpm (o sinal indica o sentido contrário). Sem intertravamento, os dois contatores fecham juntos e **F1 e F3 rompem** com uma corrente de milhares de ampères. L2 não entra no curto, porque vai para o mesmo terminal nos dois contatores.
+
+## Parar antes de inverter
+
+Mesmo sem curto, inverter com o motor ainda girando é pesado. O campo passa a girar ao contrário do rotor, e o motor primeiro tem de frear a própria rotação e a da máquina. Isso se chama **frenagem por contracorrente**. No simulador, se você apertar B0 e logo em seguida B2, a corrente passa de 21 A, mais que os 19 A de uma partida do repouso. Na vida real há ainda um tranco mecânico em correias, engrenagens e acoplamentos.
+
+O comando desta aula obriga a passar pelo B0, mas não obriga a esperar o motor parar. Quando a máquina demora a parar, o projeto acrescenta um <Term id="rele-temporizador">temporizador</Term> ou um sensor de rotação zero.
+
+### Exemplo resolvido: quanto o motor muda de rotação
+
+O motor está a +1.746 rpm e passa a −1.746 rpm. A mudança total é:
+
+$$
+\Delta n = 1746 - (-1746) = 3492\,\text{rpm}
+$$
+
+em que $\Delta n$ é a variação de rotação. Numa partida do repouso, a variação é só de $1746\,\text{rpm}$. Inverter em movimento pede o **dobro** de mudança de velocidade, com corrente alta durante mais tempo. Mais tempo de corrente alta é mais calor no enrolamento e nos contatos.
+
+<RealCase title="A talha que parou de subir">
+
+Numa oficina, a talha desce mas não sobe, e o contator de subida nem estala. O eletricista mede a bobina: está boa. O defeito está no 21-22 do contator de descida, oxidado, que ficou aberto e passou a interromper o ramo de subida. A tentação é colocar um jumper no contato e devolver a talha. Ele não faz isso: troca o bloco auxiliar. Com o jumper, a talha voltaria a funcionar e o painel ficaria a um toque de um curto entre fases.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Cruzar as três fases em rodízio** no K2: o motor gira para o mesmo lado.
+- **Trocar as fases antes dos dois contatores** (na entrada): inverte os dois sentidos juntos.
+- **Usar o 21-22 do próprio contator** no seu ramo: ele atraca, abre o próprio circuito e fica batendo.
+- **Retirar ou curto-circuitar o intertravamento** para "testar". Ele existe para evitar o curto que você viu.
+- **Confiar só no elétrico** e dispensar a trava mecânica.
+- **Inverter cargas perigosas sem parada e fim de curso.** Uma talha precisa de chave de fim de curso, e o projeto define o que mais.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Qual troca faz um motor trifásico girar ao contrário?',
+      options: [
+        {
+          text: 'Trocar L1 com L3 e deixar L2 como está',
+          correct: true,
+          feedback: 'Trocando duas fases, a ordem delas se inverte.',
+        },
+        {
+          text: 'Ligar L1 onde estava L2, L2 onde estava L3 e L3 onde estava L1',
+          feedback: 'Isso é um rodízio: a ordem continua a mesma.',
+        },
+        {
+          text: 'Trocar o fio terra com o neutro',
+          feedback: 'O terra e o neutro não dão o sentido de giro, e trocá-los é perigoso.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Onde fica o contato 21-22 de K1 no intertravamento elétrico?',
+      options: [
+        {
+          text: 'Em série com a bobina de K2',
+          correct: true,
+          feedback: 'Com K1 atracado, o contato abre e K2 não consegue ligar.',
+        },
+        {
+          text: 'Em paralelo com o botão de ligar de K1',
+          feedback: 'Em paralelo com o botão fica o selo, que é o 13-14 (NA).',
+        },
+        {
+          text: 'Em série com a bobina de K1',
+          feedback: 'K1 cortaria a própria alimentação assim que atracasse.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Os dois contatores de reversão fechados juntos ligam o motor com mais força.',
+      answer: false,
+      explanation: 'Eles unem duas fases diretamente. É um curto, e a proteção abre.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um motor a +1.750 rpm é invertido até −1.750 rpm. De quantas rpm é a variação?',
+      answer: 3500,
+      tolerance: 0.01,
+      unit: 'rpm',
+      explanation: '1.750 − (−1.750) = 3.500 rpm, o dobro de uma partida do repouso.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Para que serve o intertravamento mecânico, se já existe o elétrico?',
+      options: [
+        {
+          text: 'Impedir que os dois fechem mesmo com contato ou fio com defeito',
+          correct: true,
+          feedback: 'A trava age na armadura, sem depender do circuito de comando.',
+        },
+        {
+          text: 'Parar o motor mais depressa',
+          feedback: 'A trava fica entre os contatores e não toca no eixo do motor.',
+        },
+        {
+          text: 'Substituir o relé térmico',
+          feedback: 'Sobrecarga continua sendo trabalho do relé térmico.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Trocar **duas fases** inverte o giro; trocar as três em rodízio não muda nada.
+- K1 e K2 nunca podem fechar juntos: seria um **curto entre fases**.
+- Intertravamento **elétrico**: o 21-22 de cada um em série com a bobina do outro.
+- Intertravamento **mecânico**: trava as armaduras e cobre os defeitos do elétrico.
+- Pare antes de inverter: inverter em movimento puxa mais corrente e dá tranco.
+
+Próxima aula: <LinkAula id="m19-comandos-eletricos/04-partida-estrela-triangulo" />, para domar o pico da partida.

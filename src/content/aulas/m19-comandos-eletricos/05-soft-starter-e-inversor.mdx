@@ -1,0 +1,226 @@
+---
+titulo: Soft-starter e inversor de frequência
+modulo: m19-comandos-eletricos
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Dizer o que o soft-starter controla e o que o inversor controla
+  - Explicar a relação V/f e o efeito dela no torque e na rotação
+  - Conhecer os parâmetros básicos antes de ligar um inversor
+  - Comparar as formas de parar e frear um motor
+prerequisitos:
+  - m19-comandos-eletricos/02-partida-direta
+  - m19-comandos-eletricos/04-partida-estrela-triangulo
+  - m08-motores/03-motor-de-inducao-trifasico
+tags: [soft-starter, inversor de frequência, rampa, V/f, frenagem, motor trifásico]
+seguranca: rede
+rascunho: false
+---
+
+import Inversor from '../../../lessons/m19/Inversor.tsx';
+import { startCurrentSeries, startSpeedSeries } from '../../../lessons/m19/vf-motor';
+
+<Callout type="seguranca-rede">
+
+Inversores e soft-starters são ligados à rede, e o inversor guarda energia em capacitores que **continuam carregados depois de desligado**. Antes de tocar nos bornes: desligue, sinalize e bloqueie, espere o tempo indicado no manual, meça a ausência de tensão na entrada e nos capacitores com um instrumento testado, e nunca trabalhe sozinho. Aqui você aprende no simulador; a instalação é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
+
+</Callout>
+
+A esteira de uma fábrica de embalagens precisa sair devagar, para as caixas não tombarem, e andar mais lenta nos dias de produto frágil. Contator nenhum faz isso: ele só liga e desliga. Aqui entram dois aparelhos eletrônicos que se parecem por fora e fazem coisas diferentes.
+
+## Soft-starter: a tensão sobe em rampa
+
+O <Term id="soft-starter">soft-starter</Term> (partida suave) usa tiristores em série com as fases. Na partida, ele deixa passar só um pedaço de cada onda e vai aumentando, até entregar a rede inteira. A frequência continua em **60 Hz**.
+
+Você ajusta, em geral:
+
+- **tensão inicial:** de onde a rampa começa;
+- **tempo de rampa:** em quantos segundos chega à tensão plena;
+- **limite de corrente**, em vários modelos;
+- **rampa de parada**, para desacelerar sem tranco (útil em bombas, contra o golpe de água).
+
+Como o torque cai com o quadrado da tensão, o mesmo cuidado da estrela-triângulo vale aqui: carga pesada pode não sair do lugar. No nosso motor, com 50% da tensão sobra torque para a carga de 2 N·m; com 40%, não. Em muitos modelos, um contator de *bypass* curto-circuita os tiristores depois da partida, para não aquecerem.
+
+O soft-starter **não serve para mudar a velocidade** de trabalho.
+
+## Inversor: muda a frequência
+
+O <Term id="inversor-de-frequencia">inversor de frequência</Term> transforma a rede em CC, guarda nos capacitores e monta uma nova CA, chaveando transistores em <Term id="pwm">PWM</Term>. Ele escolhe a frequência, e a <Term id="velocidade-sincrona">velocidade síncrona</Term> acompanha:
+
+$$
+n_s = \frac{120 \cdot f}{p}
+$$
+
+em que $n_s$ é a velocidade do campo girante em rpm, $f$ a frequência em Hz e $p$ o número de polos. Com 4 polos, 60 Hz dão 1.800 rpm e 30 Hz dão 900 rpm.
+
+### Por que a tensão acompanha a frequência
+
+O campo magnético no motor depende, aproximadamente, da razão entre tensão e frequência. Se a frequência caísse à metade com a tensão cheia, o ferro saturaria e a corrente dispararia. Por isso o modo mais comum, o <Term id="relacao-v-f">V/f</Term>, mantém a razão constante:
+
+$$
+\frac{V}{f} = \frac{220\,\text{V}}{60\,\text{Hz}} \approx 3{,}67\,\text{V/Hz}
+$$
+
+em que $V$ é a tensão entre fases entregue ao motor. A 30 Hz, o inversor entrega 110 V. Acima de 60 Hz, a tensão **não sobe mais**, porque o inversor não dá mais que a rede: o campo enfraquece e o torque máximo cai.
+
+Em frequências muito baixas, a resistência do fio das bobinas come boa parte da tensão, e o torque some. O **reforço de torque** (*boost*) soma um pouco de tensão nessa faixa. Inversores mais completos têm ainda o controle vetorial, que calcula o campo e segura melhor o torque em baixa rotação; o manual diz como fazer o auto-ajuste.
+
+## Explore: varie a frequência
+
+<Inversor client:visible />
+
+1. Deixe a carga em 2 N·m e vá de 60 para **30 Hz**. O que acontece com a tensão, a rotação e o torque máximo?
+2. Desça para **5 Hz** com o boost em 0%. O motor segura a carga? Ponha o boost em 5%.
+3. Suba para **90 Hz**. Compare o torque máximo com o de 60 Hz.
+4. A 90 Hz, aumente a carga até o motor parar.
+
+O que você deve ver: a 30 Hz a tensão é de 110 V e o eixo gira perto de 863 rpm. A 5 Hz sem boost, o motor não sustenta os 2 N·m; com 5%, gira a cerca de 130 rpm. A 90 Hz o eixo passa de 2.600 rpm, mas o torque máximo cai de cerca de 15,6 para 8,1 N·m. Acima da frequência nominal, confira também se o rolamento, o ventilador e a máquina aguentam a velocidade. Abaixo dela por muito tempo, o ventilador do próprio motor refrigera menos.
+
+O gráfico usa o regime permanente: mostra onde o motor estabiliza depois da rampa.
+
+## Três partidas lado a lado
+
+Os gráficos comparam o mesmo motor, com carga de 2 N·m, em partida direta, com soft-starter (de 50% até 100% em 5 s) e com inversor (rampa de 5 s até 60 Hz, com 5% de boost).
+
+<Plot data={startCurrentSeries()} title="Corrente no motor na partida" />
+
+<Plot data={startSpeedSeries()} title="Rotação na partida" />
+
+O pico é de cerca de 19 A na direta, 11 A no soft-starter e menos de 3 A no inversor. O inversor consegue isso porque o motor nunca vê um campo muito mais rápido que o rotor: o escorregamento fica pequeno o tempo todo. A <Term id="rampa-de-aceleracao">rampa</Term> curta demais pede mais torque, a corrente sobe, e o inversor pode limitar ou desarmar.
+
+## Parâmetros básicos de um inversor
+
+Os nomes variam entre fabricantes, mas a lista é parecida. Confira no manual antes de ligar o motor.
+
+| Parâmetro | O que é |
+| --- | --- |
+| Corrente nominal do motor | A da placa. É a base da proteção de sobrecarga do próprio inversor |
+| Tensão e frequência nominais | Também da placa. Definem a relação V/f |
+| Frequência mínima e máxima | Limites de velocidade que a máquina aceita |
+| Rampa de aceleração | Tempo para subir até a frequência máxima ou nominal |
+| Rampa de desaceleração | Tempo para descer até parar |
+| Reforço de torque | Tensão extra em baixa frequência. Demais, aquece o motor |
+| Origem do comando | Teclado, bornes (botões e potenciômetro) ou rede de comunicação |
+| Modo de parada | Por inércia ou por rampa |
+
+Dois cuidados de instalação: não coloque contator entre o inversor e o motor para abrir com o motor rodando, a não ser que o manual permita; e siga as instruções de aterramento e de cabo blindado, porque o chaveamento gera interferência. Um <Term id="dr">DR</Term> comum pode desarmar com inversor; o manual indica a proteção adequada.
+
+## Parar e frear
+
+- **Por inércia:** o aparelho corta a saída e o motor para sozinho, com o atrito e a carga.
+- **Rampa de desaceleração:** o inversor baixa a frequência. Se o rotor gira mais rápido que o campo, o motor vira gerador e devolve energia: é a <Term id="frenagem-regenerativa">frenagem regenerativa</Term>. Essa energia sobe a tensão dos capacitores.
+- **Resistor de frenagem:** queima essa energia em calor quando ela é grande demais, para o inversor não desarmar por sobretensão.
+- **Injeção de CC:** corrente contínua no motor cria um campo parado, que segura o rotor no fim da parada.
+- **Freio mecânico:** é quem **segura** a carga parada, como numa talha.
+
+Nada disso substitui a parada de emergência nem o bloqueio para manutenção. Parado pelo inversor não é desenergizado.
+
+### Exemplo resolvido: parar em 1 segundo
+
+Motor e máquina com inércia $J = 0{,}04\,\text{kg·m}^2$ giram a 1.764 rpm, ou $\omega \approx 185\,\text{rad/s}$. A energia guardada no movimento é:
+
+$$
+E = \frac{J \cdot \omega^2}{2} = \frac{0{,}04 \times 185^2}{2} \approx 682\,\text{J}
+$$
+
+em que $E$ é a energia cinética, $J$ o momento de inércia e $\omega$ a velocidade em rad/s. Deixando por inércia, com a carga de 2 N·m e o atrito (total perto de 2,1 N·m), a parada leva:
+
+$$
+t \approx \frac{J \cdot \omega}{T} = \frac{0{,}04 \times 185}{2{,}1} \approx 3{,}5\,\text{s}
+$$
+
+em que $T$ é o torque que freia. Para parar em 1 s, o conjunto precisa de $0{,}04 \times 185 / 1 \approx 7{,}4\,\text{N·m}$ de torque frenante. A carga e o atrito dão 2,1; o motor, pela rampa, precisa fornecer o resto, cerca de **5,3 N·m**. A energia que sobra volta para o inversor.
+
+<RealCase title="O inversor que desarma quando para">
+
+Numa lavanderia, o inversor de uma centrífuga acusa sobretensão toda vez que o ciclo termina. O tambor é pesado e a rampa de parada está em poucos segundos: o motor devolve mais energia do que os capacitores aguentam. A saída é alongar a rampa. Se o processo exigir parar depressa, o projeto prevê um resistor de frenagem do valor que o fabricante indica.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar a rede nos bornes de saída (U, V, W):** costuma destruir o aparelho.
+- **Ligar capacitor de correção de fator de potência na saída** do inversor ou do soft-starter.
+- **Alimentar um motor monofásico** com um inversor feito para trifásico.
+- **Copiar parâmetros de outra máquina** sem conferir a placa do motor.
+- **Mexer logo depois de desligar**, com os capacitores ainda carregados.
+- **Deixar partir sozinho** depois de faltar energia, numa máquina que possa ferir alguém.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Uma máquina precisa trabalhar em meia velocidade. Qual aparelho resolve?',
+      options: [
+        {
+          text: 'Inversor de frequência',
+          correct: true,
+          feedback: 'Ele muda a frequência, e com ela a velocidade do campo.',
+        },
+        {
+          text: 'Soft-starter',
+          feedback: 'Ele só controla a tensão na partida e na parada. A frequência fica em 60 Hz.',
+        },
+        {
+          text: 'Chave estrela-triângulo',
+          feedback: 'Ela só reduz a corrente na partida.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Num motor de 220 V e 60 Hz em V/f, que tensão o inversor entrega a 45 Hz?',
+      answer: 165,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: '220 × 45 ÷ 60 = 165 V.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Qual a velocidade do campo girante de um motor de 4 polos a 45 Hz?',
+      answer: 1350,
+      tolerance: 0.01,
+      unit: 'rpm',
+      explanation: '120 × 45 ÷ 4 = 1.350 rpm.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Acima de 60 Hz, o inversor continua aumentando a tensão na mesma proporção.',
+      answer: false,
+      explanation: 'A tensão para no valor da rede, o campo enfraquece e o torque máximo cai.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O inversor acusa sobretensão na parada. O que tentar primeiro?',
+      options: [
+        {
+          text: 'Aumentar o tempo da rampa de desaceleração',
+          correct: true,
+          feedback: 'Com a parada mais lenta, o motor devolve energia mais devagar.',
+        },
+        {
+          text: 'Aumentar o reforço de torque',
+          feedback: 'O boost age na tensão em baixa frequência, não na energia devolvida.',
+        },
+        {
+          text: 'Diminuir a rampa de desaceleração',
+          feedback: 'Parar mais depressa devolve a energia em menos tempo e piora o desarme.',
+        },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- **Soft-starter:** rampa de tensão em 60 Hz; suaviza partida e parada, não muda a velocidade.
+- **Inversor:** muda frequência e tensão juntas (**V/f**) e controla a velocidade.
+- Abaixo de 60 Hz o torque se mantém, com ajuda do *boost* em baixa frequência; acima, cai.
+- Antes de ligar, informe os dados da placa e ajuste rampas, limites e origem do comando.
+- Na parada por rampa o motor **devolve energia**; o excesso vai para um resistor de frenagem.
+- Capacitores do inversor guardam carga: espere e meça antes de tocar.
+
+Próxima aula: <LinkAula id="m19-comandos-eletricos/06-sensores-e-comando-em-24-v" />.

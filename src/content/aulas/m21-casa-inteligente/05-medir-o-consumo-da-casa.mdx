@@ -1,0 +1,154 @@
+---
+titulo: Medir o consumo da casa
+modulo: m21-casa-inteligente
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como o transformador de corrente mede sem cortar o fio
+  - Dimensionar o resistor de carga para ler o sinal num microcontrolador
+  - Separar potência instantânea de energia consumida
+  - Criar alertas úteis de consumo
+prerequisitos:
+  - m05-magnetismo/04-transformadores
+  - m21-casa-inteligente/03-home-assistant-e-esphome
+tags: [medição, transformador de corrente, quadro, consumo, kWh, ESP32]
+seguranca: rede
+---
+
+import MedidorDeQuadro from '../../../lessons/m21/MedidorDeQuadro';
+
+<Callout type="seguranca-rede">
+O quadro de distribuição tem pontos energizados mesmo com o disjuntor geral desligado (os fios que chegam da rua). Instalar um medidor no quadro é trabalho para eletricista habilitado. Desligue, teste a ausência de tensão, sinalize o quadro e não trabalhe sozinho.
+</Callout>
+
+A conta veio 40 % mais alta e ninguém sabe o que mudou. A geladeira velha? O chuveiro? Um aparelho esquecido? Com um medidor no quadro, a pergunta deixa de ser adivinhação.
+
+## A ideia: um transformador ao contrário
+
+A corrente num fio cria um <Term id="campo-magnetico">campo magnético</Term> em volta dele. O <Term id="transformador-de-corrente">transformador de corrente</Term> (TC) é um núcleo que se abre, abraça o fio e tem um enrolamento de muitas voltas. O fio é o primário, com uma volta só; o enrolamento é o secundário.
+
+Com 2.000 voltas, a corrente no secundário é 2.000 vezes menor: 100 A no fio viram 50 mA. Não se corta fio nenhum e o circuito de medição fica isolado da rede.
+
+Dois cuidados decidem se a leitura presta:
+
+- **Abraçar um fio só.** Em fase e neutro juntos, as correntes vão e voltam, os campos se cancelam e o TC lê quase zero.
+- **Nunca deixar o secundário aberto** com corrente no fio: pode surgir tensão alta nos terminais. TCs com resistor ou proteção interna reduzem o risco, mas leia o manual.
+
+## Explore: o medidor no quadro
+
+<MedidorDeQuadro client:visible />
+
+1. Ligue só o **chuveiro**. Qual corrente o TC lê?
+2. Mude o alicate para **fase e neutro juntos**. O que sobra?
+3. Volte para a fase e ache o limite de alerta que dispara com chuveiro e forno juntos, mas não com a casa em repouso.
+4. Compare as barras: qual circuito gasta mais energia por mês? É o de maior potência?
+
+O chuveiro tem, de longe, a maior potência, mas o que manda na conta é **potência vezes tempo**. O ar-condicionado, com potência bem menor, chega perto porque fica horas ligado.
+
+## Do TC ao ESP32
+
+O conversor AD do microcontrolador lê **tensão**, não corrente. Um **resistor de carga** nos terminais do TC transforma a corrente em tensão: $V = I_s \cdot R$. Como o sinal é alternado, soma-se um deslocamento de metade da alimentação (1,65 V num ESP32 de 3,3 V) para não passar do zero.
+
+### Exemplo resolvido: escolher o resistor
+
+TC de 100 A para 50 mA, medição até 100 A eficazes.
+
+**1. Pico no secundário:**
+
+$$
+I_{pico} = 50\,\text{mA} \times \sqrt{2} \approx 70{,}7\,\text{mA}
+$$
+
+**2. Tensão com um resistor de 22 Ω:**
+
+$$
+V_{pico} = 70{,}7\,\text{mA} \times 22\,\Omega \approx 1{,}56\,\text{V}
+$$
+
+**3. Conferir:** $1{,}65 \pm 1{,}56$ V fica entre 0,09 V e 3,21 V, dentro da faixa de 0 a 3,3 V. Um resistor maior cortaria os picos; um muito menor desperdiçaria resolução. O AD do ESP32 é pouco linear perto dos extremos, então deixe folga ou calibre com um medidor de referência.
+
+## Potência não é energia
+
+- **Potência** (W) é o ritmo agora: serve para alertas.
+- **Energia** (kWh) é o acumulado: é o que a concessionária cobra.
+
+Sem medir a tensão, o medidor só estima a potência como corrente vezes uma tensão fixa. Motores e fontes têm <Term id="fator-de-potencia">fator de potência</Term> menor que 1, e a estimativa sai maior do que a real. Medidores que também medem a tensão calculam a potência ativa de verdade. Para comparar circuitos e achar desperdício, a estimativa já ajuda; para conferir a conta, use o relógio da concessionária (veja <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" /> para situar os circuitos).
+
+## Alertas que servem
+
+- Potência acima do normal **por mais de alguns minutos**, para não avisar a cada chuveiro.
+- Consumo de madrugada alto, que aponta algo esquecido.
+- Geladeira ou bomba **sem** desligar por horas: porta aberta, vazamento ou defeito.
+
+<RealCase title="A bomba que nunca parava">
+
+Uma casa com poço ganhou um TC no circuito da bomba. O gráfico mostrou a bomba ligando e desligando a cada poucos minutos, a noite inteira. A causa era uma válvula de retenção vazando: a água voltava e a pressão caía. O consumo caiu quando a válvula foi trocada, e o alerta de "bomba ligada mais de 30 minutos" ficou para a próxima vez.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **TC em fase e neutro juntos.** Leitura quase zero.
+- **TC invertido** num sistema que mede o sentido (útil com energia solar): a geração parece consumo. Siga a seta.
+- **Secundário aberto.** Risco de tensão alta.
+- **Pinça mal fechada.** Uma fresta no núcleo estraga a leitura.
+- **Passar o cabo do sensor junto de barramentos sem isolação** ou furar o quadro sem cuidado. A montagem tem que seguir as exigências de um quadro, com fios fixos e tampa fechada.
+- **Somar fases sem pensar.** Em casas bifásicas ou trifásicas, cada fase precisa do seu TC.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Por que o TC abraçando fase e neutro juntos lê quase zero?',
+      options: [
+        { text: 'As correntes têm sentidos opostos e os campos se cancelam', correct: true, feedback: 'É o mesmo princípio usado pelo DR.' },
+        { text: 'O neutro não tem corrente', feedback: 'Ele tem a mesma corrente, de volta.' },
+        { text: 'O TC satura', feedback: 'Saturação viria de corrente demais, não de campos que se anulam.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'TC de 100 A : 50 mA com 30 A no fio. Qual a corrente no secundário?',
+      answer: 15,
+      tolerance: 0.1,
+      unit: 'mA',
+      explanation: '30 ÷ 2.000 = 0,015 A = 15 mA.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Pode deixar o TC sem resistor, com o fio energizado e os terminais abertos.',
+      answer: false,
+      explanation: 'O secundário aberto pode gerar tensão alta.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um aparelho de 1.100 W fica ligado 6 h por dia. Quantos kWh em 30 dias?',
+      answer: 198,
+      tolerance: 1,
+      unit: 'kWh',
+      explanation: '1,1 kW × 6 h × 30 = 198 kWh.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que um medidor precisa para calcular a potência ativa de verdade?',
+      options: [
+        { text: 'Medir a corrente e a tensão', correct: true, feedback: 'Só a corrente não mostra o fator de potência.' },
+        { text: 'Só a corrente, com um TC maior', feedback: 'O tamanho do TC não informa a defasagem.' },
+        { text: 'Um nobreak', feedback: 'Nobreak mantém a energia, não mede.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O **TC** mede a corrente sem cortar o fio; abrace um condutor só.
+- O **resistor de carga** transforma a corrente em tensão para o AD.
+- **Watt** serve para alertar; **kWh** é o que se paga.
+- Alertas bons esperam um tempo antes de avisar.
+- Instalação no quadro é para profissional.
+
+Com as contas sob controle, vêm os olhos da casa: <LinkAula id="m21-casa-inteligente/06-cameras" />.

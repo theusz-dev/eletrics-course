@@ -1,0 +1,168 @@
+---
+titulo: Sensores e o comando em 24 V
+modulo: m19-comandos-eletricos
+ordem: 6
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar por que o comando com sensores e CLP costuma ser em 24 V
+  - Escolher entre sensor indutivo, capacitivo, óptico e boia
+  - Ligar um sensor de três fios pelas cores marrom, azul e preto
+  - Distinguir saída PNP de NPN e acertar o comum das entradas
+prerequisitos:
+  - m19-comandos-eletricos/01-componentes-do-painel
+  - m05-magnetismo/05-sensores-magneticos
+tags: [sensor, indutivo, capacitivo, óptico, boia, PNP, NPN, 24 V, CLP, entrada digital]
+seguranca: baixa-tensao
+rascunho: false
+---
+
+Uma esteira precisa saber que a peça chegou, um tanque precisa saber que encheu, e ninguém vai ficar ali apertando botão. Quem avisa são os sensores. Você instala um sensor novo, o LED dele acende quando a peça passa, e mesmo assim o controlador não percebe nada. Ao fim desta aula você vai saber por quê.
+
+## Por que 24 V
+
+Sensores e <abbr title="Controlador lógico programável">CLPs</abbr> industriais trabalham quase sempre em **24 V em CC**, tirados de uma fonte chaveada dentro do painel. É uma tensão baixa, muito menos perigosa ao toque que os 127 V ou 220 V da rede, e os eletrônicos já trabalham em corrente contínua. Os contatores grandes podem ter bobina em outra tensão: aí uma saída ou um relé faz a ponte entre os dois mundos.
+
+Cuidado com um engano: o comando em 24 V não torna o painel todo seguro. Ao lado dele passam a rede e a força do motor.
+
+## Três fios e um papel para cada cor
+
+Um sensor eletrônico precisa de energia para funcionar e de um fio para responder. Por isso são três:
+
+| Fio | Cor | Onde vai |
+|---|---|---|
+| + | marrom (BN) | +24 V da fonte |
+| 0 V | azul (BU) | 0 V da fonte |
+| saída | preto (BK) | entrada do CLP |
+
+<Model3D
+  part="proximity-sensor"
+  props={{ kind: 'indutivo' }}
+  annotations
+  caption="Sensor indutivo de rosca, com o LED de indicação e os três fios. Em Ajustar, troque o princípio e ligue a detecção."
+/>
+
+## Qual sensor para qual objeto
+
+- **<Term id="sensor-indutivo">Indutivo</Term>:** só metal, a poucos milímetros. Aguenta bem óleo e sujeira. É o favorito para posição de peças de máquina.
+- **<Term id="sensor-capacitivo">Capacitivo</Term>:** metal e também papelão, plástico, grãos e líquidos, a curta distância. Vê o nível através de uma parede plástica.
+- **<Term id="sensor-optico">Óptico</Term>:** usa luz e alcança mais longe. Bom para caixas numa esteira. Poeira e objetos transparentes atrapalham.
+- **<Term id="chave-boia">Chave-boia</Term>:** um contato que a água levanta. Não tem eletrônica, por isso usa só dois fios, como um botão.
+- **<Term id="reed-switch">Sensor magnético (reed)</Term>:** detecta um ímã, como na aula <LinkAula id="m05-magnetismo/05-sensores-magneticos" />.
+
+As distâncias reais estão na <Term id="folha-de-dados">folha de dados</Term> de cada modelo e mudam com o material. O simulador mostra apenas quem percebe o quê, sem calcular distância.
+
+## PNP ou NPN
+
+Os dois sensores detectam do mesmo jeito. A diferença é para onde o fio preto é ligado quando há detecção:
+
+- **<Term id="saida-pnp">PNP</Term>:** o preto é ligado ao **+24 V**. A entrada do CLP fica entre o preto e o 0 V, então o comum das entradas vai no **0 V**.
+- **<Term id="saida-npn">NPN</Term>:** o preto é ligado ao **0 V**. A entrada fica entre o +24 V e o preto, então o comum vai no **+24 V**.
+
+Pense num interruptor que pode ficar antes ou depois da lâmpada: nos dois casos ela acende, mas os fios mudam de lugar. A comparação para aí, porque o sensor continua precisando do marrom e do azul para funcionar.
+
+No Brasil o PNP é o mais comum em máquinas novas, mas há muito NPN instalado. Um cartão de entradas tem um comum para várias delas: em geral não dá para misturar os dois tipos no mesmo grupo.
+
+## Explore: ligue o sensor certo na entrada certa
+
+Na simulação há quatro sensores e uma boia. Os fios de saída chegam numa régua de bornes, numerados de 1 a 5, e você escolhe qual vai para cada entrada do CLP:
+
+| Entrada | O programa precisa saber |
+|---|---|
+| I0.0 | se há uma peça de **metal**, ignorando papelão |
+| I0.1 | se uma **caixa de papelão** está a 20 cm do suporte |
+| I0.2 | se há **água** atrás da parede plástica de um tanque |
+| I0.3 | se o outro tanque chegou ao **nível alto**, com um contato dentro dele |
+
+<Simulation circuit="m19/sensores-24v" />
+
+1. Aperte o play (▶). Em **Diante de S1** a **Diante de S4**, teste objetos em cada sensor e veja quem detecta o quê.
+2. Na régua, escolha o fio de cada entrada e confira se ela mostra **1** só quando deve. Cumpra os quatro desafios.
+3. Ligue o fio 2 (S2) em I0.0 e ponha metal diante dele. O sensor detecta. A entrada acende?
+4. Agora ligue **Comum das entradas em +24 V**. O que acontece com I0.0? E com as entradas dos sensores PNP?
+
+O que você deve ver: o S2 é NPN. Com o comum no 0 V, ele detecta, mas a entrada fica em 0, porque as duas pontas dela estão no 0 V. Com o comum no +24 V, o NPN funciona e os PNP param de acionar as entradas. É o defeito da abertura desta aula.
+
+A boia, por ser um contato seco entre o +24 V e a entrada, também deixa de funcionar com o comum no +24 V. Num painel NPN ela seria ligada entre o 0 V e a entrada.
+
+### Exemplo resolvido: quanto a fonte entrega
+
+Neste simulador, cada entrada tem resistência de 4,7 kΩ. Com 24 V:
+
+$$
+I = \frac{V}{R} = \frac{24\,\text{V}}{4{.}700\,\Omega} \approx 0{,}0051\,\text{A} = 5{,}1\,\text{mA}
+$$
+
+em que $I$ é a corrente na entrada, $V$ a tensão e $R$ a resistência dela. O sensor consome ainda cerca de 10 mA para si. Um sensor PNP detectando pede então da fonte uns 10 + 5,1 = **15,1 mA**. São valores típicos; para dimensionar a fonte, some os números das folhas de dados e deixe folga.
+
+<RealCase title="O sensor que acende e o CLP não vê">
+
+Numa manutenção de fim de semana, trocam o sensor de fim de curso de uma prensa por outro "igual": mesma rosca, mesma distância. O LED acende quando a peça chega, mas a entrada do CLP não muda. A etiqueta explica: o antigo era PNP e o novo é NPN. O LED é do próprio sensor e acende nos dois. Com o multímetro entre o fio preto e o 0 V, dá para confirmar antes de trocar qualquer outra coisa.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar PNP por NPN** porque o corpo é igual. Leia o código na etiqueta.
+- **Ligar o preto direto no 0 V ou no +24 V** sem carga: a saída pode queimar. A maioria tem proteção, mas não conte com ela.
+- **Usar indutivo para plástico.** Ele não vai ver.
+- **Confiar nas cores sem conferir a folha de dados**, principalmente em cabos com conector e em sensores de quatro fios.
+- **Usar um sensor comum como proteção de pessoas.** Sensor de processo não tem redundância. Para isso existem os componentes da aula <LinkAula id="m19-comandos-eletricos/07-seguranca-de-maquinas" />.
+- **Mexer no sensor com a máquina podendo se mover.** Ao passar a mão na frente dele, o CLP pode dar partida em algo. Bloqueie antes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'associar',
+      prompt: 'Associe cada tarefa ao sensor mais adequado.',
+      pairs: [
+        ['Contar engrenagens de aço passando rente', 'Indutivo'],
+        ['Nível de ração através de um silo plástico', 'Capacitivo'],
+        ['Caixas numa esteira, a alguns palmos', 'Óptico'],
+        ['Nível alto de uma caixa d’água, sem eletrônica', 'Chave-boia'],
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O cartão de entradas tem o comum no 0 V. Qual sensor serve?',
+      options: [
+        { text: 'PNP', correct: true, feedback: 'Ao detectar, ele leva +24 V à entrada, e a corrente volta pelo comum no 0 V.' },
+        { text: 'NPN', feedback: 'O NPN liga a entrada ao 0 V: as duas pontas ficariam na mesma tensão.' },
+        { text: 'Qualquer um', feedback: 'Os dois só funcionam trocando o comum das entradas.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Em qual fio de um sensor de três fios você liga o 0 V?',
+      options: [
+        { text: 'Azul', correct: true, feedback: 'Marrom é +, azul é 0 V e preto é a saída.' },
+        { text: 'Preto', feedback: 'O preto é a saída. No 0 V direto, ela pode queimar.' },
+        { text: 'Marrom', feedback: 'O marrom é o positivo.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma entrada de 4,7 kΩ está em 24 V. Qual a corrente, em miliampères?',
+      answer: 5.1,
+      tolerance: 0.03,
+      unit: 'mA',
+      explanation: 'I = 24 V ÷ 4.700 Ω ≈ 0,0051 A = 5,1 mA.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Se o LED do sensor acende quando a peça passa, a entrada do CLP está recebendo o sinal.',
+      answer: false,
+      explanation: 'O LED mostra que o sensor detectou. A saída pode ser do tipo errado, ou o fio pode estar partido.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Sensores e entradas de CLP trabalham quase sempre em **24 V CC**.
+- **Indutivo** vê metal; **capacitivo** vê também outros materiais e líquidos; **óptico** alcança mais longe; **boia** é um contato seco.
+- Marrom é **+**, azul é **0 V**, preto é a **saída**.
+- **PNP** entrega +24 V (comum das entradas no 0 V); **NPN** liga ao 0 V (comum no +24 V).
+- LED do sensor aceso não prova que a entrada recebeu o sinal.

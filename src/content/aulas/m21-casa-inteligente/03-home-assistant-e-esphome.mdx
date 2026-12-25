@@ -1,0 +1,180 @@
+---
+titulo: 'Home Assistant e ESPHome: a central e os aparelhos'
+modulo: m21-casa-inteligente
+ordem: 3
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Entender os papéis do Home Assistant e do ESPHome
+  - Escrever uma automação como gatilho, condição e ação
+  - Ler a configuração em YAML de um sensor num ESP32
+  - Evitar regras que disparam na hora errada
+prerequisitos:
+  - m21-casa-inteligente/02-mqtt
+  - m12-microcontroladores/02-maquinas-de-estado
+tags: [Home Assistant, ESPHome, automação, YAML, ESP32, regras]
+seguranca: baixa-tensao
+---
+
+import EditorDeRegras from '../../../lessons/m21/EditorDeRegras';
+
+A primeira regra que quase todo mundo faz é "se passar alguém, acenda a luz". No primeiro dia é um encanto. No segundo, a luz acende ao meio-dia, com sol na sala. No terceiro, apaga enquanto você lê no sofá sem se mexer. A regra fez exatamente o que você pediu; faltou dizer o resto.
+
+## A ideia: a central e os aparelhos
+
+- O <Term id="home-assistant">Home Assistant</Term> é a **central**: um programa aberto que roda num computador pequeno em casa, conversa com aparelhos de muitas marcas, mostra painéis e executa automações.
+- O <Term id="esphome">ESPHome</Term> é uma forma de fazer **seus próprios aparelhos**: você descreve num arquivo de texto o que está ligado ao ESP32, e ele gera o firmware. O aparelho aparece sozinho na central.
+
+As duas coisas trabalham juntas, mas são separadas: a central entende outros aparelhos, e um aparelho ESPHome funciona também sem ela nas regras que estiverem gravadas nele.
+
+## Instalar
+
+Há dois caminhos comuns:
+
+| Instalação | Para quem | Observação |
+| --- | --- | --- |
+| Home Assistant OS num computador pequeno dedicado | a maioria das casas | inclui atualizações, cópias de segurança e complementos, como o ESPHome e o broker |
+| Contêiner num servidor que você já tem | quem já usa Docker | você cuida das atualizações e instala os complementos por conta própria |
+
+Seja qual for o caminho: use um bom armazenamento (cartões de memória baratos se desgastam com o registro contínuo), ligue o computador num nobreak e faça cópia de segurança fora dele.
+
+## Dispositivos e entidades
+
+Na central, cada aparelho vira uma ou mais **entidades** com nome e estado: `binary_sensor.presenca_sala` está `on` ou `off`, `light.sala` está acesa ou apagada. Painéis mostram entidades; automações reagem a elas.
+
+## Um sensor de presença com ESPHome
+
+Este trecho descreve um sensor PIR no pino 13 de um ESP32. A parte de Wi-Fi e de acesso, que o ESPHome cria para você, fica de fora:
+
+```yaml
+binary_sensor:
+  - platform: gpio
+    pin: GPIO13
+    name: 'Presença sala'
+    device_class: motion
+
+api:
+ota:
+  platform: esphome
+```
+
+`api` é a conversa direta com o Home Assistant; `ota` permite atualizar o aparelho pelo Wi-Fi. Quem prefere o broker usa a opção `mqtt` no lugar de `api`. A versão das opções muda com o tempo: confira a documentação da sua versão.
+
+## Quando, se, então
+
+Toda automação tem três partes:
+
+1. **Quando** (gatilho): o que faz a regra ser avaliada. Um evento, como "alguém passou".
+2. **Se** (condição): o que precisa ser verdade naquele instante. "É noite."
+3. **Então** (ação): o que fazer. "Acenda a luz."
+
+A diferença entre gatilho e condição é a armadilha mais comum. O gatilho é um **acontecimento**; a condição é um **estado**. "Quando der 18h" acontece uma vez por dia. "Se for noite" é verdade durante horas, mas sozinha não dispara nada.
+
+## Explore: monte a regra
+
+<EditorDeRegras client:visible />
+
+1. Deixe a regra sem condições e dispare **Alguém passa na sala** ao meio-dia. A luz acende?
+2. Acrescente **é noite**, apague a luz, e repita ao meio-dia e às 20h.
+3. Troque o gatilho para **O relógio marca 18h** e a condição para **não há ninguém em casa**. Para que serve essa regra?
+4. Monte uma regra que toque a sirene quando a porta abre e a casa está vazia. Leia o YAML: qual linha diz que a casa precisa estar vazia?
+
+No passo 4, é a condição sobre `zone.home`, que conta quantas pessoas a central vê em casa (pelo celular de cada uma). Zero pessoas significa casa vazia, com a ressalva de que um celular sem bateria ou uma visita sem aplicativo enganam essa conta.
+
+## Exemplo resolvido: a luz do corredor
+
+Queremos: acender à noite quando houver movimento e apagar 2 minutos depois do último movimento.
+
+São **duas** regras, ou uma com espera:
+
+1. Gatilho: o sensor vai para `on`. Condição: noite. Ação: acender.
+2. Gatilho: o sensor fica `off` por 2 minutos. Ação: apagar.
+
+O detalhe está em "fica `off` por 2 minutos". Se a segunda regra disparasse no primeiro `off`, a luz piscaria a cada pausa de quem anda devagar. No Home Assistant, o gatilho de estado aceita `for:` para isso:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.presenca_sala
+    to: 'off'
+    for: '00:02:00'
+actions:
+  - action: light.turn_off
+    target:
+      entity_id: light.sala
+```
+
+É a mesma ideia de máquina de estados da aula <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />: estado, evento, tempo e transição.
+
+<RealCase title="A sirene que tocava com o gato">
+
+Depois de configurar um alarme caseiro, alguém descobre que a sirene dispara toda tarde. O histórico da central mostra o sensor de presença indo para `on` com a casa vazia: o gato. Em vez de desligar a regra, a pessoa acrescenta a porta como gatilho do alarme, deixa o PIR só para as luzes e passa a consultar o histórico antes de mudar qualquer coisa. O histórico é o osciloscópio da automação.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Regra sem caso de saída.** Se acende, decida quando apaga.
+- **Duas regras que se desfazem.** Uma acende porque escureceu, outra apaga porque a casa está vazia. Desenhe quem manda.
+- **Aviso demais.** Depois do décimo alerta inútil, você silencia todos, inclusive o que importava.
+- **Confiar na automação para proteger.** Vazamento de gás, incêndio e choque pedem dispositivos próprios e certificados. A central pode avisar; não é o que protege.
+- **Painel exposto na internet.** Para acesso de fora, use VPN ou o serviço de acesso remoto do próprio sistema, com senha forte e autenticação em dois fatores.
+- **Sem cópia de segurança.** Perder o cartão é perder a casa configurada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: '"É noite" numa automação é:',
+      options: [
+        { text: 'Uma condição', correct: true, feedback: 'É um estado que precisa valer quando o gatilho acontece.' },
+        { text: 'Um gatilho', feedback: 'O gatilho é o instante; "18h" seria um gatilho.' },
+        { text: 'Uma ação', feedback: 'Ação é o que a regra faz.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Uma regra com condição verdadeira, mas cujo gatilho não aconteceu, é executada.',
+      answer: false,
+      explanation: 'Sem o gatilho a regra nem é avaliada.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que o ESPHome faz?',
+      options: [
+        { text: 'Gera o firmware do ESP32 a partir de uma descrição em YAML', correct: true, feedback: 'E o aparelho aparece na central.' },
+        { text: 'É o broker da casa', feedback: 'Broker é o programa que entrega mensagens MQTT.' },
+        { text: 'É um tipo de relé', feedback: 'É software.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'A luz pisca quando alguém para um instante no corredor. O que corrige?',
+      options: [
+        { text: 'Apagar só depois de o sensor ficar em off por um tempo', correct: true, feedback: 'O for: no gatilho faz isso.' },
+        { text: 'Trocar a lâmpada', feedback: 'O problema é a regra.' },
+        { text: 'Retirar a condição de noite', feedback: 'Isso não mexe na hora de apagar.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'O sensor fica em off às 20:10:00 e a regra usa for de 2 minutos. Quantos segundos depois a luz apaga?',
+      answer: 120,
+      tolerance: 0,
+      unit: 's',
+      explanation: '2 minutos são 120 s, se o sensor não voltar a on nesse intervalo.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O **Home Assistant** é a central; o **ESPHome** faz seus aparelhos com ESP32.
+- Automação é **quando** (evento), **se** (estado) e **então** (ação).
+- Toda regra que liga precisa prever quando desliga; o `for:` evita piscar.
+- Use o **histórico** para achar por que uma regra disparou.
+- A central avisa e automatiza; a proteção continua nos dispositivos próprios.
+
+Para pôr a automação na lâmpada de verdade, siga para <LinkAula id="m21-casa-inteligente/04-interruptores-e-reles-inteligentes" />.

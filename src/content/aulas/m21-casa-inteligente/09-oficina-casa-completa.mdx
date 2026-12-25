@@ -1,0 +1,166 @@
+---
+titulo: 'Oficina: a casa completa'
+modulo: m21-casa-inteligente
+ordem: 9
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Projetar uma casa inteligente a partir do que ela precisa fazer
+  - Dimensionar a bateria de reserva da rede
+  - Planejar a rede separada para os aparelhos
+  - Testar a casa sem internet e sem energia
+prerequisitos:
+  - m21-casa-inteligente/02-mqtt
+  - m21-casa-inteligente/04-interruptores-e-reles-inteligentes
+  - m21-casa-inteligente/07-alarme-e-cerca-eletrica
+tags: [projeto, casa inteligente, nobreak, rede, testes]
+seguranca: baixa-tensao
+---
+
+import CasaCompleta from '../../../lessons/m21/CasaCompleta';
+
+Depois de um ano comprando coisas, a casa tem quatro aplicativos, três senhas esquecidas e uma luz que só acende quando o provedor quer. Agora você vai desenhar o contrário: decidir primeiro o que a casa precisa fazer, depois comprar.
+
+## Passo 1: escreva o que importa
+
+Faça uma lista curta, na linguagem de quem mora:
+
+- "A luz do corredor acende sozinha à noite."
+- "Se alguém mexer no portão, eu sei, mesmo sem energia."
+- "Ninguém fica preso dentro de casa."
+- "Nada disso impede o interruptor de funcionar."
+
+Cada frase vira um **requisito que se testa**. Se não dá para testar, está vaga demais.
+
+## Passo 2: escolha onde mora o cérebro
+
+Uma central local (aula <LinkAula id="m21-casa-inteligente/03-home-assistant-e-esphome" />) com sensores Zigbee ou ESPHome responde rápido e segue sem internet. Deixe na nuvem só o que precisa dela, como o acesso de fora.
+
+## Passo 3: a rede
+
+- Roteador no centro da casa; cabo para o que puder (central, câmeras, TV).
+- Aparelhos inteligentes numa **rede separada**, se o roteador permitir, sem acesso aos computadores da família.
+- Broker e central com senha; nenhuma porta aberta para a internet.
+- Anote o nome de cada aparelho, onde está e qual circuito o alimenta.
+
+## Passo 4: a energia de reserva
+
+Ligue no <Term id="nobreak">nobreak</Term> o que precisa continuar: roteador, modem do provedor, central, gravador. O provedor precisa estar ligado também, e isso não está nas suas mãos.
+
+### Exemplo resolvido: o tamanho da bateria
+
+Modem 8 W, roteador 10 W, central 7 W. Queremos 4 h numa bateria de 12 V, com 60 % de aproveitamento.
+
+**1. Energia necessária:** $(8 + 10 + 7)\,\text{W} \times 4\,\text{h} = 100\,\text{Wh}$.
+
+**2. Capacidade:**
+
+$$
+C = \frac{100\,\text{Wh}}{12\,\text{V} \times 0{,}6} \approx 13{,}9\,\text{Ah}
+$$
+
+Uma bateria de 18 Ah dá folga para o envelhecimento. Câmeras e switch PoE entram na soma se precisarem continuar, e mudam bastante o resultado.
+
+## Explore: monte e teste
+
+<CasaCompleta client:visible />
+
+1. Antes de marcar nada, quantos testes passam?
+2. Marque as escolhas uma por vez e veja qual teste cada uma resolve.
+3. Que escolha sozinha não custa quase nada e protege contra um invasor?
+4. Há um teste que só passa com duas condições juntas. Qual, e por quê?
+
+Sem internet, a presença só funciona se a regra morar em casa. Sem energia, o aviso precisa do nobreak **e** de o provedor continuar no ar.
+
+## Passo 5: instale por etapas
+
+1. Uma função por vez, testada antes da próxima.
+2. Interruptores e relés com o disjuntor desligado (aula <LinkAula id="m21-casa-inteligente/04-interruptores-e-reles-inteligentes" />).
+3. Alarme e cerca conforme a aula <LinkAula id="m21-casa-inteligente/07-alarme-e-cerca-eletrica" />; a cerca segue a lei e é instalada por profissional.
+4. Cópia de segurança da central depois de cada mudança.
+
+## Passo 6: o teste de fumaça da casa
+
+Uma vez a cada poucos meses, faça de propósito:
+
+| Teste | O que observar |
+| --- | --- |
+| Desligar o modem | luzes e regras locais continuam? |
+| Desligar o disjuntor do nobreak (só o dele) | por quanto tempo a rede segura? |
+| Parar a central | interruptores funcionam? |
+| Abrir cada zona do alarme | a central vê e avisa? |
+| Sair pela porta sem energia | a saída funciona? |
+
+Registre o resultado. Um teste que falhou e foi anotado vira uma correção; um que nunca foi feito vira surpresa.
+
+<RealCase title="O nobreak que durou três minutos">
+
+No primeiro apagão, um morador descobriu que a bateria do nobreak, com cinco anos, apagava o roteador em três minutos. Nada avisava. A partir daí ele passou a fazer o teste trimestral e trocou a bateria antes de ela acabar, como faz com a do alarme.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- Começar comprando e descobrir depois o que não se conversa.
+- Um único aparelho sem o qual nada funciona.
+- Segredos escritos em papel à vista ou a mesma senha em tudo.
+- Automatizar o que precisa de proteção própria (gás, incêndio, choque).
+- Não deixar instruções: se você viajar, outra pessoa precisa conseguir acender a luz e desligar o alarme.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Qual é um bom requisito?',
+      options: [
+        { text: '"Sem internet, a luz do corredor acende com movimento à noite"', correct: true, feedback: 'Dá para testar: tire o modem e passe.' },
+        { text: '"A casa deve ser inteligente"', feedback: 'Não há como testar.' },
+        { text: '"Comprar 10 lâmpadas Wi-Fi"', feedback: 'É uma compra, não um requisito.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Carga de 20 W por 3 h, bateria de 12 V com 60 % de aproveitamento. Qual capacidade mínima?',
+      answer: 8.33,
+      tolerance: 0.2,
+      unit: 'Ah',
+      explanation: '60 Wh ÷ (12 V × 0,6) = 8,33 Ah.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Com nobreak no roteador, o aviso do alarme chega ao celular mesmo que o provedor esteja sem energia.',
+      answer: false,
+      explanation: 'A internet depende também do equipamento do provedor.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que separar os aparelhos inteligentes numa rede própria?',
+      options: [
+        { text: 'Um aparelho invadido não alcança os computadores da casa', correct: true, feedback: 'Limita o estrago.' },
+        { text: 'Deixa o Wi-Fi mais forte', feedback: 'Separar redes não aumenta o sinal.' },
+        { text: 'Dispensa senhas', feedback: 'Cada rede continua precisando de senha.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que fazer depois de mudar uma regra importante?',
+      options: [
+        { text: 'Testar e fazer cópia de segurança', correct: true, feedback: 'O teste confirma; a cópia permite voltar.' },
+        { text: 'Esperar um problema aparecer', feedback: 'O problema aparece na pior hora.' },
+        { text: 'Desligar o histórico', feedback: 'O histórico ajuda a descobrir a causa.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Comece pelos **requisitos testáveis**, não pelas compras.
+- Cérebro **local**, comando físico sempre.
+- Nobreak dimensionado em **Wh**, testado de tempos em tempos.
+- Rede separada, senhas e nada exposto.
+- Teste a casa **sem internet e sem energia** antes que a vida teste por você.
+
+Você chegou ao fim da trilha de casa inteligente e segurança.
