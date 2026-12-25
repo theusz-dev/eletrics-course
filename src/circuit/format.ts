@@ -68,7 +68,9 @@ export function formatSI(value: number, unit = '', options: FormatOptions = {}):
     return withSign(text, value, signed) + sep + unit;
   }
 
-  if (value === 0) return `0${sep}${unit}`;
+  // Leftovers of a decaying signal (down to denormals) read as zero; rounding
+  // them would overflow and make Intl throw.
+  if (Math.abs(value) < 1e-15) return `0${sep}${unit}`;
 
   const rounded = roundSignificant(value, digits);
   const abs = Math.abs(rounded);
