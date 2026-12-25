@@ -1,0 +1,138 @@
+---
+titulo: 'Osciladores'
+modulo: m23-audio
+ordem: 5
+nivel: A
+duracaoMin: 35
+objetivos:
+  - Explicar o que um oscilador precisa para funcionar
+  - Calcular a frequência de um 555 astável
+  - Calcular a frequência de uma ponte de Wien
+  - Reconhecer pelo ouvido a diferença entre onda quadrada e senoide
+prerequisitos:
+  - m04-passivos/04-circuito-rc
+  - m23-audio/02-amplificador-operacional
+tags: [áudio, oscilador, '555', ponte de Wien, onda quadrada, nota musical]
+seguranca: baixa-tensao
+---
+
+A campainha eletrônica, o bipe do micro-ondas e o apito da microfonia têm algo em comum: ninguém pôs um sinal na entrada. O circuito faz o próprio som a partir da tensão contínua da fonte.
+
+## Como um circuito oscila sozinho
+
+Um <Term id="oscilador">oscilador</Term> precisa de:
+
+1. **ganho**, para repor o que se perde;
+2. **realimentação** que reforce o sinal em vez de contrariá-lo;
+3. algo que marque o **tempo** de cada ciclo.
+
+A microfonia é um oscilador sem querer: o microfone capta a caixa, o amplificador aumenta, a caixa repete. Quando cada volta sai maior que a anterior, o apito cresce até o amplificador saturar.
+
+## Onda quadrada: o 555
+
+O CI 555 no modo **astável** carrega um <Term id="capacitor">capacitor</Term> até dois terços da alimentação, descarrega até um terço e recomeça. A saída fica alternando entre ligada e desligada: uma onda quadrada.
+
+$$
+f \approx \frac{1{,}44}{(R_1 + 2 R_2) \cdot C}
+$$
+
+em que $f$ é a frequência em hertz, $R_1$ e $R_2$ os resistores em ohms e $C$ o capacitor em farads.
+
+<Simulation circuit="m23/tom-com-555" instruments={[{ kind: 'osciloscopio', series: ['VC', 'VOUT'] }]} />
+
+Aperte o play e "Ouvir o alto-falante". O painel mostra a frequência que está saindo.
+
+1. Gire o potenciômetro de afinação e ouça o tom subir e descer.
+2. Afine na nota lá, **440 Hz**. Em que valor o potenciômetro ficou?
+3. No osciloscópio, veja o capacitor subindo e descendo enquanto a saída pula.
+
+## Exemplo resolvido
+
+Com $R_1 = 1\,\text{k}\Omega$, $R_2 = 16\,\text{k}\Omega$ e $C = 100\,\text{nF}$:
+
+$$
+f = \frac{1{,}44}{(1.000 + 32.000) \cdot 0{,}0000001} = 436\,\text{Hz}
+$$
+
+O simulador mostra cerca de 425 Hz, porque o modelo inclui os detalhes da saída e da descarga do CI. Num circuito real, a tolerância dos componentes muda ainda mais: por isso o ajuste é com potenciômetro.
+
+## Senoide: a ponte de Wien
+
+A onda quadrada soa rica e "eletrônica" porque carrega muitos harmônicos (múltiplos da frequência principal). Um tom puro é uma senoide. A **ponte de Wien** usa um operacional com duas realimentações:
+
+- uma rede com R e C, ligada à entrada +, que só devolve o sinal em fase numa frequência:
+
+$$
+f = \frac{1}{2 \pi R C}
+$$
+
+- um divisor resistivo, ligado à entrada −, que acerta o ganho.
+
+A rede de R e C entrega um terço da saída, então o ganho precisa ser **3**. Menos que isso, a oscilação morre. Muito mais, a onda cresce até achatar. Os dois diodos reduzem o ganho quando a onda fica grande, e seguram a amplitude.
+
+<Simulation circuit="m23/ponte-de-wien" instruments={[{ kind: 'osciloscopio', series: ['VOUT', 'VP'] }]} />
+
+1. Ouça com RF em 12 kΩ e compare com o 555.
+2. Baixe RF para 8 kΩ. O que acontece?
+3. Suba para 30 kΩ e observe a forma da onda e a frequência.
+
+Com R = 10 kΩ e C = 36 nF a conta dá 442 Hz. Com 8 kΩ o ganho fica abaixo de 3 e há silêncio. Com 30 kΩ o som fica mais forte, a onda se deforma e a frequência cai um pouco.
+
+<RealCase title="O cristal dos relógios">
+Onde a frequência precisa ser exata, como num relógio ou num microcontrolador, o par RC dá lugar a um cristal de quartzo, que vibra numa frequência muito estável. A ideia é a mesma: ganho, realimentação e um elemento que marca o tempo.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Esperar precisão de RC.** Capacitores comuns variam 5 % a 20 %.
+- **Ganho exatamente no limite.** Na bancada, deixe um ajuste.
+- **Ligar o 555 direto no alto-falante** sem limitar a corrente.
+- **Ouvidos:** um tom contínuo cansa e pode incomodar muito em volume alto. Comece baixo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Ponte de Wien com R = 10 kΩ e C = 15 nF. Qual a frequência?',
+      answer: 1061,
+      tolerance: 0.02,
+      unit: 'Hz',
+      explanation: '1 ÷ (2π × 10.000 × 0,000000015) ≈ 1.061 Hz.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'No 555 astável, o que acontece se você aumentar R2?',
+      options: [
+        { text: 'O tom fica mais grave', correct: true, feedback: 'Isso: o capacitor demora mais para carregar e descarregar.' },
+        { text: 'O tom fica mais agudo', feedback: 'R2 está no denominador da fórmula.' },
+        { text: 'Só o volume muda', feedback: 'R2 marca o tempo, e não o nível.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Uma ponte de Wien com ganho 2 oscila sem parar.',
+      answer: false,
+      explanation: 'A rede devolve um terço; com ganho 2 cada volta sai menor, e a oscilação morre.',
+    },
+    {
+      type: 'associar',
+      prompt: 'Associe o circuito à forma de onda.',
+      pairs: [
+        ['555 astável', 'quadrada'],
+        ['Ponte de Wien', 'senoidal'],
+        ['Capacitor do 555', 'sobe e desce em curvas entre um terço e dois terços'],
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Oscilar exige ganho, realimentação que reforça e um marcador de tempo.
+- 555 astável: onda quadrada, $1{,}44 / ((R_1 + 2R_2) C)$.
+- Wien: senoide em $1/(2\pi RC)$, com ganho 3.
+- Para afinar, use um potenciômetro.
+
+Na próxima aula, <LinkAula id="m23-audio/06-pre-amplificador-e-ruido">pré-amplificador e ruído</LinkAula>, o problema é o contrário: um som que ninguém pediu.

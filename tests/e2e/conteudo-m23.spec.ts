@@ -4,7 +4,17 @@ import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './hel
 const SOUND = 'm23-audio/01-som-como-sinal/';
 const POWER = 'm23-audio/07-amplificador-de-potencia/';
 
-for (const path of [SOUND, POWER]) {
+const OTHERS = [
+  '02-amplificador-operacional',
+  '03-ganho-na-pratica',
+  '04-filtros-ativos-e-equalizador',
+  '05-osciladores',
+  '06-pre-amplificador-e-ruido',
+  '08-alto-falantes-e-caixas',
+  '09-amplificador-para-o-celular',
+].map((slug) => `m23-audio/${slug}/`);
+
+for (const path of [SOUND, POWER, ...OTHERS]) {
   test(`${path} loads clean and accessible`, async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(path);
@@ -61,4 +71,17 @@ test('the decibel scale follows the slider', async ({ page }) => {
   await scale.scrollIntoViewIfNeeded();
   await expect(scale.getByText('−10 dBV', { exact: true })).toBeVisible();
   await expect(scale.getByText('−8 dBu', { exact: true })).toBeVisible();
+});
+
+test('an oscillator shows the pitch it makes', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('m23-audio/05-osciladores/');
+  const sim = page.locator('[data-simulation="m23/ponte-de-wien"]');
+  await sim.scrollIntoViewIfNeeded();
+  await expect(sim).toHaveAttribute('data-ready', '', { timeout: 30_000 });
+  const listen = sim.getByRole('region', { name: 'Ouvir o alto-falante' });
+  await listen.getByRole('button', { name: 'Ouvir o alto-falante' }).click();
+  await expect(listen.getByText('Frequência', { exact: true })).toBeVisible({ timeout: 30_000 });
+  await listen.getByRole('button', { name: 'Parar o som' }).click();
+  errors.expectClean();
 });

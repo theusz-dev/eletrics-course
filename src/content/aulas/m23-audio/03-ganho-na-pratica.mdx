@@ -1,0 +1,143 @@
+---
+titulo: 'Ganho na prática'
+modulo: m23-audio
+ordem: 3
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Calcular o ganho das montagens inversora e não inversora
+  - Misturar vários sinais com um somador
+  - Estimar a saturação e o limite de banda de um estágio
+  - Escolher valores de resistores realistas
+prerequisitos:
+  - m23-audio/02-amplificador-operacional
+tags: [áudio, ganho, inversor, somador, mixer, saturação, banda]
+seguranca: baixa-tensao
+---
+
+Numa mesa de som, a voz, o teclado e a bateria entram por cabos separados e saem por um só, cada um com o seu volume. Isso não se faz emendando os fios: as fontes brigariam entre si. Faz-se com um operacional.
+
+## O amplificador inversor
+
+Ligue a entrada + ao terra. O sinal entra na entrada − por um resistor $R$, e a saída volta à mesma entrada por $R_F$.
+
+Pelo <LinkAula id="m23-audio/02-amplificador-operacional">curto virtual</LinkAula>, a entrada − fica em 0 V: um **terra virtual**. A corrente que chega por $R$ é $V_\text{entrada}/R$. Como a entrada do operacional não puxa corrente, ela inteira segue por $R_F$. O resultado:
+
+$$
+V_\text{saída} = -\frac{R_F}{R} \cdot V_\text{entrada}
+$$
+
+O sinal de menos diz que a onda sai **de cabeça para baixo**. Num som sozinho você não ouve diferença.
+
+| Montagem | Ganho | Resistência que a fonte enxerga |
+|---|---|---|
+| Não inversor | $1 + R_2/R_1$ (no mínimo 1) | muito alta |
+| Inversor | $-R_F/R$ (pode ser menor que 1) | igual a $R$ |
+
+O não inversor é o preferido quando a fonte é fraca, como um sensor. O inversor é o preferido para somar.
+
+## O somador
+
+Como a entrada − fica presa em 0 V, você pode ligar várias fontes a ela, cada uma com o seu resistor. Uma não enxerga a outra, e as correntes simplesmente se somam em $R_F$:
+
+$$
+V_\text{saída} = -R_F \left( \frac{V_1}{R_1} + \frac{V_2}{R_2} + \frac{V_3}{R_3} \right)
+$$
+
+Mudar um resistor de entrada muda só o volume daquele canal. Mudar $R_F$ muda o volume geral.
+
+## Explore: a mesa de três canais
+
+Melodia, bateria e voz entram por 10 kΩ cada. No começo só a melodia está ligada.
+
+<Simulation
+  circuit="m23/mesa-de-som"
+  instruments={[{ kind: 'osciloscopio', series: ['VOUT', 'VN'] }]}
+/>
+
+Aperte o play e "Ouvir o alto-falante".
+
+1. Suba a bateria e a voz e ache um equilíbrio em que você entende as três.
+2. Olhe a segunda curva, a da entrada inversora. Por que ela fica quase parada em zero?
+3. Leve RF a 100 kΩ. O que acontece com o som e com os picos?
+4. Volte RF a 10 kΩ e zere a melodia. Os outros canais mudaram?
+
+## Os dois limites
+
+**Saturação.** A soma dos picos vezes o ganho precisa caber na alimentação. Com ±12 V, sobram cerca de ±10,5 V. Passou, corta.
+
+**Banda.** O ganho interno do operacional cai quando a frequência sobe. Os fabricantes resumem isso no **produto ganho-banda** (GBW): ganho vezes a maior frequência é aproximadamente constante.
+
+$$
+f_\text{máx} \approx \frac{\text{GBW}}{1 + R_F/R}
+$$
+
+em que o denominador é o ganho visto pelo operacional. Com GBW de 1 MHz, típico de um modelo simples, um ganho 10 vai até cerca de 100 kHz. Um ganho 1.000 só vai até 1 kHz, e os agudos somem. A saída é fazer dois estágios de ganho menor.
+
+## Exemplo resolvido
+
+Três sinais de 0,5 V de pico, resistores de 10 kΩ, $R_F = 10\,\text{k}\Omega$.
+
+**Passo 1: o ganho de cada canal.** $-10/10 = -1$.
+
+**Passo 2: o pior caso,** com os três picos no mesmo instante: $0{,}5 \cdot 3 = 1{,}5\,\text{V}$. Folga grande.
+
+**Passo 3: com RF de 100 kΩ,** o ganho é −10 e o pior caso vai a 15 V. Não cabe: nos trechos mais fortes a saída corta.
+
+<RealCase title="O canal que distorce sozinho">
+Numa mesa de som, a luz vermelha de um canal avisa que ele está perto de saturar. Baixar só o volume geral não resolve, porque o corte já aconteceu antes. Ajusta-se o **ganho** de entrada daquele canal, e depois o volume geral. A ordem importa: cada estágio precisa ficar longe do limite.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar duas saídas juntas** com um fio ou um adaptador em Y. Use resistores ou um somador.
+- **Resistores muito baixos** carregam a fonte; **muito altos** (acima de 1 MΩ) captam ruído. Entre 1 kΩ e 100 kΩ costuma dar certo.
+- **Pedir ganho enorme a um estágio só** e perder os agudos.
+- **Fone de ouvido em volume alto.** Comece sempre baixo: um estágio saturado pode soar muito mais forte do que você espera.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Inversor com R = 4,7 kΩ e RF = 47 kΩ. Entrada de 0,2 V. Qual o valor da saída, sem o sinal?',
+      answer: 2,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: '47/4,7 = 10; 10 × 0,2 = 2 V (invertidos).',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que os canais de um somador inversor não interferem entre si?',
+      options: [
+        { text: 'Porque todos entregam corrente a um ponto que fica em 0 V', correct: true, feedback: 'Isso, é o terra virtual.' },
+        { text: 'Porque os resistores bloqueiam a volta da corrente como diodos', feedback: 'Resistor conduz nos dois sentidos.' },
+        { text: 'Porque o operacional desliga os canais um de cada vez', feedback: 'Todos atuam ao mesmo tempo.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um operacional de GBW 1 MHz com ganho 50 vai até que frequência, aproximadamente?',
+      answer: 20,
+      tolerance: 0.05,
+      unit: 'kHz',
+      explanation: '1.000 kHz ÷ 50 = 20 kHz.',
+    },
+    {
+      type: 'vf',
+      prompt: 'O ganho do amplificador não inversor pode ser menor que 1.',
+      answer: false,
+      explanation: 'A fórmula 1 + R2/R1 nunca fica abaixo de 1. No inversor, sim.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Inversor: ganho $-R_F/R$, com a entrada − em terra virtual.
+- Somador: várias entradas no mesmo ponto, cada uma com o seu resistor.
+- A saída satura perto da alimentação.
+- Quanto maior o ganho, menor a faixa de frequências.
+
+Na próxima aula, <LinkAula id="m23-audio/04-filtros-ativos-e-equalizador">filtros ativos e equalizador</LinkAula>, o ganho passa a depender da frequência.

@@ -1,0 +1,158 @@
+---
+titulo: 'Amplificador operacional'
+modulo: m23-audio
+ordem: 2
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Reconhecer as entradas, a saída e a alimentação de um amplificador operacional
+  - Explicar por que sem realimentação ele funciona como comparador
+  - Usar o curto virtual para calcular o ganho com dois resistores
+  - Prever quando a saída satura
+prerequisitos:
+  - m23-audio/01-som-como-sinal
+  - m09-semicondutores/07-transistor-como-amplificador
+tags: [áudio, amplificador operacional, comparador, realimentação, curto virtual, ganho]
+seguranca: baixa-tensao
+---
+
+Um sensor de luz precisa decidir se é dia ou noite. Um microfone precisa que os seus poucos milivolts virem um volt. São tarefas bem diferentes, e a mesma peça de oito pinos faz as duas. O que muda é um fio que volta da saída para a entrada.
+
+## A peça
+
+O <Term id="amplificador-operacional">amplificador operacional</Term> tem cinco ligações que importam:
+
+- a entrada **não inversora**, marcada com **+**;
+- a entrada **inversora**, marcada com **−**;
+- a **saída**;
+- a alimentação positiva e a negativa (nos esquemas elas costumam ficar escondidas).
+
+Ele faz uma conta só: pega a diferença entre as entradas e multiplica por um número enorme.
+
+$$
+V_\text{saída} = A \cdot (V_+ - V_-)
+$$
+
+em que $A$ é o **ganho em malha aberta**, tipicamente 100.000 ou mais, $V_+$ a tensão na entrada não inversora e $V_-$ na inversora. A saída, porém, não passa da alimentação. Com ±12 V ela para por volta de ±10,5 V num operacional comum. Isso se chama **saturação**.
+
+## Sem realimentação: comparador
+
+Com um ganho de 100.000, uma diferença de 1 mV já pediria 100 V na saída. Como não há 100 V, a saída fica encostada num dos extremos, e só diz quem é maior:
+
+- $V_+$ maior que $V_-$: saída no extremo positivo;
+- $V_+$ menor que $V_-$: saída no extremo negativo.
+
+Isso é um <Term id="comparador">comparador</Term>, o coração do sensor de luz, do carregador de bateria e do termostato eletrônico.
+
+## Com realimentação: amplificador
+
+Agora ligue a saída de volta à entrada **inversora** por um resistor. Se a saída subir demais, a entrada − sobe junto, a diferença diminui e a saída é puxada para baixo. O circuito passa a se corrigir sozinho. Essa é a <Term id="realimentacao">realimentação</Term> negativa.
+
+Como $A$ é enorme, para a saída ficar num valor normal a diferença $V_+ - V_-$ precisa ser quase zero. Daí saem as duas regras que resolvem quase todo circuito com operacional:
+
+1. **Curto virtual:** com realimentação negativa e sem saturar, as duas entradas ficam praticamente na mesma tensão.
+2. As entradas praticamente **não puxam corrente**.
+
+"Virtual" quer dizer que não há fio entre as entradas: é a saída que trabalha para igualá-las. Se ela saturar, a regra deixa de valer.
+
+No amplificador **não inversor**, um divisor de dois resistores leva uma fração da saída à entrada −. Como essa fração tem de ser igual à entrada:
+
+$$
+G = \frac{V_\text{saída}}{V_\text{entrada}} = 1 + \frac{R_2}{R_1}
+$$
+
+em que $G$ é o <Term id="ganho">ganho</Term>, $R_2$ o resistor entre a saída e a entrada − e $R_1$ o que vai dessa entrada ao terra.
+
+## Explore: feche a malha
+
+O tom entra na entrada +. A chave S1 liga ou desliga o caminho de volta. Depois do operacional há um amplificador de potência com alto-falante, só para você ouvir (ele é o assunto da <LinkAula id="m23-audio/07-amplificador-de-potencia">aula 23.7</LinkAula>).
+
+<Simulation
+  circuit="m23/comparador-e-amplificador"
+  instruments={[{ kind: 'osciloscopio', series: ['VIN', 'VOUT'] }]}
+/>
+
+Aperte o play (▶) e "Ouvir o alto-falante".
+
+1. Com S1 aberta, como é a onda de saída? Mude a amplitude de 0,05 V a 1 V e veja se ela muda.
+2. Feche S1. Compare a forma e o tamanho da saída com a entrada.
+3. Volte a amplitude a 0,3 V e mude R2 para 200 kΩ, depois 10 kΩ. Anote o pico de saída.
+4. Com R2 em 100 kΩ, suba a amplitude para 1 V. O que acontece com os picos?
+
+No passo 1 a saída é uma onda quadrada, não importa o tamanho do tom: o som fica áspero. No passo 2 ela volta a ser uma senoide, 11 vezes maior que a entrada.
+
+## Exemplo resolvido
+
+Com $R_1 = 10\,\text{k}\Omega$ e $R_2 = 100\,\text{k}\Omega$, o tom de 0,3 V de pico sai com que tamanho?
+
+**Passo 1: o ganho.** $G = 1 + 100/10 = 11$.
+
+**Passo 2: o pico.** $0{,}3 \cdot 11 = 3{,}3\,\text{V}$.
+
+**Passo 3: cabe na alimentação?** 3,3 V é bem menor que 10,5 V, então não satura e o curto virtual vale.
+
+**Passo 4: e com 1 V na entrada?** A conta pede 11 V, mais do que o operacional alcança: o topo da onda é cortado. É o <Term id="ceifamento">ceifamento</Term>.
+
+<RealCase title="A luz que acende ao escurecer">
+Num relé fotoelétrico, um sensor de luz e um resistor formam um divisor de tensão. O comparador olha esse ponto e uma referência fixa, e liga o relé quando a luz cai abaixo do limite. Na prática, um resistor de realimentação **positiva** cria dois limites separados (<Term id="histerese">histerese</Term>), para a lâmpada não ficar piscando no fim da tarde.
+</RealCase>
+
+<DeepDive title="E por que não usar o ganho todo?">
+O ganho em malha aberta varia muito de uma peça para outra, muda com a temperatura e cai com a frequência. A realimentação troca ganho sobrando por previsibilidade: com ela, o ganho depende da razão entre dois resistores, que você escolhe e que quase não muda.
+</DeepDive>
+
+## Erros comuns e segurança
+
+- **Esquecer a alimentação.** Sem ela não há saída, mesmo com o resto certo.
+- **Trocar as entradas.** Realimentação na entrada + reforça o erro e a saída gruda num extremo.
+- **Aplicar o curto virtual num comparador.** Sem realimentação negativa as entradas podem estar em tensões bem diferentes.
+- **Ligar um alto-falante direto na saída.** O operacional comum fornece poucas dezenas de miliampères.
+- **Entrada além da alimentação.** Muitos modelos queimam se um pino passar dos trilhos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Sem realimentação, a entrada + está 20 mV acima da entrada −. O que faz a saída?',
+      options: [
+        { text: 'Vai ao extremo positivo', correct: true, feedback: 'Isso. Com ganho de 100.000, 20 mV pediriam 2.000 V.' },
+        { text: 'Fica em 20 mV', feedback: 'Isso seria ganho 1.' },
+        { text: 'Fica em 0 V', feedback: 'A diferença não é zero, e o ganho é enorme.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Amplificador não inversor com R1 = 1 kΩ e R2 = 47 kΩ. Qual o ganho?',
+      answer: 48,
+      tolerance: 0.01,
+      unit: 'vezes',
+      explanation: '1 + 47/1 = 48.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Ganho 11 e entrada de 200 mV de pico. Qual o pico na saída?',
+      answer: 2.2,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: '0,2 × 11 = 2,2 V.',
+    },
+    {
+      type: 'vf',
+      prompt: 'O curto virtual significa que as duas entradas estão ligadas por dentro.',
+      answer: false,
+      explanation: 'Não há ligação. A saída, pela realimentação, mantém as duas tensões quase iguais.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O operacional amplifica a diferença entre + e −, com ganho enorme.
+- Sem realimentação é um comparador: a saída vai a um extremo.
+- Com realimentação negativa, as entradas se igualam e quase não puxam corrente.
+- No não inversor, o ganho é $1 + R_2/R_1$.
+- A saída nunca passa da alimentação.
+
+Na próxima aula, <LinkAula id="m23-audio/03-ganho-na-pratica">ganho na prática</LinkAula>, o mesmo operacional inverte sinais e mistura três deles.
