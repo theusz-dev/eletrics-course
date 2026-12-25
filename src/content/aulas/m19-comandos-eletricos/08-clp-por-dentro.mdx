@@ -1,0 +1,203 @@
+---
+titulo: O CLP por dentro
+modulo: m19-comandos-eletricos
+ordem: 8
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Reconhecer as entradas, as saídas e as partes internas de um CLP compacto
+  - Descrever o ciclo de varredura e o que é a imagem do processo
+  - Diferenciar saídas a relé e a transistor
+  - Citar as linguagens da IEC 61131-3 e saber quando o Ladder ajuda
+prerequisitos:
+  - m19-comandos-eletricos/02-partida-direta
+  - m11-digital/02-portas-logicas
+  - m12-microcontroladores/02-maquinas-de-estado
+tags: [CLP, ciclo de varredura, entradas e saídas, IEC 61131-3, Ladder, automação]
+seguranca: rede
+rascunho: false
+---
+
+import CicloDeVarredura from '../../../lessons/m19/clp/CicloDeVarredura';
+
+<Callout type="seguranca-rede">
+  Um painel com CLP costuma ter 24 V nas entradas e 127 V ou 220 V a poucos centímetros, na
+  alimentação e nas saídas. Antes de tocar em qualquer borne, desligue o disjuntor, bloqueie e
+  sinalize, e teste a ausência de tensão com um instrumento que você acabou de testar numa fonte
+  energizada. Lembre que uma saída a relé pode receber tensão de outro circuito. Não trabalhe sozinho
+  em painel energizado e, na dúvida, chame um profissional habilitado. Os exercícios desta aula são
+  todos simulados.
+</Callout>
+
+A fábrica quer que a esteira pare sozinha depois de 20 caixas. Com contatores e relés, isso pede mais aparelhos, mais fios e uma tarde de painel aberto. Com um <Term id="clp">CLP</Term>, o sensor e o motor continuam onde estão: o que muda é o programa.
+
+## O que é um CLP
+
+CLP quer dizer **controlador lógico programável**. É um computador feito para viver dentro de um painel: aguenta ruído elétrico, liga direto em sensores e contatores e roda o mesmo programa sem parar, por anos.
+
+Na partida direta, o selo e o desliga eram feitos com fios. No CLP, cada botão, sensor e contato entra por um **borne de entrada**, cada bobina e sinaleiro sai por um **borne de saída**, e a lógica entre eles fica na memória. A força continua como antes: contator, térmico e motor.
+
+<Model3D
+  part="plc"
+  annotations
+  caption="CLP compacto genérico. Use a vista explodida para ver as três camadas: tampa com os LEDs, placa do processador e placa de potência com os relés."
+/>
+
+Abra a vista explodida e procure: os **optoacopladores** atrás das entradas, que passam o sinal por luz e isolam o processador do campo, e os **relés** das saídas, na placa de trás.
+
+### Entradas
+
+- **Digitais:** só dois estados, 0 ou 1. As mais comuns recebem **24 V CC**; há modelos para 127 V ou 220 V.
+- **Analógicas:** um valor contínuo, como 0 a 10 V ou 4 a 20 mA, para nível, pressão ou temperatura.
+
+Cada entrada tem um LED. Ele mostra o que o CLP está recebendo, e é o primeiro lugar para olhar quando algo não funciona.
+
+### Saídas
+
+| Tipo de saída | Como é | Bom para | Cuidado |
+| --- | --- | --- | --- |
+| A relé | Um contato seco, sem tensão própria | Cargas em CA ou CC, como bobinas e sinaleiros | Desgasta com o uso e é lenta para acionar muitas vezes por segundo |
+| A transistor | Chave eletrônica em CC | Acionamentos rápidos, pulsos, 24 V | Só CC, com corrente baixa |
+
+Nos dois casos, a saída **não alimenta o motor**: ela liga a bobina de um contator ou de um relé, respeitando o limite de corrente do manual. Bobina pede proteção contra o pico que aparece ao desligar (diodo em CC, supressor em CA).
+
+## O ciclo de varredura
+
+O CLP não "vê tudo ao mesmo tempo". Ele repete uma volta, o <Term id="ciclo-de-varredura">ciclo de varredura</Term>:
+
+1. **Lê as entradas** e guarda uma foto delas na memória.
+2. **Executa o programa**, de cima para baixo, olhando essa foto.
+3. **Atualiza as saídas** de uma vez.
+4. Faz a **comunicação** e o autodiagnóstico, e recomeça.
+
+A foto das entradas e das saídas se chama **imagem do processo**.
+
+<CicloDeVarredura client:visible />
+
+Faça estas experiências:
+
+1. Aperte **B1** e avance um passo. Em que momento o bit I0 muda? E o borne de saída Q0?
+2. Recomece, dê um passo (a leitura) e só então aperte B1. O programa percebe nesta volta?
+3. Use **Toque rápido em B1** no meio de uma volta. O que acontece com o pedido?
+4. Deixe o motor ligado e aperte **B0**. Quantos passos até Q0 desligar no borne?
+
+### Quanto tempo leva
+
+Se um ciclo dura $t_\text{ciclo}$, uma entrada que mudou logo depois da leitura só aparece na saída no fim do ciclo seguinte. No pior caso, o atraso do programa é de cerca de duas voltas:
+
+$$
+t_\text{resposta} \approx 2 \cdot t_\text{ciclo}
+$$
+
+Fora isso, somam-se o filtro da entrada e o tempo do relé de saída.
+
+**Exemplo resolvido.** Um CLP com ciclo de 10 ms responde, no pior caso, em cerca de $2 \times 10 = 20$ ms. Uma caixa passa na frente do sensor e fica visível por 5 ms. Como o pulso é mais curto que o ciclo, ela pode cair inteira entre duas leituras e não ser contada. A saída é usar uma **entrada rápida** (contador de alta velocidade), que muitos modelos têm, ou alongar o sinal no sensor.
+
+## As linguagens da IEC 61131-3
+
+A norma **IEC 61131-3** define as linguagens de programação de CLP. A edição de 2025 (a quarta) traz estas:
+
+- **Ladder (LD):** gráfica, parecida com o diagrama de comando. É a que você vai usar nas próximas aulas.
+- **Diagrama de blocos de função (FBD):** blocos ligados por linhas, próximos das portas lógicas.
+- **Texto estruturado (ST):** código em texto, bom para cálculos e decisões complexas.
+- **Sequenciamento gráfico de funções (SFC):** etapas e transições, para organizar máquinas que seguem uma sequência, como as máquinas de estado que você já viu.
+
+A antiga **Lista de Instruções (IL)**, parecida com assembly, foi marcada como obsoleta em 2013 e **saiu** da edição de 2025. Você ainda vai encontrá-la em máquinas antigas.
+
+Cada fabricante tem seu software, seus endereços (`%I0.0`, `X0`, `I1`) e suas particularidades. Neste curso os endereços são curtos: **I** para entradas, **Q** para saídas, **M** para memórias, **T** para temporizadores e **C** para contadores.
+
+<RealCase title="O portão da doca que 'esquecia' o sensor">
+
+Numa doca, o portão às vezes não parava no fim de curso. O programa estava certo e o LED da entrada piscava na hora. O problema era o contrário: o fim de curso, mal regulado, só encostava por um instante quando o portão passava rápido. Regular o came para o contato ficar fechado por mais tempo resolveu. Antes de culpar o programa, olhe o LED e pense no ciclo.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar o motor na saída do CLP.** A saída comanda a bobina do contator.
+- **Misturar os comuns.** Entradas em PNP e em NPN pedem o comum em lados diferentes; siga o manual.
+- **Confundir o contato físico com o contato do programa.** Um botão NF em repouso entrega 1 na entrada.
+- **Contar com o CLP para proteger pessoas.** Parada de emergência e proteção de máquinas usam relé de segurança ou CLP de segurança, como a <Term id="nr-10">NR-10</Term> e a NR-12 orientam no conjunto de medidas de proteção. Um CLP comum não serve para isso.
+- **Passar programa com a máquina em operação** sem saber o que vai acontecer com as saídas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Em que ordem o CLP trabalha em cada ciclo?',
+      options: [
+        {
+          text: 'Lê as entradas, executa o programa e atualiza as saídas',
+          correct: true,
+          feedback: 'E depois cuida da comunicação e recomeça.',
+        },
+        {
+          text: 'Atualiza as saídas sempre que uma entrada muda, no mesmo instante',
+          feedback: 'As entradas são lidas uma vez por ciclo, e as saídas também mudam uma vez.',
+        },
+        {
+          text: 'Executa o programa, atualiza as saídas e só lê as entradas quando há defeito',
+          feedback: 'A leitura faz parte de todo ciclo.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um CLP tem ciclo de 8 ms. Qual é, aproximadamente, o atraso do programa no pior caso, sem contar filtros e relés?',
+      answer: 16,
+      tolerance: 0.05,
+      unit: 'ms',
+      explanation: 'Cerca de dois ciclos: 2 × 8 = 16 ms.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O LED da saída Q0 está aceso, mas o contator não atraca. Onde procurar primeiro?',
+      options: [
+        {
+          text: 'Entre o borne de saída e a bobina: tensão em A1-A2, fios, comum da saída e a própria bobina',
+          correct: true,
+          feedback: 'O LED mostra que o programa fez a parte dele.',
+        },
+        {
+          text: 'No programa, porque a lógica deve estar errada',
+          feedback: 'Se o LED de Q0 acendeu, a lógica ligou a saída.',
+        },
+        {
+          text: 'No botão de ligar',
+          feedback: 'O botão já cumpriu o papel dele, porque Q0 ligou.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Um pulso mais curto que o ciclo de varredura sempre é percebido por uma entrada comum.',
+      answer: false,
+      explanation: 'Se começar e terminar entre duas leituras, o programa não fica sabendo.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual destas linguagens saiu da IEC 61131-3 na edição de 2025?',
+      options: [
+        {
+          text: 'Lista de Instruções (IL)',
+          correct: true,
+          feedback: 'Estava marcada como obsoleta desde 2013.',
+        },
+        { text: 'Ladder (LD)', feedback: 'O Ladder continua na norma.' },
+        { text: 'Texto estruturado (ST)', feedback: 'O ST continua, e é muito usado.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O CLP troca a lógica de fios por um **programa**; a força continua com contator e proteções.
+- Entradas trazem o campo para dentro, com isolação e um LED; saídas a **relé** ou a **transistor** comandam bobinas e sinaleiros.
+- O **ciclo de varredura** lê, executa e escreve. O programa trabalha sobre a imagem do processo.
+- A IEC 61131-3 de 2025 tem LD, FBD, ST e SFC; a Lista de Instruções saiu.
+- CLP comum não é dispositivo de segurança.
+
+Na próxima aula, você escreve os seus primeiros programas em <LinkAula id="m19-comandos-eletricos/09-programar-em-ladder">Ladder</LinkAula>.

@@ -2,7 +2,18 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './helpers';
 
 const MODULE = 'm19-comandos-eletricos/';
-const LESSONS = ['01-componentes-do-painel', '02-partida-direta'];
+const LESSONS = [
+  '01-componentes-do-painel',
+  '02-partida-direta',
+  '03-reversao-de-sentido',
+  '04-partida-estrela-triangulo',
+  '05-soft-starter-e-inversor',
+  '06-sensores-e-comando-em-24-v',
+  '07-seguranca-de-maquinas',
+  '08-clp-por-dentro',
+  '09-programar-em-ladder',
+  '10-oficina-caixa-dagua-e-esteira',
+];
 
 async function simulation(page: Page, id: string) {
   const sim = page.locator(`[data-simulation="${id}"]`);
