@@ -1,0 +1,162 @@
+---
+titulo: Sequências com GRAFCET
+modulo: m29-automacao-industrial
+ordem: 5
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Descrever uma sequência de máquina em etapas, ações e transições
+  - Traduzir um GRAFCET para Ladder com um bit de memória por etapa
+  - Achar um defeito olhando qual etapa ficou ativa e qual transição não chegou
+prerequisitos:
+  - m29-automacao-industrial/03-pneumatica-e-eletrovalvulas
+  - m19-comandos-eletricos/09-programar-em-ladder
+  - m12-microcontroladores/02-maquinas-de-estado
+tags: [GRAFCET, SFC, sequência, Ladder, máquina de estados, CLP]
+seguranca: baixa-tensao
+---
+
+import EstacaoGrafcet from '../../../lessons/m29/EstacaoGrafcet.tsx';
+
+Uma estação de furação faz sempre a mesma dança: prende a peça, desce a furadeira, sobe, solta. Se você tentar escrever isso em Ladder direto, degrau por degrau, logo aparece a pergunta: "a furadeira desce quando o cilindro avançou, mas e quando ele avança de novo para soltar?". O mesmo sensor quer dizer coisas diferentes em momentos diferentes. A saída é desenhar a sequência antes de programar. O desenho padrão da indústria para isso é o <Term id="grafcet">GRAFCET</Term>.
+
+## Etapas, ações e transições
+
+O GRAFCET é uma <Term id="maquina-de-estados">máquina de estados</Term> com regras de desenho fixas, descritas na norma IEC 60848:
+
+- **Etapa** (um quadrado com número): um momento da sequência. A etapa inicial tem quadrado duplo. Só uma etapa fica ativa de cada vez, nas sequências simples desta aula.
+- **Ação** (um retângulo ao lado da etapa): o que as saídas fazem enquanto a etapa está ativa. "Y1: avança o cilindro A."
+- **Transição** (um traço na linha entre duas etapas): a condição para passar à seguinte. "A avançado."
+
+A regra de evolução: quando a etapa de cima está ativa **e** a condição da transição é verdadeira, a etapa de baixo ativa e a de cima desativa.
+
+Para a estação de furação, com o cilindro A (prende) e o cilindro B (desce a furadeira), cada um com sensores de recuado e avançado:
+
+| Etapa | O que acontece | Ações | Transição para a próxima |
+| --- | --- | --- | --- |
+| 0 | Espera | Nenhuma | Partida · peça presente · A recuado · B em cima |
+| 1 | Prende a peça | Y1 (A avança) | A avançado |
+| 2 | Desce furando | Y1, Y2 (B desce), motor | B embaixo |
+| 3 | Sobe a furadeira | Y1, motor | B em cima |
+| 4 | Solta a peça | Nenhuma (A volta pela mola) | A recuado → volta à 0 |
+
+Repare como a ambiguidade sumiu: "A recuado" é condição para **começar** (na etapa 0) e para **terminar** (na etapa 4), e não há confusão, porque cada transição só vale a partir da sua etapa.
+
+A IEC 61131-3 tem uma linguagem própria que segue esse desenho, o SFC (*sequential function chart*). Mas qualquer CLP faz GRAFCET em Ladder, e é isso que você vai ver agora.
+
+## Do GRAFCET ao Ladder
+
+A tradução usa **um bit de memória por etapa** (M0 a M4) e as bobinas **Set** e **Reset** que você usou na <LinkAula id="m19-comandos-eletricos/09-programar-em-ladder" />:
+
+1. **Inicialização.** Se nenhuma etapa estiver ativa (é o caso logo ao ligar), ativa a etapa 0. Muitos CLPs têm um bit de "primeira varredura" para isso; aqui usamos um degrau com M1 a M4 todos em NF.
+2. **Uma linha por transição.** Contato da etapa de cima em série com a condição; na saída, **Set** da etapa de baixo e **Reset** da de cima.
+3. **Ações no fim.** Cada saída é escrita **uma vez só**, com as etapas que precisam dela em paralelo. Y1 (Q0) fica ligada nas etapas 1, 2 e 3; Y2 (Q1) só na 2; o motor (Q2) na 2 e na 3.
+
+O terceiro ponto evita o erro mais comum de Ladder: a mesma bobina em dois degraus. Nesse caso só vale o último degrau, e a saída "pisca" ou some sem explicação.
+
+$$
+\text{M}_{n+1} \leftarrow \text{M}_n \cdot \text{condição}
+\qquad
+\text{M}_n \leftarrow 0
+$$
+
+Em palavras: a próxima etapa recebe "um" quando a atual está ativa e a condição é verdadeira; a atual vai a "zero" no mesmo degrau.
+
+## Explore: a estação rodando
+
+<EstacaoGrafcet client:visible />
+
+Escolha "Estação boa", coloque uma peça e aperte a partida. Acompanhe a etapa ativa e as transições que ficam verdes. Abra "O mesmo GRAFCET em Ladder, rodando" e veja os mesmos passos no programa: a energia passando pelo degrau da transição no momento em que ela acontece.
+
+Depois responda:
+
+1. Retire a peça e aperte a partida. Por que nada acontece?
+2. Escolha o **Defeito 1**. Em que etapa a estação para? Qual condição não chega?
+3. Escolha o **Defeito 2**. A saída Q0 está ligada? O cilindro A se mexe? Onde você procuraria o problema?
+
+**O que você deve ter visto.** Sem peça, a transição da etapa 0 não fica verdadeira. No Defeito 1, a estação fica na etapa 2, com a furadeira lá embaixo, esperando "B embaixo" (I4), que nunca acende: é o sensor. No Defeito 2, a estação fica na etapa 1: o CLP liga Q0, mas A não avança, então o defeito está da saída para a frente: fio, bobina, ar.
+
+### Exemplo resolvido: um diagnóstico em três olhadas
+
+A estação parou e o operador diz "ela travou". O técnico:
+
+1. **Olha a etapa ativa** na IHM ou no software do CLP: etapa 2.
+2. **Lê a transição da etapa 2:** "B embaixo", entrada I4.
+3. **Olha a máquina:** a furadeira está no fim do curso, e o LED da entrada I4 está apagado.
+
+O defeito está entre o ímã do cilindro B e a entrada I4: sensor deslocado, cabo ou sensor queimado. Em três olhadas, sem desmontar nada. Essa é a grande vantagem de programar por etapas: **a etapa parada aponta a condição que faltou.**
+
+<DeepDive title="Sequências com escolha e em paralelo">
+
+O GRAFCET também desenha desvios e caminhos simultâneos:
+
+- **Escolha** (OU): depois de uma etapa, duas transições levam a etapas diferentes. "Peça de metal" vai para uma etapa, "peça de plástico" para outra. As condições precisam ser exclusivas, senão as duas ativam juntas.
+- **Paralelo** (E): uma transição ativa duas etapas ao mesmo tempo, desenhada com traço duplo. "Fura" e "aparafusa" ao mesmo tempo, em duas estações. Mais adiante, outro traço duplo espera as duas terminarem.
+
+Na tradução para Ladder, a escolha vira dois degraus de transição saindo da mesma etapa; o paralelo, um degrau com dois Set. As regras continuam as mesmas: uma linha por transição, cada saída escrita uma vez.
+
+</DeepDive>
+
+## Modos de operação
+
+Uma máquina real tem mais do que a sequência automática. É comum ter:
+
+- **Manual:** cada cilindro comandado por um botão, para ajuste e manutenção, com os intertravamentos que impedem colisões (a furadeira não desce sem a peça presa).
+- **Ciclo único e contínuo:** um ciclo por partida, ou ciclos seguidos.
+- **Parada no fim do ciclo:** o operador pede para parar e a máquina termina a peça atual.
+- **Reinício depois de falha ou de emergência:** a sequência volta à etapa 0 só depois de a máquina ir a uma posição segura conhecida.
+
+O GRAFCET ajuda aqui também: cada modo pode ser um GRAFCET próprio, ou condições a mais nas transições.
+
+<RealCase title="A prensa que pulava uma etapa">
+
+Uma prensa pneumática às vezes descia antes de a peça estar presa. O programa tinha sido escrito degrau por degrau, sem etapas, e usava o sensor "garra fechada" em dois lugares. Quando o operador abria a garra no meio do ciclo para ajustar a peça e fechava de novo, o programa entendia que era o momento de descer. Reescrito em GRAFCET com uma memória por etapa, o sensor da garra passou a valer só na transição da etapa "prender" para "descer". O defeito acabou, e o técnico ganhou uma tela na IHM mostrando a etapa ativa.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Duas etapas ativas por engano.** Esquecer o Reset da etapa anterior deixa duas etapas ligadas e saídas misturadas. Cada transição tem Set da próxima e Reset da atual.
+- **Bobina repetida.** A mesma saída em dois degraus: só vale o último. Junte as etapas em paralelo num degrau só.
+- **Transição que depende só de tempo.** "Espera 2 s e considera preso" falha quando o ar está fraco. Use o sensor; o tempo serve para alarmar ("não prendeu em 2 s").
+- **Sem tempo de vigilância.** Se uma transição nunca chega, a máquina fica parada sem dizer por quê. Um temporizador por etapa que alarma "etapa 2 há mais de 5 s" economiza horas de diagnóstico.
+- **Emergência pelo GRAFCET.** A parada de emergência corta a energia das saídas por hardware de segurança; o programa só registra e espera o rearme.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "No GRAFCET, quando a etapa 3 passa para a 4?", options: [
+      { text: "Quando a condição da transição 3→4 fica verdadeira", feedback: "Falta uma parte." },
+      { text: "Quando a etapa 3 está ativa e a condição da transição 3→4 é verdadeira", correct: true, feedback: "As duas coisas ao mesmo tempo." },
+      { text: "Depois de um tempo fixo", feedback: "Só se a transição for um temporizador." },
+    ] },
+    { type: 'multipla', prompt: "Na tradução para Ladder, o degrau da transição 1→2 tem na saída:", options: [
+      { text: "Set M2 e Reset M1", correct: true, feedback: "Ativa a próxima e desativa a atual." },
+      { text: "Bobina Q0", feedback: "As saídas ficam nos degraus de ação." },
+      { text: "Reset M2 e Set M1", feedback: "Ao contrário." },
+    ] },
+    { type: 'vf', prompt: "Escrever a mesma saída Q0 em dois degraus diferentes é uma boa forma de ligá-la em duas etapas.", answer: false, explanation: "Só o último degrau vale. Junte as etapas em paralelo num degrau só." },
+    { type: 'multipla', prompt: "A estação está parada na etapa 1 (prender), Q0 ligada e o cilindro A parado. O defeito mais provável está:", options: [
+      { text: "No programa", feedback: "O programa fez a parte dele: ligou Q0." },
+      { text: "Da saída Q0 para a frente: fio, bobina da válvula ou ar", correct: true, feedback: "O comando saiu e o cilindro não se mexeu." },
+      { text: "No sensor de peça presente", feedback: "Esse sensor já foi usado para sair da etapa 0." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve um temporizador de vigilância em cada etapa?", options: [
+      { text: "Para avançar a etapa quando o sensor falha", feedback: "Isso esconderia o defeito e pode ser perigoso." },
+      { text: "Para alarmar quando uma etapa demora mais que o normal", correct: true, feedback: "O alarme diz em que etapa e qual condição faltou." },
+      { text: "Para medir o OEE", feedback: "Ajuda o histórico, mas o objetivo é o diagnóstico." },
+    ] },
+    { type: 'numerica', prompt: "Quantos bits de memória são necessários, com o método desta aula, para um GRAFCET de 7 etapas?", answer: 7, tolerance: 0, unit: "bits", explanation: "Um bit por etapa." },
+  ]}
+/>
+
+## Resumo
+
+- **GRAFCET**: etapas com ações, ligadas por transições com condições; a etapa inicial começa ativa.
+- Em Ladder: **um bit por etapa**, um degrau por transição com **Set da próxima e Reset da atual**, e **cada saída escrita uma vez**.
+- **A etapa parada aponta a condição que faltou**: é o diagnóstico mais rápido de uma máquina.
+- Use **sensores** nas transições e **tempo de vigilância** para alarmar.
+- Emergência e proteção de pessoas ficam **fora** do GRAFCET.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/06-controle-pid-de-processo" />.
