@@ -1,0 +1,159 @@
+---
+titulo: Lei de Moore, FinFET e o limite do encolhimento
+modulo: m35-fabricacao-de-chips
+ordem: 8
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Explicar a lei de Moore e calcular o crescimento do número de transistores
+  - Explicar o escalonamento de Dennard e por que ele parou por volta de 2005
+  - Relacionar a fuga dos transistores com o fim da subida do clock
+  - Comparar o transistor plano, o FinFET e o de porta envolvente
+  - Entender por que "3 nm" não é a medida de nada no chip
+prerequisitos:
+  - m35-fabricacao-de-chips/02-o-transistor-do-chip
+  - m35-fabricacao-de-chips/06-passo-a-passo-de-um-cmos
+tags: [lei de Moore, Dennard, FinFET, porta envolvente, nó de processo, fuga, clock]
+seguranca: nenhum
+---
+
+import Escalonamento from '../../../lessons/m35/Escalonamento.tsx';
+
+Entre 1990 e 2004, quem comprava um computador novo a cada dois ou três anos levava um processador com o dobro do clock: 33 MHz, 66 MHz, 200 MHz, 1 GHz, 3 GHz. Depois disso, o clock parou de subir. Um computador de hoje trabalha a 3 GHz a 5 GHz, como os de quinze anos atrás, mas é muitas vezes mais rápido. Os transistores continuaram encolhendo; o que mudou foi o que se faz com eles. Esta aula conta essa história, que explica a forma dos transistores de hoje.
+
+## A lei de Moore
+
+Em 1965, Gordon Moore, um dos fundadores da indústria, reparou que o número de componentes nos chips mais econômicos dobrava a cada ano. Em 1975, ajustou o ritmo para a cada dois anos. A <Term id="lei-de-moore">lei de Moore</Term> não é uma lei da física: é uma observação que virou meta da indústria inteira, e que se manteve, com variações, por mais de cinquenta anos.
+
+Se uma grandeza dobra a cada dois anos, depois de $t$ anos ela foi multiplicada por
+
+$$
+2^{t/2}
+$$
+
+Vinte anos são dez duplicações: mil vezes. Cinquenta anos são 25 duplicações: mais de 30 milhões de vezes.
+
+## O escalonamento de Dennard
+
+Por que encolher deixava os chips mais rápidos e não mais quentes? Em 1974, Robert Dennard e colegas mostraram uma regra. Se **todas** as dimensões de um transistor encolhem por um fator $\kappa$ (comprimento, largura, espessura do óxido), e a **tensão** encolhe pelo mesmo fator, então:
+
+- a capacitância cai $\kappa$ vezes e o transistor fica $\kappa$ vezes mais rápido;
+- a potência de cada transistor, $C V^2 f$, cai $\kappa^2$ vezes;
+- cabem $\kappa^2$ vezes mais transistores na mesma área;
+- a **potência por área não muda**.
+
+Cada geração, com $\kappa = \sqrt{2} \approx 1{,}4$ (as dimensões caem para 70 %), dava o dobro de transistores, 40 % mais velocidade e o mesmo dissipador. Esse foi o <Term id="escalonamento-de-dennard">escalonamento de Dennard</Term>, a máquina por trás da subida do clock.
+
+## Explore: encolher com e sem Dennard
+
+<Escalonamento client:visible />
+
+Com a regra de Dennard, avance quatro gerações e veja a potência por área. Depois, mantendo as quatro gerações, escolha "Tensão travada, clock subindo". Por fim, escolha "Tensão e clock travados".
+
+**O que você deve ter visto.** Com Dennard, depois de quatro gerações os transistores são 16 vezes mais densos, o clock é 4 vezes maior e a potência por área continua a mesma: o chip de 50 W/cm² segue em 50 W/cm². Com a tensão travada e o clock subindo, a potência por área multiplica por 16: 800 W/cm², impossível de dissipar. Com a tensão e o clock travados, que é a situação de hoje, ela ainda cresce 4 vezes. É por isso que os chips atuais não podem ligar todos os transistores ao mesmo tempo no máximo.
+
+## Por que a tensão parou de cair
+
+A tensão de alimentação só pode cair se a tensão de <Term id="limiar">limiar</Term> dos transistores cair junto. E aí aparece um limite da física. Abaixo do limiar, o transistor não desliga de vez: a corrente cai de forma exponencial com a tensão na porta, e, na temperatura ambiente, cai no máximo **dez vezes a cada 60 mV**. Esse número vem da agitação térmica dos elétrons, não da tecnologia.
+
+Para que um transistor desligado deixe passar 100.000 vezes menos corrente que ligado, são cinco "décadas", e a porta precisa de pelo menos $5 \times 60 = 300$ mV abaixo do limiar. Com o limiar em uns 0,3 V e mais uma folga para o transistor ligar bem, a alimentação não pode descer muito de 0,7 V. Por volta de 2005, a tensão encostou nesse limite. Encolher passou a aumentar a **fuga**, a corrente que os transistores desligados deixam passar, e o calor por área passou a subir a cada geração.
+
+A indústria respondeu de três jeitos: parou de subir o clock, passou a pôr **vários núcleos** em vez de um núcleo mais rápido, e mudou a forma do transistor.
+
+## Do plano ao FinFET e à porta envolvente
+
+Com o canal muito curto, o dreno, ali do lado, também influencia o canal, e a porta perde o controle: o transistor nunca desliga direito. A solução foi dar à porta **mais lados** do canal para controlar.
+
+<Model3D
+  part="finfet"
+  annotations
+  controls={['kind']}
+  caption="Três gerações do transistor ampliadas. Troque a geração: plano, FinFET e porta envolvente. Em amarelo, o isolante de porta; em cinza, a porta de metal."
+/>
+
+- **Transistor plano** (até cerca de 2011): a porta fica só por cima do canal, na superfície do silício.
+- **<Term id="finfet">FinFET</Term>** (a partir de 2011): o canal é uma aleta de silício em pé, de 5 nm a 7 nm de largura e dezenas de nanômetros de altura. A porta abraça a aleta por três lados. Para conduzir mais corrente, usam-se duas ou três aletas lado a lado.
+- **<Term id="transistor-de-porta-envolvente">Porta envolvente</Term>** (a partir de 2022): o canal são folhas finas de silício empilhadas, e a porta passa entre elas, envolvendo cada folha por todos os lados. A largura das folhas pode ser escolhida, o que dá ao projetista mais liberdade que as aletas.
+
+Cada mudança dessas exigiu dezenas de etapas de fabricação novas, como formar as folhas empilhando camadas alternadas de silício e de silício-germânio e depois dissolver só as de silício-germânio, deixando as folhas de silício penduradas entre a fonte e o dreno.
+
+## O que quer dizer "3 nm"
+
+Durante décadas, cada geração de fabricação, o <Term id="no-de-processo">nó de processo</Term>, recebia o nome do comprimento da porta: 1 µm, 0,5 µm, 0,25 µm. Lá pelos 90 nm, os nomes se descolaram das medidas, porque as dimensões passaram a encolher em ritmos diferentes e o FinFET mudou a geometria. Hoje o nome segue a sequência antiga (7, 5, 3, 2 nm), mas é só um rótulo comercial: num processo "3 nm", a distância entre portas fica em torno de 48 nm, e a menor distância entre fios, em torno de 23 nm. Não existe nada no chip medindo 3 nm, e dois fabricantes com o mesmo nome podem ter densidades diferentes. Para comparar, os engenheiros usam medidas reais, como o número de transistores por milímetro quadrado.
+
+## Exemplo resolvido: de 1971 até hoje
+
+O primeiro microprocessador comercial, de 1971, tinha 2.300 transistores. Se a lei de Moore, dobrando a cada dois anos, tivesse valido certinha até 2023, quantos transistores teria o maior chip?
+
+**1. Número de duplicações.** De 1971 a 2023 são 52 anos, ou 26 duplicações.
+
+**2. Fator.** $2^{26} = 67.108.864$, cerca de 67 milhões.
+
+**3. Transistores.** $2.300 \times 67{,}1 \times 10^{6} \approx 154 \times 10^{9}$: cerca de 154 bilhões.
+
+**4. Comparação.** Os maiores chips de 2023 e 2024, para inteligência artificial, ficavam entre 80 e 200 bilhões de transistores (os maiores, juntando dois dies num encapsulamento). A conta simples de Moore acertou a ordem de grandeza depois de meio século, um caso raro de previsão tecnológica.
+
+<DeepDive title="Os 60 mV por década">
+
+Abaixo do limiar, os elétrons que passam da fonte para o canal são os que têm energia térmica suficiente para subir a barreira que a porta controla. A população de elétrons com energia acima de uma barreira $E$ cai como $e^{-E/kT}$, com $k$ a constante de Boltzmann e $T$ a temperatura absoluta. Na melhor das hipóteses, a porta baixa a barreira em $q\,\Delta V$ para cada $\Delta V$ aplicado, e a corrente sobe $e^{q\Delta V/kT}$ vezes. Para a corrente subir 10 vezes:
+
+$$
+\Delta V = \frac{kT}{q} \ln 10 \approx 0{,}0259\,\text{V} \times 2{,}303 \approx 60\,\text{mV}
+$$
+
+a 300 K. Transistores reais ficam um pouco acima disso, de 65 mV a 80 mV por década; o FinFET e a porta envolvente chegam mais perto dos 60 mV que o transistor plano. Ultrapassar esse limite exigiria um mecanismo de condução diferente, e é um dos temas mais pesquisados da área.
+
+</DeepDive>
+
+<RealCase title="O notebook que não usa todos os núcleos ao mesmo tempo no máximo">
+
+Um processador de notebook anuncia clock máximo de 5 GHz. Rodando um programa que usa um núcleo, ele chega lá. Num programa que usa todos os oito núcleos, o clock fica em 3 GHz. Não é defeito: com a tensão travada perto do limite, o chip não pode dissipar o calor de todos os núcleos no clock máximo. O gerenciamento de energia sobe o clock e a tensão de poucos núcleos quando os outros estão parados, e baixa tudo quando todos trabalham. Em chips grandes, partes inteiras ficam desligadas a maior parte do tempo, o que os engenheiros chamam de "silício escuro".
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que a lei de Moore é sobre velocidade.** Ela fala de número de transistores; a velocidade subia junto por causa de Dennard, e parou de subir antes.
+- **Comparar processos pelo nome.** "5 nm" de um fabricante e "5 nm" de outro podem ter densidades bem diferentes; nenhum dos dois mede 5 nm.
+- **Achar que mais núcleos sempre resolve.** Um programa que não divide o trabalho usa um núcleo só, e não fica mais rápido num chip com mais núcleos.
+- **Bloquear a ventilação de um computador.** Com a potência por área dos chips atuais, um processador sem fluxo de ar baixa o clock em segundos e, se o controle falhar, desliga para não se danificar. Mantenha as saídas de ar livres e limpas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um chip tem 1 bilhão de transistores. Dobrando a cada dois anos, quantos bilhões terá daqui a 10 anos?", answer: 32, tolerance: 0, unit: "bilhões", explanation: "10 anos são 5 duplicações: 2⁵ = 32." },
+    { type: 'multipla', prompt: "No escalonamento de Dennard, o que acontecia com a potência por área a cada geração?", options: [
+      { text: "Ficava a mesma", correct: true, feedback: "Mais transistores, cada um gastando menos, na mesma proporção." },
+      { text: "Dobrava", feedback: "Isso aconteceu depois, com a tensão travada." },
+      { text: "Caía pela metade", feedback: "A potência por transistor caía, mas cabiam mais deles." },
+    ] },
+    { type: 'multipla', prompt: "Por que a tensão de alimentação parou de cair por volta de 2005?", options: [
+      { text: "Porque o limiar não podia cair mais sem a fuga dos transistores desligados explodir", correct: true, feedback: "Abaixo do limiar, a corrente cai no máximo 10 vezes a cada 60 mV." },
+      { text: "Porque as baterias não forneciam menos tensão", feedback: "Reguladores fazem qualquer tensão; o limite está no transistor." },
+      { text: "Por uma norma", feedback: "Não há norma: é física." },
+    ] },
+    { type: 'numerica', prompt: "Para a corrente de um transistor desligado ser 10.000 vezes menor que a de ligado, quantos milivolts a porta precisa ficar abaixo do limiar, no mínimo, à temperatura ambiente?", answer: 240, tolerance: 5, unit: "mV", explanation: "10.000 são 4 décadas: 4 × 60 mV = 240 mV." },
+    { type: 'multipla', prompt: "Qual é a vantagem do FinFET sobre o transistor plano?", options: [
+      { text: "A porta controla o canal por três lados e o transistor desliga melhor", correct: true, feedback: "Com canal curto, a porta plana perde o controle para o dreno." },
+      { text: "Ele é mais fácil de fabricar", feedback: "É bem mais difícil." },
+      { text: "Ele dispensa o óxido de porta", feedback: "O isolante continua lá." },
+    ] },
+    { type: 'multipla', prompt: "O que mede 3 nm num chip de processo \"3 nm\"?", options: [
+      { text: "Nada: é um nome comercial da geração", correct: true, feedback: "A distância entre portas, por exemplo, fica perto de 48 nm." },
+      { text: "O comprimento da porta", feedback: "Isso valia até os anos 1990." },
+      { text: "A espessura do óxido", feedback: "O isolante de porta tem outra medida, e não dá nome à geração." },
+    ] },
+    { type: 'numerica', prompt: "Com Dennard e κ = 1,4 por geração, quantas vezes mais transistores cabem na mesma área depois de 3 gerações? (use κ² = 2)", answer: 8, tolerance: 0.2, unit: "vezes", explanation: "Cada geração dobra a densidade: 2³ = 8." },
+  ]}
+/>
+
+## Resumo
+
+- A **lei de Moore**: o número de transistores dobra a cada dois anos, uma meta que a indústria seguiu por mais de cinquenta anos.
+- O **escalonamento de Dennard** encolhia dimensões e tensão juntas: chips mais densos e rápidos com a mesma potência por área.
+- Abaixo do limiar, a corrente cai no máximo **10 vezes a cada 60 mV**; por isso a tensão parou perto de 0,7 V, a fuga subiu e o clock parou de subir por volta de 2005.
+- Para controlar canais curtos, o transistor ficou **3D**: **FinFET** (de 2011) e **porta envolvente** (de 2022).
+- Os nomes dos **nós de processo** (7, 5, 3 nm) não medem nada no chip.
+
+Fabricado, o chip ainda precisa provar que funciona: <LinkAula id="m35-fabricacao-de-chips/09-teste-rendimento-e-encapsulamento" />.

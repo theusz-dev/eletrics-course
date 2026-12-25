@@ -1,0 +1,140 @@
+---
+titulo: Sala limpa, teste e encapsulamento
+modulo: m35-fabricacao-de-chips
+ordem: 9
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar por que os chips são fabricados em salas limpas e o que as classes de limpeza medem
+  - Estimar quantos chips cabem num wafer e quantos saem funcionando
+  - Calcular o custo de cada chip bom e entender por que chips grandes custam tão caro
+  - Descrever o teste no wafer, o corte, a montagem por fios ou por flip-chip e o teste final
+prerequisitos:
+  - m35-fabricacao-de-chips/06-passo-a-passo-de-um-cmos
+tags: [sala limpa, rendimento, defeitos, teste, cartão de pontas, encapsulamento, wire bonding, flip-chip, chiplet]
+seguranca: nenhum
+---
+
+import RendimentoDoWafer from '../../../lessons/m35/RendimentoDoWafer.tsx';
+
+Uma partícula de poeira tem alguns micrômetros: é do tamanho de cem transistores lado a lado. Se ela cai no wafer antes de uma litografia, a resina não recebe luz embaixo dela, e um pedaço de circuito sai errado. Um chip de ponta passa por quase mil etapas; se em cada uma houvesse uma chance pequena de uma partícula cair no lugar errado, nenhum sairia funcionando. Esta aula trata do que acontece em volta da fabricação: a limpeza, o teste e a montagem do chip no corpo que vai para a placa.
+
+## A sala limpa
+
+O ar de uma cidade tem dezenas de milhões de partículas de 0,5 µm ou mais em cada metro cúbico. A norma internacional ISO 14644-1 classifica as <Term id="sala-limpa">salas limpas</Term> pelo número de partículas permitido:
+
+| Classe | Partículas de 0,5 µm ou mais por m³ (máximo) | Exemplo |
+| --- | --- | --- |
+| ISO 9 | 35.200.000 | Ar ambiente de uma sala comum |
+| ISO 7 | 352.000 | Sala de montagem de eletrônicos sensíveis |
+| ISO 5 | 3.520 | Fábrica de chips, área de trabalho |
+| ISO 3 | 35 | Ambiente dentro das máquinas e das caixas de wafers |
+
+O ar entra pelo teto, passa por filtros de altíssima eficiência e desce em fluxo uniforme até o piso perfurado, arrastando as partículas para baixo. As pessoas são a maior fonte de sujeira: soltam pele, cabelo e fibra de roupa o tempo todo. Por isso entram de macacão, capuz, máscara, luvas e botas, depois de passar por uma câmara de ar. Nas fábricas modernas, os wafers quase nunca ficam expostos ao ar da sala: viajam em caixas fechadas, levadas por trilhos no teto, e só saem delas dentro das máquinas.
+
+## Rendimento: quantos chips funcionam
+
+Mesmo com toda a limpeza, sobram defeitos: partículas, riscos, falhas de uma etapa. Cada defeito num lugar crítico mata o chip em que cai. O <Term id="rendimento-de-fabricacao">rendimento de fabricação</Term> é a fração dos chips que funcionam.
+
+Se os defeitos caem ao acaso, com uma densidade média de $D$ defeitos por cm², um chip de área $A$ (em cm²) escapa de todos com probabilidade
+
+$$
+Y = e^{-D \cdot A}
+$$
+
+que é o modelo de Poisson. Repare no $A$ no expoente: dobrar a área do chip não dobra a perda, **eleva ao quadrado** a fração de chips bons. Um chip que rende 90 % passaria a render 81 %; um que rende 50 % passaria a 25 %.
+
+Quantos chips cabem num wafer? Uma estimativa clássica, com $d$ o diâmetro do wafer e $S$ a área do chip, desconta os chips incompletos da borda:
+
+$$
+N \approx \frac{\pi (d/2)^2}{S} - \frac{\pi\,d}{\sqrt{2\,S}}
+$$
+
+## Explore: o mapa do wafer
+
+<RendimentoDoWafer client:visible />
+
+Comece com chips de 10 mm e 0,1 defeito por cm². Anote os chips bons e o custo de cada um no processo de ponta. Depois aumente o chip para 24 mm. Por fim, volte a 10 mm e suba os defeitos para 0,5 por cm². Clique em "Outro wafer" algumas vezes para ver a sorte variar.
+
+**O que você deve ter visto.** Com chips de 10 mm, cabem uns 600 no wafer e mais de 90 % saem bons, a uns US$ 35 cada. Com 24 mm (576 mm²), cabem pouco mais de 90, e só pouco mais da metade funciona: o custo de cada chip bom vai para algumas centenas de dólares, dez vezes mais por um chip com seis vezes a área. Com 0,5 defeito por cm², nem os chips pequenos escapam: o rendimento cai para perto de 60 %. Fábricas novas começam com densidades altas e levam meses ou anos para baixá-las, e é por isso que os primeiros chips de uma geração são caros.
+
+## Testar no wafer
+
+Antes do corte, cada chip do wafer é testado. Um <Term id="cartao-de-pontas">cartão de pontas</Term>, com centenas ou milhares de agulhas finíssimas, encosta nas ilhas do chip, liga a alimentação e roda uma bateria de testes: correntes de fuga, funcionamento lógico, memória, velocidade. O equipamento anda de chip em chip, e o resultado vira um **mapa do wafer**, com os chips bons e os ruins de cada tipo. Padrões no mapa, como um anel de chips ruins na borda ou uma faixa no meio, apontam para a etapa da fábrica que está com problema.
+
+## Cortar e montar
+
+O wafer é afinado por trás (de 775 µm para 100 µm a 300 µm, conforme o encapsulamento), colado numa fita e cortado por uma serra de disco diamantado ou por laser. Os chips bons, os <Term id="die">dies</Term>, seguem para a montagem. Há dois jeitos principais:
+
+- **<Term id="solda-de-fio">Solda de fio</Term>.** O die é colado com a face para cima no suporte do encapsulamento, e uma máquina solda fios de ouro ou de cobre de 15 µm a 50 µm entre as ilhas da borda do die e os terminais, mais de dez por segundo. Depois tudo é coberto por epóxi. É o jeito da maioria dos chips de placa: reguladores, microcontroladores, sensores.
+- **<Term id="flip-chip">Flip-chip</Term>.** O die recebe bolinhas de solda espalhadas por toda a face e vai de cabeça para baixo sobre uma pequena placa, o substrato, que leva os sinais até as bolinhas maiores do <Term id="bga">BGA</Term>. Com milhares de ligações curtas por toda a área, leva mais sinais e muito mais corrente que fios na borda. É o jeito dos processadores, das placas de vídeo e dos chips de celular.
+
+<Model3D
+  part="chip-package"
+  annotations
+  caption="Montagem por solda de fio: o die de silício colado no centro e os fios de ouro até os terminais. O epóxi foi aberto para mostrar o interior."
+/>
+
+## Teste final e separação
+
+O chip montado é testado de novo, agora com o encapsulamento, muitas vezes em temperaturas altas e baixas. Alguns passam pelo **burn-in**: horas funcionando quentes e com tensão acima da normal, para os chips com defeito escondido falharem ali, e não na mão do cliente. Por fim, vem a separação por desempenho: os chips que aguentam clock mais alto viram o modelo mais caro; os que têm uma parte com defeito, com essa parte desligada, viram o modelo de baixo.
+
+## Exemplo resolvido: o chip pequeno e o chip grande
+
+Um wafer de ponta custa cerca de US$ 20.000, e a fábrica tem 0,1 defeito por cm². Compare um chip de 100 mm² com um de 600 mm².
+
+**1. Chip de 100 mm² (1 cm²).** Cabem $706{,}9 - 942{,}5 / \sqrt{200} \approx 640$ no wafer. Rendem $e^{-0{,}1 \cdot 1} \approx 90{,}5\,\%$: cerca de 579 bons. Custo de cada um: $20.000 / 579 \approx$ US$ 35.
+
+**2. Chip de 600 mm² (6 cm²).** Cabem $706{,}9 / 6 - 942{,}5 / \sqrt{1.200} \approx 118 - 27 = 91$. Rendem $e^{-0{,}6} \approx 55\,\%$: cerca de 50 bons. Custo: $20.000 / 50 =$ US$ 400.
+
+**3. A comparação.** Seis vezes a área, mais de onze vezes o custo. A borda do wafer desperdiça mais com chips grandes, e o rendimento cai de forma exponencial.
+
+**4. A saída.** Dividir o chip grande em seis <Term id="chiplet">chiplets</Term> de 100 mm², testar cada um e montar só os bons, lado a lado, no mesmo encapsulamento. Paga-se o custo das ligações entre eles, mas cada pedaço tem o rendimento do chip pequeno. Os processadores de servidor e os chips de inteligência artificial mais recentes são feitos assim.
+
+<RealCase title="A placa de vídeo que custa o preço de um carro">
+
+As placas de vídeo de data center para inteligência artificial chegam a custar dezenas de milhares de dólares cada. Uma parte do preço é a procura, mas outra é a conta desta aula: os chips delas estão perto do tamanho máximo que uma máquina de litografia expõe de uma vez, uns 800 mm², e por isso rendem pouco. Some a isso a memória empilhada ao lado do chip, montada num substrato de silício com dezenas de milhares de ligações, e um teste longo em cada etapa. Os fabricantes aproveitam os chips com defeitos pequenos desligando as unidades ruins: quase nenhum chip desses vem com todas as unidades do projeto ligadas.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que rendimento é um defeito da fábrica.** Todo processo tem defeitos; o rendimento mede o quanto ele está maduro e limpo.
+- **Esquecer que a perda cresce com a área.** Chip maior rende proporcionalmente menos, não só em número.
+- **Achar que um chip testado não falha mais.** O teste pega os defeitos que aparecem na hora; por isso existem o burn-in e a garantia.
+- **Trabalhar com chips sem proteção contra estática.** Fora da fábrica, a regra que vale é a da bancada: pulseira, tapete aterrado e embalagens antiestáticas, como na aula da junção PN.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Com 0,2 defeito por cm², qual é o rendimento de Poisson de um chip de 2 cm²?", answer: 67, tolerance: 1, unit: "%", explanation: "e^(−0,2 × 2) = e^(−0,4) ≈ 0,67 = 67 %." },
+    { type: 'multipla', prompt: "Por que as pessoas entram na sala limpa de macacão, capuz e máscara?", options: [
+      { text: "Porque as pessoas são a maior fonte de partículas da sala", correct: true, feedback: "Pele, cabelo e fibras saem o tempo todo." },
+      { text: "Para se proteger dos chips", feedback: "A roupa protege os chips das pessoas." },
+      { text: "Por causa da temperatura", feedback: "A sala é mantida em temperatura agradável." },
+    ] },
+    { type: 'numerica', prompt: "Um wafer de US$ 5.000 dá 250 chips bons. Quanto custa cada um, em dólares?", answer: 20, tolerance: 0, unit: "US$", explanation: "5.000 / 250 = US$ 20." },
+    { type: 'multipla', prompt: "Qual é a vantagem do flip-chip sobre a solda de fio?", options: [
+      { text: "Milhares de ligações curtas por toda a área do chip, com mais sinais e mais corrente", correct: true, feedback: "A solda de fio só usa a borda do chip." },
+      { text: "É mais barato para qualquer chip", feedback: "Para chips simples, a solda de fio é mais barata." },
+      { text: "Dispensa o encapsulamento", feedback: "O chip continua num substrato e num corpo." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o mapa do wafer feito no teste?", options: [
+      { text: "Separar os chips bons e mostrar padrões que apontam etapas com problema", correct: true, feedback: "Um anel de chips ruins na borda, por exemplo, aponta para uma etapa." },
+      { text: "Guardar o desenho das máscaras", feedback: "O desenho está nas máscaras e no projeto." },
+      { text: "Escolher a cor do encapsulamento", feedback: "Nada a ver." },
+    ] },
+    { type: 'numerica', prompt: "Pela fórmula, quantos chips de 50 mm² cabem num wafer de 300 mm? (arredonde para o inteiro)", answer: 1319, tolerance: 2, unit: "chips", explanation: "706,9/0,5 − 942,5/√100 = 1.413,7 − 94,2 ≈ 1.319." },
+  ]}
+/>
+
+## Resumo
+
+- Fábricas de chips trabalham em **salas limpas** (ISO 5 ou melhor), com os wafers em caixas fechadas e as pessoas de macacão.
+- O **rendimento** cai com a área e com os defeitos: $Y = e^{-DA}$. Chips grandes rendem muito menos e custam muito mais.
+- Cada chip é testado no wafer com um **cartão de pontas**, e o mapa aponta os chips bons e os problemas da fábrica.
+- O wafer é afinado e cortado; os chips são montados por **solda de fio** ou **flip-chip** e testados de novo.
+- **Chiplets** dividem um chip grande em pedaços pequenos, que rendem mais.
+
+Para terminar, portas CMOS de verdade, na sua bancada: <LinkAula id="m35-fabricacao-de-chips/10-oficina-portas-cmos" />.

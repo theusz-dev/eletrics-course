@@ -1,0 +1,142 @@
+---
+titulo: Do transistor ao chip
+modulo: m35-fabricacao-de-chips
+ordem: 1
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Explicar o que é um circuito integrado e por que ele substituiu os circuitos montados peça por peça
+  - Ter noção da escala de um chip moderno, do wafer até os átomos
+  - Reconhecer as partes de um chip aberto e de um processador
+  - Conhecer a sequência que a trilha vai seguir, da areia ao chip testado
+prerequisitos:
+  - m09-semicondutores/01-juncao-pn
+  - m09-semicondutores/08-mosfet
+  - m11-digital/02-portas-logicas
+tags: [circuito integrado, chip, die, wafer, transistor, escala, processador]
+seguranca: nenhum
+---
+
+import EscalaDoChip from '../../../lessons/m35/EscalaDoChip.tsx';
+
+O celular no seu bolso tem um processador do tamanho de uma unha com perto de 20 bilhões de transistores. Se cada transistor fosse um MOSFET de placa, como os da aula de <LinkAula id="m09-semicondutores/08-mosfet" />, o processador ocuparia um estádio de futebol coberto de componentes até a altura de um prédio. Esta trilha mostra como a indústria consegue fazer o caminho contrário: desenhar com luz, num disco de silício, transistores menores que um vírus, e fazê-los funcionar todos de uma vez.
+
+## O problema dos fios
+
+Nos anos 1950, os computadores eram montados com transistores soltos, soldados um a um em placas, com quilômetros de fio entre elas. Quanto maior o circuito, mais soldas, e cada solda era uma chance de defeito. Os engenheiros chamavam isso de "tirania dos números": o circuito que se queria fazer era grande demais para ser montado com confiança.
+
+A saída foi fazer **tudo** no mesmo pedaço de silício: os transistores, os resistores e as ligações entre eles. Em 1958 e 1959, dois grupos nos Estados Unidos mostraram as primeiras versões dessa ideia, o <Term id="circuito-integrado">circuito integrado</Term>. A virada decisiva veio do processo planar: todas as peças ficam na superfície plana do cristal, feitas com as mesmas etapas, e os fios são uma camada de metal depositada por cima. Um circuito de dez transistores e um de dez bilhões passam pelas mesmas etapas; muda só o desenho.
+
+Isso explica a economia dos chips. O custo de fabricar um wafer quase não depende de quantos transistores cabem nele. Se o desenho encolhe pela metade, cabem o dobro de transistores pelo mesmo preço. Foi essa conta que sustentou a <Term id="lei-de-moore">lei de Moore</Term> por mais de cinquenta anos.
+
+## Do wafer ao átomo
+
+Um chip não é fabricado sozinho. Ele nasce num <Term id="wafer">wafer</Term>, um disco de silício de 300 mm, ao lado de centenas de cópias idênticas. Depois de pronto, o wafer é cortado e cada pedaço, o <Term id="die">die</Term>, vai para um encapsulamento.
+
+<Model3D
+  part="silicon-wafer"
+  annotations
+  caption="Wafer de 300 mm com chips de 10 × 10 mm. As cores vêm da luz refletindo nas camadas finas de metal e de isolante, como numa bolha de sabão."
+/>
+
+Dentro do die, o desenho se repete em escalas cada vez menores: núcleos, blocos lógicos, portas, transistores. Use a régua abaixo para descer do wafer até os átomos de silício.
+
+## Explore: a escala de um chip
+
+<EscalaDoChip client:visible />
+
+Comece no **Chip** e desça até o **Transistor**. Quantas vezes o transistor é menor que um fio de cabelo? Agora olhe o último número: se o transistor fosse do tamanho de um grão de arroz, quanto mediria o chip inteiro?
+
+**O que você deve ter visto.** O passo de um transistor, cerca de 50 nm, é 1.400 vezes menor que um fio de cabelo de 70 µm. Com o transistor ampliado até virar um grão de arroz de 5 mm, o chip de 12 mm passa a ter 1,2 km de lado: uma cidade pequena, coberta de grãos de arroz enfileirados, sem nenhum faltando. E o canal por onde a corrente passa tem só umas 25 camadas de átomos de espessura.
+
+## O que tem dentro do encapsulamento
+
+O preto que você vê numa placa não é o chip: é o epóxi que o protege. O die fica lá dentro, colado num suporte de metal, e fios de ouro mais finos que um cabelo ligam as ilhas da borda dele aos terminais.
+
+<Model3D
+  part="chip-package"
+  annotations
+  caption="Encapsulamento de 7 × 7 mm aberto: o die de silício de 3 × 3 mm no centro e os fios de ouro até os terminais."
+/>
+
+Num processador de computador, o die é bem maior e vai de cabeça para baixo, preso por milhares de bolinhas de solda. Por cima dele fica uma tampa de metal que leva o calor ao dissipador. Na aula <LinkAula id="m35-fabricacao-de-chips/09-teste-rendimento-e-encapsulamento" /> você vê esses jeitos de montar.
+
+## A anatomia de um processador
+
+Se você olhar o die de um processador com um microscópio, verá retângulos com texturas diferentes. Cada um é uma parte com função própria:
+
+| Bloco | O que faz | Como aparece |
+| --- | --- | --- |
+| Núcleos | Executam as instruções do programa | Blocos iguais repetidos, de poucos mm² cada |
+| Memória cache | Guarda os dados usados agora, perto dos núcleos | Áreas regulares e lisas: milhões de células iguais |
+| Gráficos | Desenha a tela e faz contas em paralelo | Muitas unidades pequenas iguais |
+| Controladores de memória e de entrada e saída | Conversam com a memória, o USB, a tela | Faixas na borda, perto das ilhas de ligação |
+| Gerenciamento de energia | Liga, desliga e ajusta a tensão de cada parte | Blocos pequenos espalhados |
+
+A memória cache costuma ocupar uma fração grande do die. Ela é feita de células de seis transistores, cada uma uma trava de um bit parecida com as da aula <LinkAula id="m11-digital/04-flip-flops-contadores-e-memoria" />, repetidas centenas de milhões de vezes.
+
+## O caminho desta trilha
+
+O chip passa por algumas centenas de etapas na fábrica, ao longo de dois a três meses. A trilha segue esse caminho:
+
+1. **O transistor MOS do chip** e o par CMOS, a peça que se repete bilhões de vezes.
+2. **Da areia ao wafer:** purificar o silício e crescer um cristal perfeito.
+3. **Fotolitografia:** copiar o desenho para o silício com luz.
+4. **Dopar, depositar e gravar:** as ferramentas que constroem cada camada.
+5. **Passo a passo de um inversor:** as etapas na ordem da fábrica.
+6. **Os fios:** dezenas de quilômetros de cobre em camadas.
+7. **Lei de Moore e FinFET:** por que o transistor mudou de forma.
+8. **Sala limpa, teste e encapsulamento:** quantos chips saem bons e como viram uma peça.
+9. **Oficina:** portas CMOS de verdade na protoboard.
+
+<RealCase title="O mesmo chip, preços diferentes">
+
+Um fabricante de processadores lança três modelos: um com 8 núcleos, um com 6 e um com 4, com preços bem diferentes. Desmontados, os três têm o mesmo die, com os mesmos 8 núcleos. Na fábrica, cada chip é testado; os que têm um defeito num núcleo, ou que não aguentam o clock mais alto, têm as partes ruins desligadas de forma permanente e são vendidos como o modelo menor. Em vez de jogar fora um chip com um defeito pequeno, a fábrica aproveita o que funciona. Isso tem nome, separação por desempenho, e é o motivo de dois chips "iguais" do mesmo modelo às vezes aceitarem clocks diferentes.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Chamar o encapsulamento de chip.** O chip é o pedaço de silício lá dentro; o corpo preto é a embalagem. Um mesmo die pode ir para encapsulamentos diferentes.
+- **Achar que transistor de chip e de placa são iguais.** A ideia é a mesma, mas o do chip é um milhão de vezes menor, trabalha com cerca de 1 V e conduz microampères.
+- **Abrir um chip com ácido em casa.** Os técnicos de laboratório removem o epóxi com ácido nítrico fumegante quente, numa capela de exaustão. Não tente: os vapores são tóxicos e o ácido queima a pele. Para ver um die, procure fotos de laboratórios ou uma memória EPROM antiga, que tem uma janela de quartzo por cima do chip.
+- **Pegar chips sem cuidado com a estática.** A <Term id="descarga-eletrostatica">descarga eletrostática</Term> fura o isolante dos transistores. Toque em metal aterrado antes e segure pelo corpo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que tornou possível fabricar circuitos com milhões de transistores?", options: [
+      { text: "Fazer todos os transistores e as ligações de uma vez, no mesmo cristal, com as mesmas etapas", correct: true, feedback: "É a ideia do circuito integrado no processo planar." },
+      { text: "Soldar os transistores mais depressa", feedback: "Cada solda continua sendo um ponto de falha; o número de soldas era o problema." },
+      { text: "Usar transistores maiores", feedback: "Foi o contrário: transistores cada vez menores." },
+    ] },
+    { type: 'numerica', prompt: "Um fio de cabelo tem 70 µm. Quantas vezes ele é mais grosso que o passo de 50 nm entre dois transistores?", answer: 1400, tolerance: 20, unit: "vezes", explanation: "70 µm / 50 nm = 70.000 nm / 50 nm = 1.400." },
+    { type: 'multipla', prompt: "O que é o die?", options: [
+      { text: "O pedaço de silício com o circuito, cortado do wafer", correct: true, feedback: "É o chip propriamente dito." },
+      { text: "O corpo preto do componente", feedback: "Esse é o encapsulamento, feito de epóxi." },
+      { text: "O disco inteiro de silício", feedback: "Esse é o wafer, que tem centenas de dies." },
+    ] },
+    { type: 'numerica', prompt: "Se o transistor (50 nm) fosse ampliado até 5 mm, quanto mediria, em metros, um chip de 12 mm de lado?", answer: 1200, tolerance: 10, unit: "m", explanation: "A ampliação é 5 mm / 50 nm = 100.000 vezes. 12 mm × 100.000 = 1.200 m." },
+    { type: 'multipla', prompt: "Por que encolher o desenho barateia cada transistor?", options: [
+      { text: "Porque o custo de processar um wafer quase não depende de quantos transistores cabem nele", correct: true, feedback: "Mesmo wafer, mesmo preço, o dobro de transistores." },
+      { text: "Porque transistores menores usam menos silício puro", feedback: "O silício do wafer é uma parte pequena do custo." },
+      { text: "Porque a fábrica fica mais simples", feedback: "Pelo contrário: as fábricas de ponta são cada vez mais caras." },
+    ] },
+    { type: 'multipla', prompt: "Dois processadores de modelos diferentes da mesma família podem ter o mesmo die. Por quê?", options: [
+      { text: "Chips com uma parte defeituosa ou mais lenta são vendidos como modelo menor, com essa parte desligada", correct: true, feedback: "É a separação por desempenho." },
+      { text: "Porque a fábrica erra a máscara", feedback: "As máscaras são as mesmas de propósito." },
+      { text: "Isso nunca acontece", feedback: "Acontece com frequência." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O **circuito integrado** faz transistores e ligações no mesmo cristal, com as mesmas etapas, não importa o tamanho do circuito.
+- Os chips nascem às centenas num **wafer**; cada pedaço cortado é um **die**, que vai para um encapsulamento.
+- Um transistor moderno fica a cerca de **50 nm** do vizinho, 1.400 vezes menos que um cabelo; o canal tem poucas dezenas de átomos.
+- Um processador tem **núcleos, cache, gráficos e controladores**, cada um com textura própria no die.
+- Encolher o desenho põe mais transistores no mesmo wafer pelo mesmo custo: esse é o motor da **lei de Moore**.
+
+A peça que se repete bilhões de vezes é a próxima: <LinkAula id="m35-fabricacao-de-chips/02-o-transistor-do-chip" />.
