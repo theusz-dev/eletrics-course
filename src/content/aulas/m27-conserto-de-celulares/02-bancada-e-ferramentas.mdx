@@ -1,0 +1,154 @@
+---
+titulo: Bancada e ferramentas
+modulo: m27-conserto-de-celulares
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Montar uma bancada de conserto de placas com o que é essencial
+  - Ligar uma placa de celular na fonte de bancada pelo conector da bateria
+  - Ajustar tensão e limite de corrente com segurança
+  - Ler os padrões de corrente de um celular que não liga
+prerequisitos:
+  - m03-medicoes/06-protoboard-e-fonte-de-bancada
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+  - m27-conserto-de-celulares/01-celular-por-dentro
+tags: [bancada, fonte de bancada, microscópio, ar quente, multímetro, conserto, celular]
+seguranca: baixa-tensao
+---
+
+import FonteDeBancada from '../../../lessons/m27/FonteDeBancada.tsx';
+
+Dois técnicos recebem o mesmo celular morto. O primeiro troca a bateria, depois o conector, depois arrisca a placa. O segundo liga a placa numa fonte de bancada e, em dez segundos, olhando só o amperímetro, sabe se há curto, se o aparelho tenta ligar ou se nem acorda. A diferença entre os dois é a bancada.
+
+<Callout type="atencao" title="Calor, vapores e lítio">
+  Ar quente, ferro de solda e placa aquecida queimam. Trabalhe com óculos, em lugar ventilado, com um
+  extrator de fumaça ou janela aberta, e mantenha baterias longe do ar quente. Mantenha um recipiente de
+  metal com tampa à mão para isolar uma bateria que comece a esquentar.
+</Callout>
+
+## O essencial
+
+Uma bancada de placas pequenas não precisa ser cara, mas precisa destas peças:
+
+| Ferramenta | Para quê | O que observar ao comprar |
+| --- | --- | --- |
+| <Term id="microscopio-estereoscopico">Microscópio estereoscópico</Term> | Ver soldas, trincas e corrosão; soldar peças de meio milímetro | Aumento de 7× a 45×, boa distância de trabalho (10 cm ou mais) e luz anelar |
+| <Term id="estacao-de-ar-quente">Estação de ar quente</Term> | Tirar e pôr peças SMD, blindagens e chips | Temperatura e fluxo de ar ajustáveis, bicos de vários tamanhos |
+| Ferro de solda com ponta fina | Ilhas, fios finos, conectores | Controle de temperatura e pontas trocáveis |
+| <Term id="fonte-de-bancada">Fonte de bancada</Term> | Ligar a placa sem bateria e ver a corrente | Limite de corrente ajustável e leitura com três casas decimais |
+| Multímetro | Tensão, resistência, modo diodo | Modo diodo que mostre três casas, como 0,412 |
+| Câmera térmica ou breu | Achar a peça que esquenta | Aula de curto |
+| Manta e pulseira antiestática | Proteger a placa | Ligadas ao terra da tomada |
+| Fluxo, malha, solda, álcool isopropílico | Soldar e limpar | Fluxo em gel, próprio para eletrônica |
+| Pinças, espátulas, chaves de precisão | Desmontar sem danificar | Espátulas de plástico e pinças antiestáticas |
+
+O microscópio muda tudo. A olho nu, uma solda trincada num capacitor 0201 é invisível. Com 20× de aumento, ela salta aos olhos.
+
+## A fonte de bancada no lugar da bateria
+
+No conserto de celular, a fonte de bancada substitui a bateria. Ela vai ligada aos pinos do conector da bateria na placa, por um cabo com um conector igual ao da bateria do modelo (o "cabo de bateria falsa") ou por pontas finas presas a ele.
+
+<Model3D
+  part="bench-power-supply"
+  caption="Fonte de bancada com dois visores: tensão e corrente. A luz CC acende quando a fonte está limitando a corrente."
+/>
+
+A fonte tem dois botões que você precisa entender:
+
+- **Tensão.** O valor que ela tenta manter na saída. Para um celular, algo perto da tensão de uma bateria carregada: tipicamente de 3,8 V a 4,2 V. Nunca mais do que a tensão máxima de carga da bateria do aparelho, que costuma ficar perto de 4,4 V.
+- **Limite de corrente.** O máximo que ela entrega. Se a placa pedir mais, a fonte baixa a tensão para segurar a corrente nesse limite e acende a luz **CC** (corrente constante). Uma placa em curto não queima mais nada, porque a fonte não deixa.
+
+Num celular bom, ligar a fonte e apertar o botão desenha uma história no amperímetro:
+
+1. **Antes do botão:** praticamente zero. O celular desligado puxa microampères.
+2. **Botão apertado:** um degrau pequeno, de algumas dezenas de miliampères. É o PMIC ligando as linhas de alimentação.
+3. **Sistema carregando:** a corrente sobe e oscila entre cerca de 100 mA e 400 mA, enquanto o processador lê a memória.
+4. **Tela acesa:** a corrente se acomoda num valor que depende do brilho e do que está rodando.
+
+Cada defeito estraga essa história de um jeito diferente. Esse é o motivo de a fonte ser a ferramenta mais importante da bancada.
+
+## Explore: seis celulares na fonte
+
+<FonteDeBancada client:visible />
+
+Comece com o celular A, que é bom: tensão em 4,0 V, limite em 2 A. Ligue a fonte, espere três segundos, aperte o botão e observe o desenho. Depois faça o mesmo com os outros cinco e responda:
+
+1. Em qual deles a luz CC acende antes de você apertar qualquer coisa?
+2. Em qual a corrente para num valor fixo e não sai mais?
+3. Ponha a tensão em 3,2 V no celular A. O que acontece quando você aperta o botão, e por quê?
+
+**O que você deve ter visto.** O celular B vai direto ao limite: a linha principal está em curto e é o tema da <LinkAula id="m27-conserto-de-celulares/05-achar-um-curto" />. O D para em 90 mA. O E dá um degrau e cai para zero: começou e desistiu. O F já consome 25 mA antes do botão. Em 3,2 V, nenhum liga: o PMIC tem uma tensão mínima para começar, como um celular com a bateria vazia.
+
+<Callout type="dica" title="O limite de corrente é o seu fusível">
+  Para a primeira ligação de uma placa desconhecida, comece com o limite baixo, como 0,5 A, e suba só
+  depois de ver que não há curto. Num curto, um limite de 3 A pode esquentar uma peça a ponto de descolar
+  a ilha.
+</Callout>
+
+## Exemplo resolvido: o celular que nem esquenta
+
+Um celular não liga, nem carrega. O cliente já trocou a bateria.
+
+**1. A fonte.** Conector da bateria ligado à fonte, 4,0 V e limite de 1 A. Antes do botão: 0,000 A. Ótimo, sem curto e sem fuga.
+
+**2. O botão.** Apertado por três segundos: continua 0,000 A. Nada se mexe.
+
+**3. O que isso exclui.** Não é curto (a fonte não foi ao limite) e não é falha no meio da partida (não houve degrau). O problema está antes de o PMIC começar: falta a alimentação na placa, falta o sinal do botão ou o próprio PMIC não acorda.
+
+**4. A próxima medida.** O multímetro no sinal do botão. A <LinkAula id="m27-conserto-de-celulares/04-linhas-de-alimentacao" /> mostra como seguir.
+
+Em menos de um minuto, a fonte eliminou metade das hipóteses sem trocar peça nenhuma.
+
+<RealCase title="A bancada de uma loja pequena">
+
+Uma loja de conserto de bairro começou com um multímetro e um ferro. Os consertos de placa iam quase todos para um laboratório de fora. Com um microscópio usado, uma estação de ar quente e uma fonte de bancada de 0 a 30 V com limite ajustável, passou a fazer em casa as trocas de conector, de capacitor e de bateria, e a separar na hora, pela corrente, o que é curto do que é placa morta. O laboratório de fora ficou só para troca de chip BGA.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar a fonte com a tensão errada.** Ajuste a tensão e o limite com a saída desligada, confira no visor e só então ligue os cabos.
+- **Inverter a polaridade.** Positivo no negativo pode queimar o PMIC e o carregador na hora. Marque o cabo de bateria falsa e confira com o multímetro.
+- **Limite de corrente alto demais na primeira ligação.** Comece baixo.
+- **Passar da tensão da bateria.** Acima de cerca de 4,4 V, o carregador e o PMIC podem queimar.
+- **Pontas soltas no conector.** Uma ponta que escorrega fecha curto entre pinos vizinhos. Prenda bem ou use o cabo próprio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A fonte vai ao limite e acende a luz CC assim que é ligada, antes do botão. O que isso indica?", options: [
+      { text: "A placa ligou normalmente", feedback: "Um celular desligado não puxa corrente nenhuma." },
+      { text: "Curto na linha principal", correct: true, feedback: "A placa puxa toda a corrente que a fonte deixa, sem ninguém apertar o botão." },
+      { text: "Falta o sinal do botão", feedback: "Nesse caso a corrente ficaria em zero." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o limite de corrente da fonte?", options: [
+      { text: "Para o celular carregar mais rápido", feedback: "A fonte está no lugar da bateria, não carregando." },
+      { text: "Para segurar a corrente num curto e não queimar mais peças", correct: true, feedback: "A fonte baixa a tensão e mantém a corrente no limite." },
+      { text: "Para medir a resistência da placa", feedback: "Ela mostra a corrente, mas não é essa a função do limite." },
+    ] },
+    { type: 'numerica', prompt: "Uma placa em curto tem 0,25 Ω. A fonte está em 4 V com limite de 1 A. Que tensão aparece no visor?", answer: 0.25, tolerance: 0.01, unit: "V", explanation: "A fonte segura 1 A. V = I × R = 1 × 0,25 = 0,25 V." },
+    { type: 'multipla', prompt: "A corrente sobe para 90 mA depois do botão e fica parada, sem oscilar. O que é mais provável?", options: [
+      { text: "Curto", feedback: "Num curto ela iria ao limite, antes do botão." },
+      { text: "O processador não consegue carregar o sistema", correct: true, feedback: "As linhas ligaram, mas ele não passa da primeira etapa." },
+      { text: "Celular funcionando", feedback: "Um celular bom faz a corrente oscilar enquanto carrega o sistema." },
+    ] },
+    { type: 'vf', prompt: "Com a fonte em 3,2 V, um celular bom pode não ligar.", answer: true, explanation: "O PMIC precisa de uma tensão mínima para começar, como numa bateria quase vazia." },
+    { type: 'multipla', prompt: "Que aumento de microscópio é o mais útil para soldar capacitores 0201?", options: [
+      { text: "2×", feedback: "Pouco: a peça tem 0,6 mm." },
+      { text: "De 7× a 45×", correct: true, feedback: "É a faixa de um estereoscópio de bancada." },
+      { text: "1.000×", feedback: "Aumento de microscópio de laboratório: sem profundidade e sem espaço para a ferramenta." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A bancada básica: **microscópio, ar quente, ferro de ponta fina, fonte de bancada, multímetro** e proteção antiestática.
+- A fonte vai no **conector da bateria**, em cerca de 4 V e **nunca acima de uns 4,4 V**.
+- O **limite de corrente** protege a placa: comece baixo.
+- A corrente conta a história: **zero antes do botão, degrau, oscilação, valor estável**.
+- **Limite logo de cara** é curto; **zero com o botão** é falta de linha, de botão ou de PMIC; **valor parado** é processamento.
+
+Agora, aprenda a ler o mapa da placa: <LinkAula id="m27-conserto-de-celulares/03-esquema-e-mapa-da-placa" />.

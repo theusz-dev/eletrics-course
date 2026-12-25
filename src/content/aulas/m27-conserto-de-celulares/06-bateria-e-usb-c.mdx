@@ -1,0 +1,172 @@
+---
+titulo: Bateria, conector de carga e USB-C
+modulo: m27-conserto-de-celulares
+ordem: 6
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como uma bateria de lítio é carregada e protegida
+  - Entender como o pino CC do USB-C combina a carga entre carregador e celular
+  - Usar um medidor USB para separar defeito de cabo, de conector, de bateria e de placa
+  - Limpar e avaliar um conector de carga sem danificá-lo
+prerequisitos:
+  - m10-fontes/03-baterias-e-nobreak
+  - m27-conserto-de-celulares/02-bancada-e-ferramentas
+  - m02-circuitos-cc/06-divisores-de-tensao-e-corrente
+tags: [bateria, lítio, USB-C, carregamento, conector, termistor, conserto, celular]
+seguranca: baixa-tensao
+---
+
+"Só carrega se o cabo ficar torto." "Carrega até 80 % e desliga." "Diz que a bateria não é original." São as queixas mais comuns da bancada, e quase todas se resolvem sem tocar num chip, entendendo três coisas: a bateria, o conector e a conversa que acontece pelo pino CC.
+
+<Callout type="atencao" title="Bateria de lítio">
+  Não fure, não dobre, não esquente e não ponha em curto os terminais de uma bateria de lítio. Uma
+  bateria inchada, amassada ou quente vai para um recipiente de metal ou de cerâmica, longe de coisas que
+  queimam, e depois para o descarte num ponto de coleta. Ao trocar, desconecte a bateria antes de
+  qualquer outro conector.
+</Callout>
+
+## A bateria por dentro
+
+A bateria de um celular é uma <Term id="bateria">célula</Term> de íon-lítio em bolsa e uma plaquinha colada na ponta. A célula trabalha entre cerca de 3,0 V (vazia) e 4,2 V a 4,45 V (cheia, conforme o modelo); a tensão nominal impressa, de 3,85 V ou parecida, é a média durante a descarga.
+
+A plaquinha é a proteção, um <Term id="bms">BMS</Term> pequeno. Ela tem dois MOSFETs em série com o negativo e um chip que os desliga quando:
+
+- a tensão passa do máximo (sobrecarga);
+- a tensão cai demais (descarga profunda);
+- a corrente passa do limite (curto).
+
+O conector tem três ou quatro pinos: positivo, negativo e o pino do <Term id="ntc">termistor</Term>, às vezes com um pino de identificação ou de dados. O termistor é a forma de o carregador saber a temperatura da célula.
+
+## Como o celular carrega
+
+O carregador do celular (o chip `U3` da placa de estudo) carrega em duas fases:
+
+1. **Corrente constante.** Empurra uma corrente fixa, por exemplo 3 A, e a tensão da célula vai subindo.
+2. **Tensão constante.** Quando a célula chega à tensão máxima, ele segura a tensão e a corrente vai caindo até um valor pequeno. Aí a carga termina.
+
+A primeira fase faz a maior parte do trabalho em pouco tempo; a segunda é lenta. É por isso que os últimos 20 % demoram tanto. A conta da primeira fase é direta: a carga que entra é corrente vezes tempo. Para levar uma bateria de 3.300 mAh de 10 % a 80 % com 3 A:
+
+$$
+t = \frac{0{,}7 \cdot 3{,}3\,\text{Ah}}{3\,\text{A}} = 0{,}77\,\text{h} \approx 46\,\text{min}
+$$
+
+Na prática demora um pouco mais, porque o celular também consome enquanto carrega e o carregador reduz a corrente quando esquenta.
+
+## O termistor da bateria
+
+O carregador liga o pino NTC a uma referência por um resistor fixo. Com o termistor da bateria, isso forma um <Term id="divisor-de-tensao">divisor de tensão</Term>: a tensão no pino diz a temperatura.
+
+<Simulation circuit="m27/ntc-da-bateria" instruments={['multimetro']} />
+
+A 25 °C, o pino fica em 0,90 V. Suba a temperatura para 45 °C: a tensão cai, porque a resistência do NTC cai com o calor. Desça para 0 °C. Agora abra o contato do pino. O que a placa lê?
+
+**O que você deve ter visto.** Com o contato aberto, o pino vai a 1,8 V, como se a bateria estivesse muito fria. Muitos celulares mostram "bateria não reconhecida" ou se recusam a carregar. Uma bateria paralela sem o termistor certo, ou um conector com o pino NTC corroído, dá o mesmo sintoma. Os carregadores também param a carga acima de uns 45 °C e abaixo de 0 °C, que são os limites típicos das células de lítio.
+
+## O pino CC do USB-C
+
+O conector USB-C tem 24 contatos. Os que importam para a carga são poucos.
+
+<Model3D
+  part="usb-c-receptacle"
+  annotations
+  caption="Conector USB-C de celular ampliado. VBUS leva a energia, CC combina a carga, D+ e D− levam os dados, e os terras ficam nas pontas."
+/>
+
+Num cabo USB-C, o carregador só liga os 5 V da VBUS depois de perceber que há um aparelho na ponta. Quem conta isso é o <Term id="pino-cc">pino CC</Term>: o carregador o puxa para cima com um resistor Rp, o celular o puxa para baixo com um resistor Rd de 5,1 kΩ, e a tensão entre os dois diz quanta corrente o carregador oferece.
+
+<Simulation circuit="m27/cc-usb-c" instruments={['multimetro']} />
+
+Troque o carregador entre as três opções e anote a tensão no CC. Depois troque o celular para "Rd solto" e para "sujeira".
+
+**O que você deve ter visto.** Com o Rp de 22 kΩ, o CC fica em 0,94 V: o celular sabe que pode puxar 1,5 A. Com 56 kΩ, 0,42 V (USB padrão); com 10 kΩ, 1,69 V (3 A). Com o Rd solto, o CC vai a 5 V e o carregador entende que não há nada ligado. Com sujeira condutiva entre o CC e o terra, a tensão despenca abaixo de 0,2 V e o carregador também não reconhece um celular. Nos dois casos ele **não liga a VBUS**, e o celular simplesmente não carrega.
+
+$$
+V_{CC} = 5\,\text{V} \cdot \frac{R_d}{R_p + R_d} = 5 \cdot \frac{5{,}1}{22 + 5{,}1} \approx 0{,}94\,\text{V}
+$$
+
+Para passar de 5 V, os carregadores rápidos usam o <Term id="usb-power-delivery">USB Power Delivery</Term>: uma conversa digital pelo mesmo pino CC. O carregador anuncia o que oferece (5 V, 9 V, 15 V, 20 V e as correntes de cada uma), o celular pede uma opção e o carregador muda a tensão. Um medidor USB entre o cabo e o celular mostra o resultado: 9 V e 2 A, por exemplo, são 18 W.
+
+## O conector que não carrega
+
+A causa número um de "só carrega com o cabo torto" é sujeira: fiapos de bolso que se acumulam e são prensados no fundo do conector a cada encaixe. O plugue deixa de entrar até o fim e os contatos tocam mal.
+
+<Model3D
+  part="usb-c-receptacle"
+  props={{ dirt: true }}
+  annotations
+  caption="O mesmo conector com fiapos prensados no fundo. O plugue para antes do fim e os contatos tocam só de lado."
+/>
+
+Com o celular desligado, sob boa luz ou no microscópio, solte os fiapos com um palito de madeira ou uma ponta de plástico fina, raspando o fundo e as laterais, sem forçar a língua do meio. Nada de agulha ou clipe: um contato raspado ou uma língua torta transforma uma limpeza num conector novo. Termine com um pouco de álcool isopropílico.
+
+Se a limpeza não resolver, o medidor USB separa as causas:
+
+| O que o medidor mostra | Causa provável |
+| --- | --- |
+| 0 V na VBUS | Cabo ruim, CC sem contato, sujeira ou Rd solto |
+| 5 V e 0 A | Carregador ligou, mas o celular não aceita: carregador interno, termistor, bateria |
+| 5 V e corrente pulando, conforme o cabo mexe | Mau contato no conector |
+| 9 V ou mais e corrente normal | A carga chega. Se a porcentagem não sobe, suspeite da bateria ou do consumo |
+
+## Exemplo resolvido: o celular que carrega devagar
+
+Um celular leva cinco horas para carregar. O cliente já trocou o cabo.
+
+**1. O medidor.** Entre cabo e celular: 5,0 V e 0,45 A. Com outro celular, o mesmo carregador e o mesmo cabo dão 9 V e 2 A.
+
+**2. A conclusão parcial.** O carregador e o cabo estão bons. O celular não negocia a carga rápida e ainda puxa pouca corrente.
+
+**3. O conector.** No microscópio, fiapos no fundo e um contato CC escurecido. Limpeza com palito e álcool. O medidor passa a mostrar 9 V e 1,9 A.
+
+**4. A conta.** Antes: $5 \cdot 0{,}45 = 2{,}25\,\text{W}$. Depois: $9 \cdot 1{,}9 = 17{,}1\,\text{W}$, quase oito vezes mais.
+
+<RealCase title="Bateria trocada, celular desligando a 30 %">
+
+Um cliente trocou a bateria numa loja e agora o celular desliga com 30 % de carga. A bateria nova era de capacidade menor do que a impressa e tinha resistência interna alta: num pico de corrente (câmera, rede móvel), a tensão caía abaixo do mínimo do PMIC e o aparelho se desligava. Com a fonte de bancada no lugar da bateria e limite de 3 A, o celular aguentou todos os picos. Bateria de qualidade, e o defeito sumiu. A lição: a porcentagem é uma estimativa; o que desliga o aparelho é a tensão sob carga.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Limpar o conector com metal.** Arranha os contatos e pode pôr VBUS em curto com o terra.
+- **Carregar uma bateria estufada "só para ver".** Ela pode pegar fogo.
+- **Soldar direto na bateria.** O calor danifica a célula. Use o conector ou peça a bateria com cabo.
+- **Esquecer o termistor.** Bateria sem o NTC certo pode não carregar ou carregar sem proteção de temperatura.
+- **Confiar só na porcentagem.** Meça a tensão e a corrente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um carregador tem Rp de 10 kΩ ligado a 5 V e o celular tem Rd de 5,1 kΩ. Qual é a tensão no CC?", answer: 1.69, tolerance: 0.02, unit: "V", explanation: "5 × 5,1 / (10 + 5,1) = 1,69 V: o carregador oferece 3 A." },
+    { type: 'multipla', prompt: "O Rd do celular soltou da placa. O que acontece ao ligar um carregador USB-C?", options: [
+      { text: "Carrega normalmente", feedback: "Sem o Rd, o carregador não percebe o celular." },
+      { text: "O carregador não liga a VBUS", correct: true, feedback: "O CC fica em 5 V, como se não houvesse nada no cabo." },
+      { text: "Carrega com 20 V", feedback: "A negociação nem começa." },
+    ] },
+    { type: 'multipla', prompt: "O pino do termistor está aberto. O que a placa lê?", options: [
+      { text: "0 V, como bateria muito quente", feedback: "Aberto, o pino vai à referência pelo resistor fixo." },
+      { text: "1,8 V, como bateria muito fria ou ausente", correct: true, feedback: "E muitos celulares se recusam a carregar." },
+      { text: "0,9 V, como 25 °C", feedback: "Isso só acontece com o NTC de 10 kΩ ligado." },
+    ] },
+    { type: 'numerica', prompt: "Quanto tempo, na fase de corrente constante, para levar 2.000 mAh a uma bateria com 2 A?", answer: 60, tolerance: 1, unit: "min", explanation: "2 Ah / 2 A = 1 h = 60 min." },
+    { type: 'numerica', prompt: "O medidor USB mostra 9 V e 2,2 A. Qual é a potência?", answer: 19.8, tolerance: 0.1, unit: "W", explanation: "9 × 2,2 = 19,8 W." },
+    { type: 'multipla', prompt: "O celular só carrega com o cabo inclinado. O que fazer primeiro?", options: [
+      { text: "Trocar o carregador interno da placa", feedback: "Comece pelo mais simples e barato." },
+      { text: "Olhar e limpar o conector com palito de madeira", correct: true, feedback: "Fiapos no fundo são a causa mais comum." },
+      { text: "Trocar a bateria", feedback: "A bateria não explica o efeito da posição do cabo." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A bateria é uma **célula de lítio** com uma **placa de proteção** e um **termistor**.
+- A carga tem duas fases: **corrente constante** e **tensão constante**.
+- O **pino CC** combina a carga: Rd de **5,1 kΩ** no celular, Rp no carregador. Sem CC certo, **não há VBUS**.
+- Acima de 5 V é o **USB Power Delivery**, uma conversa digital pelo mesmo CC.
+- **Fiapos no conector** são a causa número um de mau contato. Limpe com madeira ou plástico.
+- Um **medidor USB** separa cabo, conector, bateria e placa.
+
+Depois da energia, a imagem: <LinkAula id="m27-conserto-de-celulares/07-tela-toque-e-cabos-flat" />.

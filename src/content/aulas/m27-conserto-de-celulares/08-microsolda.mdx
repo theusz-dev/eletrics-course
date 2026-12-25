@@ -1,0 +1,184 @@
+---
+titulo: 'Microsolda: componentes SMD minúsculos'
+modulo: m27-conserto-de-celulares
+ordem: 8
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Tirar e pôr capacitores 0402 e 0201 com ar quente e ferro
+  - Ajustar temperatura, fluxo de ar e distância para cada tipo de peça
+  - Proteger as peças vizinhas e a placa do calor
+  - Recuperar uma ilha arrancada com um jumper de fio fino
+prerequisitos:
+  - m14-placas/05-soldagem-e-dessoldagem
+  - m24-projeto-de-placas/06-solda-smd
+  - m27-conserto-de-celulares/02-bancada-e-ferramentas
+tags: [microsolda, SMD, ar quente, fluxo, reballing, jumper, conserto, celular]
+seguranca: baixa-tensao
+---
+
+import ArQuente from '../../../lessons/m27/ArQuente.tsx';
+
+O curto da aula anterior estava num capacitor de 1,0 × 0,5 mm, encostado num conector de plástico e a 3 mm de um chip BGA. Tirá-lo é fácil. Tirá-lo sem soprar os vizinhos para longe, sem derreter o conector e sem arrancar a ilha é a habilidade que separa a troca de bateria do conserto de placa.
+
+<Callout type="atencao" title="Calor, fumaça e chumbo">
+  Retire a bateria antes de aquecer qualquer parte da placa. Use óculos, trabalhe com extrator de fumaça
+  ou janela aberta e lave as mãos depois de manusear solda, principalmente com chumbo. O bico da estação
+  continua quente por minutos depois de desligado: guarde-o sempre no suporte.
+</Callout>
+
+## O tamanho das peças
+
+As peças SMD têm o tamanho no nome, em centésimos de polegada: um 0402 tem 0,04 × 0,02 polegada, ou 1,0 × 0,5 mm. Nas placas de celular, os mais comuns são 0402 e 0201 (0,6 × 0,3 mm), e há até 01005 (0,4 × 0,2 mm). A <LinkAula id="m24-projeto-de-placas/06-solda-smd" /> mostra como soldar peças maiores, como 0805; aqui o que muda é a escala e a vizinhança.
+
+<Model3D
+  part="smd-joint"
+  annotations
+  caption="Duas peças SMD soldadas, ampliadas. A junta boa é lisa e côncava, subindo pela ponta da peça."
+/>
+
+## As ferramentas
+
+- **Microscópio**, sempre. Nenhuma peça desta aula se solda bem a olho nu.
+- **Estação de ar quente** com bicos finos, de 3 mm a 6 mm para peças pequenas.
+- **Ferro de solda** com ponta fina ou faca pequena, para estanhar ilhas e para jumpers.
+- **Fluxo em gel**, de boa qualidade. Ele limpa o óxido, ajuda o calor a passar e faz a solda escorrer para o lugar.
+- **Pinças finas** antiestáticas, retas e curvas.
+- **Fita kapton** (a fita amarela de poliimida, que aguenta calor) ou fita de alumínio, para proteger os vizinhos.
+- **Pré-aquecedor**, para peças grandes: uma chapa que aquece a placa por baixo a cerca de 100 °C a 150 °C.
+
+## Como o calor chega à peça
+
+O ar sai do bico na temperatura ajustada, mas esfria rapidamente no caminho até a placa. Quanto mais longe o bico, mais frio o ar que chega. Mais fluxo de ar leva mais calor, mas também empurra as peças leves.
+
+A peça não esquenta na hora: ela segue o ar com um atraso que depende de quanto metal e plástico precisa aquecer. Um modelo simples descreve bem:
+
+$$
+T(t) = T_{base} + (T_{ar} - T_{base}) \cdot \left(1 - e^{-t/\tau}\right)
+$$
+
+onde $T_{base}$ é a temperatura inicial da placa, $T_{ar}$ a do ar que chega à peça e $\tau$ a constante de tempo, de poucos segundos para um capacitor 0402 e de dezenas de segundos para um chip BGA, que tem muita massa e está colado a planos de cobre.
+
+A solda das placas de celular é sem chumbo, uma liga que derrete perto de 217 °C. O objetivo é passar desse ponto na peça sem passar de uns 300 °C, quando as ilhas começam a descolar e a placa a empolar.
+
+## Explore: a estação de ar quente
+
+<ArQuente client:visible />
+
+1. Com as configurações iniciais, tire o capacitor 0402. Quanto tempo a solda leva para derreter?
+2. Aumente o fluxo de ar para 8 e tente de novo. O que acontece?
+3. Escolha o CI BGA, sem pré-aquecedor. Quanto tempo leva? Ligue o pré-aquecedor e compare.
+4. Com o BGA, suba a temperatura até o conector vizinho passar do limite. Agora proteja-o com kapton.
+5. Puxe uma peça antes de a curva cruzar a linha da solda. O que acontece com a ilha?
+
+**O que você deve ter visto.** O 0402 solta em uns 5 segundos a 350 °C, com fluxo baixo e o bico a 1 cm. Com fluxo 8, ele voa. O BGA sem pré-aquecedor leva mais de um minuto, tempo em que tudo em volta esquenta; com a placa pré-aquecida a 120 °C, cai para menos da metade. A kapton reduz bastante o calor que chega ao conector. E puxar antes da hora leva a ilha junto: o defeito mais difícil de consertar.
+
+<DeepDive title="As contas do exemplo">
+
+Com 350 °C no bico, a 10 mm e fluxo 4, o modelo da simulação dá cerca de 245 °C de ar na placa. Para o 0402, com $\tau = 2{,}5\,\text{s}$ e a placa a 25 °C, a solda chega a 217 °C quando
+
+$$
+1 - e^{-t/2{,}5} = \frac{217 - 25}{245 - 25} \approx 0{,}87 \quad \Rightarrow \quad t \approx 2{,}5 \cdot \ln\frac{1}{0{,}13} \approx 5\,\text{s}
+$$
+
+Para o BGA, com $\tau = 32\,\text{s}$, a mesma conta dá cerca de 66 s. Com o pré-aquecedor, a placa começa a 120 °C e o chip precisa subir só 97 °C de 125 °C possíveis: cerca de 29 s. Os números da simulação são típicos e servem para comparar; a estação, o bico e a placa de verdade mudam os valores.
+
+</DeepDive>
+
+## Tirar e pôr um capacitor
+
+<Steps>
+  <Step>**Proteja os vizinhos** sensíveis ao calor (conectores, câmeras, cabos flat) com kapton.</Step>
+  <Step>**Passe fluxo** sobre a peça.</Step>
+  <Step>**Aqueça em círculos**, com o bico em pé, a cerca de 1 cm, fluxo baixo e algo entre 330 °C e 380 °C para peças pequenas.</Step>
+  <Step>**Espere a solda brilhar.** Encoste a pinça de leve: quando a peça se mexer sozinha, ela está solta. Levante sem forçar.</Step>
+  <Step>**Limpe as ilhas** com fluxo e malha, ou com a ponta do ferro, deixando-as planas e brilhantes.</Step>
+  <Step>**Ponha a peça nova** sobre um pouco de solda em cada ilha, com fluxo, e aqueça até ela se alinhar sozinha pela tensão superficial da solda.</Step>
+  <Step>**Confira no microscópio** e meça a linha antes de ligar: modo diodo igual à placa boa.</Step>
+</Steps>
+
+Uma dica comum entre técnicos: acrescentar um pouco de solda com chumbo à solda sem chumbo da placa. A mistura derrete a uma temperatura mais baixa, e a peça sai com menos calor. Use com moderação e lembre-se do chumbo: mãos lavadas e nada de comer na bancada.
+
+## Ilha arrancada: o jumper
+
+Se a ilha saiu com a peça, nem tudo está perdido.
+
+1. No mapa da placa, descubra aonde aquela ilha ia: outra peça da mesma linha, um furo, uma trilha.
+2. Raspe com cuidado a máscara de solda de uma trilha ou ilha próxima da mesma linha, até aparecer o cobre.
+3. Solde um fio de cobre esmaltado finíssimo (0,02 mm a 0,1 mm) do ponto descoberto até o terminal da peça.
+4. Fixe o fio com máscara de solda curada por luz ultravioleta ou com uma gota de cola própria.
+5. Meça a continuidade e a linha antes de ligar.
+
+## O chip BGA
+
+Trocar um chip BGA, como o PMIC, é o nível seguinte. As bolinhas de solda ficam embaixo do chip, e muitos fabricantes colam o chip à placa com uma resina (*underfill*) que precisa ser amolecida e raspada com cuidado. Depois de tirar o chip, a placa e o chip são limpos e o chip recebe bolinhas novas por um estêncil: o <Term id="reballing">reballing</Term>. Com pré-aquecedor, fluxo e paciência, ele volta à placa e se alinha sozinho quando a solda derrete. É serviço para quem já domina as peças pequenas.
+
+## Exemplo resolvido: trocar o capacitor C6
+
+O capacitor em curto da aula anterior fica a 3 mm do conector da tela.
+
+**1. Proteção.** Kapton sobre o conector da tela e sobre o cabo flat próximo.
+
+**2. Ajuste.** Bico de 4 mm, 350 °C, fluxo 3, a 10 mm. Fluxo em gel sobre o C6.
+
+**3. Remoção.** Em uns 6 segundos a solda brilha. A pinça encosta e a peça se mexe: sai.
+
+**4. Ilhas.** Fluxo e ponta do ferro até as duas ilhas ficarem planas.
+
+**5. Peça nova.** Mesmo valor (4,7 µF), mesma tensão e mesmo tamanho. Um pouco de solda, fluxo, ar quente, e a peça se alinha.
+
+**6. Medida.** Modo diodo na `VDD_MAIN`: `0,380`. Placa boa: `0,38`. Pronto para ligar.
+
+<RealCase title="O conector que derreteu">
+
+Um técnico iniciante troca um capacitor ao lado do conector da bateria, com o bico a 420 °C para ir mais rápido. A peça sai em dois segundos, mas o plástico do conector amolece e entorta dois contatos. A bateria passa a ter mau contato e o celular desliga sozinho. A troca do conector levou mais tempo do que a do capacitor. Desde então, ele usa kapton em tudo que é plástico e prefere temperatura mais baixa por mais tempo.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Fluxo de ar alto em peças pequenas.** Elas voam e levam as vizinhas.
+- **Puxar antes de derreter.** A ilha sai junto.
+- **Calor em excesso.** Acima de uns 300 °C na placa, ilhas descolam, a placa empola e chips se danificam.
+- **Esquecer os vizinhos de plástico.** Conectores, câmeras e cabos flat derretem.
+- **Aquecer com a bateria na placa.** Retire a bateria antes.
+- **Trocar a peça por outra "parecida".** Capacitância, tensão e tamanho iguais, ou conforme o esquema.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual o tamanho de um capacitor 0402?", options: [
+      { text: "4 × 2 mm", feedback: "O número está em centésimos de polegada." },
+      { text: "1,0 × 0,5 mm", correct: true, feedback: "0,04 × 0,02 polegada." },
+      { text: "0,4 × 0,2 mm", feedback: "Esse é o 01005." },
+    ] },
+    { type: 'multipla', prompt: "Por que um pré-aquecedor ajuda a tirar um chip BGA?", options: [
+      { text: "Porque o chip começa mais quente e chega mais depressa ao ponto da solda", correct: true, feedback: "Menos tempo de ar quente, menos calor nos vizinhos." },
+      { text: "Porque dispensa o fluxo", feedback: "O fluxo continua necessário." },
+      { text: "Porque deixa a solda sem chumbo", feedback: "Ele não muda a liga." },
+    ] },
+    { type: 'numerica', prompt: "Uma peça com τ = 4 s, a placa a 25 °C e o ar a 265 °C. Que temperatura ela tem depois de 4 s? (arredonde)", answer: 177, tolerance: 2, unit: "°C", explanation: "T = 25 + 240 × (1 − e⁻¹) = 25 + 240 × 0,632 ≈ 177 °C." },
+    { type: 'multipla', prompt: "O capacitor saiu levando a ilha. O que fazer?", options: [
+      { text: "Descartar a placa", feedback: "Um jumper resolve na maioria dos casos." },
+      { text: "Seguir a linha no mapa e fazer um jumper com fio esmaltado", correct: true, feedback: "E fixar o fio com máscara curada por ultravioleta." },
+      { text: "Soldar a peça só de um lado", feedback: "Ela não funcionaria." },
+    ] },
+    { type: 'vf', prompt: "Fluxo de ar alto ajuda a tirar capacitores 0201 mais depressa e com segurança.", answer: false, explanation: "Ar forte sopra peças tão leves para longe, junto com as vizinhas." },
+    { type: 'multipla', prompt: "Para que serve a fita kapton?", options: [
+      { text: "Para isolar a placa da eletricidade estática", feedback: "Ela é usada pela resistência ao calor." },
+      { text: "Para proteger do calor as peças vizinhas", correct: true, feedback: "Ela aguenta temperatura alta e reduz o ar quente que chega aos vizinhos." },
+      { text: "Para colar a peça nova", feedback: "Quem fixa a peça é a solda." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **0402 é 1,0 × 0,5 mm**; 0201, 0,6 × 0,3 mm. Microscópio sempre.
+- A peça segue o ar com atraso: $T(t) = T_{base} + (T_{ar} - T_{base})(1 - e^{-t/\tau})$. Peças grandes pedem **pré-aquecedor**.
+- **Ar fraco** para peças pequenas, **kapton** nos vizinhos, **fluxo** sempre.
+- **Espere a solda derreter**: puxar antes arranca a ilha.
+- Ilha arrancada se recupera com **jumper** de fio esmaltado. **BGA** pede reballing e experiência.
+
+Água e corrosão estragam placas de um jeito próprio: <LinkAula id="m27-conserto-de-celulares/09-placa-que-caiu-na-agua" />.
