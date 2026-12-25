@@ -1,0 +1,167 @@
+---
+titulo: 'Como a casa conversa: Wi-Fi, Zigbee, Thread e Matter'
+modulo: m21-casa-inteligente
+ordem: 1
+nivel: B
+duracaoMin: 35
+objetivos:
+  - Comparar Wi-Fi, Zigbee e Thread e dizer quando cada um faz sentido
+  - Explicar o que o Matter resolve e o que ele não resolve
+  - Separar o que funciona dentro de casa do que depende da nuvem
+  - Prever o que para quando cai a internet, o roteador ou a central
+prerequisitos:
+  - m13-sem-fio/04-infravermelho-bluetooth-e-wifi
+tags: [automação, casa inteligente, Wi-Fi, Zigbee, Thread, Matter, nuvem]
+seguranca: baixa-tensao
+---
+
+import CasaSemInternet from '../../../lessons/m21/CasaSemInternet';
+
+A internet caiu no fim da tarde e, de repente, a lâmpada da sala não obedece mais. O interruptor da parede está ali, o Wi-Fi continua ligado, mas o aplicativo mostra "dispositivo indisponível". A lâmpada está a dois metros de você e o pedido para acendê-la dava a volta por um servidor em outro país.
+
+Antes de comprar qualquer aparelho, vale saber por onde a mensagem anda. É isso que separa uma casa que continua útil quando algo falha de uma que só funciona com tudo perfeito.
+
+## A ideia: rádio, rede e cérebro
+
+Uma automação tem três partes:
+
+- **O aparelho**: sensor, relé, lâmpada, fechadura.
+- **O caminho**: o rádio ou o cabo que leva a mensagem.
+- **O cérebro**: quem decide o que fazer. Pode ser um servidor na internet, um computador pequeno em casa (a central) ou o próprio aparelho.
+
+Os três são independentes. Um sensor pode usar um rádio local e, mesmo assim, ter o cérebro na nuvem: aí, sem internet, nada acontece.
+
+## Os três caminhos mais comuns
+
+### Wi-Fi
+
+É a rede que você já tem. O aparelho se liga direto ao roteador, sem peça extra, e tem banda de sobra. Em troca, gasta mais energia (raramente serve para sensor a pilha) e cada aparelho é mais um na rede do roteador. Roteadores domésticos simples começam a sofrer com dezenas deles. Muitos produtos Wi-Fi baratos só funcionam pela nuvem do fabricante.
+
+### Zigbee
+
+É um rádio de baixo consumo, feito para muitos aparelhos pequenos. Ele forma uma **malha**: aparelhos ligados na tomada ou na rede repetem as mensagens dos outros, e o alcance cresce junto com a casa. Sensores a pilha duram muito tempo. Precisa de um **coordenador** (um adaptador USB ou um hub), que faz a ponte entre o Zigbee e a sua rede. Trabalha na faixa de 2,4 GHz, a mesma do Wi-Fi, então vale afastar o coordenador do roteador e escolher canais que não se sobreponham.
+
+### Thread
+
+Usa o mesmo tipo de rádio do Zigbee e também forma malha, mas cada aparelho tem um endereço de rede como o de um computador. Para conversar com o Wi-Fi e o cabo, precisa de um **roteador de borda**, que muitas vezes já vem dentro de uma caixa de som, de uma TV box ou de um hub. Ele só encaminha pacotes; não decide nada.
+
+| | Wi-Fi | Zigbee | Thread |
+| --- | --- | --- | --- |
+| Precisa de | roteador | coordenador ou hub | roteador de borda |
+| Consumo | alto | baixo | baixo |
+| Forma malha | em geral não | sim | sim |
+| Bom para | câmeras, relés | sensores, botões, lâmpadas | sensores, fechaduras, lâmpadas |
+
+## E o Matter?
+
+<Term id="matter">Matter</Term> não é um rádio. É um **idioma comum**: regras de como os aparelhos se apresentam e recebem comandos, sobre Wi-Fi, cabo ou Thread. Um aparelho Matter pode ser controlado por sistemas de empresas diferentes, na rede local.
+
+O que ele não faz: não transforma um aparelho Zigbee antigo em Matter (alguns hubs fazem a ponte), não garante que todos os recursos do fabricante apareçam e não impede que o sistema que você usa dependa da nuvem para alguma coisa, como o assistente de voz. Confira na caixa o selo e o que a função que você quer precisa.
+
+## Local ou nuvem?
+
+Pergunte para cada função: **o pedido precisa sair de casa?**
+
+- **Local**: o celular ou o sensor fala com a central dentro da rede. Responde rápido e funciona sem internet.
+- **Nuvem**: o pedido vai ao servidor do fabricante e volta. É fácil de instalar e funciona de qualquer lugar, mas para sem internet e depende de a empresa continuar oferecendo o serviço.
+
+A regra de ouro da casa inteligente é: **o comando básico não depende de nada disso.** O interruptor da parede continua acendendo a luz e a chave continua abrindo a porta.
+
+## Explore: derrube a internet
+
+<CasaSemInternet client:visible />
+
+1. Com tudo ligado, quantas funções estão disponíveis?
+2. Desligue a **internet**. O que sobra? Qual é a diferença entre o celular pela central e o aplicativo do fabricante?
+3. Religue a internet e pare a **central**. O interruptor ainda funciona?
+4. Desligue a **energia da rua** e observe o aviso do alarme. Depois ligue o **nobreak**.
+
+Sem internet sobram o interruptor, o celular pela central, o sensor Zigbee e a sirene. Sem energia, a lâmpada não acende de jeito nenhum: o <Term id="nobreak">nobreak</Term> deste exemplo mantém só o roteador e a central, o suficiente para o aviso do alarme sair, se o provedor continuar funcionando.
+
+## Exemplo resolvido: quanto um nobreak segura o roteador?
+
+Um roteador consome 10 W e uma central, 5 W. Você tem uma bateria de 12 V e 7 Ah, e a conversão aproveita cerca de 60 % da energia (valor típico, depende do equipamento e da idade da bateria).
+
+**1. Energia utilizável:** $12\,\text{V} \times 7\,\text{Ah} \times 0{,}6 = 50{,}4\,\text{Wh}$.
+
+**2. Consumo:** $10 + 5 = 15\,\text{W}$.
+
+**3. Tempo:**
+
+$$
+t = \frac{50{,}4\,\text{Wh}}{15\,\text{W}} \approx 3{,}4\,\text{h}
+$$
+
+Pouco mais de três horas. A conta completa está na aula <LinkAula id="m17-projetos/06-backup-de-energia" />.
+
+<RealCase title="A casa que ficou muda num sábado">
+
+Uma família comprou lâmpadas e tomadas Wi-Fi de um fabricante e programou tudo no aplicativo dele. Num sábado, o serviço da empresa ficou fora do ar: as rotinas pararam e as tomadas não respondiam, embora a internet de casa estivesse ótima. A correção foi de projeto, não de defeito: interruptores físicos onde a luz é essencial e, nas rotinas importantes, aparelhos que a central de casa consegue comandar pela rede local.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Comprar pelo preço e descobrir depois que só funciona na nuvem.** Procure "controle local", Zigbee, Matter ou compatibilidade com a sua central antes de comprar.
+- **Zigbee com o coordenador colado no roteador.** A interferência derruba sensores. Um cabo extensor USB de um metro já ajuda.
+- **Tudo num único aplicativo de um único fabricante.** Se ele mudar ou acabar, a casa muda junto.
+- **Senha fraca no Wi-Fi.** Cada aparelho ligado à rede é uma porta. Use senha forte, mantenha o roteador atualizado e, se ele permitir, uma rede separada para os aparelhos.
+- **Automação onde precisa haver proteção.** Nada de software substitui o disjuntor, o <Term id="dr">DR</Term> ou o fim de curso do portão.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Qual tecnologia é a mais indicada para um sensor de porta alimentado a pilha?',
+      options: [
+        { text: 'Zigbee ou Thread', correct: true, feedback: 'São rádios de baixo consumo, feitos para isso.' },
+        { text: 'Wi-Fi', feedback: 'Funciona, mas a pilha dura muito menos.' },
+        { text: 'Matter', feedback: 'Matter é o idioma, não o rádio. Pode rodar sobre Thread.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'O Matter é um novo tipo de rádio que substitui o Wi-Fi.',
+      answer: false,
+      explanation: 'Matter é um padrão de aplicação que roda sobre Wi-Fi, cabo ou Thread.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'A internet caiu. O que continua funcionando numa casa com central local?',
+      options: [
+        { text: 'Regras que envolvem só aparelhos da rede de casa', correct: true, feedback: 'A central decide e comanda sem sair de casa.' },
+        { text: 'O assistente de voz que processa o pedido na nuvem', feedback: 'Ele precisa da internet.' },
+        { text: 'O aviso no celular de quem está na rua', feedback: 'Sem internet o aviso não sai.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma bateria entrega 50 Wh úteis. Por quantas horas ela alimenta 20 W?',
+      answer: 2.5,
+      tolerance: 0.05,
+      unit: 'h',
+      explanation: '50 Wh ÷ 20 W = 2,5 h.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Para que serve o roteador de borda do Thread?',
+      options: [
+        { text: 'Levar pacotes entre a malha Thread e a rede de casa', correct: true, feedback: 'Ele encaminha; quem decide é a central ou o sistema.' },
+        { text: 'Guardar as regras de automação', feedback: 'As regras ficam na central ou no sistema que você usa.' },
+        { text: 'Aumentar a potência da lâmpada', feedback: 'Não tem relação com potência.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Separe **aparelho**, **caminho** e **cérebro**; a falha de um não precisa parar os outros.
+- **Wi-Fi** usa o roteador que você já tem; **Zigbee** e **Thread** gastam pouco e formam malha.
+- **Matter** é um idioma comum, não um rádio.
+- O que passa pela **nuvem** para sem internet; o que roda na **central** continua.
+- O comando básico, na parede e na porta, não depende da automação.
+
+Na próxima aula, <LinkAula id="m21-casa-inteligente/02-mqtt" />, você vê por dentro um dos jeitos mais usados de fazer essas mensagens chegarem.

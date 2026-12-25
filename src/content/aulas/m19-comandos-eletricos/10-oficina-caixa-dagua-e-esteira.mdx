@@ -1,0 +1,163 @@
+---
+titulo: 'Oficina: caixa d’água e esteira'
+modulo: m19-comandos-eletricos
+ordem: 10
+nivel: A
+duracaoMin: 75
+objetivos:
+  - Passar de uma descrição em palavras a uma lista de entradas e saídas e a um programa
+  - Testar o comando de uma bomba e de uma esteira, inclusive nas falhas
+  - Achar um defeito seguindo o sinal da entrada até o motor
+prerequisitos:
+  - m19-comandos-eletricos/09-programar-em-ladder
+  - m19-comandos-eletricos/02-partida-direta
+tags: [CLP, Ladder, bomba, boia, esteira, diagnóstico, painel]
+seguranca: rede
+rascunho: false
+---
+
+import OficinaCLP from '../../../lessons/m19/oficina/OficinaCLP';
+import { getPoster } from '../../../three/catalog';
+
+<Callout type="seguranca-rede">
+  Bombas e esteiras reais trabalham em 127 V, 220 V ou trifásico. Antes de abrir o painel, desligue o
+  disjuntor, bloqueie, sinalize e teste a ausência de tensão com um instrumento que você acabou de
+  testar numa fonte energizada. Máquina comandada por CLP pode partir sozinha: trate-a sempre como se
+  fosse ligar a qualquer momento. Não trabalhe sozinho em painel energizado e chame um profissional
+  habilitado quando não tiver segurança. Esta oficina é simulada; a montagem proposta no fim é em 24 V,
+  sem carga na rede.
+</Callout>
+
+Sábado de manhã, o prédio está sem água. A caixa de cima está vazia, a cisterna está cheia e o painel da bomba tem um CLP com uma fileira de luzinhas. Quem sabe ler essas luzes acha o defeito em minutos. É isso que você vai treinar.
+
+## O método
+
+1. **Descreva** o que a máquina deve fazer, incluindo as falhas.
+2. **Liste** entradas e saídas, e anote se cada contato é NA ou NF.
+3. **Programe** e verifique contra a descrição.
+4. **Teste** na máquina, provocando as situações ruins.
+5. **Diagnostique** seguindo o sinal: sensor → LED de entrada → programa → LED de saída → bobina → contator → motor → processo.
+
+A cada ponto, a pergunta é a mesma: o sinal chegou até aqui? O defeito está entre o último ponto bom e o primeiro ruim.
+
+### A caixa d’água
+
+Duas boias na caixa fazem a **histerese**: a bomba liga embaixo e só desliga em cima, sem ficar ligando e desligando no mesmo nível. A boia da cisterna impede a bomba de rodar a seco.
+
+### A esteira
+
+É a partida com selo que você já conhece, com um contador que para o lote.
+
+Nas duas, o contato 95-96 do relé térmico fica também **em série com a bobina**, por fio. O CLP recebe o estado do térmico para avisar, mas o desligamento não depende do programa.
+
+<OficinaCLP client:visible poster={getPoster('scene-plc-plant')} />
+
+Faça nesta ordem:
+
+1. Na **caixa d’água**, escreva o programa a partir da lista. O desafio 2 da aula anterior é o ponto de partida. Se travar, carregue o programa pronto e explique para você mesmo cada contato.
+2. Verifique o programa e veja a caixa encher e esvaziar.
+3. Marque **Cisterna vazia**. A bomba para? O sinaleiro acende?
+4. Escolha **Sortear um defeito escondido** e descubra qual é antes de conferir.
+5. Repita com a **esteira**.
+
+<Model3D
+  part="scene-plc-plant"
+  props={{ process: 'caixa', level: 55 }}
+  annotations
+  controls={['process', 'level', 'contactor', 'lamp']}
+  caption="A maquete da oficina. Troque entre caixa d’água e esteira em “Ajustar” e gire para localizar cada parte."
+/>
+
+## Exemplo resolvido: o nível da caixa
+
+A boia baixa está em 30% e a alta em 90%. Numa caixa de 1.000 L, entre as duas há:
+
+$$
+V = (0{,}90 - 0{,}30) \times 1.000\,\text{L} = 600\,\text{L}
+$$
+
+Se a bomba enche 1.200 L por hora e ninguém usa água, cada acionamento dura $600 / 1.200 = 0{,}5$ h, ou seja, 30 minutos. São valores de exemplo. Com as boias muito próximas, o volume cai, a bomba parte muitas vezes e o motor sofre com as correntes de partida.
+
+## Exemplo resolvido: um diagnóstico
+
+Sintoma: a caixa está vazia e a bomba não liga.
+
+1. LED de **I0** apagado, **I2** e **I3** acesos: as entradas pedem para encher.
+2. LED de **Q0** aceso: o programa fez a parte dele.
+3. Tensão em **A1-A2**: presente. A saída do CLP está boa.
+4. Contator **em repouso**, com tensão na bobina.
+
+Conclusão: bobina interrompida. Desligue, bloqueie, confirme a ausência de tensão e meça a resistência da bobina, comparando com uma igual boa.
+
+<Workshop id="caixa-dagua-e-esteira" />
+
+<RealCase title="A caixa que transbordava de madrugada">
+
+Num condomínio, a caixa transbordava algumas noites. De dia o teste passava. A boia alta, com o cabo enrolado num cano, às vezes não conseguia subir. O LED de I1 ficava apagado com a água no ladrão. O conserto foi soltar o cabo e, depois, incluir um temporizador que desliga a bomba e acende a falha se ela passar tempo demais ligada.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar o CLP antes de olhar os LEDs.** Na maioria das vezes o defeito está no campo: sensor, fio, bobina, motor.
+- **Forçar uma saída pelo software** para "ver se anda" sem olhar quem está na máquina.
+- **Fazer um jumper na boia ou no térmico e deixar lá.** Isso anula uma proteção.
+- **Rearmar o térmico várias vezes** sem achar a causa.
+- **Medir resistência com o circuito energizado.** Desligue e confirme antes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O LED de I1 (botão desliga, NF) está apagado com o botão solto, e a esteira não liga. O que é mais provável?',
+      options: [
+        {
+          text: 'Fio rompido, borne solto ou defeito no botão desliga',
+          correct: true,
+          feedback: 'Em repouso o contato NF deveria entregar sinal.',
+        },
+        { text: 'Contator com a bobina aberta', feedback: 'Isso não apagaria o LED de uma entrada.' },
+        { text: 'Sensor de caixa sujo', feedback: 'Ele afeta a contagem, não a entrada I1.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'LED de Q0 aceso e nenhuma tensão em A1-A2, com o térmico armado. Onde está o problema?',
+      options: [
+        {
+          text: 'No contato de saída do CLP, no comum dele ou no fio até a bobina',
+          correct: true,
+          feedback: 'O sinal se perdeu entre o LED e a bobina.',
+        },
+        { text: 'No programa', feedback: 'O LED aceso mostra que o programa ligou Q0.' },
+        { text: 'No motor', feedback: 'O sinal nem chegou ao contator.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Boias em 25% e 85% numa caixa de 2.000 L. Quantos litros a bomba repõe a cada acionamento, sem consumo?',
+      answer: 1200,
+      tolerance: 0.01,
+      unit: 'L',
+      explanation: '(0,85 − 0,25) × 2.000 = 1.200 L.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Se o programa desliga a bomba quando o térmico desarma, não é preciso ligar o 95-96 em série com a bobina.',
+      answer: false,
+      explanation: 'A proteção não deve depender do programa nem da saída do CLP, que também podem falhar.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Descrição, lista de entradas e saídas, programa, teste, diagnóstico: nesta ordem.
+- **NF** para desligar e proteger: fio rompido para a máquina.
+- **Histerese** com duas boias evita partidas em sequência.
+- Diagnosticar é seguir o sinal e achar o último ponto bom.
+- Proteções ficam também no fio, não só no programa.
+
+Com isso você fecha o módulo de <LinkAula id="m19-comandos-eletricos">comandos elétricos</LinkAula>: do contator ao CLP.

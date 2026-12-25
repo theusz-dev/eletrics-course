@@ -1,0 +1,180 @@
+---
+titulo: Segurança de máquinas
+modulo: m19-comandos-eletricos
+ordem: 7
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Dizer o que a parada de emergência faz e o que ela não substitui
+  - Explicar por que o relé de segurança vigia dois canais
+  - Bloquear e etiquetar uma máquina antes de colocar a mão nela
+  - Saber o que a NR-10 e a NR-12 cobrem e onde conferir o texto
+prerequisitos:
+  - m19-comandos-eletricos/02-partida-direta
+  - m00-comece-aqui/02-seguranca-em-eletricidade
+tags: [parada de emergência, relé de segurança, canal duplo, bloqueio e etiquetagem, LOTO, NR-10, NR-12]
+seguranca: rede
+rascunho: false
+---
+
+O operador bate no botão vermelho e a esteira para. Meses antes, um dos contatos daquele botão tinha colado, e ninguém sabia. Ainda assim a máquina parou, e o painel se recusou a religar até o defeito ser consertado. Essa é a diferença entre um botão de parar e um **sistema de segurança**.
+
+## A pergunta que muda o projeto
+
+Num comando comum, você pergunta: "funciona?". Num comando de segurança, a pergunta é: "o que acontece quando uma peça falhar?". Contatos colam, fios partem, contatores soldam. A resposta aceitável é sempre a mesma: a máquina vai para o estado seguro, que quase sempre é **parada**.
+
+Quem decide o quanto de proteção é preciso é a **apreciação de riscos**: um estudo que olha a máquina, o que pode ferir, com que gravidade e com que frequência alguém chega perto. O resultado define, entre outras coisas, a <em>categoria de segurança</em> do circuito. Isso é trabalho de profissional habilitado, e esta aula não ensina a fazê-lo.
+
+## A parada de emergência
+
+A <Term id="parada-de-emergencia">parada de emergência</Term> é o botão cogumelo vermelho sobre fundo amarelo. Pela <Term id="nr-12">NR-12</Term> (itens 12.6 e seguintes, conferidos em 24 de dezembro de 2026), em resumo:
+
+- ela prevalece sobre os outros comandos e é uma medida **auxiliar**, que não substitui proteções;
+- o botão **fica retido** depois de acionado, e só solta com uma ação manual intencional;
+- ela exige **rearme manual**, feito depois de corrigir o que motivou o acionamento;
+- ela não serve para dar partida.
+
+<Model3D
+  part="emergency-stop"
+  annotations
+  explode
+  caption="Botão de emergência com dois blocos de contato NF. Em Ajustar, aperte o botão e use o corte e a vista explodida."
+/>
+
+Os contatos são **NF** (normalmente fechados), pelo mesmo motivo do botão de desligar da <LinkAula id="m19-comandos-eletricos/02-partida-direta" />: um fio partido para a máquina.
+
+## Dois canais e um relé que vigia
+
+Um único contato NF protege contra o fio partido, mas não contra o contato colado: você aperta e nada acontece. A saída é a <strong>redundância</strong>: dois contatos, em dois caminhos separados (os dois **canais**), e um <Term id="rele-de-seguranca">relé de segurança</Term> comparando um com o outro. A NR-12 define esse relé como um componente feito para acionar e supervisionar funções de segurança, com três princípios: **redundância**, **diversidade** e **autoteste**. Em caso de falha, a máquina deve parar e não iniciar um novo ciclo até o defeito ser sanado.
+
+No circuito:
+
+- **A1-A2:** alimentação em 24 V.
+- **S11-S12** e **S21-S22:** os dois canais, cada um passando por um contato do botão.
+- **Y1-Y2:** o rearme. Passa pelo botão de rearme e por um contato NF de cada contator, o **contato espelho**. Se um contator estiver soldado, o NF dele não fecha e o rearme não acontece.
+- **13-14** e **23-24:** as saídas de segurança, que alimentam as bobinas de K1 e K2. Os contatos principais dos dois ficam em série: se um soldar, o outro ainda abre.
+
+## Explore: quebre um canal
+
+O motor da esteira aparece como uma lâmpada. Os dois contatores têm bobina de 24 V.
+
+<Simulation circuit="m19/rele-de-seguranca" />
+
+1. Aperte o play (▶). O motor está ligado? Aperte e solte o **botão de rearme**. Ele arma quando você aperta ou quando solta?
+2. Aperte o **botão de emergência**. Solte-o. A máquina volta sozinha? Rearme.
+3. Escolha o defeito **Contato 21-22 colado** e aperte a emergência. O motor para? Que lâmpada do relé acende, e quando?
+4. Solte o botão e tente rearmar.
+5. Volte para **Sem defeito**. Aperte e solte a emergência, depois rearme.
+6. Com a máquina ligada, escolha **Fio do canal 1 partido**.
+
+O que você deve ver: o relé só arma na **soltura** do rearme, então um botão travado fechado não o liga sozinho. Com um contato colado, o motor para na hora pelo outro canal; meio segundo depois, o relé acusa **falha** e não aceita rearme. Consertado o defeito, ele ainda exige ver os **dois canais abertos** antes de rearmar. Com o fio partido, a máquina para sozinha e a falha aparece.
+
+O tempo de 0,5 s é deste modelo didático. Relés reais têm comportamento e tempos próprios, descritos no manual, e muitos também testam curto entre os canais com pulsos, o que o simulador não mostra. Este circuito ensina a ideia: não o copie para uma máquina.
+
+## Bloqueio e etiquetagem
+
+Parada de emergência **não é** condição para manutenção. O painel continua energizado, e alguém pode rearmar. Para colocar a mão na máquina, faz-se o <Term id="bloqueio-e-etiquetagem">bloqueio e etiquetagem</Term>.
+
+O item 12.11.3 da NR-12 pede que intervenções sejam feitas por pessoas capacitadas, qualificadas ou habilitadas e autorizadas, com a máquina parada, e que se faça:
+
+1. isolamento e descarga de **todas** as fontes de energia (elétrica, ar, óleo, molas, peças suspensas);
+2. bloqueio mecânico e elétrico, na posição desligado ou fechado, dos dispositivos de corte, com **cartão ou etiqueta** informando horário e data, motivo e nome do responsável;
+3. medidas para que nada depois do ponto de corte ainda gere risco.
+
+Na prática: cada pessoa põe o **próprio cadeado** e guarda a chave. Depois, confirme que não há energia: aperte o botão de ligar (nada deve se mover) e meça com um instrumento que você acabou de testar.
+
+## NR-10: atenção, o texto está mudando
+
+A <Term id="nr-10">NR-10</Term> cuida da segurança em instalações e serviços com eletricidade. Uma nova redação foi aprovada pela Portaria MTE nº 737, publicada no Diário Oficial de **1º de junho de 2026**, para entrar em vigor **um ano depois**, em junho de 2027 (uma das alíneas tem um prazo adicional para instalações já existentes). Situação conferida em 24 de dezembro de 2026, nos textos publicados no gov.br.
+
+Um ponto que muda é a ordem dos primeiros passos para considerar uma instalação desenergizada:
+
+| | Texto em vigor até a mudança (item 10.5.1) | Nova redação (item 10.13.1) |
+|---|---|---|
+| 1º | seccionamento | seccionamento ou desligamento |
+| 2º | impedimento de reenergização | constatação da ausência de tensão |
+| 3º | constatação da ausência de tensão | impedimento de reenergização |
+
+A lista continua nos dois textos, com aterramento temporário, proteção das partes energizadas próximas e sinalização, e a nova redação inclui a delimitação da área. Siga o texto em vigor na data do serviço e o procedimento escrito da empresa. Em casa, a regra do curso continua: desligue, impeça que religuem, teste e só então toque.
+
+<RealCase title="A emergência jumpeada">
+
+Uma máquina de embalagem para toda hora porque o fio de um canal está quebrando numa dobradiça. Alguém propõe um jumper no relé de segurança "só até sexta". Com o jumper, o botão daquele canal deixa de ser vigiado, e a próxima falha pode não parar nada. O certo é trocar o cabo, com a máquina bloqueada, e testar a parada de emergência antes de liberar. Anular dispositivo de segurança é o que a NR-12 chama de burla, e ela exige que a instalação a dificulte.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar a parada de emergência como botão de desligar** ou como bloqueio para manutenção.
+- **Religar ao soltar o cogumelo.** O rearme precisa ser uma ação separada.
+- **Instalar o rearme onde não se vê a zona de perigo.** A NR-12 pede visão completa da área protegida ou outra medida.
+- **Levar os dois canais juntos sem proteção**, onde um esmagamento no cabo afeta os dois.
+- **Fazer a função de segurança num CLP comum.** Há CLPs de segurança, que são outro equipamento.
+- **Jumpear para testar e esquecer.** Não faça.
+
+Esta aula é introdutória. Projetar, instalar e validar sistemas de segurança exige profissional habilitado e as normas completas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Por que o botão de emergência tem dois contatos?',
+      options: [
+        { text: 'Para que a falha de um não impeça a parada e seja percebida', correct: true, feedback: 'É a redundância vigiada: um canal para a máquina e o relé nota que o outro não acompanhou.' },
+        { text: 'Para aguentar o dobro da corrente do motor', feedback: 'A corrente do motor nem passa pelo botão.' },
+        { text: 'Um liga e o outro desliga', feedback: 'Os dois são NF, e parada de emergência não dá partida.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Ao girar o cogumelo para soltá-lo, a máquina deve voltar a funcionar.',
+      answer: false,
+      explanation: 'Soltar o botão só devolve os contatos. Falta o rearme manual e, depois, o comando de partida da máquina.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O relé acusa falha depois que um contato colou. O fio foi consertado. O que falta?',
+      options: [
+        { text: 'Abrir os dois canais (apertar e soltar a emergência) e rearmar', correct: true, feedback: 'O relé precisa ver os dois canais abrirem juntos para confiar neles de novo.' },
+        { text: 'Só apertar o rearme', feedback: 'Na simulação, o rearme é recusado até os dois canais abrirem. Em relés reais, confira o manual.' },
+        { text: 'Jumpear o canal com defeito', feedback: 'Isso anula a proteção. Nunca.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Você vai destravar uma peça dentro da esteira. O que fazer?',
+      options: [
+        { text: 'Desligar o dispositivo de corte, bloquear com o seu cadeado e etiqueta, e conferir a falta de energia', correct: true, feedback: 'É o bloqueio e etiquetagem.' },
+        { text: 'Apertar a emergência e trabalhar', feedback: 'O painel continua energizado e alguém pode rearmar.' },
+        { text: 'Pedir a um colega para não apertar o liga', feedback: 'Um aviso falado não impede o religamento.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Sobre a nova redação da NR-10, qual frase está certa?',
+      options: [
+        { text: 'Foi publicada em junho de 2026 e passa a valer um ano depois', correct: true, feedback: 'É a Portaria MTE nº 737, de 2026.' },
+        { text: 'Vale desde o dia em que foi publicada', feedback: 'A portaria deu um ano de prazo.' },
+        { text: 'Substitui a NR-12', feedback: 'São normas diferentes: eletricidade e máquinas.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Segurança se projeta pensando na **falha**: o resultado deve ser a máquina parada.
+- A parada de emergência é **auxiliar**, fica retida, exige rearme e não dá partida.
+- O relé de segurança vigia **dois canais** e os contatos espelho dos contatores.
+- Manutenção pede **bloqueio e etiquetagem** de todas as energias, não só o botão.
+- **NR-12** cuida de máquinas; **NR-10**, de eletricidade, com nova redação em vigor a partir de junho de 2027.
+
+## Fontes consultadas
+
+Conferidas em 24 de dezembro de 2026:
+
+- [Portaria MTE nº 737/2026, com a nova NR-10](https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/seguranca-e-saude-no-trabalho/sst-portarias/2026-1/portaria-mte-no-737-nova-nr-10.pdf)
+- [NR-10, texto anterior (atualizado até 2019)](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/arquivos/normas-regulamentadoras/nr-10-atualizada-2019-1.pdf)
+- [NR-12, página oficial](https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/norma-regulamentadora-no-12-nr-12)

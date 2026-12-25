@@ -1,0 +1,183 @@
+---
+titulo: Programar em Ladder
+modulo: m19-comandos-eletricos
+ordem: 9
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Ler um degrau de Ladder como um caminho para a energia passar
+  - Montar séries, paralelos, selo e bobinas Set e Reset
+  - Usar o temporizador TON e o contador CTU
+  - Testar o programa contra a lista do que a máquina deve e não deve fazer
+prerequisitos:
+  - m19-comandos-eletricos/08-clp-por-dentro
+  - m19-comandos-eletricos/02-partida-direta
+tags: [Ladder, CLP, selo, temporizador, contador, programação]
+seguranca: rede
+rascunho: false
+---
+
+import LadderLab from '../../../lessons/m19/ladder/LadderLab';
+
+<Callout type="seguranca-rede">
+  Programar também move máquina. Antes de testar num painel de verdade, garanta que ninguém está ao
+  alcance das partes móveis. Para mexer em fios ou bornes, desligue o disjuntor, bloqueie, sinalize e
+  teste a ausência de tensão com um instrumento que você acabou de testar. Não trabalhe sozinho em
+  painel energizado. Aqui tudo roda no simulador.
+</Callout>
+
+Você já sabe ler um diagrama de comando: fase de um lado, contatos no caminho, bobina no fim. O <Term id="ladder">Ladder</Term> é esse desenho deitado dentro do CLP. Se o caminho fecha, a bobina liga.
+
+## Ler um degrau
+
+Entre duas barras verticais ficam os **degraus**. A energia "sai" da barra da esquerda e tenta chegar à bobina. Essa energia é uma imagem para raciocinar: dentro do CLP não passa corrente por contato nenhum, há só cálculo com bits.
+
+| Símbolo | Nome | Deixa passar quando |
+| --- | --- | --- |
+| `┤ ├` | Contato normalmente aberto (NA) | o bit está em **1** |
+| `┤/├` | Contato normalmente fechado (NF) | o bit está em **0** |
+| `( )` | Bobina | escreve 1 se a energia chega e 0 se não chega |
+| `(S)` / `(R)` | Set / Reset | liga (ou desliga) o bit e ele **fica** assim |
+
+Contatos em **série** fazem um **E**: todos precisam conduzir. Contatos em **paralelo** fazem um **OU**: basta um.
+
+### O contato do programa e o botão de verdade
+
+Esta é a parte que mais confunde. O contato do programa testa um **bit**, e o bit repete o que chega ao borne. O botão desliga B0 é **NF** no painel, então em repouso a entrada I1 vale 1. No programa, você usa um contato **NA** de I1: ele conduz em repouso e abre quando alguém aperta B0, ou quando o fio rompe.
+
+### Temporizador e contador
+
+O <Term id="temporizador-ton">TON</Term> espera: a saída T0 só liga se o degrau ficar energizado pelo tempo PT sem interrupção.
+
+O <Term id="contador-crescente">CTU</Term> conta **subidas**: cada passagem de 0 para 1 soma um. Ao chegar a PV, o bit C0 liga, até o reset zerar a contagem.
+
+## O editor
+
+Escolha um desafio, monte o programa e acione a máquina. O CLP está em RUN: você vê o caminho energizado enquanto edita.
+
+- **Toque num contato** para mudar o tipo e o endereço, apagar, ou acrescentar em série e em paralelo.
+- Para pôr um contato em volta de um grupo, por exemplo o desliga depois do selo, use **Selecionar o bloco de fora** e depois **+ Série depois**.
+- **Verificar o desafio** roda o seu programa contra uma lista de situações e diz a primeira que falhou.
+- O programa de cada desafio fica guardado neste navegador.
+
+<LadderLab client:visible />
+
+Tente cada desafio antes de abrir a solução. Quando ela aparecer, compare: há várias respostas certas.
+
+## Exemplo resolvido: a partida com selo
+
+Queremos: B1 liga, B0 e o térmico desligam. Endereços: B1 em I0 (NA), B0 em I1 (NF), térmico em I2 (NF), contator em Q0.
+
+1. Ligar: contato NA de **I0**.
+2. Manter depois de soltar: contato NA de **Q0** em **paralelo** com I0.
+3. Desligar: contato NA de **I1** em série com o bloco.
+4. Proteção: contato NA de **I2** em série.
+5. No fim, a bobina **Q0**.
+
+Lido como equação lógica:
+
+$$
+Q0 = (I0 + Q0) \cdot I1 \cdot I2
+$$
+
+em que $+$ é "ou" e $\cdot$ é "e". Em repouso: $I0 = 0$, $I1 = I2 = 1$, $Q0 = 0$, logo $(0 + 0) \cdot 1 \cdot 1 = 0$. Apertando B1: $(1 + 0) \cdot 1 \cdot 1 = 1$. Soltando: $(0 + 1) \cdot 1 \cdot 1 = 1$, e é o selo trabalhando.
+
+## A ordem dos degraus importa
+
+O CLP executa de cima para baixo. Se dois degraus escrevem o mesmo bit com bobina simples, **vale o último**, e o primeiro parece "não funcionar". O editor avisa quando isso acontece. Com Set e Reset é a mesma regra: quando os dois estão energizados, ganha o que vem depois.
+
+<DeepDive title="Um pisca-pisca com dois temporizadores">
+
+No modo livre, faça um degrau com um contato NF de T1 alimentando o TON **T0**, um segundo com T0 alimentando o TON **T1** e um terceiro com T0 ligando **Q0**. A lâmpada pisca: T0 conta o tempo apagado, T1 o tempo aceso, e T1 zera tudo por uma única varredura.
+
+</DeepDive>
+
+<RealCase title="A sirene de aviso antes da partida">
+
+Em transportadores compridos, quem aperta o botão não vê a outra ponta. Por isso é comum o programa tocar um aviso sonoro por alguns segundos antes de ligar o motor, como no desafio 4. O aviso não substitui as proteções e a parada de emergência: ele dá tempo para quem está perto se afastar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar contato NF no programa para um botão que já é NF:** o desliga fica ao contrário.
+- **Repetir a mesma bobina** em dois degraus.
+- **Usar Set sem pensar em quem faz o Reset**, inclusive em falta de energia e em falha.
+- **Testar só o caminho feliz.** Aperte liga e desliga juntos, solte um fio, abra o térmico.
+- **Confiar o desliga de emergência ao programa.** Ele precisa cortar por um circuito de segurança próprio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O botão B0 (NF) está em I1. Que contato usar no programa para que apertar B0 desligue o motor?',
+      options: [
+        {
+          text: 'Contato NA de I1',
+          correct: true,
+          feedback: 'Em repouso I1 vale 1 e o contato conduz; apertando, vira 0 e o degrau abre.',
+        },
+        {
+          text: 'Contato NF de I1',
+          feedback: 'Ele bloquearia em repouso e só conduziria com B0 apertado.',
+        },
+        { text: 'Uma bobina Reset em I1', feedback: 'Entradas não são escritas pelo programa.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Um TON de 5 s recebe energia por 3 s, fica sem por 1 s e recebe de novo. Quando a saída liga?',
+      options: [
+        {
+          text: '5 s depois da segunda vez, se a energia não faltar',
+          correct: true,
+          feedback: 'A contagem volta a zero quando o degrau abre.',
+        },
+        { text: '2 s depois da segunda vez', feedback: 'O TON não guarda o tempo já contado.' },
+        { text: 'Não liga mais', feedback: 'Ele apenas recomeça a contar.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma caixa fica 2 s parada na frente do sensor ligado ao CTU, com ciclo de 10 ms. Quanto o contador soma?',
+      answer: 1,
+      tolerance: 0,
+      unit: 'caixa',
+      explanation: 'O CTU conta a subida, não os 200 ciclos em que o bit ficou em 1.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O degrau 1 tem Set de Q0 com o sensor e o degrau 2 tem Reset de Q0 com o botão. Com os dois em 1, como fica Q0?',
+      options: [
+        {
+          text: 'Desligada',
+          correct: true,
+          feedback: 'O Reset é executado depois, e a saída física só recebe o resultado final.',
+        },
+        { text: 'Ligada', feedback: 'O degrau 2 roda depois e desfaz o Set.' },
+        {
+          text: 'Piscando a cada ciclo',
+          feedback: 'As saídas só são atualizadas no fim do ciclo, sempre com 0 neste caso.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Contatos em paralelo no Ladder funcionam como uma porta lógica OU.',
+      answer: true,
+      explanation: 'Basta um dos caminhos conduzir.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Ladder é um caminho: **série é E**, **paralelo é OU**, e a bobina recebe o resultado.
+- O contato testa um **bit**; botões NF entregam 1 em repouso.
+- **Selo** ou **Set/Reset** dão memória; a ordem dos degraus decide quem ganha.
+- **TON** atrasa a ligação; **CTU** conta subidas e precisa de reset.
+- Teste o que a máquina deve fazer e, principalmente, o que ela **não** pode fazer.
+
+Agora junte tudo na <LinkAula id="m19-comandos-eletricos/10-oficina-caixa-dagua-e-esteira">oficina da caixa d’água e da esteira</LinkAula>.
