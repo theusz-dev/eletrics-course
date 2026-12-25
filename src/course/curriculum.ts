@@ -521,4 +521,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-notebook-que-nao-liga', 'Oficina: o notebook que não liga'],
     ],
   ),
+  mod(
+    'm29-automacao-industrial',
+    5,
+    'Automação industrial com CLP',
+    'Depois dos comandos elétricos, a fábrica: sinais analógicos, pneumática, encoder, sequências em GRAFCET, controle PID, inversor comandado pelo CLP, redes industriais, IHM e uma esteira de separação para diagnosticar.',
+    'motor',
+    [
+      ['01-a-fabrica-automatizada', 'A fábrica automatizada'],
+      ['02-sinais-analogicos', 'Sinais analógicos: 4 a 20 mA e 0 a 10 V'],
+      ['03-pneumatica-e-eletrovalvulas', 'Pneumática e eletroválvulas'],
+      ['04-encoder-e-contagem-rapida', 'Encoder e contagem rápida'],
+      ['05-sequencias-com-grafcet', 'Sequências com GRAFCET'],
+      ['06-controle-pid-de-processo', 'Controle PID de processo'],
+      ['07-inversor-comandado-pelo-clp', 'O inversor comandado pelo CLP'],
+      ['08-redes-industriais', 'Redes industriais e Modbus'],
+      ['09-ihm-alarmes-e-oee', 'IHM, alarmes e OEE'],
+      ['10-oficina-esteira-de-separacao', 'Oficina: a esteira de separação'],
+    ],
+  ),
 ];

@@ -1,0 +1,170 @@
+---
+titulo: Pneumática e eletroválvulas
+modulo: m29-automacao-industrial
+ordem: 3
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como uma válvula 5/2 com bobina de 24 V comanda um cilindro de dupla ação
+  - Escolher entre válvula de simples e de duplo solenoide pelo que deve acontecer sem energia
+  - Calcular a força de um cilindro e o ar que ele gasta
+  - Ligar os sensores magnéticos do cilindro e a bobina da válvula ao CLP
+prerequisitos:
+  - m29-automacao-industrial/01-a-fabrica-automatizada
+  - m05-magnetismo/02-eletroimas-e-solenoides
+  - m05-magnetismo/05-sensores-magneticos
+tags: [pneumática, cilindro, válvula 5/2, eletroválvula, solenoide, sensor magnético]
+seguranca: baixa-tensao
+---
+
+import CilindroPneumatico from '../../../lessons/m29/CilindroPneumatico.tsx';
+
+Numa linha de embalagem, uma caixa chega, um braço empurra a caixa para a outra esteira, volta, e espera a próxima. Esse braço quase nunca é um motor: é um **cilindro pneumático**, movido a ar comprimido, comandado por uma válvula que o CLP liga com uma bobina de 24 V. É barato, rápido, aguenta pancada e não queima se travar. Nesta aula você vai entender a válvula, o cilindro e o que acontece quando a energia ou o ar acabam.
+
+<Callout type="atencao" title="Ar comprimido guarda energia">
+  Um cilindro pode se mexer com o painel desligado, se ainda houver ar nas mangueiras. Antes de pôr a
+  mão na frente de um cilindro: feche a válvula geral de ar, alivie a pressão do circuito, bloqueie e
+  sinalize. Nunca solte uma mangueira com pressão: ela chicoteia. Nunca aponte ar comprimido para o corpo.
+</Callout>
+
+## De onde vem o ar
+
+Um compressor enche um reservatório, tipicamente a 8 ou 10 bar. Na entrada de cada máquina há uma **unidade de preparação de ar**: um filtro (tira água e sujeira), um regulador com manômetro (baixa para a pressão de trabalho, muitas vezes perto de 6 bar) e, em algumas, um lubrificador. Depois vem a válvula geral, que deve poder ser trancada com cadeado.
+
+O bar é uma unidade de pressão: 1 bar é aproximadamente a pressão do ar ao nível do mar, e é igual a 0,1 N/mm². O manômetro mostra a pressão **acima** da atmosfera.
+
+## O cilindro de dupla ação
+
+<Model3D
+  part="pneumatic-cylinder"
+  annotations
+  explode
+  caption="Cilindro de dupla ação aberto: êmbolo com vedações e anel de ímã, haste, tampas com os dois pórticos e sensores magnéticos nos rasgos da camisa."
+/>
+
+Um tubo (a camisa), um êmbolo com vedações e uma haste. Ar entrando pelo pórtico de trás empurra o êmbolo e a haste sai; ar entrando pela frente faz a haste voltar. Enquanto um lado recebe ar, o outro precisa **escapar** para a atmosfera, senão o ar preso segura o êmbolo.
+
+O êmbolo tem um anel de ímã. Presos nos rasgos da camisa, dois **sensores magnéticos** (reed ou Hall, como na <LinkAula id="m05-magnetismo/05-sensores-magneticos" />) percebem o ímã e dizem ao CLP: "recuado" ou "avançado". Eles são os <Term id="fim-de-curso">fins de curso</Term> do cilindro, e o programa só passa para o próximo passo quando o sensor confirma o movimento.
+
+### A força
+
+A força é a pressão vezes a área do êmbolo:
+
+$$
+F = p \cdot A = p \cdot \frac{\pi D^2}{4}
+$$
+
+onde $F$ é a força em newtons, $p$ a pressão em N/mm² (1 bar = 0,1 N/mm²) e $D$ o diâmetro do êmbolo em milímetros. No recuo, a área da haste não conta, e a força é um pouco menor.
+
+### Exemplo resolvido: Ø 32 mm a 6 bar
+
+$$
+A = \frac{\pi \cdot 32^2}{4} = 804\,\text{mm}^2
+\qquad
+F = 0{,}6\,\tfrac{\text{N}}{\text{mm}^2} \cdot 804\,\text{mm}^2 \approx 482\,\text{N}
+$$
+
+Cerca de 48 kgf para avançar. Com haste de 12 mm, a área do recuo é $804 - 113 = 691\,\text{mm}^2$, e a força, cerca de 415 N. Na prática, o atrito e a velocidade comem uma parte. É comum escolher o cilindro para que a força necessária fique em torno de 70 % da teórica (valor típico de projeto).
+
+### O ar que ele gasta
+
+Cada ida e volta enche os dois lados da camisa. Para o Ø 32 mm, curso de 100 mm, são cerca de 0,15 L de volume a 6 bar, o que equivale a uns **1,04 L de ar livre** (na pressão da atmosfera) por ciclo. Com 30 ciclos por minuto, são mais de 30 L/min só desse cilindro. Vazamento e cilindro superdimensionado aparecem na conta de luz do compressor.
+
+## A válvula 5/2
+
+<Model3D
+  part="solenoid-valve"
+  annotations
+  cutaway
+  caption="Válvula 5/2 de simples solenoide, em corte: o carretel liga a via 1 à 2 ou à 4. A bobina empurra para um lado; a mola traz de volta."
+/>
+
+A <Term id="valvula-direcional">válvula direcional</Term> 5/2 tem **5 vias** e **2 posições**:
+
+- via **1**: entrada do ar comprimido;
+- vias **2** e **4**: vão para os dois pórticos do cilindro;
+- vias **3** e **5**: escape, com silenciador.
+
+Dentro, um carretel desliza. Numa posição, liga 1 → 4 (ar para trás do êmbolo, a haste sai) e 2 → 3 (frente escapa). Na outra, o contrário. Quem empurra o carretel é a **bobina**, um solenoide como na <LinkAula id="m05-magnetismo/02-eletroimas-e-solenoides" />, normalmente de 24 V CC e poucos watts, com um conector que tem um LED.
+
+Ela existe em dois tipos, e a diferença é o que acontece **sem energia**:
+
+- **Simples solenoide (com mola).** Bobina ligada: avança. Bobina desligada, ou falta de energia: a mola traz o carretel de volta e o cilindro **recua**. O CLP precisa manter a saída ligada o tempo todo em que quer o cilindro avançado.
+- **Duplo solenoide.** Uma bobina para cada lado, e nenhuma mola. Um pulso em Y1 avança; um pulso em Y2 recua. Sem energia, o carretel **fica onde está**, e o cilindro também. É uma memória mecânica.
+
+Existe ainda a 5/3, com uma posição central (que pode bloquear, escapar ou pressurizar os dois lados), usada quando o cilindro precisa parar no meio do curso.
+
+## Explore: a válvula, o cilindro e a falta de energia
+
+<CilindroPneumatico client:visible />
+
+1. Na válvula de simples solenoide, ligue Y1 e espere o cilindro avançar. Agora desmarque "24 V das saídas ligado", como numa parada de emergência. O que acontece?
+2. Repita com a válvula de duplo solenoide. E se você desligar Y1 depois de o cilindro avançar, sem ligar Y2?
+3. Com o cilindro avançado, corte o ar. Ele volta?
+4. Mude a pressão de 6 para 4 bar. Quanto cai a força?
+
+**O que você deve ter visto.** Sem 24 V, a simples solenoide recua sozinha; a duplo solenoide fica avançada. Na duplo solenoide, desligar Y1 não muda nada: só Y2 faz voltar. Sem ar, o cilindro para onde estava (o ar preso e o atrito o seguram, mas não com força confiável). A força cai na mesma proporção da pressão: um terço a menos.
+
+### Qual escolher
+
+Pergunte: **sem energia, o que é seguro para esta máquina?**
+
+- Um empurrador de caixas deve voltar e sair do caminho: simples solenoide.
+- Uma garra que segura uma peça pesada no alto não pode soltar quando falta energia: duplo solenoide, ou uma solução de segurança específica, escolhida na análise de riscos da máquina.
+
+E sempre que o cilindro ficar parado com ar preso, lembre que ele pode se mexer quando alguém soltar uma mangueira.
+
+## Ligando ao CLP
+
+- **Os sensores do cilindro** são de dois ou três fios e vão às entradas, como qualquer sensor de 24 V. Confira na folha de dados se são PNP ou NPN, como na <LinkAula id="m19-comandos-eletricos/06-sensores-e-comando-em-24-v" />.
+- **A bobina** vai a uma saída a transistor ou a relé. Ao desligar, a bobina devolve a energia do campo num pico de tensão. Saídas a transistor costumam ter proteção interna, e muitos conectores de válvula trazem um diodo ou um supressor; sem isso, use um diodo de roda livre, como na aula do <LinkAula id="m09-semicondutores/06-transistor-como-chave">transistor como chave</LinkAula>.
+- **O acionamento manual**, um botãozinho na válvula, avança o cilindro sem o CLP. É ótimo para diagnóstico: se o manual mexe e a bobina não, o defeito é elétrico.
+
+<RealCase title="A garra que soltou a peça">
+
+Numa célula de solda, uma garra pneumática segurava um suporte de aço de 12 kg acima da bancada. Numa queda de energia, a garra abriu e o suporte caiu. A válvula era de simples solenoide: sem 24 V, a mola mandou a garra abrir. A análise de riscos da máquina foi refeita, a válvula foi trocada por uma solução que mantém a garra fechada sem energia, e foi acrescentada uma válvula de bloqueio com escape para a manutenção. O programa não mudou nada: a decisão estava na escolha da válvula.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Escolher a válvula sem pensar na falta de energia.** É a decisão mais importante. Escreva o que deve acontecer sem 24 V e sem ar.
+- **Regular a velocidade estrangulando a entrada.** Com o ar entrando devagar, o cilindro anda aos trancos. O usual é regular o **escape** de cada lado, com as válvulas reguladoras de vazão.
+- **Sensor magnético mal posicionado.** Se ele está no fim do curso exato, pode não acender com o cilindro avançado. Ajuste com o cilindro parado em cada ponta e trave o parafuso.
+- **Bobina de tensão errada.** Uma bobina de 24 V CC em 220 V CA queima na hora; uma de 220 V em 24 V não puxa o carretel.
+- **Mexer com ar no circuito.** Feche, alivie, bloqueie e só então desconecte.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Qual a força teórica de avanço de um cilindro de Ø 50 mm a 6 bar?", answer: 1178, tolerance: 15, unit: "N", explanation: "A = π × 50² ÷ 4 = 1.963 mm². F = 0,6 × 1.963 ≈ 1.178 N." },
+    { type: 'multipla', prompt: "Numa válvula 5/2, para onde vão as vias 3 e 5?", options: [
+      { text: "Para os dois lados do cilindro", feedback: "Essas são as vias 2 e 4." },
+      { text: "Para o escape", correct: true, feedback: "É por elas que o lado sem pressão do cilindro esvazia." },
+      { text: "Para o compressor", feedback: "A entrada do ar é a via 1." },
+    ] },
+    { type: 'multipla', prompt: "Cai a energia com o cilindro avançado. Com válvula de duplo solenoide, o cilindro:", options: [
+      { text: "Recua pela mola", feedback: "A duplo solenoide não tem mola." },
+      { text: "Fica avançado", correct: true, feedback: "O carretel fica onde o último pulso o deixou." },
+      { text: "Para no meio", feedback: "Isso descreve uma 5/3 de centro fechado." },
+    ] },
+    { type: 'vf', prompt: "Numa válvula de simples solenoide, o CLP precisa manter a bobina ligada durante todo o tempo em que quer o cilindro avançado.", answer: true, explanation: "Desligou a bobina, a mola traz o carretel e o cilindro recua." },
+    { type: 'multipla', prompt: "O CLP liga a saída da válvula, o LED do conector acende, mas o cilindro não se mexe. Com o botão de acionamento manual, ele avança. Onde está o defeito?", options: [
+      { text: "No programa do CLP", feedback: "O CLP mandou: o LED acendeu." },
+      { text: "Na bobina ou no conector", correct: true, feedback: "A parte pneumática funciona pelo manual; falta a parte elétrica empurrar o carretel." },
+      { text: "No ar comprimido", feedback: "Com o manual ele avança: o ar está lá." },
+    ] },
+    { type: 'numerica', prompt: "Um cilindro gasta 1 L de ar livre por ciclo e faz 40 ciclos por minuto. Quantos litros de ar livre por minuto?", answer: 40, tolerance: 0.5, unit: "L/min", explanation: "1 × 40 = 40 L/min." },
+  ]}
+/>
+
+## Resumo
+
+- **Ar comprimido** passa por filtro, regulador e válvula geral antes da máquina.
+- A **5/2** liga a entrada a um lado do cilindro e o outro lado ao escape; a **bobina de 24 V** muda o carretel.
+- **Simples solenoide** volta sozinha sem energia; **duplo solenoide** fica onde está.
+- **Força = pressão × área**; no recuo, a haste reduz a área.
+- **Sensores magnéticos** na camisa confirmam recuado e avançado; o acionamento manual separa defeito elétrico de pneumático.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/04-encoder-e-contagem-rapida" />.

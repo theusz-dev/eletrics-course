@@ -1,0 +1,595 @@
+/* Module 29: the widgets of the industrial automation lessons. */
+
+.m29__readouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m29__readout {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--surface);
+}
+
+.m29__readout-value {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.m29__ios {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.m29__io {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.m29__io-dot {
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 1px solid #4a3f22;
+  border-radius: 999px;
+  background: #3a3424;
+}
+
+.m29__io[data-on] .m29__io-dot {
+  border-color: #ffb21f;
+  background: #ffb21f;
+  box-shadow: 0 0 6px #ffb21f;
+}
+
+.m29__mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m29__ok {
+  color: var(--success);
+}
+
+.m29__nok {
+  color: var(--danger);
+}
+
+/* 29.1 pyramid */
+.m29__piramide {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m29__piramide li {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 12rem;
+  max-width: 100%;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--accent-soft);
+  text-align: center;
+}
+
+.m29__piramide small {
+  color: var(--fg-muted);
+}
+
+.m29__piramide-itens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  justify-content: center;
+}
+
+.m29__chip {
+  padding: 0.05rem 0.45rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  font-size: 0.8rem;
+}
+
+.m29__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+/* SVG drawings */
+.m29__tanque,
+.m29__pneu,
+.m29__ondas,
+.m29__grafico,
+.m29__esteira,
+.m29__estacao svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.m29__ondas,
+.m29__grafico {
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+}
+
+:is(.m29__ondas, .m29__grafico, .m29__pneu, .m29__esteira) text {
+  fill: var(--fg-muted);
+  font-size: 11px;
+}
+
+:is(.m29__ondas, .m29__grafico) text {
+  fill: #9aa5ad;
+}
+
+.m29__cadeia {
+  display: grid;
+  grid-template-columns: minmax(5rem, 8rem) 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+.m29__tanque-corpo {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 3;
+}
+
+.m29__tanque-agua {
+  fill: #3a8fd6;
+}
+
+.m29__tanque-fio {
+  stroke: var(--fg-muted);
+  stroke-width: 3;
+}
+
+/* 29.3 pneumatics */
+.m29__pneu-valv {
+  fill: var(--surface);
+  stroke: var(--fg-muted);
+  stroke-width: 2;
+}
+
+.m29__pneu-valv[data-ativa] {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+
+.m29__pneu-bob {
+  fill: var(--surface);
+  stroke: var(--fg-muted);
+  stroke-width: 2;
+}
+
+.m29__pneu-bob[data-on] {
+  fill: #ffb21f;
+}
+
+.m29__pneu-bobtxt {
+  font-weight: 700;
+}
+
+.m29__pneu-mola,
+.m29__pneu-tubo {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 2;
+}
+
+.m29__pneu-tubo[data-ar] {
+  stroke: #3a8fd6;
+  stroke-width: 4;
+}
+
+.m29__pneu-camisa {
+  fill: var(--surface);
+  stroke: var(--fg-muted);
+  stroke-width: 2;
+}
+
+.m29__pneu-embolo {
+  fill: #59616a;
+}
+
+.m29__pneu-haste {
+  fill: #b9c2c9;
+  stroke: #59616a;
+}
+
+.m29__pneu-sensor {
+  fill: #3a3424;
+  stroke: #4a3f22;
+}
+
+.m29__pneu-sensor[data-on] {
+  fill: #ffb21f;
+}
+
+/* 29.4 encoder */
+.m29__onda {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 1.5;
+}
+
+.m29__onda--b {
+  stroke: #ffb21f;
+}
+
+.m29__leitura {
+  stroke: #ff6a4a;
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+
+/* 29.5 GRAFCET */
+.m29__grafcet-lado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.m29__grafcet {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m29__etapa {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.6rem;
+  border: 2px solid var(--border-strong);
+  border-radius: 0.3rem;
+  background: var(--bg);
+}
+
+.m29__etapa b {
+  display: grid;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  border: 2px solid currentcolor;
+  font-family: var(--font-mono);
+}
+
+.m29__etapa span {
+  display: grid;
+  font-size: 0.9rem;
+}
+
+.m29__etapa small {
+  color: var(--fg-muted);
+}
+
+.m29__etapa[data-ativa] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.m29__etapa[data-ativa] b {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.m29__transicao {
+  margin-left: 1.2rem;
+  padding: 0.35rem 0 0.35rem 0.9rem;
+  border-left: 2px solid var(--border-strong);
+  color: var(--fg-muted);
+  font-size: 0.85rem;
+}
+
+.m29__transicao[data-ok] {
+  border-left-color: var(--success);
+  color: var(--success);
+  font-weight: 600;
+}
+
+.m29__estacao {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.m29__est-mesa {
+  fill: #59616a;
+}
+
+.m29__est-peca {
+  fill: #c9a24a;
+}
+
+.m29__est-furo {
+  fill: #0b0d0e;
+}
+
+.m29__est-cil,
+.m29__est-motor {
+  fill: var(--surface);
+  stroke: var(--fg-muted);
+  stroke-width: 2;
+}
+
+.m29__est-haste,
+.m29__est-garra {
+  fill: #b9c2c9;
+  stroke: #59616a;
+}
+
+.m29__est-broca {
+  fill: none;
+  stroke: #9aa5ad;
+  stroke-width: 3;
+}
+
+.m29__ladder summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.m29__ladder[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+/* 29.6 and 29.7 charts */
+.m29__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m29__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m29__curva--mv {
+  stroke: #ffb21f;
+  stroke-width: 1.2;
+  opacity: 0.85;
+}
+
+.m29__sp {
+  stroke: #ff6a4a;
+  stroke-dasharray: 6 4;
+}
+
+.m29__porta {
+  fill: #3a8fd6;
+  opacity: 0.18;
+}
+
+.m29__leg {
+  display: inline-block;
+  width: 1.2rem;
+  height: 0.2rem;
+  margin: 0 0.25rem 0.2rem 0.5rem;
+  vertical-align: middle;
+}
+
+.m29__leg--pv {
+  background: #48d17a;
+}
+
+.m29__leg--sp {
+  background: #ff6a4a;
+}
+
+.m29__leg--mv {
+  background: #ffb21f;
+}
+
+.m29__parada {
+  stroke: #48d17a;
+  stroke-width: 2;
+  opacity: 0.7;
+}
+
+/* 29.8 Modbus */
+.m29__bytes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0.3rem 0;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+}
+
+.m29__bytes span {
+  padding: 0.1rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.3rem;
+  background: var(--surface);
+}
+
+.m29__bytes span[data-crc],
+.m29__crc-leg {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.m29__crc-leg {
+  padding: 0 0.3rem;
+  border: 1px solid;
+  border-radius: 0.3rem;
+}
+
+.m29__bytes--vazio {
+  color: var(--fg-muted);
+  font-style: italic;
+}
+
+.m29__resposta {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.m29__tabela {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.m29__tabela caption {
+  padding-bottom: 0.4rem;
+  color: var(--fg-muted);
+  text-align: left;
+}
+
+.m29__tabela :is(th, td) {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* 29.9 alarms and OEE */
+.m29__alarmes tr[data-prioridade='alta'] td:nth-child(2) {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.m29__alarmes tr[data-prioridade='media'] td:nth-child(2) {
+  color: var(--warning, #b7791f);
+  font-weight: 600;
+}
+
+.m29__alarmes tr[data-reconhecido] {
+  opacity: 0.6;
+}
+
+.m29__alarmes .lw__btn {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.75rem;
+}
+
+.m29__barras {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.m29__barras > div {
+  display: grid;
+  grid-template-columns: 8.5rem 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+.m29__barra {
+  height: 0.8rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.m29__barra span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+/* 29.10 sorting conveyor */
+.m29__correia {
+  fill: #2b2f33;
+}
+
+.m29__feixe {
+  stroke: #ff6a4a;
+  stroke-dasharray: 3 3;
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
+.m29__feixe[data-on] {
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.m29__sens {
+  fill: #1f56c6;
+  stroke: #3a3424;
+}
+
+.m29__sens[data-on] {
+  stroke: #ffb21f;
+  stroke-width: 3;
+}
+
+.m29__placa,
+.m29__haste {
+  fill: #b9c2c9;
+  stroke: #59616a;
+}
+
+.m29__caixa {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 2;
+}
+
+.m29__peca-metal {
+  fill: #9aa5ad;
+  stroke: #59616a;
+}
+
+.m29__peca-plastico {
+  fill: #e05a3a;
+  stroke: #8a2f1c;
+}
+
+.m29__testes {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m29__testes .lw__btn {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+
+.m29__testes p {
+  margin: 0.35rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+@media (width < 30rem) {
+  .m29__cadeia {
+    grid-template-columns: 1fr;
+  }
+
+  .m29__tanque {
+    max-width: 7rem;
+  }
+}
