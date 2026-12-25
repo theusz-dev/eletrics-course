@@ -1,0 +1,150 @@
+---
+titulo: Interfone e controle de acesso
+modulo: m21-casa-inteligente
+ordem: 8
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Comparar interfone de dois fios e interfone IP
+  - Entender como tags e senhas liberam uma porta
+  - Escolher entre fecho elétrico e eletroímã sabendo o que cada um faz sem energia
+  - Garantir a saída em emergência
+prerequisitos:
+  - m17-projetos/04-fechadura-e-porteiro
+tags: [interfone, controle de acesso, tag, fechadura, eletroímã, saída de emergência]
+seguranca: baixa-tensao
+---
+
+import FaltaDeEnergia from '../../../lessons/m21/FaltaDeEnergia';
+
+Faltou energia no prédio e a porta de vidro da entrada, que usa eletroímã, abre com um empurrão. Na casa ao lado, o portão com fecho elétrico continua trancado e só abre pela chave. Os dois se comportam como foram projetados, e quem instalou precisa ter escolhido sabendo disso.
+
+## A ideia: três peças
+
+- **Quem pede**: botão do interfone, leitor de tag, teclado.
+- **Quem decide**: a central do interfone ou o controlador de acesso.
+- **Quem trava**: a fechadura.
+
+A aula <LinkAula id="m17-projetos/04-fechadura-e-porteiro" /> montou o circuito do porteiro. Aqui o foco é escolher as peças e prever falhas.
+
+## Interfone: dois fios ou IP
+
+| | Dois fios (ou poucos fios) | IP |
+| --- | --- | --- |
+| Cabo | par simples, muitas vezes o que já existe | cabo de rede, frequentemente com <Term id="poe">PoE</Term> |
+| Funções | chamar, falar, abrir | vídeo, atender pelo celular, registro |
+| Depende de | quase nada além da fonte | rede, e às vezes nuvem |
+| Falha típica | fio oxidado, fonte fraca | rede caída, serviço fora do ar |
+
+Para a casa que precisa abrir o portão sempre, o sistema simples é uma vantagem. No IP, confira se a chamada funciona na rede local, sem a internet.
+
+## Tags e senhas
+
+A tag de proximidade não tem pilha: o leitor emite um campo e a tag responde com um número. Muitos sistemas baratos só conferem esse número, que pode ser copiado. Para locais que importam, prefira tags com autenticação criptografada, apague da lista as perdidas e não use a mesma senha para todos os moradores. Senha digitada à vista deixa rastro nas teclas.
+
+## Fecho elétrico ou eletroímã?
+
+- O <Term id="fechadura-eletrica">fecho elétrico</Term> (ou fechadura com solenoide que solta a lingueta) recebe um **pulso** para abrir. Sem energia, **continua trancado**. Por dentro, a maçaneta abre.
+- O **eletroímã** segura a porta enquanto recebe **corrente**. Sem energia, **solta**. Por dentro, é preciso um **botão de saída** (que corta a corrente) e, em locais de circulação, um **acionador de emergência**.
+
+Nenhum é "melhor": depende do que se quer proteger quando a energia falha. Numa rota de fuga, a saída vem antes da segurança patrimonial. Prédios e comércios seguem as regras do Corpo de Bombeiros do estado; consulte-as e o responsável pelo projeto antes de instalar.
+
+## Explore: acabou a luz
+
+<FaltaDeEnergia client:visible />
+
+1. No eletroímã, desligue a **energia da rua**. Quem entra?
+2. Ligue a **bateria de reserva** e repita.
+3. Com bateria, marque **botão com defeito** e aperte o botão. Dá para sair? Quebre o **acionador de emergência**.
+4. Troque para o fecho elétrico, sem energia. Quem entra e quem sai?
+
+No passo 3, o botão sozinho não basta: um contato que falha prende a pessoa. O acionador corta a alimentação da fechadura e é a segunda saída independente.
+
+## Exemplo resolvido: a bateria
+
+Um eletroímã consome 0,45 A e o controlador mais o leitor, 0,1 A, em 12 V. Bateria de 7 Ah, com aproveitamento típico de 60 %.
+
+**1. Corrente total:** $0{,}45 + 0{,}1 = 0{,}55\,\text{A}$.
+
+**2. Capacidade utilizável:** $7 \times 0{,}6 = 4{,}2\,\text{Ah}$.
+
+**3. Autonomia:**
+
+$$
+t = \frac{4{,}2}{0{,}55} \approx 7{,}6\,\text{h}
+$$
+
+Uma noite sem energia cabe; dois dias, não. O eletroímã é quem gasta: o fecho, que só puxa corrente no instante da abertura, deixaria a mesma bateria durar muito mais.
+
+<RealCase title="A porta que não fechava depois das 18h">
+
+Um escritório reclamava que o eletroímã soltava no fim do dia. A bateria estava velha e, quando o timer da iluminação desligava a tomada em que a fonte estava ligada, a porta ficava solta. A correção foi alimentar a fonte num circuito sem timer, trocar a bateria e testar a falta de energia uma vez por mês.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- Eletroímã sem botão de saída ou sem acionador de emergência.
+- Fecho elétrico sem chave ou maçaneta por dentro.
+- Bateria nunca testada.
+- Fonte compartilhada com outras cargas, que derruba a tensão na hora de abrir.
+- Sem diodo de proteção na bobina: o pico na hora de desligar queima o controlador (veja <Term id="diodo-de-roda-livre">diodo de roda livre</Term>). Muitos fechos pedem um específico; leia o manual.
+- Leitor do lado de fora que expõe os fios do relé: quem arranca o leitor não pode abrir a porta juntando dois fios. O relé deve ficar do lado de dentro.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Sem energia e sem bateria, o que faz o eletroímã?',
+      options: [
+        { text: 'Solta a porta', correct: true, feedback: 'Ele só segura enquanto há corrente.' },
+        { text: 'Trava a porta', feedback: 'Isso descreve o fecho elétrico.' },
+        { text: 'Mantém o último estado', feedback: 'Sem corrente, o campo desaparece.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'O fecho elétrico sem energia impede sair de dentro, mesmo com maçaneta.',
+      answer: false,
+      explanation: 'A maçaneta é mecânica e abre sem energia.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Onde deve ficar o relé que abre a porta?',
+      options: [
+        { text: 'Do lado de dentro, na área protegida', correct: true, feedback: 'Quem arrancar o leitor não abre a porta.' },
+        { text: 'Dentro do leitor externo', feedback: 'Fica ao alcance de quem está fora.' },
+        { text: 'No portão, ao ar livre', feedback: 'Exposto ao tempo e a mãos alheias.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Bateria de 7 Ah, 60 % aproveitáveis, carga de 0,7 A. Quantas horas?',
+      answer: 6,
+      tolerance: 0.1,
+      unit: 'h',
+      explanation: '7 × 0,6 ÷ 0,7 = 6 h.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Para que serve o acionador de emergência junto da porta?',
+      options: [
+        { text: 'Soltar a fechadura mesmo que o botão ou o controlador falhem', correct: true, feedback: 'É uma saída independente.' },
+        { text: 'Tocar a campainha', feedback: 'Essa é a função do botão do interfone.' },
+        { text: 'Aumentar a força do eletroímã', feedback: 'Ele corta a alimentação.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Separe quem **pede**, quem **decide** e quem **trava**.
+- **Fecho** fica trancado sem energia; **eletroímã** solta.
+- Toda porta precisa de saída por dentro, com alternativa independente.
+- Bateria se calcula e se testa.
+- Tags simples podem ser copiadas; o relé fica do lado de dentro.
+
+Agora junte tudo na oficina: <LinkAula id="m21-casa-inteligente/09-oficina-casa-completa" />.
