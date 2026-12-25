@@ -104,6 +104,7 @@ test.describe('módulo 11: eletrônica digital', () => {
   });
 
   test('the 555 board of lesson 11.5 times one pulse per press', async ({ page }) => {
+    test.setTimeout(60_000);
     const errors = watchErrors(page);
     await page.goto(`${MODULE}05-ci-555/`);
     const widget = await hydrated(page, '.calc555');
@@ -113,8 +114,10 @@ test.describe('módulo 11: eletrônica digital', () => {
     await expect(output).toHaveAttribute('data-saida', 'baixa');
     await widget.getByRole('button', { name: 'Apertar o botão de disparo' }).click();
     await expect(output).toHaveAttribute('data-saida', 'alta');
-    // 1,1 · 220 kΩ · 10 µF = 2,4 s.
-    await expect(output).toHaveAttribute('data-saida', 'baixa', { timeout: 10_000 });
+    // 1,1 · 220 kΩ · 10 µF = 2,4 s. The pulse is counted in drawn frames, at most 0,1 s each
+    // (saida555.ts), so on a busy CI runner rendering the 3D board at a few frames per second
+    // it takes longer than 2,4 s of wall time.
+    await expect(output).toHaveAttribute('data-saida', 'baixa', { timeout: 40_000 });
     errors.expectClean();
   });
 
