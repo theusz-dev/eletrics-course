@@ -1,0 +1,197 @@
+---
+titulo: Liquidificador e furadeira
+modulo: m18-eletrodomesticos
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar por que o motor universal funciona em corrente alternada e gira tão rápido
+  - Relacionar carga, rotação e corrente nesse motor
+  - Reconhecer escovas gastas pela faísca, pela força e pela medida
+  - Diagnosticar um liquidificador e uma furadeira fora da tomada
+prerequisitos:
+  - m08-motores/01-motor-cc
+  - m09-semicondutores/09-tiristores-e-isolamento
+  - m18-eletrodomesticos/01-antes-de-abrir
+tags: [liquidificador, furadeira, motor universal, escovas, comutador, conserto]
+seguranca: rede
+---
+
+import BancadaAparelho from '../../../lessons/m18/BancadaAparelho';
+
+O liquidificador começou a faiscar por baixo, perdeu força e um dia não ligou mais. O dono deu um tapa na base e ele voltou, por uma semana. Esse tapa é uma pista ótima: ele empurrou uma pecinha de carvão que custa pouco e resolve o defeito.
+
+O mesmo motor está na furadeira, no aspirador, no secador e na máquina de costura. Quem entende um conserta todos.
+
+<Callout type="seguranca-rede">
+  Tire o plugue da tomada antes de abrir a base ou de pôr a mão perto da lâmina ou do mandril, e
+  deixe-o à vista. O motor universal chega à rotação máxima em menos de um segundo. Se for mexer na tomada,
+  desligue o disjuntor, sinalize o quadro e confira a ausência de tensão com um instrumento que você
+  acabou de testar. Nunca trabalhe sozinho em rede energizada, e chame um profissional habilitado quando
+  não tiver segurança.
+</Callout>
+
+## Por dentro
+
+<Model3D
+  part="blender"
+  explode
+  annotations
+  caption="Liquidificador. Afaste as peças para ver o acoplamento sob o copo, o motor com o ventilador, o comutador e as duas escovas."
+/>
+
+- **Campo:** duas bobinas fixas num pacote de lâminas de ferro.
+- **Induzido:** a parte que gira, com muitas bobinas pequenas.
+- **<Term id="comutador">Comutador</Term>:** um anel de lâminas de cobre no eixo, ligado às bobinas do induzido.
+- **<Term id="escova">Escovas</Term>:** dois blocos de carvão que uma mola empurra contra o comutador. São feitas para gastar.
+- **Ventilador:** preso ao eixo, sopra ar sobre os enrolamentos.
+- **Acoplamento:** a peça de borracha ou plástico que leva o giro até a lâmina. Costuma ser feita para quebrar antes do motor.
+
+## Um motor de corrente contínua ligado na tomada
+
+O <Term id="motor-universal">motor universal</Term> é um motor com escovas em que o campo e o induzido estão **em série**. A mesma corrente passa pelos dois. Quando a rede inverte, ela inverte nos dois ao mesmo tempo, e o torque continua no mesmo sentido:
+
+$$
+T = k \cdot I_{campo} \cdot I_{induzido} = k \cdot I^2
+$$
+
+em que $T$ é o torque, $k$ depende da construção e $I$ é a corrente. Dobrar a corrente quadruplica o torque. Daí vem a força na partida.
+
+A rotação também surpreende. Um motor de indução de 60 Hz nunca passa de 3.600 rpm. O universal não depende da frequência, e passa fácil de 20.000 rpm. É por isso que um motor pequeno dá conta de triturar gelo.
+
+O que limita a rotação é a <Term id="forca-contraeletromotriz">força contraeletromotriz</Term>, a tensão que o induzido gera ao girar e que se opõe à rede. Quanto mais carga, mais devagar ele gira, menos ele se opõe e mais corrente passa.
+
+### As teclas de velocidade
+
+Há dois jeitos comuns. No primeiro, o campo tem **derivações**: mais espiras deixam o campo mais forte, a força contraeletromotriz aparece em rotação menor e o motor fica mais lento. No segundo, um diodo ou um <Term id="triac">triac</Term> entrega só parte de cada ciclo da rede, como num <Term id="dimmer">dimmer</Term>. A tecla "pulsar" liga direto na velocidade maior.
+
+## Explore: o liquidificador no simulador
+
+<Simulation circuit="m18/liquidificador" layout="esquema+3d" />
+
+1. Com suco no copo, passe pelas teclas 3, 2 e 1. Anote rotação e corrente.
+2. Na 3, compare o copo vazio, o suco e a massa grossa.
+3. Com suco, gaste as escovas. Olhe a faísca e a temperatura.
+4. Volte às escovas boas e trave a lâmina. Conte o tempo até algo mudar.
+
+**O que você deve ter visto.**
+
+| Situação                | Rotação    | Corrente |
+| ----------------------- | ---------- | -------- |
+| Suco, velocidade 3      | 16.100 rpm | 4,0 A    |
+| Suco, velocidade 2      | 14.700 rpm | 3,2 A    |
+| Suco, velocidade 1      | 13.200 rpm | 2,6 A    |
+| Copo vazio, na 3        | 25.200 rpm | 3,0 A    |
+| Massa grossa, na 3      | 12.000 rpm | 4,7 A    |
+| Escovas gastas, na 3    | 12.400 rpm | 3,1 A    |
+| Lâmina travada          | 0 rpm      | 8,7 A    |
+
+Compare a massa com as escovas gastas. A rotação é quase a mesma, mas a corrente **sobe** com a carga e **cai** com o mau contato. Rotação baixa com corrente alta é esforço. Rotação baixa com corrente baixa é caminho ruim.
+
+Com a lâmina travada, a corrente dobra e o ventilador do motor para. Em cerca de 30 segundos o enrolamento passa de 120 °C e o <Term id="fusivel-termico">fusível térmico</Term> abre de vez.
+
+## Escovas: a peça que gasta
+
+Uma escova nova tem de 10 mm a 20 mm de carvão. Perto de 5 mm a mola perde força, o contato falha e a faísca cresce. A faísca aquece e escurece o comutador, que passa a gastar a escova mais depressa. Trocar cedo sai barato.
+
+- **Faísca pequena e azulada**, junto à escova, é normal.
+- **Faísca que dá a volta no comutador** é defeito: escova no fim, comutador sujo ou bobina do induzido em curto.
+- **Troque sempre o par,** com escovas da mesma medida, e confira se elas deslizam livres no suporte.
+- **Comutador escuro** se limpa com pano e álcool isopropílico. Nos muito marcados, usa-se lixa fina própria, girando o eixo. Lixa com metal não, porque deixa partículas que fecham curto entre as lâminas.
+- **Amaciamento:** depois da troca, deixe girar sem carga por alguns minutos, para o carvão pegar a curva do comutador.
+
+## O que medir
+
+Com o plugue fora da tomada e a tecla apertada, os dois pinos enxergam o motor inteiro em série: campo, escova, induzido, escova, campo. Nos aparelhos de 127 V deste porte o valor fica em torno de alguns ohms até poucas dezenas.
+
+- **OL em qualquer posição:** cabo, chave, fusível térmico, escova ou campo.
+- **OL que vira um valor ao girar o eixo:** escova ou comutador.
+- **Valor bom e motor parado que ronca:** eixo preso.
+
+Gire o eixo devagar durante a medida. Uma escova ruim aparece como um valor que salta.
+
+## Na bancada: ache o defeito
+
+<BancadaAparelho client:visible aparelho="liquidificador" />
+
+Repare que as escovas gastas aparecem como circuito aberto **no induzido**. Quem não olha as escovas conclui que o motor queimou e joga fora um aparelho com um defeito barato.
+
+## E a furadeira?
+
+A furadeira tem o mesmo motor, com quatro diferenças:
+
+- **Engrenagens** entre o motor e o mandril: 20.000 rpm viram cerca de 3.000 rpm, com mais torque.
+- **Gatilho com triac:** quanto mais se aperta, maior a parte de cada ciclo que chega ao motor. Furadeira que só funciona no máximo costuma ter o triac do gatilho em curto. A que não liga, com escovas boas, costuma ter o gatilho aberto.
+- **Chave de reversão:** inverte a ligação do induzido em relação ao campo. Inverter o plugue não mudaria nada, porque os dois inverteriam juntos.
+- **Escovas acessíveis por fora,** em muitos modelos, por duas tampas de rosca.
+
+O pó de alvenaria entra no motor e risca o comutador. Soprar as aberturas depois de cada uso, com a furadeira desligada, aumenta a vida das escovas.
+
+## Exemplo resolvido: quanto a reatância segura a corrente
+
+Um motor de 127 V mede 9,3 Ω entre os pinos. Travado, ele puxa 8,7 A.
+
+**1. Só com a resistência,** a corrente seria $127/9{,}3 = 13{,}7\,\text{A}$.
+
+**2. A impedância real** é $Z = 127/8{,}7 = 14{,}6\,\Omega$.
+
+**3. A diferença** é a <Term id="reatancia">reatância</Term> das bobinas: $X = \sqrt{14{,}6^2 - 9{,}3^2} = 11{,}3\,\Omega$.
+
+**4. A conclusão.** Em motores, a resistência do ohmímetro serve para achar circuito aberto ou curto, e **não** para calcular a corrente de trabalho.
+
+**5. O calor.** Travado, o motor transforma em calor $R \cdot I^2 = 9{,}3 \times 8{,}7^2 \approx 700\,\text{W}$, sem ventilação. Meio minuto basta para queimá-lo se não houver proteção.
+
+<RealCase title="A massa de pão e o cheiro de queimado">
+
+Um liquidificador chega mudo. O dono fazia massa de pão nele toda semana. A bancada mostra o fusível térmico aberto, com escovas e enrolamentos bons. O fusível é trocado por outro da mesma temperatura, e o aparelho funciona. O técnico só dá o serviço por terminado depois de explicar a causa: massa pesada segura o motor numa rotação em que ele puxa mais corrente e ventila menos. Para pão, batedeira. Sem essa conversa, o fusível voltaria a abrir.
+
+</RealCase>
+
+## Vale a pena consertar?
+
+Escovas, chave, acoplamento e vedação do copo quase sempre compensam. Campo aberto dentro da bobina ou induzido em curto pedem outro motor, e num liquidificador simples isso chega perto do preço de um novo. Numa furadeira boa, um induzido novo pode valer a pena.
+
+## Erros comuns e segurança
+
+- **Testar com a lâmina exposta.** Tire o copo antes de ligar, e mantenha os dedos longe do acoplamento.
+- **Ligar o motor sem carga por muito tempo.** Vazio, ele gira acima da rotação para que foi feito.
+- **Trocar uma escova só.** A velha gasta a nova.
+- **Pôr óleo no comutador.** Óleo e pó de carvão formam uma pasta que conduz.
+- **Eliminar o fusível térmico** com um pedaço de fio. O próximo travamento vira incêndio.
+- **Lavar a base.** A água entra na chave e faz a corrente fugir para a carcaça.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que o motor universal gira no mesmo sentido nos dois semiciclos da rede?", options: [
+      { text: "Porque o campo e o induzido invertem juntos", correct: true, feedback: "O torque é o produto das duas correntes. Com as duas invertidas, o sinal não muda." },
+      { text: "Porque um diodo corta o semiciclo negativo", feedback: "Alguns aparelhos usam um diodo para reduzir a velocidade, mas o motor funciona com a onda inteira." },
+      { text: "Porque o rotor é um ímã permanente", feedback: "No motor universal, os dois lados são bobinas. Com ímã, ele não funcionaria em corrente alternada." },
+    ] },
+    { type: 'numerica', prompt: "Num motor universal, a corrente sobe de 2 A para 6 A. O torque fica quantas vezes maior, sem contar a saturação do ferro?", answer: 9, tolerance: 0.1, unit: "vezes", explanation: "O torque vai com o quadrado da corrente: (6/2)² = 9." },
+    { type: 'multipla', prompt: "O liquidificador está lento, com faísca grande, e a corrente está menor que o normal. O que é mais provável?", options: [
+      { text: "Alimento pesado demais", feedback: "A carga pesada faz a corrente subir, não cair." },
+      { text: "Escovas gastas", correct: true, feedback: "O mau contato entra em série com o motor: menos corrente, menos força e mais faísca." },
+      { text: "Lâmina travada", feedback: "Travado, o motor não gira e a corrente dobra." },
+    ] },
+    { type: 'multipla', prompt: "A furadeira só funciona na velocidade máxima, com o gatilho apertado de leve. Onde está o defeito?", options: [
+      { text: "Nas escovas", feedback: "Escova ruim tira força e aumenta a faísca, mas não impede o controle." },
+      { text: "No triac do gatilho, em curto", correct: true, feedback: "Em curto, ele conduz o ciclo inteiro, e o motor recebe toda a tensão." },
+      { text: "Nas engrenagens", feedback: "Engrenagem gasta faz barulho ou patina. O motor continuaria obedecendo ao gatilho." },
+    ] },
+    { type: 'numerica', prompt: "Um motor de liquidificador de 127 V puxa 7,5 A travado. Qual é a impedância dele?", answer: 16.9, tolerance: 0.3, unit: "Ω", explanation: "Z = V/I = 127/7,5 = 16,9 Ω. O ohmímetro mostraria menos, porque não vê a reatância." },
+    { type: 'vf', prompt: "Inverter a posição do plugue na tomada faz a furadeira girar ao contrário.", answer: false, explanation: "Campo e induzido inverteriam juntos, e o sentido seria o mesmo. A reversão troca a ligação de um em relação ao outro." },
+  ]}
+/>
+
+## Resumo
+
+- No **motor universal**, campo e induzido estão em série, e ele funciona em corrente contínua ou alternada.
+- Ele não depende da frequência e passa de **20.000 rpm**. Mais carga, menos rotação e mais corrente.
+- Rotação baixa com corrente **alta** é esforço. Com corrente **baixa**, é mau contato.
+- **Escovas** gastam por projeto: troque o par e limpe o comutador.
+- Escova sem contato parece motor queimado no ohmímetro. **Olhe antes de condenar.**
+- Travado, o motor esquenta em segundos, e o fusível térmico só abre uma vez.
+
+O próximo motor não tem escovas e trabalha fechado, sem que ninguém possa abri-lo: <LinkAula id="m18-eletrodomesticos/05-geladeira-e-ar-condicionado" />.

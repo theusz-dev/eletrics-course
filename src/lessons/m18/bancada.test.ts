@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { findDevice } from '../../engine/devices';
 import { APPLIANCES, LEADS, measure, pickFault, reading, type ApplianceId } from './bancada';
+import compressor from './compressor.circuit';
 import ferro from './ferro.circuit';
+import liquidificador from './liquidificador.circuit';
 
 const read = (appliance: ApplianceId, fault: string, a: string, b: string) => {
   const it = APPLIANCES[appliance];
@@ -22,7 +25,7 @@ describe('iron on the bench', () => {
 
   it('reads the element through the plug when only the insulation failed', () => {
     expect(reading(read('ferro', 'fuga', 'P1', 'P2'))).toBe('13,9 Ω');
-    expect(reading(read('ferro', 'fuga', 'P1', 'B'))).toBe('18,0 kΩ');
+    expect(reading(read('ferro', 'fuga', 'P1', 'B'))).toBe('3,0 kΩ');
   });
 
   it('reads OL to the base when the insulation is good', () => {
@@ -66,6 +69,48 @@ describe('fan on the bench', () => {
   it('hides the open auxiliary winding from the plug', () => {
     expect(reading(read('ventilador', 'auxiliar', 'P1', 'P2'))).toBe('35,6 Ω');
     expect(read('ventilador', 'auxiliar', 'A', 'C')).toBe(Infinity);
+  });
+});
+
+describe('blender and compressor on the bench', () => {
+  it('uses the resistance of the simulated blender motor', () => {
+    const motor = findDevice('universal-motor')!.info.params.resistance!.default;
+    const ohms = APPLIANCES.liquidificador.parts
+      .filter((p) => ['campo1', 'induzido', 'campo2'].includes(p.id))
+      .reduce((sum, p) => sum + p.ohms, 0);
+    expect(ohms).toBe(motor);
+    expect(liquidificador.elements.some((e) => e.type === 'universal-motor')).toBe(true);
+    expect(reading(read('liquidificador', 'mancal', 'P1', 'P2'))).toBe('9,4 Ω');
+  });
+
+  it('uses the windings of the simulated compressor', () => {
+    const m = compressor.elements.find((e) => e.id === 'M1') as unknown as {
+      params: { power: number; auxResistance: number };
+    };
+    // 7 Ω per winding in the 250 W reference motor, scaled by 1/P.
+    const run = (7 * 250) / m.params.power;
+    const ohms = (id: string) => APPLIANCES.compressor.parts.find((p) => p.id === id)!.ohms;
+    expect(ohms('marcha')).toBeCloseTo(run, -0.5);
+    expect(ohms('partida')).toBeCloseTo(run + m.params.auxResistance, -0.5);
+  });
+
+  it('adds C–R and C–S between S and R', () => {
+    expect(reading(read('compressor', 'rele', 'S', 'R'))).toBe('50,2 Ω');
+    expect(read('compressor', 'rele', 'L1', 'L2')).toBe(Infinity);
+    expect(reading(read('compressor', 'fuga', 'C', 'B'))).toBe('3,0 kΩ');
+  });
+
+  it('every fault can be told apart from the others', () => {
+    for (const a of Object.values(APPLIANCES)) {
+      const points = a.points.map((p) => p.id);
+      const seen = a.faults.map((f) =>
+        JSON.stringify([
+          points.map((x) => points.map((y) => reading(measure(a, f, x, y)))),
+          (a.tests ?? []).map((t) => f.tests?.[t.id] ?? t.normal),
+        ]),
+      );
+      expect(new Set(seen).size, a.id).toBe(a.faults.length);
+    }
   });
 });
 

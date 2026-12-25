@@ -38,7 +38,7 @@ export default defineDevice({
       temperature: { label: 'Temperatura no fusível', unit: '°C' },
     },
   },
-  links: { heater: ['heating-element', 'ac-motor-1ph-cap'] },
+  links: { heater: ['heating-element', 'ac-motor-1ph-cap', 'universal-motor'] },
   create({ id, params, pins: [a, b] }) {
     let heat: Heat | undefined;
     let blown = false;
