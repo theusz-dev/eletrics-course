@@ -91,3 +91,9 @@ describe('parseSI', () => {
     expect(parseSI('4,7,1')).toBeNaN();
   });
 });
+
+describe('formatSI with vanishing values', () => {
+  it('reads what is left of a decayed signal as zero instead of throwing', () => {
+    for (const value of [5e-324, -1e-310, 1e-20]) expect(formatSI(value, 'V')).toBe('0\u00a0V');
+  });
+});
