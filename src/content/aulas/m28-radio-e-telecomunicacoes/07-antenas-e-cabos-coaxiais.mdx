@@ -1,0 +1,166 @@
+---
+titulo: Antenas de TV e cabos coaxiais
+modulo: m28-radio-e-telecomunicacoes
+ordem: 7
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Reconhecer as partes de uma antena yagi e explicar o papel de cada uma
+  - Explicar o que é a impedância característica de um cabo coaxial e por que a TV usa 75 Ω
+  - Calcular a ROE de um descasamento e a perda de um cabo pelo comprimento e pela frequência
+  - Fazer a conta de níveis do telhado até a TV, em dBµV, e escolher antena, cabo, divisor e amplificador
+  - Instalar uma antena externa com segurança
+prerequisitos:
+  - m13-sem-fio/02-antenas
+  - m28-radio-e-telecomunicacoes/01-do-som-a-onda-de-radio
+tags: [antena de TV, yagi, dipolo, cabo coaxial, RG-6, impedância característica, ROE, dBµV, conector F, TV digital]
+seguranca: baixa-tensao
+---
+
+import AntenaDaTV from '../../../lessons/m28/AntenaDaTV.tsx';
+
+A TV pega todos os canais na sala, mas no quarto um canal trava e outro nem aparece. O cliente já comprou um amplificador, e piorou. Esse é o chamado mais comum de quem instala antenas, e quase sempre se resolve com uma conta de somar e subtrair decibéis, do telhado até a TV, sem trocar a TV nem adivinhar.
+
+<Callout type="perigo" title="Antena no telhado">
+  A maioria dos acidentes com antenas é queda do telhado ou contato com a rede elétrica dos postes. Nunca
+  instale, aponte ou retire antena perto dos fios da rua: o mastro ou o cabo encostando num fio da rede
+  mata. Não suba em telhado sozinho, com chuva ou vento, nem sem cinto preso a um ponto firme (trabalho
+  em altura segue a NR-35). O mastro metálico é ligado ao sistema de aterramento e de proteção contra
+  descargas do prédio, conforme o projeto dele. Em telhado alto ou com rede perto, chame um profissional.
+</Callout>
+
+## A antena yagi
+
+A antena externa de TV mais comum é a <Term id="antena-yagi">yagi</Term>, aquela "espinha de peixe" de alumínio. Só um dos elementos dela está ligado ao cabo: o **dipolo**. Os outros são varetas soltas que funcionam por indução.
+
+<Model3D
+  part="yagi-antenna"
+  annotations
+  caption="Antena yagi de UHF para TV digital, com o refletor atrás, o dipolo dobrado com o balun e os diretores na frente. A ponta com os diretores aponta para as torres."
+/>
+
+- O <Term id="dipolo">dipolo</Term> tem perto de meia onda: uns 24 cm no meio da faixa de TV. Na yagi ele é **dobrado** (uma volta de vareta), o que sobe a impedância dele para cerca de 300 Ω.
+- O **refletor**, atrás, é um pouco maior que o dipolo. Ele capta o sinal que passou e o reirradia de volta, na fase certa para somar.
+- Os **diretores**, na frente, são um pouco menores. Eles "puxam" o sinal para a ponta da antena e estreitam o feixe.
+- O <Term id="balun">balun</Term>, na caixinha do dipolo, passa dos 300 Ω equilibrados do dipolo dobrado para os 75 Ω do cabo coaxial.
+
+Mais diretores, mais ganho e feixe mais estreito: uma yagi de 10 elementos tem ganho típico de 8 dB sobre um dipolo; uma de 20, uns 12 dB. O ganho não vem do nada: a antena só concentra a recepção numa direção. Por isso ela precisa ser **apontada** para as torres, e uma yagi grande mal apontada pode ser pior que uma pequena bem apontada.
+
+A TV aberta no Brasil é transmitida com **polarização horizontal**: os elementos da antena ficam deitados, paralelos ao chão.
+
+## O cabo coaxial
+
+O <Term id="cabo-coaxial">cabo coaxial</Term> tem um condutor central, um isolante grosso em volta (o dielétrico, de espuma ou de polietileno sólido), uma blindagem de malha e de fita de alumínio e a capa. O sinal anda entre o condutor central e a blindagem, preso dentro do cabo. Por fora, a blindagem impede que o cabo vire antena e capte ruído.
+
+### Impedância característica
+
+Numa frequência alta, o cabo não é mais um fio comum: o sinal anda por ele como uma onda, e a razão entre tensão e corrente dessa onda é fixa, dada só pela geometria e pelo dielétrico. É a <Term id="impedancia-caracteristica">impedância característica</Term> $Z_0$:
+
+$$
+Z_0 = \frac{138}{\sqrt{\varepsilon_r}}\,\log_{10}\frac{D}{d}
+$$
+
+com $D$ o diâmetro interno da malha, $d$ o do condutor central e $\varepsilon_r$ a constante dielétrica do isolante. Ela **não depende do comprimento**: um cabo de 75 Ω tem 75 Ω com 1 m ou com 100 m. TV e TV a cabo usam **75 Ω** (RG-6, RG-59); rádios de comunicação e Wi-Fi usam **50 Ω** (RG-58, RG-213).
+
+### Descasamento e ROE
+
+Quando o cabo termina numa carga com a mesma impedância, toda a onda entra na carga. Quando a carga é diferente, parte volta, e a onda que vai e a que volta formam uma **onda estacionária**. A <Term id="roe">relação de onda estacionária</Term> (ROE, ou SWR em inglês) mede isso:
+
+$$
+\Gamma = \frac{Z_L - Z_0}{Z_L + Z_0} \qquad \text{ROE} = \frac{1 + |\Gamma|}{1 - |\Gamma|}
+$$
+
+Um cabo de 50 Ω ligado numa TV de 75 Ω: $\Gamma = 0{,}2$ e ROE de 1,5. A perda por isso é pequena, menos de 0,2 dB. O problema maior de usar o cabo errado na TV é outro: o RG-58 perde o dobro do RG-6 por metro na faixa de TV.
+
+### Atenuação
+
+Todo cabo perde sinal, e perde mais quanto maior a frequência e o comprimento. As perdas se dão em decibéis por 100 m. Valores típicos em 600 MHz: RG-6, uns 17 dB/100 m; RG-59, uns 27 dB/100 m; RG-58 (de 50 Ω), uns 43 dB/100 m. Cada conector F bem feito perde uns 0,3 dB; mal feito (malha encostando no pino, pino curto, conector frouxo), vários decibéis, e ainda deixa entrar interferência.
+
+## Níveis em dBµV
+
+O sinal na entrada da TV é medido em <Term id="decibel">decibéis</Term> em relação a 1 µV, o **dBµV**. Como tudo é em decibéis, a conta da instalação é só somar e subtrair: o nível no telhado, mais o ganho da antena e do amplificador, menos a perda de cabo, conectores e divisores. Valores típicos de um receptor de TV digital:
+
+| Nível na entrada da TV | O que acontece |
+| --- | --- |
+| Abaixo de 35 dBµV | Sem sinal |
+| 35 a 45 dBµV | Imagem trava, quadradinhos, som cortando, pior com chuva |
+| 45 a 85 dBµV | Imagem perfeita |
+| Acima de 85 dBµV | A entrada satura: trava de novo |
+
+A TV digital não piora aos poucos como a analógica, com chuvisco. Ela fica perfeita até um ponto e, logo abaixo dele, trava e some. É o **efeito penhasco**, e é por isso que a instalação precisa de folga.
+
+## Explore: do telhado até a TV
+
+<AntenaDaTV client:visible />
+
+A casa está num bairro afastado, com uma antena interna perto da TV: a imagem está no limite. Troque a antena pela yagi de 10 elementos no telhado. Depois ponha um divisor para 4 TVs e aumente o cabo para 40 m. Por fim, ligue o amplificador de mastro e mude a casa para a cidade, perto das torres.
+
+**O que você deve ter visto.** Com a antena interna, 44,9 dBµV: no limite, trava com chuva. A yagi no telhado leva a uns 61 dBµV, com folga. O divisor de 4 saídas e os 40 m de cabo tiram juntos uns 14 dB: o sinal cai para perto de 49 dBµV e a folga quase acaba. O amplificador resolve no bairro afastado, mas na cidade, perto das torres, ele leva o sinal acima de 85 dBµV e a TV satura: é o caso do cliente do começo da aula, para quem o amplificador piorou tudo.
+
+## Exemplo resolvido: o sítio com duas TVs
+
+Um sítio a 60 km das torres tem 43 dBµV de sinal no telhado (com uma antena de referência). A instalação: yagi de 20 elementos (12 dB), 30 m de RG-6, dois conectores e um divisor para duas TVs. O canal mais alto que interessa é o 40, em 629 MHz.
+
+**1. A perda do cabo.** Em 629 MHz, o RG-6 perde cerca de 17,6 dB/100 m. Em 30 m:
+
+$$
+17{,}6 \cdot \frac{30}{100} \approx 5{,}3\,\text{dB}
+$$
+
+**2. A conta.**
+
+$$
+43 + 12 - 5{,}3 - 0{,}6 - 3{,}5 \approx 45{,}6\,\text{dBµV}
+$$
+
+**3. A avaliação.** Acima de 45 dBµV, mas com folga quase nenhuma: na primeira chuva forte, trava. Com um amplificador de 20 dB no mastro, chega a uns 65 dBµV, no meio da faixa boa e longe da saturação. Aqui o amplificador é a solução certa. E com RG-59 no lugar do RG-6, a perda do cabo subiria para uns 8,3 dB e o sinal ficaria abaixo de 45 dBµV sem o amplificador.
+
+<RealCase title="A TV do quarto que travava">
+
+Num sobrado, a TV da sala pegava bem e a do quarto travava. O técnico mediu com um medidor de campo: 58 dBµV na sala e 39 dBµV no quarto. O cabo do quarto tinha 25 m de RG-59 velho, com dois conectores enroscados à mão, a malha desfiada encostando no pino, e uma emenda torcida com fita isolante no meio do caminho. Trocado por RG-6 com conectores de compressão e sem emenda, o quarto passou a 54 dBµV, sem amplificador nenhum.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Comprar amplificador primeiro.** Meça ou faça a conta antes. Perto das torres, amplificador satura a TV.
+- **Emendar cabo coaxial torcendo os fios.** A emenda vira descasamento e porta de entrada de interferência. Use conector F nas duas pontas e uma emenda F-F.
+- **Usar cabo de 50 Ω ou cabo de som.** Perde muito mais e não tem a blindagem certa.
+- **Antena mal apontada ou na vertical.** A yagi aponta para as torres, deitada (polarização horizontal).
+- **Mexer em antena perto da rede elétrica, ou subir sozinho no telhado.** Queda e choque são as causas de acidente grave nesse serviço.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual elemento da yagi está ligado ao cabo?", options: [
+      { text: "O refletor", feedback: "O refletor funciona por indução, sem ligação." },
+      { text: "O dipolo", correct: true, feedback: "Só ele; os outros elementos atuam por indução." },
+      { text: "Todos os diretores", feedback: "Os diretores são varetas soltas." },
+    ] },
+    { type: 'numerica', prompt: "Um cabo de 50 Ω termina numa carga de 75 Ω. Qual é a ROE?", answer: 1.5, tolerance: 0.02, explanation: "Γ = (75 − 50)/(75 + 50) = 0,2; ROE = 1,2/0,8 = 1,5." },
+    { type: 'numerica', prompt: "Um cabo perde 18 dB/100 m no canal da TV. Quanto perdem 25 m?", answer: 4.5, tolerance: 0.05, unit: "dB", explanation: "18 × 25/100 = 4,5 dB." },
+    { type: 'numerica', prompt: "Sinal de 50 dBµV no telhado, antena de 8 dB, 4 dB de cabo e um divisor de 3,5 dB. Qual é o nível na TV?", answer: 50.5, tolerance: 0.1, unit: "dBµV", explanation: "50 + 8 − 4 − 3,5 = 50,5 dBµV." },
+    { type: 'multipla', prompt: "Uma casa a 3 km das torres instalou amplificador e a imagem passou a travar. Por quê?", options: [
+      { text: "O sinal ficou forte demais e saturou a entrada da TV", correct: true, feedback: "Acima de uns 85 dBµV, a TV trava como se o sinal fosse fraco." },
+      { text: "O amplificador inverteu a polarização", feedback: "Amplificador não muda a polarização." },
+      { text: "O cabo ficou curto demais", feedback: "Cabo curto só perde menos." },
+    ] },
+    { type: 'multipla', prompt: "A impedância característica de 75 Ω de um cabo depende de quê?", options: [
+      { text: "Do comprimento do cabo", feedback: "Ela não depende do comprimento." },
+      { text: "Da razão entre os diâmetros da malha e do condutor central e do dielétrico", correct: true, feedback: "Só da geometria e do isolante." },
+      { text: "Da frequência do canal", feedback: "Na faixa de uso, ela é praticamente constante." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **yagi** tem refletor, **dipolo** (o único ligado ao cabo) e diretores; precisa ser **apontada** e fica **deitada**.
+- O **balun** passa dos 300 Ω do dipolo dobrado aos **75 Ω** do cabo de TV.
+- A **impedância característica** vem da geometria do cabo; carga diferente dá **ROE** e reflexão.
+- Cabo perde mais com **frequência e comprimento**; conector mal feito perde vários decibéis.
+- A instalação é uma **conta em dBµV**: a TV digital quer entre **45 e 85 dBµV**.
+- **Longe da rede elétrica**, nunca sozinho no telhado, mastro aterrado.
+
+E quando não há cabo nenhum entre as duas pontas? Até onde o sinal chega: <LinkAula id="m28-radio-e-telecomunicacoes/08-propagacao-e-alcance" />.

@@ -33,6 +33,10 @@ function pickLive(frame: SimFrame | null, id: string, keys: string[] | undefined
   return out;
 }
 
+/** ARIA numbers must be plain decimals: `1.06e-10` (a 106 pF slider) is invalid. */
+const ariaNumber = (n: number) =>
+  n.toLocaleString('en-US', { useGrouping: false, maximumFractionDigits: 20 });
+
 export const ElementGlyph = memo(function ElementGlyph({
   view,
   uid,
@@ -164,9 +168,9 @@ export const ElementGlyph = memo(function ElementGlyph({
     } else if (control.kind === 'slider') {
       const { min, max } = sliderRange(control);
       a11y.role = 'slider';
-      a11y['aria-valuemin'] = min;
-      a11y['aria-valuemax'] = max;
-      a11y['aria-valuenow'] = Number(value);
+      a11y['aria-valuemin'] = ariaNumber(min);
+      a11y['aria-valuemax'] = ariaNumber(max);
+      a11y['aria-valuenow'] = ariaNumber(Number(value));
       a11y['aria-valuetext'] = formatControlValue(control, value);
     } else {
       a11y.role = 'button';
