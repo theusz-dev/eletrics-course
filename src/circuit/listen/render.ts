@@ -31,6 +31,29 @@ export interface Listening {
   supplyWatts: number;
   /** Harmonic distortion of the loudspeaker voltage (0–1); only for a pure tone. */
   distortion?: number;
+  /** Pitch of the sound (Hz), when the circuit makes it itself (an oscillator). */
+  frequency?: number;
+}
+
+/** Pitch from the rising zero crossings (with a little hysteresis); undefined without them. */
+export function pitchOf(v: ArrayLike<number>, rate: number): number | undefined {
+  let peak = 0;
+  for (let k = 0; k < v.length; k++) peak = Math.max(peak, Math.abs(v[k]!));
+  if (peak === 0) return undefined;
+  let armed = false;
+  let first = -1;
+  let last = -1;
+  let cycles = 0;
+  for (let k = 0; k < v.length; k++) {
+    if (v[k]! < -0.2 * peak) armed = true;
+    else if (armed && v[k]! > 0.2 * peak) {
+      armed = false;
+      if (first < 0) first = k;
+      else cycles++;
+      last = k;
+    }
+  }
+  return cycles > 0 ? (cycles * rate) / (last - first) : undefined;
 }
 
 /** Total harmonic distortion of whole periods of a tone sampled at `rate`. */
@@ -56,7 +79,9 @@ export function harmonicDistortion(v: ArrayLike<number>, frequency: number, rate
 export function renderListening(doc: CircuitDoc, params: Params): Listening {
   const speaker = doc.elements.find((el) => el.type === 'loudspeaker');
   if (!speaker) throw new Error('O circuito não tem alto-falante.');
-  const source = doc.elements.find((el) => el.type === 'audio-source');
+  const source = doc.elements.find(
+    (el) => el.type === 'audio-source' || el.type === 'electret-mic',
+  );
   const supplies = doc.elements.filter((el) => el.type === 'dc-voltage' || el.type === 'battery');
   const elements = doc.elements.map((el) =>
     el.type === 'wire' ? el : { ...el, params: { ...el.params, ...params[el.id] } },
@@ -74,15 +99,18 @@ export function renderListening(doc: CircuitDoc, params: Params): Listening {
   });
 
   const sourceParams = source ? { ...source.params, ...params[source.id] } : {};
-  const tone = (sourceParams.signal ?? 'tom') === 'tom';
+  const tone = source !== undefined && (sourceParams.signal ?? 'tom') === 'tom';
   const frequency = Number(sourceParams.frequency ?? 440);
-  // A tone records whole periods; a clip records exactly one repetition.
+  // A tone records whole periods; a clip records exactly one repetition; a
+  // circuit with no source makes its own sound, recorded for a fixed time.
   const count = tone
     ? Math.round((Math.max(1, Math.round(TONE_SECONDS * frequency)) / frequency) * LISTEN_RATE)
-    : Math.round(CLIP_SECONDS * LISTEN_RATE);
+    : Math.round((source ? CLIP_SECONDS : TONE_SECONDS) * LISTEN_RATE);
 
   sim.refresh();
-  for (let k = 0; k < SETTLE * LISTEN_RATE; k++) {
+  // An oscillator also needs time to start.
+  const settle = source ? SETTLE : 4 * SETTLE;
+  for (let k = 0; k < settle * LISTEN_RATE; k++) {
     sim.step();
     if (k % CHUNK === 0) sim.clearSamples();
   }
@@ -113,6 +141,15 @@ export function renderListening(doc: CircuitDoc, params: Params): Listening {
   warm.set(current, lead);
   pressure.set(pressureFromCurrent(warm, 1 / LISTEN_RATE, spec).subarray(lead));
 
+  // A free-running sound does not end where it began: fade the ends so the loop does not click.
+  if (!source) {
+    const ramp = Math.round(0.005 * LISTEN_RATE);
+    for (let k = 0; k < ramp; k++) {
+      pressure[k]! *= k / ramp;
+      pressure[count - 1 - k]! *= k / ramp;
+    }
+  }
+
   let square = 0;
   let watts = 0;
   for (let k = 0; k < count; k++) {
@@ -123,7 +160,15 @@ export function renderListening(doc: CircuitDoc, params: Params): Listening {
   const voltage = tone
     ? Array.from(current, (i, k) => (Math.abs(i) > 1e-9 ? power[k]! / i : 0))
     : undefined;
+  // The mean is removed: a single-supply oscillator sits on a DC level.
+  const mean = source ? 0 : current.reduce((a, b) => a + b, 0) / count;
   return {
+    frequency: source
+      ? undefined
+      : pitchOf(
+          current.map((i) => i - mean),
+          LISTEN_RATE,
+        ),
     pressure,
     spl: splOf(Math.sqrt(square / count)),
     speakerWatts: watts / count,

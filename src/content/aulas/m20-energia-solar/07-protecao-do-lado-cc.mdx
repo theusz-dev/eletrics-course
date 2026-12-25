@@ -1,0 +1,108 @@
+---
+titulo: Proteção do lado CC
+modulo: m20-energia-solar
+ordem: 7
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Explicar por que o arco em corrente contínua não se apaga sozinho
+  - Identificar fusíveis, DPS e chave seccionadora numa string box
+  - Entender o aterramento e o desligamento rápido
+  - Conferir numa proposta se as proteções estão previstas
+prerequisitos:
+  - m07-instalacoes/03-disjuntores-dr-e-dps
+  - m20-energia-solar/02-paineis-em-serie-e-em-paralelo
+tags: [energia solar, arco elétrico, corrente contínua, string box, DPS, aterramento, NBR 16690, NBR 17193]
+seguranca: rede
+---
+
+import ArcView from '../../../lessons/m20/ArcView.tsx';
+
+Um disjuntor comum, desses do quadro de casa, abre 220 V em corrente alternada sem drama. O mesmo disjuntor numa string de 340 V em corrente contínua pode pegar fogo na primeira vez que abrir com carga. A tensão parece parecida. A diferença é que a corrente alternada passa por zero e a contínua, não.
+
+<Callout type="seguranca-rede">
+  O lado CC de um sistema solar não desliga enquanto houver luz. Instalação e manutenção são só de profissional habilitado, com equipamento de proteção. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## O arco
+
+Quando contatos se separam com corrente passando, o ar entre eles se ioniza e a corrente continua por um <Term id="arco-eletrico">arco</Term>, a milhares de graus. Na rede de 60 Hz, a corrente passa por zero 120 vezes por segundo, e o arco se apaga em uma dessas passagens. Na contínua não há zero: o arco só some se a distância ficar tão grande que a tensão para mantê-lo passe da tensão da fonte. E o painel é uma fonte que continua empurrando.
+
+## Explore: abra o circuito
+
+<ArcView client:visible />
+
+1. Com 340 V, compare: o arco em alternada dura menos de 9 ms; o contínuo, mais de 60 ms.
+2. Baixe para 48 V. O arco contínuo some depressa.
+3. Volte a 600 V e veja a abertura que o arco exige. Depois reduza a velocidade dos contatos.
+
+O modelo é simplificado, mas mostra o que a chave para CC precisa fazer: abrir **depressa**, **longe** e, muitas vezes, soprar o arco com ímãs para dentro de câmaras que o esfriam. Use só dispositivo com **tensão e corrente CC** escritas no corpo.
+
+O arco não aparece só na chave. Um conector mal prensado, um parafuso frouxo ou um cabo roído por animal fazem um arco **em série** que nenhum fusível percebe, porque a corrente até diminui.
+
+## A string box
+
+<Model3D
+   part="dc-string-box"
+   annotations
+   caption="Caixa de proteção CC de duas strings: fusíveis, DPS e chave seccionadora. Use a vista explodida."
+/>
+
+- **Fusíveis de string (gPV):** um por polo. São indispensáveis quando há três ou mais strings em paralelo, porque as outras alimentam a defeituosa.
+- **<Term id="dps">DPS</Term> de CC:** desvia para a terra o surto de um raio próximo, na tensão certa para a string.
+- **Chave seccionadora CC:** permite separar o inversor com segurança. Muitos inversores já a trazem.
+
+Abrir a chave **não tira a tensão do telhado**. Os cabos entre os painéis e a chave continuam energizados enquanto houver luz.
+
+## Aterramento
+
+Molduras dos painéis e estrutura metálica se ligam ao <Term id="aterramento">aterramento</Term> da casa, o mesmo do quadro, para que uma falha de isolação não deixe o telhado energizado esperando alguém encostar. Um inversor moderno mede a isolação da string antes de ligar e acusa falha, o alarme mais comum em dias úmidos.
+
+## Normas e desligamento rápido
+
+A ABNT NBR 16690 trata das instalações de arranjos fotovoltaicos. A NBR 17193, mais recente, trata da segurança contra incêndio em sistemas em edificações e pede **proteção contra arco** e **desligamento rápido**, uma função que baixa a tensão no telhado quando acionada, útil aos bombeiros. Exigências do Corpo de Bombeiros variam por estado. O texto das normas é pago e não foi consultado aqui; confirme a versão vigente com o projetista (conferido em dezembro de 2026).
+
+## Exemplo resolvido: fusível de string
+
+Um painel de 10,4 A de curto em três strings paralelas. Uma string em curto recebe das outras duas $2 \times 10{,}4 = 20{,}8$ A, mais do que o cabo e os painéis foram feitos para receber ao contrário. Um fusível gPV entre cerca de 1,5 e 2,4 vezes a corrente de curto, e nunca acima do máximo que a folha do painel permite, interrompe essa corrente. Com 10,4 A, um de 16 ou 20 A costuma servir, conforme a folha de dados.
+
+<DeepDive title="Quanto surto um telhado recebe">
+  Um raio não precisa acertar o telhado para queimar o inversor. Uma descarga a centenas de metros muda o campo magnético depressa, e o laço formado pelos cabos positivo e negativo funciona como a espira de um gerador: aparece um pico de milhares de volts. A primeira defesa não custa nada: passar o cabo positivo e o negativo **juntos**, sem deixar um grande laço entre eles. A segunda é o DPS, instalado o mais perto possível do que protege, com cabo de terra curto e reto. A NBR 5410 e o projeto definem a classe e onde colocar; quando o cabo do telhado ao inversor é longo, pode haver um DPS em cada ponta. Casas com sistema de para-raios (SPDA) pedem cuidado extra, assunto da NBR 5419.
+
+  O DPS também se desgasta. Muitos têm um visor que muda de cor quando o cartucho queimou; depois de uma tempestade forte, vale pedir a conferência.
+</DeepDive>
+
+<RealCase title="O conector que derreteu">
+   Um sistema passou a acusar falhas intermitentes. No telhado havia um conector escurecido: o instalador tinha
+   misturado macho e fêmea de fabricantes diferentes, que encaixam mas não fazem bom contato. O calor derreteu o
+   plástico. Conectores devem ser da mesma marca e modelo, prensados com o alicate próprio.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar disjuntor ou chave de CA** em corrente contínua.
+- **Puxar conector com carga.**
+- **Misturar conectores** de marcas diferentes.
+- **Passar cabo CC solto** sobre a telha ou dentro de forro sem proteção.
+- **Jogar água num arranjo em chamas.** Desligue o que puder, afaste-se e chame os bombeiros (193), avisando que há sistema solar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o arco em contínua é mais difícil de apagar?', options: [{ text: 'Porque a corrente não passa por zero', correct: true, feedback: 'Isso: falta o instante em que o arco se apagaria.' }, { text: 'Porque a corrente contínua é sempre maior', feedback: 'A corrente pode ser igual; a diferença é o zero.' }, { text: 'Porque o cabo é mais fino', feedback: 'O cabo não muda o arco na chave.' }] },
+    { type: 'numerica', prompt: 'Quatro strings iguais em paralelo, cada painel com 10 A de curto. Se uma entra em curto, quanta corrente as outras podem empurrar nela?', answer: 30, tolerance: 0.02, unit: 'A', explanation: 'Três strings × 10 A = 30 A.' },
+    { type: 'vf', prompt: 'Abrir a chave CC junto do inversor tira a tensão dos cabos do telhado.', answer: false, explanation: 'Os cabos antes da chave continuam energizados enquanto houver luz.' },
+    { type: 'multipla', prompt: 'Para que serve o DPS do lado CC?', options: [{ text: 'Desviar surtos para o aterramento', correct: true, feedback: 'Isso.' }, { text: 'Desligar a string na sobrecarga', feedback: 'Isso é papel do fusível.' }, { text: 'Proteger contra choque', feedback: 'Ele trata de surtos.' }] },
+  ]}
+/>
+
+## Resumo
+
+- O arco em CC não tem a passagem por zero que apaga o da CA.
+- Use só chaves, fusíveis e DPS **especificados para CC**.
+- Conector mal feito é a causa típica de arco em série.
+- Aterre molduras e estrutura no mesmo aterramento da casa.
+- NBR 16690 e NBR 17193: peça ao projetista a conformidade.

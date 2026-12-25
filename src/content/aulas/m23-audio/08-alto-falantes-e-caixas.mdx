@@ -1,0 +1,141 @@
+---
+titulo: 'Alto-falantes e caixas'
+modulo: m23-audio
+ordem: 8
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Ler a impedância e a potência escritas num alto-falante
+  - Calcular a impedância de alto-falantes em série e em paralelo
+  - Explicar por que a impedância muda com a frequência
+  - Entender para que servem a caixa e o divisor de frequências
+prerequisitos:
+  - m23-audio/07-amplificador-de-potencia
+  - m06-corrente-alternada/04-reatancia-e-impedancia
+tags: [áudio, alto-falante, impedância, potência, série, paralelo, caixa acústica, divisor]
+seguranca: baixa-tensao
+---
+
+Você quer pôr mais uma caixa na varanda e emenda os fios nos mesmos bornes. O som sai, o amplificador esquenta e, na festa, desliga. A conta que faltou é curta.
+
+## Por dentro
+
+<Model3D part="loudspeaker" annotations caption="Use o corte para ver a bobina no vão do ímã. Ligue “Tocando” para ver o conjunto móvel vibrar (exagerado e em câmera lenta)." />
+
+A bobina presa ao cone fica no campo do ímã. A corrente alternada empurra para um lado e para o outro. A suspensão de borracha e a "aranha" seguram o cone no centro.
+
+## Os dois números
+
+- **Impedância nominal** (4 Ω, 8 Ω, 16 Ω): quanto ele se opõe à corrente, em média, na faixa de uso. Veja <Term id="impedancia">impedância</Term>.
+- **Potência nominal** (em watts): quanto a bobina aguenta continuamente sem queimar. Não diz o quanto ele toca alto. Isso é a **sensibilidade**, em dB a 1 W e 1 m.
+
+## A impedância muda com a frequência
+
+Um multímetro mede perto de 7 Ω num alto-falante "de 8 Ω", porque mede só o fio da bobina. Com som, a história muda:
+
+<Simulation circuit="m23/impedancia-do-alto-falante" instruments={[{ kind: 'bode', series: ['VLS'] }]} />
+
+O gerador e o resistor de 1 kΩ mantêm a corrente quase fixa, então a curva acompanha a impedância.
+
+1. Em que frequência está o pico?
+2. Onde fica o ponto mais baixo?
+3. Por que a curva volta a subir nos agudos?
+
+O pico é a <Term id="ressonancia">ressonância</Term>, em 90 Hz: o cone se move com facilidade e o movimento gera uma tensão que se opõe à fonte. No meio da faixa a impedância fica perto do valor nominal, e nos agudos a indutância da bobina pesa.
+
+## Série e paralelo
+
+Para alto-falantes iguais, use as regras da <LinkAula id="m02-circuitos-cc/03-associacao-em-paralelo">associação</LinkAula>, como aproximação:
+
+$$
+Z_\text{série} = Z_1 + Z_2 \qquad Z_\text{paralelo} = \frac{Z_1 \cdot Z_2}{Z_1 + Z_2}
+$$
+
+em que $Z_1$ e $Z_2$ são as impedâncias. Dois de 8 Ω dão 16 Ω em série e 4 Ω em paralelo.
+
+<Simulation circuit="m23/associacao-de-alto-falantes" instruments={[{ kind: 'osciloscopio', series: ['VOUT', 'IOUT'] }]} />
+
+Aperte o play e abra a "Tabela de valores".
+
+1. Só com A, anote corrente e potência.
+2. Abra S1 (B entra em série). O que acontece com a potência total?
+3. Feche S1 e ligue S2 (C em paralelo). Quanta corrente o amplificador fornece agora?
+
+## Exemplo resolvido
+
+O amplificador entrega 3 V de pico, ou $3/\sqrt{2} = 2{,}12\,\text{V}$ eficazes.
+
+| Ligação | Impedância | Potência total |
+|---|---|---|
+| Um de 8 Ω | 8 Ω | $2{,}12^2/8 = 0{,}56\,\text{W}$ |
+| Dois em série | 16 Ω | 0,28 W |
+| Dois em paralelo | 4 Ω | 1,13 W |
+
+No simulador o paralelo dá um pouco menos, perto de 1,06 W, porque a saída do amplificador perde alguns centésimos de volt quando fornece mais corrente. Ainda assim, em paralelo sai quase o dobro da potência porque sai quase o dobro da corrente. Um amplificador que só aceita 8 Ω não está preparado para isso.
+
+## A caixa e o divisor
+
+Com o alto-falante solto, o ar da frente do cone contorna a borda e anula o de trás, e os graves somem. A **caixa** separa os dois lados. Uma caixa fechada pequena eleva a ressonância e perde graves; uma maior desce mais. Caixas com duto aproveitam a onda de trás numa faixa estreita. As medidas certas dependem dos parâmetros do alto-falante, que o fabricante informa.
+
+Com dois ou três alto-falantes, um <Term id="divisor-de-frequencias">divisor de frequências</Term> dá a cada um a sua faixa:
+
+<Simulation circuit="m06/divisor-frequencias" />
+
+<RealCase title="Som ambiente em vários cômodos">
+Em lojas e áreas comuns, muitas caixas num só amplificador somariam uma impedância impossível. A solução é a **linha de 70 V**: cada caixa tem um transformador, e todas ficam em paralelo numa tensão mais alta, com pouca corrente. Em casa, um seletor de caixas com proteção de impedância faz o papel.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar em paralelo sem somar** e cair abaixo do mínimo do amplificador.
+- **Inverter a polaridade de uma caixa.** Os cones andam em sentidos opostos e os graves se cancelam.
+- **Comprar pela potência "PMPO".** Compare potência contínua (RMS) e sensibilidade.
+- **Ligar uma caixa comum na saída de 70 V.** Ela queima.
+- **Audição:** som alto por muito tempo causa perda permanente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Dois alto-falantes de 8 Ω em paralelo. Qual a impedância?',
+      answer: 4,
+      tolerance: 0.01,
+      unit: 'Ω',
+      explanation: '8 × 8 ÷ 16 = 4 Ω.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Que potência um sinal de 4 V eficazes entrega a 8 Ω?',
+      answer: 2,
+      tolerance: 0.02,
+      unit: 'W',
+      explanation: '4² ÷ 8 = 2 W.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O multímetro marca 7 Ω num alto-falante de 8 Ω. O que isso indica?',
+      options: [
+        { text: 'Normal: é a resistência do fio da bobina', correct: true, feedback: 'Isso.' },
+        { text: 'Bobina em curto', feedback: 'Curto daria quase zero.' },
+        { text: 'Bobina aberta', feedback: 'Aberta, o multímetro marcaria circuito aberto.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Um alto-falante de 100 W sempre toca mais alto que um de 20 W.',
+      answer: false,
+      explanation: 'O volume depende da sensibilidade e da potência que o amplificador entrega.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Impedância e potência nominal dizem o que o amplificador precisa suportar.
+- A impedância tem pico na ressonância e sobe nos agudos.
+- Série soma; paralelo divide e pede mais corrente.
+- A caixa preserva os graves; o divisor separa as faixas.
+
+Na <LinkAula id="m23-audio/09-amplificador-para-o-celular">oficina</LinkAula> você monta tudo num amplificador para o celular.

@@ -133,6 +133,12 @@ export default function ListenPanel() {
               <dd className="num">{formatSI(result.distortion * 100, '%')}</dd>
             </div>
           )}
+          {result.frequency !== undefined && (
+            <div>
+              <dt>Frequência</dt>
+              <dd className="num">{formatSI(Math.round(result.frequency), 'Hz')}</dd>
+            </div>
+          )}
           <div>
             <dt>Nível a 1 m</dt>
             <dd className="num">{formatSI(Math.round(result.spl), 'dB')}</dd>
