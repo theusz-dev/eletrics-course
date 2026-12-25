@@ -1,0 +1,152 @@
+---
+titulo: 'PoE: energia pelo cabo de rede'
+modulo: m30-redes-e-fibra-optica
+ordem: 4
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar como o cabo de rede leva energia e dados ao mesmo tempo
+  - Calcular a queda de tensão e a perda no cabo para uma câmera PoE
+  - Entender por que o PoE padrão usa 48 V e pergunta antes de ligar
+  - Evitar queimar aparelhos com injetores de PoE passivo
+prerequisitos:
+  - m30-redes-e-fibra-optica/02-bits-no-par-trancado
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+  - m02-circuitos-cc/02-associacao-em-serie
+tags: [PoE, câmera IP, switch PoE, injetor, queda de tensão, 48 V, cabo CCA]
+seguranca: baixa-tensao
+---
+
+import PoeDeteccao from '../../../lessons/m30/PoeDeteccao.tsx';
+
+A câmera vai no alto do muro, a 60 metros do rack, sem tomada por perto. Puxar um circuito de energia até lá dá trabalho e pede eletricista. Com <Term id="poe">PoE</Term>, um único cabo de rede leva as imagens da câmera até o gravador e, pelo mesmo caminho, leva a energia do switch até a câmera.
+
+## Como o mesmo cabo leva os dois
+
+Na aula anterior você viu que cada porta de rede tem um transformador por par. O sinal de dados passa pelo transformador; uma tensão contínua, não. O PoE aproveita isso: liga o positivo da fonte no ponto central do enrolamento de um par e o negativo no ponto central de outro par.
+
+- Nos **dois fios de um par**, a tensão contínua é a mesma. Para o sinal diferencial, que só olha a diferença entre eles, a energia é invisível.
+- **Entre um par e outro**, aparece a tensão da fonte, e a corrente vai por dois fios em paralelo e volta por outros dois.
+
+Do lado da câmera, outro par de transformadores com ponto central separa de novo a energia dos dados. Os dois mundos dividem os fios sem se misturar.
+
+Quem fornece a energia se chama PSE (o switch PoE ou o injetor); quem recebe se chama PD (a câmera, o ponto de acesso, o telefone).
+
+## Os padrões
+
+| Padrão | Nome comum | Tensão na fonte | Potência na fonte, por porta | Garantida no aparelho |
+| --- | --- | --- | --- | --- |
+| IEEE 802.3af | PoE | 44 V a 57 V | 15,4 W | 12,95 W |
+| IEEE 802.3at | PoE+ | 50 V a 57 V | cerca de 30 W | 25,5 W |
+| IEEE 802.3bt | PoE++ | 50 V a 57 V | até 60 W ou 90 W | até 51 W ou 71 W |
+
+A diferença entre a coluna da fonte e a do aparelho é o que o cabo pode perder no caminho, no pior caso de 100 m.
+
+## Por que 48 V e não 12 V
+
+A potência que a câmera precisa é $P = V \cdot I$. Com a mesma potência, quanto maior a tensão, menor a corrente. E o cabo, como qualquer fio, tem resistência: a perda nele é
+
+$$
+P_\text{cabo} = I^2 \cdot R_\text{cabo}
+$$
+
+com $I$ a corrente, em ampères, e $R_\text{cabo}$ a resistência de ida e volta, em ohms. Um fio de cabo de rede de cobre (24 AWG) tem tipicamente cerca de 9 Ω a cada 100 m. Como a corrente vai por dois fios em paralelo e volta por outros dois, a resistência do laço fica perto de 9 Ω em 100 m: 4,5 Ω na ida e 4,5 Ω na volta.
+
+Dividir a tensão por quatro multiplica a corrente por quatro e a perda por dezesseis. É o mesmo motivo de as linhas de transmissão usarem tensões altíssimas.
+
+## Explore: a mesma câmera em três tensões
+
+<Simulation circuit="m30/poe-queda" />
+
+A câmera consome 6 W na tensão para a qual foi feita. Na simulação ela aparece como o resistor que ela é nessa tensão: 384 Ω em 48 V, 96 Ω em 24 V, 24 Ω em 12 V.
+
+1. Com 48 V, câmera de 48 V e 100 m de cobre, quanto chega na câmera? Quanto o cabo esquenta?
+2. Passe para 12 V e câmera de 12 V, com os mesmos 100 m. Quanto chega? Uma câmera de 12 V aceita isso?
+3. Ainda em 12 V, encurte o cabo para 20 m. E agora?
+4. Volte para 48 V e troque o cabo por alumínio cobreado (CCA). Faz muita diferença?
+
+**O que você deve ter visto.** Em 48 V chegam cerca de 46,9 V e o cabo dissipa só 0,13 W. Em 12 V com 100 m, chegam 8,7 V, longe do que a câmera precisa, e o cabo dissipa 1,2 W. Com 20 m, 11,1 V: dá para usar, com folga pequena. Em 48 V, mesmo o CCA entrega mais de 46 V. A simulação trata a câmera como um resistor fixo; uma câmera real tem um conversor que puxa um pouco mais de corrente quando a tensão cai, então a situação real em 12 V é ainda pior.
+
+## Exemplo resolvido: a câmera no muro
+
+Câmera PoE de 6 W, 80 m de cabo Cat6 de cobre, switch PoE em 48 V. Quanto chega na câmera?
+
+**1. Resistência do laço.** Cerca de 9 Ω a cada 100 m: $R = 9 \times 0{,}8 = 7{,}2\,\Omega$.
+
+**2. Corrente.** A câmera, com o conversor, puxa algo perto de $I = P/V = 6/48 = 0{,}125\,\text{A}$.
+
+**3. Queda no cabo.**
+
+$$
+\Delta V = I \cdot R = 0{,}125 \times 7{,}2 = 0{,}9\,\text{V}
+$$
+
+**4. Perda.** $P = I^2 R = 0{,}125^2 \times 7{,}2 = 0{,}11\,\text{W}$. A câmera recebe cerca de 47 V, folgado.
+
+Agora a mesma câmera numa versão de 12 V, alimentada por uma fonte de 12 V ligada num par sobrando do cabo: $I = 0{,}5\,\text{A}$, $\Delta V = 0{,}5 \times 7{,}2 = 3{,}6\,\text{V}$. Chegam 8,4 V, a câmera reinicia à noite, quando liga o infravermelho e puxa mais. É o defeito mais comum desse tipo de improviso.
+
+## Perguntar antes de ligar
+
+Se o switch pusesse 48 V em todas as portas, queimaria tudo o que não fosse PoE. Por isso o PoE padrão tem uma conversa antes:
+
+1. **Detecção.** O switch aplica alguns volts e mede a resistência entre os pares. Um aparelho PoE tem uma "assinatura" de 25 kΩ. Um notebook, não.
+2. **Classificação.** Com uma tensão um pouco maior, o aparelho diz, por uma corrente de valor combinado, quanta potência precisa.
+3. **Ligação.** Só então o switch liga os 48 V, e fica medindo: se o aparelho for desligado, ele corta a tensão.
+
+O **PoE passivo** não tem nada disso: um injetor simples põe 12 V, 24 V ou 48 V nos pares o tempo todo, para quem estiver do outro lado. É barato e comum em rádios de internet e câmeras simples, e é o que queima portas de rede.
+
+<PoeDeteccao client:visible />
+
+Teste as nove combinações e responda: qual das três fontes nunca queima nada? Qual aparelho só funciona com um tipo de fonte?
+
+**O que você deve ter visto.** O switch padrão nunca queima: sem a assinatura, ele não liga a tensão. O ponto de acesso de PoE passivo de 24 V só liga com o injetor de 24 V: o switch padrão não o reconhece, e o de 48 V o queima.
+
+<RealCase title="O injetor que queimou o notebook">
+
+Um técnico usou o cabo do rádio de internet do telhado para testar a conexão no notebook, sem tirar o injetor passivo de 24 V do caminho. A porta de rede do notebook parou na hora. O injetor põe tensão nos pares sem perguntar, e ela encontrou os resistores de terminação da placa de rede, que não foram feitos para isso. Desde então, o cabo do rádio tem uma etiqueta: "PoE 24 V passivo: não ligar em computador".
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar aparelho comum num injetor passivo.** Pode queimar a porta. Etiquete os cabos com PoE passivo.
+- **Misturar tensões de PoE passivo.** Aparelho de 24 V em injetor de 48 V queima. Confira a etiqueta dos dois.
+- **Somar potência demais no switch.** Um switch PoE tem um orçamento total, por exemplo 60 W para oito portas. Oito câmeras de 10 W passam disso, e as últimas não ligam.
+- **Cabo CCA com PoE.** O alumínio cobreado tem mais resistência e esquenta mais, principalmente com PoE+ e PoE++ e com cabos em feixe.
+- **Abrir o switch ou o injetor.** Eles têm fonte ligada na rede de 127 V ou 220 V por dentro. Defeito na fonte se resolve trocando a fonte ou o aparelho.
+- **Achar que 57 V é inofensivo em qualquer situação.** É uma tensão baixa, mas não é para encostar em pontas desencapadas, principalmente com a pele molhada. Desligue o cabo do switch antes de crimpar ou emendar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que a energia do PoE não atrapalha os dados no mesmo par?", options: [
+      { text: "Porque a energia vai num fio extra", feedback: "Não há fio extra: são os mesmos oito fios." },
+      { text: "Porque a tensão contínua é igual nos dois fios do par, e o receptor só olha a diferença", correct: true, feedback: "Para o sinal diferencial, a tensão contínua de modo comum é invisível." },
+      { text: "Porque a energia só passa quando não há dados", feedback: "Os dois passam ao mesmo tempo." },
+    ] },
+    { type: 'numerica', prompt: "Uma câmera puxa 0,2 A por um cabo de 100 m de cobre (laço de 9 Ω). Qual a queda de tensão no cabo?", answer: 1.8, tolerance: 0.05, unit: "V", explanation: "ΔV = I × R = 0,2 × 9 = 1,8 V." },
+    { type: 'numerica', prompt: "E quanto o cabo dissipa nessa situação?", answer: 0.36, tolerance: 0.02, unit: "W", explanation: "P = I² × R = 0,2² × 9 = 0,36 W." },
+    { type: 'multipla', prompt: "O que o switch PoE padrão procura antes de ligar a tensão?", options: [
+      { text: "Uma assinatura de 25 kΩ entre os pares", correct: true, feedback: "Sem ela, o switch não liga os 48 V." },
+      { text: "Um sinal de dados qualquer", feedback: "Um notebook manda dados e não recebe energia." },
+      { text: "Nada, ele liga sempre", feedback: "Esse é o PoE passivo." },
+    ] },
+    { type: 'vf', prompt: "Com a mesma potência e o mesmo cabo, dividir a tensão por quatro multiplica a perda no cabo por dezesseis.", answer: true, explanation: "A corrente fica quatro vezes maior, e a perda cresce com o quadrado da corrente." },
+    { type: 'multipla', prompt: "Um switch PoE+ entrega 30 W por porta. Quanto um aparelho pode contar com receber no fim de 100 m?", options: [
+      { text: "30 W", feedback: "Parte se perde no cabo." },
+      { text: "25,5 W", correct: true, feedback: "É a potência garantida no aparelho pelo PoE+." },
+      { text: "12,95 W", feedback: "Esse é o valor do PoE comum (802.3af)." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O PoE leva corrente contínua pelos **pontos centrais dos transformadores**: igual nos dois fios de um par, entre um par e outro.
+- **802.3af:** 15,4 W na fonte, 12,95 W garantidos; **802.3at (PoE+):** cerca de 30 W e 25,5 W; **802.3bt:** até 90 W.
+- A perda no cabo é **I²·R**: tensão alta, corrente baixa, cabo frio. Cobre: cerca de **9 Ω de laço em 100 m**.
+- O PoE padrão **detecta a assinatura de 25 kΩ** antes de ligar; o **passivo** liga sempre e pode queimar portas.
+- Confira o **orçamento de potência do switch** e evite cabo **CCA** com PoE.
+
+A seguir, quem fala com quem dentro da rede: <LinkAula id="m30-redes-e-fibra-optica/05-switch-roteador-e-enderecos" />.

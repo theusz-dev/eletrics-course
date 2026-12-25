@@ -1,0 +1,149 @@
+---
+titulo: Bits num par de fios trançados
+modulo: m30-redes-e-fibra-optica
+ordem: 2
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Explicar por que o cabo de rede manda os bits como a diferença entre dois fios
+  - Mostrar como o trançado cancela o ruído que chega igual nos dois fios
+  - Entender por que o cabo tem impedância de 100 Ω e precisa de terminação
+  - Relacionar a categoria do cabo com a velocidade e a distância
+prerequisitos:
+  - m01-eletricidade-do-zero/03-tensao
+  - m30-redes-e-fibra-optica/01-como-a-internet-chega
+tags: [par trançado, sinal diferencial, ruído, cabo de rede, Cat5e, Cat6, terminação]
+seguranca: baixa-tensao
+---
+
+Abra um cabo de rede e você acha oito fios, enrolados dois a dois, cada par com uma trança mais apertada ou mais frouxa que o outro. Não é capricho de fábrica. Um gigabit por segundo passando ao lado de fios de energia, lâmpadas e motores só chega inteiro porque cada bit vai em dois fios ao mesmo tempo, em sentidos opostos.
+
+## O problema de um fio só
+
+O jeito mais simples de mandar um bit é por um fio: 1 V é "1", 0 V é "0", e o receptor compara o fio com o terra dele. O problema é a palavra "terra dele". O terra do computador e o terra do roteador, a 30 metros, quase nunca estão na mesma tensão: correntes de fuga, fontes diferentes e fios longos criam diferenças de algumas centenas de milivolts, às vezes volts. Além disso, todo fio longo é uma antena e capta o ruído dos cabos de energia ao lado.
+
+Para o receptor, o ruído soma ao bit. Um "1" de 1 V com −0,8 V de ruído chega como 0,2 V, e o receptor lê "0". Um "0" com +0,8 V de ruído chega como 0,8 V e vira "1".
+
+## A saída: mandar a diferença
+
+O cabo de rede manda cada sinal num <Term id="par-diferencial">par diferencial</Term>: um fio sobe quando o outro desce. Para o bit "1", o fio A fica 1 V acima e o B, 1 V abaixo de uma referência. O receptor não olha nenhum dos dois contra o terra: olha só a **diferença** entre eles.
+
+$$
+V_\text{AB} = V_\text{A} - V_\text{B}
+$$
+
+O ruído entre os terras, ou o que o cabo capta, chega igual nos dois fios. Chamando esse ruído de $V_\text{n}$ e o sinal de $\pm V_\text{s}$:
+
+$$
+V_\text{AB} = (V_\text{n} + V_\text{s}) - (V_\text{n} - V_\text{s}) = 2\,V_\text{s}
+$$
+
+O $V_\text{n}$ some na subtração. Esse ruído igual nos dois fios se chama **ruído de modo comum**, e a capacidade de ignorá-lo é o que permite mandar sinais rápidos por cabos longos.
+
+### Por que trançar
+
+A subtração só funciona se o ruído for realmente igual nos dois fios. Um campo magnético que varia, como o de um cabo de energia, induz tensão numa espira formada pelos dois fios. Trançando, cada meia volta inverte o sentido da espira: a tensão induzida numa trança é cancelada pela da trança seguinte. O <Term id="par-trancado">par trançado</Term> faz os dois fios ficarem, em média, no mesmo lugar.
+
+Os quatro pares têm passos de trança diferentes de propósito. Se fossem iguais, os pares vizinhos ficariam sempre lado a lado e "conversariam" entre si, o que se chama diafonia.
+
+<Callout type="nota" title="Onde a analogia deixa de valer">
+  A ideia de "subtrair o ruído" vale bem para o que chega igual nos dois fios. Um ruído que pega só
+  um fio, como o de um fio rompido ou de um par separado na crimpagem, não se cancela. É por isso que
+  um erro de cores no plugue derruba a rede, mesmo com todos os fios ligados.
+</Callout>
+
+## Explore: um fio contra um par
+
+<Simulation circuit="m30/par-diferencial" />
+
+O mesmo transmissor manda um bit pelo fio único, em cima, e pelo par, embaixo. A fonte "Ruído entre os terras" faz o papel da diferença entre o terra do transmissor e o do receptor.
+
+1. Com o ruído em 0 V, anote a tensão do fio único e a diferença entre A e B.
+2. Leve o ruído a −0,8 V. O que o receptor do fio único lê? Ele ainda entende "1", se o limite for 0,5 V?
+3. Leve o ruído a +3 V. Quanto vale o fio A contra o terra? E a diferença entre A e B?
+4. Mude o bit do par para "0" e repita.
+
+**O que você deve ter visto.** Sem ruído, o fio único chega com 1 V e o par com 2 V de diferença. Com −0,8 V de ruído, o fio único cai para 0,2 V: o receptor erra. Com +3 V, o fio A vai a 4 V e o B a 2 V contra o terra, mas a diferença continua em 2 V. No bit "0", ela vira −2 V, sempre clara.
+
+## Impedância e terminação
+
+Em sinais lentos, um fio é só um fio. Quando o bit dura poucos nanossegundos, o sinal leva mais tempo para ir até o fim do cabo do que para mudar, e o cabo passa a se comportar como uma **linha de transmissão**: tem uma impedância característica, que no cabo de rede é de 100 Ω, definida pela bitola dos fios, pela distância entre eles e pelo isolante.
+
+Se a ponta do cabo não terminar com 100 Ω, parte do sinal volta como um eco e atrapalha os bits seguintes. Por isso cada porta de rede termina os pares com a impedância certa, e o resistor de 100 Ω da simulação está lá. É o mesmo motivo dos resistores de 120 Ω nas pontas da rede CAN do carro (aula <LinkAula id="m22-automotiva/07-rede-can" />).
+
+Cada porta de rede também tem um pequeno transformador por par (os "magnéticos", um bloquinho junto do conector). Ele passa o sinal e isola os aparelhos: o terra de um não se liga ao do outro pelo cabo. Essa isolação é parte do que torna o par imune às diferenças de terra, e é o que a próxima aula usa para mandar energia pelo mesmo cabo.
+
+## Gigabit em quatro pares
+
+| Velocidade | Pares usados | Como |
+| --- | --- | --- |
+| 10 e 100 Mb/s | 2 (pinos 1-2 e 3-6) | Um par para cada sentido |
+| 1 Gb/s | Os 4 | Cada par nos dois sentidos ao mesmo tempo, 250 Mb/s por par |
+| 10 Gb/s | Os 4 | Sinais com mais níveis e frequências mais altas; pede Cat6A para 100 m |
+
+No gigabit, cada par manda 125 milhões de símbolos por segundo, cada símbolo com cinco níveis de tensão possíveis, levando 2 bits de dados. São 250 Mb/s por par, vezes quatro pares: 1.000 Mb/s. E nos dois sentidos ao mesmo tempo, porque cada ponta subtrai do que recebe o que ela mesma está mandando.
+
+A categoria do cabo diz até que frequência ele mantém a impedância e o trançado sob controle: o Cat5e é especificado até 100 MHz e leva 1 Gb/s a 100 m; o Cat6, até 250 MHz; o Cat6A, até 500 MHz, o que permite 10 Gb/s a 100 m. Os **100 metros** valem para todas: é o limite do padrão para o canal inteiro, incluindo os cordões das pontas.
+
+## Exemplo resolvido: o bit "0" com ruído
+
+Um transmissor manda o bit "0". No fio único, isso é 0 V; no par, −1 V no fio A e +1 V no fio B, em relação ao terra do transmissor. O terra do transmissor está 0,8 V acima do terra do receptor.
+
+**Fio único.** O receptor vê 0 + 0,8 = 0,8 V. Com limite em 0,5 V, ele lê "1". Erro.
+
+**Par.** O fio A chega com 0,8 − 1 = −0,2 V e o B com 0,8 + 1 = 1,8 V contra o terra do receptor. A diferença:
+
+$$
+V_\text{AB} = -0{,}2 - 1{,}8 = -2\,\text{V}
+$$
+
+O receptor lê "0", certo, e com a mesma folga de sempre.
+
+<RealCase title="O cabo de rede no eletroduto da energia">
+
+Numa reforma, o pedreiro passou o cabo de rede da sala para o escritório no mesmo eletroduto dos fios do chuveiro. A rede funcionava, mas a cada banho o computador perdia a conexão por alguns segundos. O par trançado cancela muito do ruído, não tudo: com dezenas de ampères chaveando a centímetros, e um cabo barato com trança frouxa, os erros apareciam. Passar o cabo de rede num eletroduto separado resolveu. Separar os caminhos de energia e de dados é regra de qualquer projeto de cabeamento.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Destrançar demais na ponta.** Ao crimpar, deixe o mínimo destrançado, perto de 1 cm. Cada centímetro sem trança é um pedaço sem proteção contra ruído.
+- **Achar que o cabo "só precisa ter continuidade".** Um par separado tem continuidade em todos os fios e mesmo assim não funciona.
+- **Passar de 100 m.** Acima disso a atenuação e os ecos passam do que o receptor aguenta. Para mais longe, um switch no meio ou fibra.
+- **Passar cabo de rede junto com cabos de energia.** Use eletrodutos separados. Nunca reaproveite um eletroduto de energia sem desligar o circuito e sem um eletricista.
+- **Cabo de alumínio cobreado (CCA) vendido como Cat6.** Tem mais resistência, quebra fácil e esquenta com PoE. Prefira cobre maciço, de marca e com a categoria impressa na capa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que o receptor de rede olha a diferença entre os dois fios do par?", options: [
+      { text: "Para dobrar a velocidade", feedback: "A velocidade vem de outras coisas; a diferença serve para o ruído." },
+      { text: "Porque o ruído que chega igual nos dois fios some na subtração", correct: true, feedback: "É o cancelamento do ruído de modo comum." },
+      { text: "Porque um fio leva os dados e o outro a energia", feedback: "Os dois fios levam o mesmo sinal, em sentidos opostos." },
+    ] },
+    { type: 'numerica', prompt: "No par, A = 2,6 V e B = 0,6 V contra o terra do receptor. Qual a diferença que o receptor lê?", answer: 2, tolerance: 0.01, unit: "V", explanation: "V_AB = 2,6 − 0,6 = 2 V: bit 1." },
+    { type: 'numerica', prompt: "Um fio único manda 1 V. Entre os terras há −0,7 V de ruído. Que tensão chega ao receptor?", answer: 0.3, tolerance: 0.01, unit: "V", explanation: "1 + (−0,7) = 0,3 V. Com limite em 0,5 V, ele lê 0." },
+    { type: 'multipla', prompt: "Para que serve o trançado dos fios?", options: [
+      { text: "Para o cabo ficar mais flexível", feedback: "Não é a razão." },
+      { text: "Para o campo magnético externo induzir o mesmo nos dois fios e se cancelar a cada meia volta", correct: true, feedback: "Cada meia volta inverte a espira e cancela a tensão induzida." },
+      { text: "Para identificar os pares pela cor", feedback: "As cores fazem isso." },
+    ] },
+    { type: 'vf', prompt: "Um cabo Cat6 pode ter 150 m entre o switch e o computador, desde que seja de cobre.", answer: false, explanation: "O limite do padrão é 100 m para o canal inteiro, em qualquer categoria." },
+    { type: 'multipla', prompt: "Quantos pares o 100 Mb/s usa?", options: [
+      { text: "Um", feedback: "É um para cada sentido." },
+      { text: "Dois: pinos 1-2 e 3-6", correct: true, feedback: "Por isso um par 4-5 ou 7-8 aberto deixa a rede em 100 Mb/s." },
+      { text: "Quatro", feedback: "Os quatro são usados no gigabit." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Num fio só, o **ruído entre os terras** soma ao bit e causa erros.
+- O par diferencial manda o sinal em **dois fios opostos**; o receptor lê **a diferença**, e o ruído igual nos dois some.
+- O **trançado** faz o ruído magnético chegar igual nos dois fios; passos diferentes evitam a diafonia.
+- O cabo de rede tem **100 Ω** de impedância e cada porta termina e isola os pares.
+- **100 Mb/s usa 2 pares; 1 Gb/s usa os 4**, nos dois sentidos. Limite de **100 m** em qualquer categoria.
+
+A seguir, a ordem das cores e a crimpagem: <LinkAula id="m30-redes-e-fibra-optica/03-cabo-de-rede-e-crimpagem" />.
