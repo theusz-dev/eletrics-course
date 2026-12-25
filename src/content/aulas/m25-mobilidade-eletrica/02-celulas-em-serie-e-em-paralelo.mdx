@@ -1,0 +1,150 @@
+---
+titulo: Associar células em série e em paralelo
+modulo: m25-mobilidade-eletrica
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Ler a notação "10S4P" e calcular tensão, capacidade e energia de uma bateria
+  - Verificar se as células aguentam a corrente do motor
+  - Explicar por que só se ligam em paralelo células com a mesma tensão
+  - Reconhecer tiras de níquel, solda a ponto e papel isolante numa bateria aberta
+prerequisitos:
+  - m02-circuitos-cc/02-associacao-em-serie
+  - m02-circuitos-cc/03-associacao-em-paralelo
+  - m25-mobilidade-eletrica/01-celulas-de-litio-por-dentro
+tags: [bateria, série, paralelo, '10S4P', '13S', tira de níquel, solda a ponto]
+seguranca: baixa-tensao
+---
+
+import MontarBateria from '../../../lessons/m25/MontarBateria.tsx';
+
+Na etiqueta da bateria de uma bicicleta elétrica está escrito "36 V 12 Ah". No anúncio de uma bateria nova, aparece "10S4P, células 18650". As duas frases dizem a mesma coisa, e com a segunda você descobre quanto a bateria aguenta, quanto pesa e o que fazer quando um pedaço dela estragar.
+
+## A ideia
+
+Uma célula sozinha tem cerca de 3,6 V e alguns ampères-hora. Um motor de bicicleta quer 36 V ou 48 V e uma capacidade bem maior. A solução é a mesma das pilhas da lanterna, vista na <LinkAula id="m02-circuitos-cc/02-associacao-em-serie">aula de associação em série</LinkAula>:
+
+- **Em série** (o positivo de uma no negativo da outra), as **tensões somam** e a corrente é a mesma em todas.
+- **Em paralelo** (positivo com positivo, negativo com negativo), as **capacidades e as correntes somam** e a tensão é a mesma.
+
+As baterias de veículos fazem as duas coisas. Primeiro juntam algumas células em paralelo, formando um **grupo** que se comporta como uma célula grande. Depois ligam os grupos em série. A notação conta isso: **10S4P** são 10 grupos em série, cada grupo com 4 células em paralelo, 40 células no total.
+
+## As contas
+
+Para uma bateria com $S$ grupos em série e $P$ células por grupo, com células de tensão nominal $V_c$, capacidade $Q_c$ e corrente máxima $I_c$:
+
+$$
+V = S \times V_c \qquad Q = P \times Q_c \qquad E = V \times Q \qquad I_{\text{máx}} = P \times I_c
+$$
+
+Aqui $V$ é a tensão da bateria, $Q$ a capacidade em ampère-hora, $E$ a energia em watt-hora e $I_{\text{máx}}$ a corrente contínua que as células aguentam. A tensão também tem os seus extremos: **cheia** é $S \times 4{,}2$ V e **vazia** é $S \times 3{,}0$ V numa NMC.
+
+Por isso uma bateria "36 V" de bicicleta é carregada com 42 V e o controlador corta perto de 30 V. Os padrões mais comuns:
+
+| Sistema | Células em série | Cheia | Uso típico |
+|---|---|---|---|
+| 24 V | 7S | 29,4 V | patinetes pequenos |
+| 36 V | 10S | 42 V | a maioria das bicicletas e patinetes |
+| 48 V | 13S | 54,6 V | bicicletas e patinetes mais potentes |
+| 52 V | 14S | 58,8 V | bicicletas de alto desempenho |
+| 72 V | 20S | 84 V | motos elétricas pequenas |
+
+O carregador, o controlador e o BMS são feitos para **um** desses números. Uma bateria 13S num controlador de 36 V queima o controlador; um carregador de 54,6 V numa bateria 10S sobrecarrega todas as células.
+
+## Explore: monte a bateria
+
+<MontarBateria client:visible />
+
+1. Monte **10S4P com 18650**. Confira 36 V, 12 Ah e 432 Wh.
+2. Ponha um motor de **500 W**. Quanto cada célula entrega no pico?
+3. Suba o motor para **1.000 W** sem mudar a bateria. O que aparece?
+4. Resolva só mudando o P, ou trocando para 21700. Qual sai mais leve para a mesma energia?
+
+O pico de corrente acontece com a bateria quase vazia e o motor no máximo, numa subida: a tensão está baixa, então a corrente para a mesma potência é maior. Uma bateria com P pequeno demais funciona no plano e "morre" nas subidas, mesmo com carga sobrando. É o primeiro sintoma que a oficina da aula 9 investiga.
+
+## Exemplo resolvido: uma bateria de 48 V
+
+Uma bicicleta de 48 V precisa de uns 900 Wh. Com células 21700 de 5 Ah, 3,6 V e 15 A:
+
+1. **Série:** 48 V pede **13S** (13 × 3,6 = 46,8 V nominais; 54,6 V cheia).
+2. **Energia por grupo em paralelo:** um grupo de P células tem $46{,}8 \times 5P$ Wh. Para 900 Wh: $P = 900 \div (46{,}8 \times 5) \approx 3{,}8$. Arredonde para **4P**.
+3. **Resultado:** 13S4P, 52 células, 20 Ah, $46{,}8 \times 20 = 936$ Wh.
+4. **Corrente:** $4 \times 15 = 60$ A contínuos. Com o controlador de 1.000 W puxando no pico cerca de 2.000 W, com 39 V (vazia), são uns 51 A: cabe, mas perto do limite. Com 5P sobraria folga.
+5. **Massa das células:** $52 \times 69$ g $\approx 3{,}6$ kg, sem contar caixa, BMS e fios.
+
+<Model3D part="ebike-pack" props={{ weakGroup: 0 }} explode annotations caption="Bateria 10S4P de bicicleta. Na vista explodida, o termorretrátil sobe e aparecem as tiras de níquel, os fios de balanceamento e o BMS." />
+
+## Explore: duas células com cargas diferentes
+
+Antes de soldar um grupo em paralelo, as células precisam estar com a **mesma tensão**. Veja por quê:
+
+<Simulation circuit="m25/celulas-em-paralelo" />
+
+1. Feche a chave com a **tira de níquel**. Quanto passa entre as células?
+2. Troque a ligação para **10 Ω** e feche de novo.
+
+Com a tira, cerca de **10 A** passam da célula cheia para a vazia no instante em que elas se tocam, limitados só pelas resistências internas (30 mΩ cada) e pela tira (20 mΩ):
+
+$$
+I = \frac{4{,}1 - 3{,}3}{0{,}03 + 0{,}02 + 0{,}03} = \frac{0{,}8}{0{,}08} = 10\,\text{A}
+$$
+
+Com células de 1 Ah e tensões ainda mais distantes, a corrente passa do que elas aguentam, aquece as duas e pode danificar a tira ou a solda. Com o resistor de 10 Ω, a corrente cai para uns 80 mA e as células se igualam devagar, sem drama. Na prática, quem monta baterias carrega todas as células até a mesma tensão antes de ligá-las.
+
+## Como as células são ligadas de verdade
+
+Numa bateria aberta você vê:
+
+- **Tiras de níquel** (ou de aço niquelado) cobrindo as pontas das células de um grupo, e outras ligando um grupo ao seguinte. A largura e a espessura da tira definem quanta corrente ela leva sem esquentar.
+- **Pontinhos** em cada célula: a <Term id="solda-a-ponto">solda a ponto</Term>, feita com um pulso de corrente muito alta que funde a tira na lata em milissegundos.
+- **Anéis de papel isolante** em volta do positivo de cada célula, protegendo a borda da lata.
+- **Fios finos** saindo de cada grupo para o BMS: os fios de balanceamento, um por grupo e mais um no negativo.
+- **Termorretrátil e espuma** segurando tudo, dentro de uma caixa de plástico ou alumínio.
+
+O ferro de solda comum não serve para ligar células. Ele precisa ficar segundos encostado para derreter a solda na lata de aço, e esse calor entra na célula, derrete o separador por dentro e pode criar o curto interno que você viu na aula 1.
+
+<DeepDive title="Por que paralelo primeiro e série depois">
+  Também daria para fazer o contrário: quatro "colunas" de 10 células em série, ligadas em paralelo só nas pontas (4P10S). Não se faz porque o BMS teria de medir 40 células em vez de 10 grupos, e porque uma célula fraca numa coluna faria as outras colunas a recarregarem por dentro. Ligando em paralelo primeiro, as células de um grupo ficam sempre com a mesma tensão e se ajudam: a mais fraca entrega menos corrente e as vizinhas compensam.
+
+  O preço é que um grupo inteiro passa a valer o que valem as suas células juntas. Se uma das quatro células de um grupo se desliga (uma solda quebrada, um fusível de célula aberto), o grupo fica com 75 % da capacidade e um terço a mais de resistência. Ele passa a esvaziar antes dos outros, e o BMS corta a bateria inteira por causa dele. É o caso da aula 3.
+
+  A resistência da bateria toda também sai da associação: $R = S \times R_c \div P$. Para 10S4P com 30 mΩ por célula, $10 \times 0{,}03 \div 4 = 75$ mΩ, mais as tiras. Com 20 A, são 1,5 V de queda e 30 W virando calor dentro da caixa.
+</DeepDive>
+
+<RealCase title="A bateria de 48 V no controlador de 36 V">
+   Um dono quis deixar a bicicleta mais rápida e trocou a bateria de 36 V por uma de 48 V, mantendo o
+   controlador. Na primeira subida, os capacitores do controlador, feitos para 50 V, estufaram e o
+   controlador queimou. A bateria 13S cheia tem 54,6 V. Mudar a tensão pede controlador, carregador e, muitas
+   vezes, motor compatíveis, e numa bicicleta elétrica a velocidade de assistência é limitada por lei.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar em paralelo células com tensões diferentes.** Iguale antes; a corrente de equalização pode ser enorme.
+- **Usar células de capacidades ou idades diferentes no mesmo grupo** ou em grupos vizinhos. A bateria vale o que vale o grupo mais fraco.
+- **Soldar com ferro de solda direto na célula.**
+- **Trocar a bateria por outra de tensão diferente** sem trocar controlador e carregador.
+- **Esquecer o papel isolante** no positivo: é ele que separa a tira da borda da lata.
+- **Dimensionar só pela energia** e esquecer a corrente. Um P pequeno demais afunda nas subidas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quantas células tem uma bateria 13S5P?', answer: 65, tolerance: 0.001, unit: 'células', explanation: '13 × 5 = 65.' },
+    { type: 'numerica', prompt: 'Qual a energia de uma bateria 10S3P com células de 3,6 V e 3,5 Ah?', answer: 378, tolerance: 0.01, unit: 'Wh', explanation: '36 V × 10,5 Ah = 378 Wh.' },
+    { type: 'numerica', prompt: 'Com que tensão termina a carga de uma bateria 13S de NMC?', answer: 54.6, tolerance: 0.01, unit: 'V', explanation: '13 × 4,2 = 54,6 V.' },
+    { type: 'multipla', prompt: 'Uma bateria 10S2P com células de 10 A alimenta um motor que puxa 30 A numa subida. O que acontece?', options: [{ text: 'Cada célula entrega 15 A, acima do limite: esquenta e a tensão afunda', correct: true, feedback: 'Isso: 30 A ÷ 2 = 15 A por célula.' }, { text: 'Nada, porque a tensão é 36 V', feedback: 'A tensão não diz quanto de corrente cada célula aguenta.' }, { text: 'Cada célula entrega 3 A', feedback: 'A corrente divide-se só entre as células em paralelo, não entre as em série.' }] },
+    { type: 'vf', prompt: 'Pode-se ligar em paralelo uma célula com 4,1 V e outra com 3,3 V se a tira for grossa.', answer: false, explanation: 'Quanto mais grossa a tira, maior a corrente entre elas. Iguale as tensões antes.' },
+    { type: 'vf', prompt: 'Numa bateria 10S4P, cada grupo de quatro células em paralelo se comporta como uma célula de capacidade quatro vezes maior.', answer: true, explanation: 'A tensão é a mesma e as capacidades somam.' },
+  ]}
+/>
+
+## Resumo
+
+- **S** em série soma tensão; **P** em paralelo soma capacidade e corrente.
+- 10S4P: **10 grupos** de **4 células**. Energia = tensão × capacidade.
+- Controlador, carregador e BMS são feitos para **um número de S**.
+- Confira a **corrente por célula** no pico, com a bateria quase vazia.
+- Só se ligam em paralelo células **com a mesma tensão**, e com **solda a ponto**, não com ferro de solda.

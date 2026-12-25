@@ -1,0 +1,118 @@
+---
+titulo: 'Oficina: a bicicleta elétrica que perdeu autonomia'
+modulo: m25-mobilidade-eletrica
+ordem: 9
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Seguir um roteiro de diagnóstico de bateria sem abrir o pacote de células
+  - Separar defeito do carregador, desbalanceamento, grupo fraco e causa mecânica pelas medidas
+  - Ler um teste de capacidade e comparar com a etiqueta
+  - Decidir entre balancear, trocar carregador, consertar com especialista ou trocar a bateria
+prerequisitos:
+  - m25-mobilidade-eletrica/02-celulas-em-serie-e-em-paralelo
+  - m25-mobilidade-eletrica/03-bms
+  - m25-mobilidade-eletrica/04-carga-e-vida-util
+  - m15-diagnostico/01-metodo-de-diagnostico
+tags: [oficina, diagnóstico, bicicleta elétrica, autonomia, teste de capacidade, grupo fraco, balanceamento]
+seguranca: baixa-tensao
+---
+
+import BancadaBateria from '../../../lessons/m25/BancadaBateria.tsx';
+
+O dono chega com a bicicleta e uma frase: "ela fazia 40 km, agora não passa de 20". Pode ser a bateria, mas pode ser o carregador, o desbalanceamento, o freio, o pneu. Trocar a bateria custa caro, e trocar sem medir é o jeito mais certo de gastar dinheiro e continuar com o defeito. Esta oficina junta o que a trilha ensinou num roteiro para chegar à causa com poucas medidas.
+
+## O método
+
+O <LinkAula id="m15-diagnostico/01-metodo-de-diagnostico">método de diagnóstico</LinkAula> vale aqui como em qualquer aparelho: ouvir o sintoma, levantar as hipóteses, escolher a medida que separa mais hipóteses de uma vez, e só então mexer. Para a autonomia, as hipóteses principais são quatro:
+
+| Causa | O que costuma aparecer |
+|---|---|
+| **Carregador** não completa a carga | bateria cheia abaixo de 42 V; grupos iguais entre si |
+| **Grupos desbalanceados**, células boas | um grupo abaixo dos outros em repouso, mas que cai o mesmo que eles com carga |
+| **Grupo fraco**, com menos capacidade | um grupo que enche antes e cai muito mais com carga; desliga nas subidas |
+| **Causa mecânica**: freio raspando, pneu murcho, rolamento | bateria com a capacidade da etiqueta; roda que não gira livre |
+
+Repare que duas medidas já separam muita coisa: a **tensão do carregador sem carga** (que inocenta ou condena o carregador) e a **queda de cada grupo com carga** (que separa grupo fraco de desbalanceamento). O teste de capacidade é o juiz final, mas leva horas.
+
+## Explore: a bancada
+
+<BancadaBateria client:visible />
+
+São quatro casos, um de cada causa, na ordem em que aparecem na oficina. Para cada um:
+
+1. Escolha **uma medida** que você acha que separa mais hipóteses e leia o resultado.
+2. Antes de medir de novo, risque mentalmente o que já ficou descartado.
+3. Dê o diagnóstico quando tiver certeza, e veja com quantas medidas você chegou lá.
+
+Tente resolver cada caso com no máximo três medidas. Um bom começo quase sempre é a tensão da bateria cheia, porque ela é rápida e já aponta para o carregador ou para os grupos. Depois, a leitura dos grupos com carga diz quem está fraco.
+
+## Lendo o teste de capacidade
+
+A etiqueta diz 36 V e 12 Ah: $36 \times 12 = 432$ Wh. Uma bateria nova entrega perto disso numa descarga a corrente moderada, até o BMS cortar. Com o tempo, a capacidade cai, e o número que importa é a **porcentagem da etiqueta**:
+
+- **acima de 80 %**: bateria saudável; se a autonomia caiu, procure em outro lugar;
+- **de 60 a 80 %**: desgaste normal depois de alguns anos ou algumas centenas de ciclos; a bateria ainda serve, com autonomia menor;
+- **abaixo de 60 %**, sobretudo com um grupo bem diferente dos outros: hora de decidir entre consertar e trocar.
+
+A autonomia também depende do consumo. Numa bicicleta em plano, com assistência média, o consumo típico fica entre 8 e 15 Wh/km. Com 432 Wh e 11 Wh/km, são uns 40 km, os 40 km do relato. Com 245 Wh, uns 22 km: o caso do grupo fraco explica a reclamação inteira.
+
+## Exemplo resolvido: o caso do grupo fraco
+
+As medidas do primeiro caso da bancada:
+
+1. **Carregador sem carga:** 42,0 V. O carregador está bom.
+2. **Bateria cheia:** 38,7 V, bem abaixo de 42 V. Com o carregador bom, isso quer dizer que a carga parou antes: o BMS cortou quando **um** grupo chegou ao topo.
+3. **Grupos em repouso:** o grupo 7 em 4,15 V e os outros em 3,84 V. O grupo 7 encheu primeiro e travou a carga dos outros.
+4. **Grupos com 25 A:** o grupo 7 cai 0,68 V; os outros, 0,22 V. Resistência três vezes maior.
+
+Diagnóstico: **grupo 7 fraco**, com menos capacidade e mais resistência. O teste de capacidade daria perto de 245 Wh, uns 57 % da etiqueta, e nem precisaria ser feito.
+
+O conserto possível é trocar as quatro células do grupo por células novas **iguais às outras** em modelo e, idealmente, em capacidade, com solda a ponto e balanceamento depois. É serviço de oficina especializada em baterias, com equipamento, e o resultado costuma ser uma bateria que ainda tem nove grupos velhos: o próximo grupo a enfraquecer não demora. Muitas vezes a decisão certa, com base no custo, é a bateria nova, e o que você ganhou com o diagnóstico foi a certeza de que o carregador, o motor e o controlador estão bons.
+
+## O roteiro completo
+
+<Workshop id="diagnosticar-bateria-bicicleta" />
+
+<DeepDive title="Quando a oficina pode abrir a bateria">
+  Abrir uma bateria de bicicleta é tirar o termorretrátil e a espuma de um pacote que tem 36 V e centenas de ampères de curto disponíveis, com as tiras de níquel nuas a poucos milímetros umas das outras. Oficinas especializadas fazem isso numa bancada sem nada metálico solto, com ferramentas isoladas, cobrindo com fita isolante cada tira que não está sendo trabalhada, e com a bateria parcialmente descarregada.
+
+  O que elas fazem lá dentro: medir cada grupo diretamente, encontrar uma solda de tira rachada ou um fio de balanceamento solto (consertos baratos e que salvam a bateria), trocar o BMS por um equivalente, ou trocar um grupo. Este curso não ensina esses passos para serem feitos em casa: o risco de curto é alto e as consequências são as da aula 8. Saber o que cada medida significa, porém, faz de você um cliente que não aceita "a bateria morreu" sem número.
+</DeepDive>
+
+<RealCase title="A bateria condenada que estava boa">
+   Uma loja disse a uma cliente que a bateria da bicicleta tinha "viciado" e precisava ser trocada. Antes
+   de comprar, ela pediu um segundo diagnóstico. O carregador entregava 40,1 V em vez de 42 V: um capacitor
+   de saída tinha secado. A bateria parava em 80 % todo dia, e a autonomia tinha caído na mesma proporção.
+   Um carregador novo, por um décimo do preço da bateria, devolveu os 40 km. Medir o carregador primeiro é
+   barato e rápido.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Condenar a bateria sem medir o carregador.**
+- **Medir os grupos com pressa** no conector de balanceamento: um escorregão é um curto.
+- **Fazer o teste de capacidade sem ninguém por perto.**
+- **Abrir o pacote de células em casa** para trocar grupo.
+- **Esquecer o mecânico**: pneu murcho e freio raspando comem autonomia.
+- **Pôr células novas misturadas com velhas** de outra capacidade no mesmo grupo ou em grupos vizinhos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um teste de capacidade numa bateria de 36 V e 12 Ah deu 302 Wh. Quantos por cento da etiqueta isso é?', answer: 70, tolerance: 0.02, unit: '%', explanation: '302 ÷ 432 ≈ 70 %.' },
+    { type: 'numerica', prompt: 'Com 300 Wh e consumo de 12 Wh/km, quantos quilômetros a bicicleta faz?', answer: 25, tolerance: 0.01, unit: 'km', explanation: '300 ÷ 12 = 25 km.' },
+    { type: 'multipla', prompt: 'A bateria cheia marca 40 V, todos os grupos estão em 4,0 V, e o carregador sem carga dá 40,1 V. Qual a causa?', options: [{ text: 'O carregador não completa a carga', correct: true, feedback: 'Isso: 10S precisa de 42 V.' }, { text: 'Um grupo fraco', feedback: 'Os grupos estão todos iguais.' }, { text: 'Desbalanceamento', feedback: 'Desbalanceamento deixaria um grupo diferente dos outros.' }] },
+    { type: 'multipla', prompt: 'Um grupo está 0,25 V abaixo dos outros em repouso, mas com carga cai o mesmo que eles. O que é mais provável?', options: [{ text: 'Desbalanceamento: a carga dele está atrasada, mas as células são boas', correct: true, feedback: 'Isso: resistência normal, só carga a menos.' }, { text: 'Grupo fraco com resistência alta', feedback: 'Um grupo com resistência alta cairia mais que os outros com carga.' }, { text: 'Carregador com defeito', feedback: 'O carregador afetaria todos os grupos por igual.' }] },
+    { type: 'vf', prompt: 'Se o teste de capacidade dá 95 % da etiqueta e a autonomia caiu, vale procurar causa mecânica ou de uso.', answer: true, explanation: 'A bateria está boa; o consumo é que subiu.' },
+  ]}
+/>
+
+## Resumo
+
+- Quatro suspeitos: **carregador**, **desbalanceamento**, **grupo fraco** e **mecânico**.
+- Comece pelo **carregador sem carga** e pela **bateria cheia**: rápidos e reveladores.
+- **Grupos com carga** separam grupo fraco (cai mais) de desbalanceado (cai igual).
+- **Teste de capacidade** em porcentagem da etiqueta decide entre usar, consertar e trocar.
+- Abrir o pacote é serviço de **oficina especializada**.
