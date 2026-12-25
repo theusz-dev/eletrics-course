@@ -32,8 +32,8 @@ test('home shows the tracks, the modules and the reference case', async ({ page 
 
   const modules = page.locator('#modulos');
   await expect(modules.getByRole('heading', { level: 2, name: 'Módulos' })).toBeVisible();
-  // The whole curriculum is shown, published or not: modules 0 to 24.
-  await expect(modules.getByRole('heading', { level: 4 })).toHaveCount(25);
+  // The whole curriculum is shown, published or not: modules 0 to 25.
+  await expect(modules.getByRole('heading', { level: 4 })).toHaveCount(26);
 
   // Nothing studied yet: no "continuar".
   await expect(page.locator('[data-resume]')).toBeHidden();
@@ -43,7 +43,7 @@ test('home shows the tracks, the modules and the reference case', async ({ page 
 test('module catalog lists every planned lesson', async ({ page }) => {
   await page.goto('modulos/');
   const modules = page.locator('details');
-  await expect(modules).toHaveCount(25);
+  await expect(modules).toHaveCount(26);
   // Every module of parts 1 to 4 is published: the rows start open and none is "em breve".
   const last = page.locator('details#m17-projetos');
   await expect(last).toHaveAttribute('open', '');
@@ -52,7 +52,7 @@ test('module catalog lists every planned lesson', async ({ page }) => {
     await expect(page.locator(`#parte-${part}`).getByText('Em breve')).toHaveCount(0);
   }
   // The specializations open little by little.
-  await expect(page.locator('#parte-5 details')).toHaveCount(7);
+  await expect(page.locator('#parte-5 details')).toHaveCount(8);
 
   // A link to a module opens its row.
   await page.goto('modulos/#m08-motores');
