@@ -1,0 +1,154 @@
+---
+titulo: Ler o esquema e o mapa da placa
+modulo: m27-conserto-de-celulares
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Ler os nomes das linhas e dos componentes num esquema de celular
+  - Usar um mapa da placa para achar uma peça e tudo o que está ligado a ela
+  - Medir uma linha em modo diodo e comparar com o valor de referência
+  - Achar um ponto de medida acessível para um pino escondido embaixo de um chip
+prerequisitos:
+  - m14-placas/01-simbolos-e-esquemas
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+  - m27-conserto-de-celulares/02-bancada-e-ferramentas
+tags: [esquema, mapa da placa, boardview, modo diodo, linhas, conserto, celular]
+seguranca: baixa-tensao
+---
+
+import MapaDaPlaca from '../../../lessons/m27/MapaDaPlaca.tsx';
+
+O esquema diz que a linha da memória sai da bobina L2. Ótimo. Mas onde fica a L2, entre quinhentas peças minúsculas numa placa do tamanho de um cartão? É para isso que existe o segundo documento do técnico: o <Term id="mapa-da-placa">mapa da placa</Term>.
+
+## Dois documentos, duas perguntas
+
+O **esquema** responde *como* o circuito funciona: quem alimenta quem, que sinal vai para onde. Ele é dividido em páginas por assunto (carga, PMIC, processador, tela) e usa símbolos, como qualquer esquema da <LinkAula id="m14-placas/01-simbolos-e-esquemas" />.
+
+O **mapa da placa** responde *onde* cada coisa está. É um desenho da placa vista de cima e de baixo, com o contorno de cada peça. Nos programas de mapa da placa (os técnicos chamam de *boardview*), um clique numa peça mostra os pinos dela, e um clique num pino acende todos os outros pinos da mesma linha.
+
+<Callout type="nota" title="De onde vêm os documentos">
+  Os fabricantes entregam esquemas e mapas às assistências autorizadas. Existem serviços por assinatura
+  que reúnem documentos de muitos modelos. Prefira as fontes legítimas: além da questão legal, arquivos de
+  origem duvidosa às vezes são de outra revisão da placa e confundem mais do que ajudam.
+</Callout>
+
+## Os nomes das linhas
+
+Cada fio de um esquema pertence a uma <Term id="linha-de-alimentacao">linha</Term> com nome. Os nomes seguem hábitos que se repetem de um fabricante para outro:
+
+- **PP** ou **VDD** na frente quer dizer alimentação: `PP1V8` é uma linha de 1,8 V; `PP1V1`, de 1,1 V. O `V` faz o papel da vírgula.
+- **AON**, **ALW** ou **ALWAYS**: linha sempre ligada, que existe desde que a bateria é conectada.
+- **_N**, **_L** ou uma barra em cima do nome: sinal ativo em nível baixo. `RESET_N` é um reset que age quando vai a 0 V.
+- **SW** costuma ser o nó chaveado de um conversor, entre o chip e a bobina.
+- **VBUS** é a tensão que chega pelo USB. **VBAT**, a da bateria.
+
+A linha principal, que sai do carregador e alimenta quase tudo, tem nomes como `VDD_MAIN`, `VPH_PWR` ou `VSYS`, conforme o fabricante. Nesta trilha usamos `VDD_MAIN`.
+
+As peças têm um <Term id="designador-de-referencia">designador</Term>: **C** para capacitor, **L** para bobina, **R** para resistor, **U** para circuito integrado, **J** para conector, **FL** para filtro, **Q** para transistor. Em placas grandes os números são longos, como `C4521`, e o número quase sempre ajuda a achar a página do esquema.
+
+## Explore: o mapa da placa de estudo
+
+<MapaDaPlaca client:visible />
+
+Faça as quatro tarefas da lista. Depois responda:
+
+1. Quantos capacitores tem a `VDD_MAIN`? Por que tantos, espalhados pela placa toda?
+2. A `VDD_CPU` mostra uma leitura de modo diodo muito baixa, perto de 0,05 V. Isso é defeito?
+3. Que peças você poderia usar para medir a `PP1V8` sem tocar no processador?
+
+**O que você deve ter visto.** A `VDD_MAIN` tem nove capacitores, perto de cada chip que ela alimenta: cada um guarda energia junto do consumo, para os picos de corrente. A leitura baixa da `VDD_CPU` é normal: essa linha alimenta os núcleos do processador, que juntos têm resistência baixa. Por isso cada linha tem o *seu* valor de referência. Para a `PP1V8`, os pontos mais fáceis são o capacitor C16 e a bobina L4.
+
+## O modo diodo invertido
+
+Os técnicos de placa medem as linhas em modo diodo, com a placa desligada e sem bateria, de um jeito que parece ao contrário: **ponta vermelha no terra e ponta preta na linha**.
+
+O motivo está dentro dos chips. Cada pino tem diodos de proteção ligados ao terra. Com a ponta vermelha no terra, o multímetro injeta uma corrente pequena que passa por esses diodos, e o visor mostra a queda de tensão deles, junto com o resto do circuito. O número, como `0,382`, é uma impressão digital da linha:
+
+| Leitura | O que costuma significar |
+| --- | --- |
+| Igual à da placa boa, com diferença de poucos milésimos | Linha normal |
+| `0,000` ou bem perto disso, numa linha que deveria ter centenas de milivolts | Curto para o terra |
+| `OL` ou bem mais alto que o normal | Linha aberta: uma peça em série rompeu ou uma ilha soltou |
+| Um pouco mais baixo que o normal | Peça com fuga, chip danificado, corrosão |
+
+O que vale é a **comparação**. Os valores de referência vêm de uma placa boa do mesmo modelo, de tabelas dos serviços de documentação ou do próprio mapa da placa, quando ele traz os valores. Valores de um modelo não servem para outro.
+
+<Callout type="atencao">
+  Modo diodo e resistência só com a placa **sem bateria e sem fonte**. Com tensão na placa, a leitura não
+  tem sentido e o multímetro pode até se danificar.
+</Callout>
+
+## Do pino escondido ao ponto de medida
+
+A pergunta mais comum na bancada é: "quero medir o pino tal do PMIC, mas ele está embaixo do chip". A resposta é seguir a linha no mapa:
+
+1. No esquema, ache o nome da linha ligada ao pino.
+2. No mapa, clique nesse nome. Todas as peças da linha acendem.
+3. Escolha a mais acessível: um capacitor grande, fora da blindagem, ou uma bobina.
+
+Medir no capacitor é medir no pino, porque o cobre liga os dois.
+
+## Exemplo resolvido: a linha da memória
+
+O processador não liga e a suspeita é a `PP1V1`, da memória RAM.
+
+**1. No esquema.** A página do PMIC mostra que o pino `SW2` vai à bobina L2 e que a saída dela é a `PP1V1`.
+
+**2. No mapa.** Clicar na `PP1V1` acende a L2, o capacitor C15 e o processador. O C15 fica fora da blindagem, ao lado do processador: é o ponto de medida.
+
+**3. Placa desligada, modo diodo.** Vermelha no terra, preta no C15: `0,281`. O valor de referência desta placa é `0,28`. A linha não está em curto nem aberta.
+
+**4. Placa ligada, tensão.** Fonte no conector da bateria, botão apertado, multímetro em tensão no C15: 0 V. A linha está boa, mas não recebe tensão. O próximo passo é ver se o PMIC chega a ligar o conversor: assunto da próxima aula.
+
+<RealCase title="Duas placas, uma só referência">
+
+Um técnico recebe dois aparelhos iguais: um com tela quebrada, que liga, e outro que não liga. Ele usa o primeiro como placa de referência. Mede em modo diodo as mesmas dez linhas nas duas placas e anota numa tabela. Só uma linha difere: `0,412` na boa e `0,011` na ruim. Em cinco minutos, sem esquema detalhado, o defeito estava localizado numa linha. Por isso tantas oficinas guardam placas boas de sucata dos modelos mais comuns.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Comparar com o valor de outro modelo.** Mesmo modelos parecidos têm valores diferentes.
+- **Medir com a bateria ligada.** Desconecte antes de medir resistência ou modo diodo.
+- **Confundir o terra.** Use um ponto de terra seguro: a blindagem soldada, um furo de parafuso ou o negativo do conector da bateria.
+- **Escorregar a ponta.** Pontas grossas fecham curto entre peças de meio milímetro. Use pontas finas, de agulha, e meça olhando no microscópio.
+- **Usar o arquivo de outra revisão da placa.** Confira o código impresso na placa antes de confiar no mapa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que o nome PP1V8_AON diz sobre a linha?", options: [
+      { text: "1,8 V, sempre ligada", correct: true, feedback: "PP: alimentação; 1V8: 1,8 V; AON: always on, sempre ligada." },
+      { text: "18 V, só com a tela acesa", feedback: "O V faz o papel da vírgula: 1V8 é 1,8 V." },
+      { text: "Um sinal de reset", feedback: "Sinais de reset costumam ter RESET ou RST no nome." },
+    ] },
+    { type: 'multipla', prompt: "Uma linha mede 0,000 em modo diodo e na placa boa mede 0,390. O que isso indica?", options: [
+      { text: "Linha aberta", feedback: "Aberta mostraria OL ou um valor mais alto." },
+      { text: "Curto para o terra", correct: true, feedback: "A linha está praticamente ligada ao terra." },
+      { text: "Medida normal", feedback: "Muito diferente da referência." },
+    ] },
+    { type: 'multipla', prompt: "Por que se mede o modo diodo com a ponta vermelha no terra?", options: [
+      { text: "Para o multímetro injetar corrente pelos diodos de proteção dos chips", correct: true, feedback: "A queda desses diodos, somada ao circuito, é a impressão digital da linha." },
+      { text: "Porque o terra é positivo no celular", feedback: "O terra é a referência de 0 V, como em qualquer circuito." },
+      { text: "Tanto faz o lado", feedback: "Invertendo as pontas, o valor muda e não bate com as tabelas de referência." },
+    ] },
+    { type: 'vf', prompt: "Uma leitura de modo diodo muito baixa na linha da CPU pode ser normal.", answer: true, explanation: "Linhas que alimentam muitos núcleos têm resistência baixa. Só a comparação com a placa boa diz se há defeito." },
+    { type: 'multipla', prompt: "Você precisa medir um pino do PMIC escondido embaixo do chip. O que fazer?", options: [
+      { text: "Tirar o PMIC", feedback: "Não é preciso: o cobre leva a mesma linha a outras peças." },
+      { text: "Seguir a linha no mapa e medir num capacitor dela", correct: true, feedback: "Medir no capacitor é medir no pino." },
+      { text: "Furar a placa até o pino", feedback: "Isso destruiria a placa." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **Esquema** mostra como funciona; **mapa da placa** mostra onde fica.
+- Nomes de linha: **PP/VDD** é alimentação, **1V8** é 1,8 V, **AON** é sempre ligada, **_N** é ativo em nível baixo.
+- **Modo diodo**: placa desligada, vermelha no terra, preta na linha. **Compare com a placa boa.**
+- **0,000** é curto; **OL** é linha aberta; um pouco abaixo pode ser fuga.
+- Para um pino escondido, **siga a linha e meça num capacitor dela**.
+
+Com o mapa na mão, siga a energia na ordem em que ela aparece: <LinkAula id="m27-conserto-de-celulares/04-linhas-de-alimentacao" />.

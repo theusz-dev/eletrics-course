@@ -1,0 +1,150 @@
+---
+titulo: Tela, toque e cabos flat
+modulo: m27-conserto-de-celulares
+ordem: 7
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Diferenciar telas LCD e OLED pelo que cada uma precisa da placa
+  - Explicar como a tela sente o toque de um dedo
+  - Diagnosticar tela preta, linhas, manchas e toque fantasma
+  - Trocar uma tela sem queimar o circuito da luz de fundo
+prerequisitos:
+  - m04-passivos/04-circuito-rc
+  - m09-semicondutores/04-leds
+  - m27-conserto-de-celulares/04-linhas-de-alimentacao
+tags: [tela, OLED, LCD, toque, cabo flat, luz de fundo, conserto, celular]
+seguranca: baixa-tensao
+---
+
+Uma tela trocada há uma semana. Agora o toque responde sozinho, abrindo aplicativos no canto. Outra tela, nova, acende por um segundo e apaga. Uma terceira mostra uma linha verde de cima a baixo. Três sintomas, três causas diferentes, e nenhuma delas é "tela com defeito de fábrica" na maioria das vezes.
+
+## LCD e OLED
+
+As duas tecnologias pedem coisas diferentes da placa.
+
+Uma tela **LCD** não produz luz. Os cristais líquidos funcionam como persianas na frente de uma <Term id="luz-de-fundo">luz de fundo</Term> de LEDs brancos. A placa precisa entregar a imagem, as alimentações dos cristais e uma tensão alta para os LEDs da luz de fundo, que ficam em série.
+
+Uma tela **OLED** produz a própria luz: cada ponto é um LED orgânico minúsculo. Não há luz de fundo. Em compensação, o painel precisa de um par de alimentações próprias, uma positiva e uma negativa, geradas por um conversor na placa ou no próprio cabo da tela.
+
+| | LCD | OLED |
+| --- | --- | --- |
+| Luz | LEDs atrás, sempre acesos com a tela ligada | Cada ponto acende sozinho |
+| Preto | Cinza escuro, a persiana deixa vazar | Preto de verdade, o ponto apagado |
+| Alimentação especial | Elevador da luz de fundo, cerca de 20 V | Par positivo e negativo do painel |
+| Teste da lanterna | Funciona: com a luz de fundo apagada, a imagem aparece fraca sob uma lanterna | Não funciona: sem energia, não há imagem |
+
+## A luz de fundo
+
+Na placa de estudo, o driver `U6` e a bobina `L5` formam um conversor elevador: transformam os 3,85 V da `VDD_MAIN` em cerca de 20 V na `BL_OUT`. Os LEDs ficam em série porque assim todos recebem a mesma corrente, e o brilho fica igual. Com seis LEDs de 3,1 V:
+
+$$
+V_{BL} = 6 \cdot 3{,}1\,\text{V} = 18{,}6\,\text{V}
+$$
+
+Um único LED aberto apaga a fileira inteira, como na luz de fundo da TV da <LinkAula id="m18-eletrodomesticos/09-fontes-chaveadas-e-tv-led" />. O driver sobe a tensão tentando acender, passa do limite e se desliga: a tela pisca por um instante ao ligar e fica preta.
+
+Com o elevador desligado, a `BL_OUT` não fica em zero: a tensão da `VDD_MAIN` passa pelo diodo do conversor e aparece ali, uns 3,5 V. É uma medida útil para saber que o caminho até a luz de fundo está inteiro.
+
+## Como a tela sente o dedo
+
+A camada de toque é uma grade de eletrodos transparentes. O controlador do toque carrega cada eletrodo por um resistor e mede quanto tempo a tensão leva para subir. Um dedo perto do eletrodo acrescenta capacitância, como uma placa a mais de um capacitor, e a subida fica mais lenta: a <Term id="constante-de-tempo">constante de tempo</Term> $\tau = R \cdot C$ aumenta.
+
+<Simulation circuit="m27/toque-capacitivo" instruments={['osciloscopio']} />
+
+No osciloscópio, observe a curva do eletrodo. Agora ponha o dedo na tela. A subida ficou mais lenta? Quanto vale a tensão 10 µs depois de cada subida, com e sem o dedo?
+
+**O que você deve ter visto.** Sem o dedo, $\tau = 1\,\text{M}\Omega \cdot 10\,\text{pF} = 10\,\mu\text{s}$, e o eletrodo chega a cerca de 1,90 V em 10 µs. Com o dedo, a capacitância dobra, $\tau$ vai a 20 µs e o eletrodo está em 1,18 V no mesmo instante. O controlador compara esse tempo em cada ponto da grade e calcula onde está o dedo. Os valores da simulação foram ampliados para ficar fácil de ver; um controlador de verdade mede frações de picofarad, milhares de vezes por segundo.
+
+O **toque fantasma** vem daí. Qualquer coisa que mude a capacitância ou injete ruído nos eletrodos parece um dedo: umidade sob o vidro, uma tela paralela de qualidade ruim, um carregador barato que injeta ruído pela VBUS, ou uma película que encosta no vidro de forma irregular. Teste sempre sem o carregador e sem a película antes de culpar a tela.
+
+## Os cabos flat
+
+A tela se liga à placa por um <Term id="cabo-flat">cabo flat</Term>: trilhas de cobre num filme de poliimida, cor de âmbar, com um <Term id="conector-placa-a-placa">conector placa a placa</Term> na ponta. Por ele passam a imagem, em pares de fios de alta velocidade, as alimentações e o toque.
+
+<Model3D
+  part="smartphone"
+  explode
+  annotations
+  caption="O cabo flat da tela dobra por baixo do painel e encaixa na placa lógica. É a peça que mais sofre numa queda ou numa troca descuidada."
+/>
+
+Os defeitos de cabo e de conector têm assinaturas próprias:
+
+- **Linhas coloridas ou faixas** que mudam quando você aperta perto do conector: contato ruim ou trilha rachada no flex.
+- **Linha verde ou roxa fixa** de cima a baixo num OLED: quase sempre o painel trincou por dentro, perto da borda onde o flex se dobra. Troca da tela.
+- **Tela pisca e apaga** depois de uma troca: conector mal encaixado ou um pino amassado no conector da placa.
+- **Mancha preta que cresce** num OLED: o painel rachou e o ar está estragando os pontos. Troca da tela.
+
+## Trocar a tela sem queimar a placa
+
+O erro mais caro da troca de tela é encaixar o conector com a bateria ligada. No instante do encaixe, os contatos não tocam todos juntos: o pino da tensão alta pode encostar antes do terra, e o pulso queima o filtro ou o diodo da luz de fundo na placa. A tela nova acende sem luz, e o técnico acha que ela veio com defeito.
+
+<Steps>
+  <Step>**Desconecte a bateria** antes de qualquer conector.</Step>
+  <Step>**Teste a tela nova sem colar**: encaixe, conecte a bateria e ligue. Confira imagem, brilho, toque nos quatro cantos e a câmera frontal.</Step>
+  <Step>**Desconecte a bateria de novo**, solte a tela de teste e prepare a cola ou o adesivo.</Step>
+  <Step>**Encaixe com cuidado**, pressionando o conector com o dedo até sentir o clique, sem apoiar a espátula na placa.</Step>
+  <Step>**Só então conecte a bateria** e feche o aparelho.</Step>
+</Steps>
+
+## Exemplo resolvido: a tela nova sem luz
+
+Um LCD novo mostra a imagem fraquinha sob a lanterna, mas não acende.
+
+**1. O teste da lanterna.** A imagem existe: falta a luz de fundo.
+
+**2. A linha.** Com a tela ligada, a `BL_OUT` mede 0 V. Com o elevador desligado, ela deveria mostrar pelo menos os 3,5 V que passam pelo diodo.
+
+**3. Para trás.** A bobina `L5` tem 3,85 V numa ponta e 0 V na outra: aberta. Ela fica ao lado do conector da tela e queimou no encaixe com a bateria ligada.
+
+**4. A troca.** Bobina nova, conferida com o multímetro. A tela acende.
+
+<RealCase title="Três qualidades de tela de reposição">
+
+As telas de reposição vêm em qualidades diferentes. A original (ou retirada de aparelho) tem o brilho, as cores e o consumo de fábrica. As paralelas OLED costumam ser mais grossas e gastar mais bateria. As paralelas LCD que substituem um OLED não têm o preto profundo e às vezes deixam o sensor de proximidade ou a digital sob a tela sem funcionar. Antes de orçar, a loja explica as diferenças ao cliente e anota a escolha. Isso evita a queixa "depois do conserto a bateria dura menos".
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Encaixar ou soltar a tela com a bateria conectada.**
+- **Colar a tela antes de testar.** Uma tela colada que não funciona é perda de tempo e de adesivo.
+- **Esquecer de transferir peças** da tela velha: alto-falante de chamada, sensores, blindagens.
+- **Usar calor demais para descolar.** O OLED estraga acima de uns 80 °C a 100 °C. Use a temperatura indicada pelo fabricante da separadora.
+- **Culpar a tela pelo toque fantasma** sem testar sem carregador e sem película.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A tela de um OLED está preta, mas o celular toca. O teste da lanterna ajuda?", options: [
+      { text: "Sim, a imagem aparece fraca", feedback: "No OLED cada ponto produz a própria luz. Sem energia, não há imagem." },
+      { text: "Não, porque o OLED não tem luz de fundo", correct: true, feedback: "O teste da lanterna só vale para LCD." },
+      { text: "Só com lanterna de luz ultravioleta", feedback: "Nenhuma lanterna revela imagem num OLED apagado." },
+    ] },
+    { type: 'numerica', prompt: "A luz de fundo tem 8 LEDs de 3,1 V em série. Que tensão o elevador precisa entregar?", answer: 24.8, tolerance: 0.2, unit: "V", explanation: "8 × 3,1 = 24,8 V." },
+    { type: 'numerica', prompt: "Um eletrodo de toque tem 10 pF e é carregado por 1 MΩ. Com o dedo, soma 5 pF. Qual é a nova constante de tempo?", answer: 15, tolerance: 0.2, unit: "µs", explanation: "τ = R × C = 1 MΩ × 15 pF = 15 µs." },
+    { type: 'multipla', prompt: "O que fazer antes de encaixar o conector da tela nova?", options: [
+      { text: "Ligar o celular para conferir a placa", feedback: "Com energia, o encaixe pode queimar a luz de fundo." },
+      { text: "Desconectar a bateria", correct: true, feedback: "Os contatos não tocam todos juntos no encaixe." },
+      { text: "Aquecer o conector", feedback: "Não é preciso, e o calor pode danificar o plástico." },
+    ] },
+    { type: 'multipla', prompt: "O toque responde sozinho só quando o celular está no carregador. Qual é o suspeito?", options: [
+      { text: "O processador", feedback: "Ele funciona sem o carregador." },
+      { text: "Ruído do carregador chegando ao toque", correct: true, feedback: "Carregadores ruins injetam ruído que parece um dedo." },
+      { text: "A bateria", feedback: "O sintoma depende do carregador, não da bateria." },
+    ] },
+    { type: 'vf', prompt: "Um único LED aberto na luz de fundo de um LCD pode apagar a tela inteira.", answer: true, explanation: "Os LEDs estão em série: um aberto interrompe a corrente de todos." },
+  ]}
+/>
+
+## Resumo
+
+- **LCD** precisa de luz de fundo, com LEDs em série e cerca de 20 V; **OLED** acende cada ponto e precisa de um par de alimentações próprio.
+- O **teste da lanterna** só vale para LCD.
+- O toque mede a **constante de tempo** de cada eletrodo; o dedo soma capacitância. Umidade, ruído e telas ruins causam **toque fantasma**.
+- **Cabos flat e conectores** causam linhas, piscadas e telas apagadas.
+- **Bateria desconectada** antes de encaixar ou soltar a tela. **Teste antes de colar.**
+
+Bobinas e capacitores trocados nesta aula e na anterior pedem uma habilidade: <LinkAula id="m27-conserto-de-celulares/08-microsolda" />.

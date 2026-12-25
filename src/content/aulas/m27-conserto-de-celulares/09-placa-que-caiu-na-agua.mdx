@@ -1,0 +1,165 @@
+---
+titulo: Placa que caiu na água
+modulo: m27-conserto-de-celulares
+ordem: 9
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar por que a água estraga uma placa ligada e o que fazer nos primeiros minutos
+  - Limpar uma placa com álcool isopropílico e lavadora ultrassônica
+  - 'Reconhecer os sintomas da corrosão: consumo alto, botões fantasmas, linhas abertas'
+  - Decidir quando a placa molhada tem conserto
+prerequisitos:
+  - m27-conserto-de-celulares/03-esquema-e-mapa-da-placa
+  - m27-conserto-de-celulares/05-achar-um-curto
+  - m11-digital/03-pull-up-pull-down-e-debounce
+tags: [água, corrosão, limpeza, ultrassom, consumo, conserto, celular]
+seguranca: baixa-tensao
+---
+
+O celular caiu na piscina, ficou dois dias num saco de arroz e "voltou". Uma semana depois, a bateria passou a durar meio dia e o volume abaixa sozinho. A água foi embora logo; o estrago dela continuou trabalhando em silêncio, porque a placa ficou ligada à bateria o tempo todo.
+
+## Por que a água estraga
+
+Água pura conduz pouco. A água do mundo real não é pura: tem sais, cloro, açúcar, sujeira. Sobre uma placa com tensão, ela vira um eletrólito, e entre dois pinos com tensões diferentes acontece a <Term id="corrosao-eletrolitica">corrosão eletrolítica</Term>: o metal de um lado se dissolve e se deposita do outro, formando a crosta verde e branca e, às vezes, filamentos que crescem até fechar um curto.
+
+Três coisas pioram tudo:
+
+- **Tensão.** Sem tensão, a corrosão é lenta. Com a bateria ligada, ela corre. Por isso o primeiro passo é sempre **desligar e desconectar a bateria**.
+- **Tempo.** Cada hora com umidade e tensão aumenta o estrago.
+- **O tipo de líquido.** Água do mar, refrigerante e café são bem piores que água de torneira.
+
+<Callout type="atencao" title="O que não fazer">
+  Não ligue o celular para ver se funciona, não ponha para carregar e não seque com secador quente, que
+  empurra a água para dentro e pode danificar a tela e a bateria. O saco de arroz não tira a água de
+  baixo dos chips e só adia a limpeza. Se o aparelho esquentar ou a bateria estufar, isole-o num
+  recipiente de metal, longe de coisas que queimam.
+</Callout>
+
+## Onde a corrosão aparece
+
+A corrosão se concentra onde há tensão e onde a água fica presa: em volta dos conectores (bateria, botões, tela, USB-C), embaixo das blindagens e embaixo dos chips grandes.
+
+<Model3D
+  part="phone-logic-board"
+  props={{ shields: false, corrosion: true }}
+  annotations
+  caption="A placa de estudo depois de molhada, sem as blindagens: crosta verde e branca em volta do conector da bateria e do conector dos botões."
+/>
+
+## O que a corrosão faz no circuito
+
+A crosta molhada ou úmida é um resistor indesejado entre dois pontos. Se esses pontos forem uma linha de alimentação e o terra, a bateria descarrega com o celular desligado.
+
+<Simulation circuit="m27/consumo-com-corrosao" instruments={['multimetro']} />
+
+Comece com a placa limpa: 50 µA, o consumo típico de um celular desligado. Agora troque o estado da placa para cada nível de corrosão e anote a corrente. Com a ponte de corrosão, quanto tempo uma bateria de 4.000 mAh aguenta?
+
+**O que você deve ter visto.** Com a ponte de 50 Ω, a corrente vai a 77 mA, mais de mil vezes o normal. A bateria acaba em
+
+$$
+t = \frac{4{.}000\,\text{mAh}}{77\,\text{mA}} \approx 52\,\text{h}
+$$
+
+com o celular *desligado*. E a ponte dissipa $P = V^2/R = 3{,}85^2/50 \approx 0{,}3\,\text{W}$: ela esquenta e a corrosão avança mais depressa.
+
+Se os pontos forem um sinal e o terra, o processador lê errado. Um botão é uma entrada com um <Term id="pull-up">resistor de pull-up</Term>, como na <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" />. A corrosão entre o pino e o terra forma um divisor de tensão com esse resistor.
+
+<Simulation circuit="m27/botao-fantasma" instruments={['multimetro']} />
+
+Aperte o botão uma vez para ver a entrada ir a 0 V. Depois solte e aumente a corrosão. A partir de que estado o processador passa a ler o botão como apertado o tempo todo?
+
+**O que você deve ter visto.** Com 100 kΩ de corrosão, a entrada cai para 0,90 V, uma zona duvidosa. Com 20 kΩ, cai para 0,30 V, abaixo do limite de nível baixo (cerca de 0,63 V para uma entrada de 1,8 V): para o processador, o botão está apertado. É o volume que abaixa sozinho, a câmera que abre sozinha, o celular que reinicia porque o botão liga parece preso.
+
+## A limpeza
+
+<Steps>
+  <Step>**Desconecte a bateria** e desmonte até a placa ficar livre. Retire as blindagens que saírem sem solda.</Step>
+  <Step>**Fotografe** a placa no microscópio antes de limpar. As fotos mostram onde estava a corrosão, para conferir depois.</Step>
+  <Step>**Banho de álcool isopropílico** de alta pureza (99 % ou mais), com pincel macio antiestático, nos dois lados da placa.</Step>
+  <Step>**Lavadora ultrassônica**, se houver: placa mergulhada em álcool isopropílico ou num líquido próprio para placas, por alguns minutos. As bolhas do ultrassom soltam a sujeira de baixo dos chips. Retire antes a bateria, a tela, os alto-falantes, os microfones e as câmeras, que podem se danificar com o ultrassom.</Step>
+  <Step>**Secagem** em lugar ventilado ou com ar morno, longe do ar quente da estação.</Step>
+  <Step>**Inspeção** no microscópio: corrosão restante, peças com terminais comidos, ilhas escurecidas.</Step>
+  <Step>**Medição** das linhas em modo diodo, comparando com a placa boa, antes de ligar.</Step>
+  <Step>**Primeira ligação na fonte de bancada**, com limite de corrente baixo, nunca com a bateria.</Step>
+</Steps>
+
+Peças com terminais corroídos não voltam a ser confiáveis: troque-as. Filtros e resistores pequenos perto dos conectores costumam abrir por corrosão, e o modo diodo mostra `OL` na linha deles.
+
+## Quando tem conserto
+
+| Situação | Chance |
+| --- | --- |
+| Água de torneira, bateria desconectada em minutos, limpeza no mesmo dia | Boa |
+| Corrosão só em volta dos conectores | Boa: limpeza e troca de flex ou de peças pequenas |
+| Água do mar ou refrigerante, dias com a bateria ligada | Baixa |
+| Corrosão embaixo de chips BGA | Baixa e cara: troca de chip, com resultado incerto |
+| Placa com duas camadas internas comidas, trilhas que somem | Sem conserto prático |
+
+Celulares com resistência à água (as classificações IP67 e IP68) aguentam imersão por tempo limitado *quando novos*. As vedações envelhecem e se rompem em qualquer troca de tela ou de bateria. Depois de um conserto, a resistência à água não é a mesma, e o cliente precisa saber disso.
+
+## Exemplo resolvido: o celular que descarrega desligado
+
+Depois de cair na água, um celular descarrega em dois dias, mesmo desligado.
+
+**1. A fonte de bancada.** No conector da bateria, 4 V, limite de 0,5 A. Antes do botão: 0,080 A. Um celular desligado deveria puxar algumas dezenas de microampères. Há uma fuga.
+
+**2. O modo diodo.** A `VDD_MAIN` mede `0,262`; a placa boa, `0,38`. Abaixo do normal, mas longe do curto.
+
+**3. O olhar.** No microscópio, crosta branca entre os pinos do conector dos botões e o capacitor do lado.
+
+**4. A limpeza.** Álcool isopropílico, pincel, lavadora ultrassônica, secagem.
+
+**5. De novo.** Modo diodo: `0,379`. Fonte: 0,000 A antes do botão. O celular liga e o consumo desligado volta ao normal.
+
+**6. A conta.** $3{,}85\,\text{V} / 0{,}080\,\text{A} \approx 48\,\Omega$ era a resistência da fuga. Com uma bateria de 4.000 mAh, $4{.}000/80 = 50\,\text{h}$: os dois dias que o cliente via.
+
+<RealCase title="A janela de ouro">
+
+As lojas que mais recuperam celulares molhados ensinam o mesmo ao cliente: desligar na hora, não carregar e levar logo. Algumas atendem molhados como urgência, desmontando e desconectando a bateria na frente do cliente. Um aparelho limpo no primeiro dia tem muito mais chance de voltar sem sequelas do que um que passou uma semana no arroz com a bateria ligada.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar ou carregar para testar.** A tensão acelera a corrosão.
+- **Secar com ar quente.** Empurra a água e pode danificar tela e bateria.
+- **Usar álcool comum, de farmácia.** Ele tem água. Use isopropílico de alta pureza.
+- **Pôr a bateria, a tela ou os alto-falantes na lavadora ultrassônica.**
+- **Ligar na bateria depois de limpar.** Primeiro na fonte, com limite baixo.
+- **Prometer resistência à água** depois do conserto.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual é a primeira coisa a fazer com um celular que caiu na água?", options: [
+      { text: "Pôr no arroz", feedback: "O arroz não tira a água de baixo dos chips e a bateria continua ligada." },
+      { text: "Desligar e desconectar a bateria", correct: true, feedback: "Sem tensão, a corrosão quase para." },
+      { text: "Carregar para não descarregar", feedback: "A tensão do carregador acelera a corrosão." },
+    ] },
+    { type: 'numerica', prompt: "Uma fuga faz um celular desligado puxar 20 mA. Quantas horas dura uma bateria de 5.000 mAh?", answer: 250, tolerance: 2, unit: "h", explanation: "5.000 mAh / 20 mA = 250 h." },
+    { type: 'numerica', prompt: "Um botão tem pull-up de 100 kΩ para 1,8 V e corrosão de 50 kΩ para o terra. Qual é a tensão na entrada?", answer: 0.6, tolerance: 0.01, unit: "V", explanation: "1,8 × 50 / (100 + 50) = 0,6 V: abaixo de 0,63 V, o botão parece apertado." },
+    { type: 'vf', prompt: "Álcool isopropílico de 99 % é melhor que álcool comum para limpar placas.", answer: true, explanation: "O álcool comum tem água e deixa resíduos." },
+    { type: 'multipla', prompt: "O que não deve ir à lavadora ultrassônica?", options: [
+      { text: "A placa sem blindagens", feedback: "É exatamente o que vai." },
+      { text: "Bateria, tela, alto-falantes e microfones", correct: true, feedback: "Podem se danificar, e a bateria pode até pegar fogo." },
+      { text: "As blindagens soltas", feedback: "Peças de metal podem ser limpas." },
+    ] },
+    { type: 'multipla', prompt: "Depois da limpeza, como fazer a primeira ligação?", options: [
+      { text: "Com a bateria original", feedback: "Se ainda houver curto, a bateria entrega corrente sem limite." },
+      { text: "Na fonte de bancada, com limite de corrente baixo", correct: true, feedback: "O limite protege se ainda houver curto ou fuga." },
+      { text: "No carregador", feedback: "Sem bateria e sem limite, não é um bom teste." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Água com sais e **tensão** causa **corrosão eletrolítica**. Desconecte a bateria primeiro.
+- Corrosão entre linha e terra causa **consumo alto**; entre sinal e terra, **botões fantasmas**.
+- Limpe com **álcool isopropílico de alta pureza**, pincel e **ultrassom**, sem bateria, tela e alto-falantes.
+- **Meça antes de ligar** e faça a primeira ligação **na fonte de bancada**.
+- Corrosão embaixo de chips e líquidos açucarados ou salgados **reduzem muito a chance** de conserto.
+
+Na última aula, o método inteiro numa placa maior: <LinkAula id="m27-conserto-de-celulares/10-oficina-notebook-que-nao-liga" />.

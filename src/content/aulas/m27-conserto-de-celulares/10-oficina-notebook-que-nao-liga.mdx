@@ -1,0 +1,154 @@
+---
+titulo: 'Oficina: o notebook que não liga'
+modulo: m27-conserto-de-celulares
+ordem: 10
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Seguir a energia num notebook, do carregador à imagem
+  - Separar defeito de carregador, de linha de entrada, de linhas sempre ligadas, de botão, de BIOS e de memória
+  - Achar o defeito com poucas verificações, na ordem certa
+  - Escrever um relatório de conserto
+prerequisitos:
+  - m27-conserto-de-celulares/04-linhas-de-alimentacao
+  - m27-conserto-de-celulares/05-achar-um-curto
+  - m27-conserto-de-celulares/06-bateria-e-usb-c
+tags: [notebook, oficina, diagnóstico, EC, BIOS, memória, linhas de alimentação, conserto]
+seguranca: baixa-tensao
+---
+
+import NotebookNaoLiga from '../../../lessons/m27/NotebookNaoLiga.tsx';
+
+"Não liga" é a queixa mais comum e a menos informativa da bancada de notebooks. Pode ser o carregador, um capacitor em curto, um regulador, o botão, a BIOS, a memória. O técnico experiente não decora defeitos: segue a energia na ordem em que ela aparece e para na primeira etapa que falta. É o mesmo método do celular, numa placa maior.
+
+## A placa de um notebook
+
+Um notebook tem mais linhas e chips do que um celular, mas a mesma lógica:
+
+1. **Carregador.** USB-C com <Term id="usb-power-delivery">Power Delivery</Term>, que combina 20 V com o notebook, ou um carregador de pino, de 19 V ou 20 V.
+2. **Circuito de carga.** Um chip carregador com MOSFETs de entrada decide se a placa recebe energia do carregador ou da bateria e gera a **linha de entrada** (`VSYS`, `PPBUS` ou outro nome), com algo perto da tensão da bateria cheia: cerca de 12,6 V numa bateria de três células em série.
+3. **Linhas sempre ligadas.** Um regulador duplo gera `+3VALW` e `+5VALW`, que existem enquanto houver carregador ou bateria.
+4. **EC.** O <Term id="controlador-embarcado">controlador embarcado</Term> é um microcontrolador alimentado pela `+3VALW`. Ele cuida do teclado, do ventilador, da carga e, principalmente, do botão liga.
+5. **A sequência.** Quando o botão é apertado, o EC avisa o chipset, que libera, na ordem, as linhas da memória, as outras linhas do sistema e a `VCORE` do processador.
+6. **A partida.** O processador lê a BIOS, num chip de memória pequeno, testa a memória RAM e liga a imagem.
+
+| Etapa | Linha ou sinal | Valor típico |
+| --- | --- | --- |
+| Carregador | VBUS ou entrada do pino | 20 V |
+| Linha de entrada | VSYS | 12,6 V |
+| Sempre ligadas | +3VALW e +5VALW | 3,3 V e 5 V |
+| Botão | Sinal do botão no EC | 3,3 V, vai a 0 V apertando |
+| Processador | VCORE | De 0,7 V a 1,1 V, variando |
+
+Os nomes mudam entre fabricantes; o esquema do modelo é a referência.
+
+## O amperímetro conta a história
+
+O medidor USB-C entre o carregador e o notebook faz o papel da fonte de bancada do celular. Sem bateria, ele mostra quanto a placa pede, e cada defeito tem um desenho:
+
+- **5 V e 0 A:** o carregador nem passou para 20 V. Carregador ruim, ou um curto na entrada que faz o carregador recusar a tensão alta.
+- **20 V e poucos miliampères, nada muda com o botão:** a placa está em espera, mas a sequência não começa. Linhas sempre ligadas, EC ou botão.
+- **Sobe e para num valor fixo:** o processador recebeu as linhas, mas não consegue ler a BIOS ou não passa do primeiro teste.
+- **Sobe, cai e repete:** o processador reinicia, quase sempre por causa da memória.
+- **Sobe e oscila até mais de 1 A:** o sistema está carregando. Se a tela continua preta, o defeito está na imagem.
+
+## Explore: seis notebooks
+
+<NotebookNaoLiga client:visible />
+
+Resolva os seis. Para cada um, anote quantas verificações usou. Depois responda: em quais deles você teria gastado dinheiro à toa se tivesse começado trocando a placa?
+
+**O que você deve ter visto.** O notebook 3 era só o carregador: com outro, ele liga. No 6, o EC está vivo e o sinal do botão nunca vai a 0 V. No 1, a linha de entrada chega, mas as linhas sempre ligadas faltam, sem curto. No 5, a linha de entrada tem 0,4 Ω para o terra. No 4, a corrente para em 0,45 A com a VCORE presente: BIOS. No 2, a corrente sobe e cai em ciclos e outro pente de memória resolve. Dois dos seis (carregador e memória) se resolvem sem ferro de solda.
+
+## A oficina completa
+
+<Workshop id="notebook-que-nao-liga" />
+
+## As contas do diagnóstico
+
+A corrente diz quanto a placa consome. Com o medidor USB-C mostrando 20 V e 0,45 A, a placa recebe
+
+$$
+P = V \cdot I = 20 \cdot 0{,}45 = 9\,\text{W}
+$$
+
+Um notebook em espera consome menos de 1 W; um notebook ligado na área de trabalho, tipicamente de 8 W a 25 W. Os 9 W parados, sem oscilar, dizem que o processador está ligado e travado, não que a placa está "morta".
+
+Na injeção de tensão para achar um curto na `VSYS`, valem as regras da <LinkAula id="m27-conserto-de-celulares/05-achar-um-curto" />: tensão abaixo da linha (comece com 1 V) e corrente começando baixa. Linhas de notebook têm capacitores maiores e o curto pede mais corrente para esquentar; com 3 A num curto de 0,05 Ω,
+
+$$
+P = I^2 \cdot R = 3^2 \cdot 0{,}05 = 0{,}45\,\text{W}
+$$
+
+o suficiente para a câmera térmica achar o ponto em segundos.
+
+## Exemplo resolvido: o notebook do ventilador que gira um instante
+
+Queixa: "aperto o botão, o ventilador gira um pouquinho e para. Não aparece nada na tela."
+
+**1. Carregador.** Medidor USB-C: 20 V e 0,02 A em espera. Carregador bom.
+
+**2. Abrir.** Bateria desconectada. Nenhuma corrosão no microscópio.
+
+**3. Entrada e sempre ligadas.** `VSYS` em 12,6 V, `+3VALW` em 3,3 V, `+5VALW` em 5 V. O sinal do botão vai a 0 V ao apertar.
+
+**4. O botão.** A corrente sobe a 0,45 A e fica parada. `VCORE` em 0,9 V, sem variar.
+
+**5. Memória.** Pente limpo e testado com outro: nada muda.
+
+**6. BIOS.** Com o programador, o técnico lê o chip da BIOS e guarda uma cópia. O conteúdo está corrompido (a última atualização foi interrompida por falta de energia). Grava o arquivo do modelo exato, conferindo o código da placa.
+
+**7. Teste.** O notebook liga, mostra a imagem e passa uma hora com carga de trabalho. Relatório entregue com as medidas.
+
+Seis verificações, nenhuma peça trocada, uma causa confirmada.
+
+<RealCase title="O relatório que evita retorno">
+
+Uma oficina passou a entregar com cada notebook uma folha simples: a queixa, o que foi confirmado, as medidas antes e depois, a peça trocada e o tempo de teste. Os retornos por "voltou o mesmo defeito" caíram, porque o técnico passou a medir de novo antes de fechar, e quando um cliente voltava com outra queixa, a folha mostrava o que já tinha sido conferido. É o mesmo relatório das outras oficinas do curso, como a do carro que amanhece sem bateria.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar a placa sem testar carregador e memória.**
+- **Ligar com a bateria antes de medir a linha de entrada.** Se houver curto, a bateria entrega corrente sem limite.
+- **Gravar a BIOS de outro modelo ou revisão.** O notebook pode não ligar nunca mais. Guarde sempre a cópia do conteúdo original.
+- **Injetar acima da tensão da linha.** Vale a regra do celular.
+- **Fechar sem testar por tempo.** Defeitos térmicos aparecem depois de alguns minutos.
+- **Esquecer a bateria estufada.** Notebook com tampa empenada ou touchpad estufado pode ter a bateria inchada: retire e isole.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O medidor USB-C mostra 5 V e 0 A com o notebook conectado. Qual é o primeiro teste?", options: [
+      { text: "Trocar o processador", feedback: "Comece pelo mais simples e barato." },
+      { text: "Testar com outro carregador bom", correct: true, feedback: "Se ligar, o defeito era o carregador. Se não, meça a linha de entrada para o terra." },
+      { text: "Gravar a BIOS", feedback: "A placa nem recebeu os 20 V." },
+    ] },
+    { type: 'multipla', prompt: "A VSYS está em 12,6 V, mas a +3VALW está em 0 V e não tem curto. O que é mais provável?", options: [
+      { text: "Memória RAM", feedback: "A memória só entra depois do botão." },
+      { text: "O regulador das linhas sempre ligadas ou a habilitação dele", correct: true, feedback: "A entrada chega e a saída não sai, sem curto." },
+      { text: "Carregador", feedback: "A linha de entrada está presente." },
+    ] },
+    { type: 'numerica', prompt: "O medidor mostra 20 V e 0,6 A. Quantos watts a placa recebe?", answer: 12, tolerance: 0.1, unit: "W", explanation: "P = 20 × 0,6 = 12 W." },
+    { type: 'multipla', prompt: "A corrente sobe para 0,7 A, cai depois de uns 8 s e repete sem parar. Qual é o suspeito?", options: [
+      { text: "A memória", correct: true, feedback: "O processador reinicia ao falhar no teste da memória." },
+      { text: "O carregador", feedback: "A placa recebe energia e chega a ligar." },
+      { text: "O botão liga", feedback: "O botão funcionou: a sequência começou." },
+    ] },
+    { type: 'numerica', prompt: "Na injeção, 2 A passam por um curto de 0,08 Ω. Quantos watts ele dissipa?", answer: 0.32, tolerance: 0.01, unit: "W", explanation: "P = I² × R = 2² × 0,08 = 0,32 W." },
+    { type: 'vf', prompt: "Antes de gravar a BIOS, é preciso guardar uma cópia do conteúdo original do chip.", answer: true, explanation: "Ela permite voltar atrás e pode guardar dados próprios da placa." },
+  ]}
+/>
+
+## Resumo
+
+- Siga a energia: **carregador, linha de entrada, linhas sempre ligadas, EC e botão, sequência, VCORE, BIOS, memória, imagem**.
+- O **medidor USB-C** é a fonte de bancada do notebook: **5 V e 0 A**, **espera parada**, **valor fixo** e **ciclos** são assinaturas diferentes.
+- **Carregador e memória** se testam sem ferro de solda: comece por eles.
+- **Curto na entrada**: injeção com tensão baixa, como no celular.
+- **BIOS**: guarde a cópia original e grave o arquivo do modelo exato.
+- **Teste por tempo** e **escreva o relatório**.
+
+Você terminou a trilha de conserto de celulares e notebooks. Volte ao <LinkAula id="m27-conserto-de-celulares/01-celular-por-dentro" /> sempre que precisar do mapa das peças.
