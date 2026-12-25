@@ -1,0 +1,150 @@
+---
+titulo: 'Controle PID'
+modulo: m26-robotica
+ordem: 5
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Explicar a malha fechada e por que o liga-desliga oscila
+  - Descrever o que fazem os termos proporcional, integral e derivativo
+  - Ajustar os ganhos de um PID passo a passo, observando a resposta
+  - Escrever o cálculo do PID no laço do microcontrolador
+prerequisitos:
+  - m26-robotica/03-encoder-e-odometria
+  - m08-motores/02-ponte-h-e-pwm
+tags: [robótica, controle, PID, malha fechada, encoder, PWM]
+seguranca: baixa-tensao
+---
+
+import WheelPid from '../../../lessons/m26/WheelPid.tsx';
+
+O robô anda a 60 rpm na reta e, quando chega à rampa, as rodas ficam mais lentas. Com a bateria cheia ele corre, com ela no fim se arrasta. Um PWM fixo não sabe nada disso. Para a roda manter a velocidade, o programa precisa medir, comparar e corrigir o tempo todo: isso é o controle em **malha fechada**, e a receita mais usada para fazer a correção é o <Term id="controle-pid">PID</Term>.
+
+## Malha aberta e malha fechada
+
+Em **malha aberta**, o programa escolhe um PWM e torce: 55 % deve dar uns 60 rpm. Qualquer mudança de carga, de bateria ou de atrito muda a velocidade, e o programa nem percebe.
+
+Em **malha fechada**, o encoder mede a velocidade a cada volta do laço e o programa calcula o **erro**:
+
+$$
+e = v_\text{alvo} - v_\text{medida}
+$$
+
+em que $e$ é o erro (rpm), $v_\text{alvo}$ a velocidade que o programa quer e $v_\text{medida}$ a que o encoder mediu. O trabalho do controle é transformar esse erro num PWM que leve o erro a zero.
+
+## O jeito mais simples: liga e desliga
+
+Abaixo do alvo, motor a 100 %; acima, desligado. É assim que funciona o termostato do ferro de passar. Na roda, o motor demora a acelerar e a frear, então ela sempre passa do alvo, para um lado e para o outro: a velocidade fica balançando.
+
+## Os três termos
+
+O PID soma três correções, cada uma com seu ganho:
+
+$$
+u = K_p \cdot e + K_i \cdot \int e \, dt + K_d \cdot \frac{de}{dt}
+$$
+
+em que $u$ é a saída (o PWM, em %), $K_p$, $K_i$ e $K_d$ os ganhos proporcional, integral e derivativo, $\int e\,dt$ o erro acumulado ao longo do tempo e $de/dt$ a rapidez com que o erro muda.
+
+- **P, proporcional:** quanto maior o erro, maior a correção. Sozinho, ele sempre deixa um erro sobrando, porque sem erro não há correção, e o motor precisa de algum PWM para girar.
+- **I, integral:** soma o erro ao longo do tempo. Enquanto sobrar erro, ele cresce e empurra mais, até o erro sumir. É ele que segura a velocidade na rampa. Demais, ele acumula e faz a roda passar do alvo.
+- **D, derivativo:** olha se o erro está aumentando ou diminuindo e freia a correção antes da hora. Amortece balanços, mas amplifica o ruído da medida.
+
+## Explore: a velocidade de uma roda
+
+O gráfico mostra a velocidade da roda saindo do zero, com alvo de 60 rpm. Aos 2 segundos ela entra na rampa.
+
+<WheelPid client:visible />
+
+1. Ligue o modo liga-desliga e veja o balanço da velocidade. Desligue.
+2. Só com Kp = 2, leia a velocidade antes e depois da rampa.
+3. Suba Ki para 10. Depois para 30 e compare o pico.
+4. Com Kp = 2 e Ki = 10, suba Kd para 0,2.
+
+O liga-desliga faz a roda balançar uns 17 rpm de pico a pico, sem parar. Só com o P, a roda estaciona em uns 41 rpm e cai para uns 32 na rampa: é o erro que sobra. Com Ki = 10 ela chega aos 60 e segura na rampa; com Ki = 30 passa do alvo por uns 5 rpm antes de se acomodar. E Kd = 0,2 piora: o encoder mede em degraus (ele conta pulsos inteiros a cada 20 ms), e o derivativo transforma cada degrau num tranco de PWM, que a roda sente como tremor.
+
+## Como ajustar, passo a passo
+
+1. Zere Ki e Kd. Suba Kp até a resposta ficar rápida, mas sem balançar.
+2. Suba Ki aos poucos até o erro parado sumir num tempo razoável.
+3. Se passar do alvo ou balançar, baixe um pouco o Kp ou o Ki.
+4. Só use o Kd se ainda sobrar balanço, e pouco. No controle de velocidade com encoder grosseiro, ele quase nunca ajuda.
+
+No seguidor de linha da <LinkAula id="m26-robotica/06-robo-que-segue-linha">aula 26.6</LinkAula> é o contrário: a posição da linha muda depressa, e o D é o que segura o zigue-zague.
+
+## O PID no programa
+
+A cada volta do laço, a cada 20 ms:
+
+```text
+erro = alvo - velocidadeMedida;
+soma += erro * 0.02;                  // integral
+variacao = (erro - erroAnterior) / 0.02; // derivativo
+erroAnterior = erro;
+pwm = kp * erro + ki * soma + kd * variacao;
+pwm = constrain(pwm, 0, 100);
+```
+
+Um cuidado: quando o PWM bate no limite (100 %), a soma do integral continua crescendo e depois demora a esvaziar, fazendo a roda passar muito do alvo. Os programas param de somar enquanto a saída está no limite. Isso é o **anti-windup**.
+
+<DeepDive title="Por que o tempo do laço importa">
+O integral e o derivativo dependem do tempo entre duas medidas. Se o laço às vezes demora 20 ms e às vezes 35 ms porque o programa ficou esperando um sensor, o PID calcula errado e a roda treme. Rode o controle num tempo fixo, com um temporizador ou medindo o tempo com `millis()`, e nunca use `delay()` dentro do laço de controle.
+</DeepDive>
+
+<RealCase title="A impressora 3D que oscilava a temperatura">
+Uma impressora 3D trocou o bloco aquecedor por um maior, e o bico passou a oscilar 8 °C em volta do alvo, deixando a peça com faixas. O bloco maior demorava mais a esquentar e a esfriar, e os ganhos antigos do PID ficaram fortes demais. Rodar a autocalibração do PID da placa, que mede a resposta e recalcula os ganhos, resolveu. É o mesmo controle da roda, com calor no lugar da velocidade.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Começar pelos três ganhos de uma vez.** Ajuste um de cada vez, na ordem P, I, D.
+- **Integral sem anti-windup.** A roda dispara depois de ficar presa.
+- **Derivativo com medida ruidosa.** Vira tremor; filtre a medida ou deixe Kd em zero.
+- **Laço com tempo irregular.** Sempre num ritmo fixo.
+- **Testar com o robô no chão.** Ganho errado faz o robô disparar. Primeiro com as rodas no ar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'O alvo é 60 rpm, a roda está a 45 rpm e Kp = 2 %/rpm (sem I nem D). Qual o PWM, em %?',
+      answer: 30,
+      tolerance: 0.02,
+      unit: '%',
+      explanation: 'Erro de 15 rpm × 2 %/rpm = 30 %.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Só com o proporcional, a roda para abaixo do alvo. Qual termo resolve?',
+      options: [
+        { text: 'O integral, que cresce enquanto sobrar erro', correct: true, feedback: 'Isso. Ele acumula até o erro parado sumir.' },
+        { text: 'O derivativo', feedback: 'O derivativo reage à mudança do erro; um erro parado não muda.' },
+        { text: 'Aumentar o tempo do laço', feedback: 'O tempo do laço não tira o erro que sobra do P.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Com Kd alto, a roda começa a tremer. Por quê?',
+      options: [
+        { text: 'A medida do encoder vem em degraus, e o derivativo transforma cada degrau num tranco', correct: true, feedback: 'Isso. O derivativo amplifica qualquer variação brusca da medida.' },
+        { text: 'O derivativo deixa o motor mais fraco', feedback: 'Ele não muda o motor; muda a saída do controle.' },
+        { text: 'O derivativo acumula erro demais', feedback: 'Quem acumula é o integral.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'O controle liga-desliga mantém a velocidade sem balançar se o motor for forte o bastante.',
+      answer: false,
+      explanation: 'O motor demora a responder; a velocidade sempre passa do alvo para os dois lados.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Malha fechada: medir, calcular o erro e corrigir, a cada volta do laço.
+- P corrige em proporção ao erro e deixa um erro parado; I acaba com ele; D amortece, mas amplifica ruído.
+- Ajuste um ganho por vez: P, depois I, e D só se precisar.
+- Laço em tempo fixo e anti-windup no integral.

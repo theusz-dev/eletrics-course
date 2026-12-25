@@ -109,3 +109,61 @@
     font-size: 16px;
   }
 }
+
+.robo__encoder {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+
+@media (max-width: 36rem) {
+  .robo__encoder {
+    grid-template-columns: 1fr;
+  }
+}
+
+.robo__disco {
+  width: 100%;
+  max-width: 14rem;
+  height: auto;
+  margin: 0 auto;
+  display: block;
+}
+
+.robo .robo__curva--b {
+  stroke: var(--accent, #1f6feb);
+}
+
+.robo__medida {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1.5;
+  stroke-opacity: 0.8;
+}
+
+.robo__alvo {
+  stroke: var(--fg);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.robo__braco {
+  display: block;
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+  margin: 0 auto;
+}
+
+.robo__oficina {
+  display: grid;
+  gap: 1rem;
+}
+
+.robo__medicoes {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+}

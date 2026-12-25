@@ -1,0 +1,153 @@
+---
+titulo: 'O robô por dentro'
+modulo: m26-robotica
+ordem: 1
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Separar um robô em sensores, controlador, atuadores e alimentação
+  - Explicar o laço sentir, decidir e agir e por que ele precisa ser rápido
+  - Estimar a corrente e a autonomia de um robô pequeno
+  - Escolher uma bateria que aguente a partida dos motores
+prerequisitos:
+  - m12-microcontroladores/01-o-que-e-um-microcontrolador
+  - m08-motores/01-motor-cc
+tags: [robótica, sensores, atuadores, microcontrolador, bateria, autonomia]
+seguranca: baixa-tensao
+---
+
+import EnergyBudget from '../../../lessons/m26/EnergyBudget.tsx';
+
+Um aspirador robô desvia do pé da mesa, volta para a base quando a bateria acaba e não cai da escada. Um robô de competição segue uma linha a quase um metro por segundo. Por dentro, os dois têm as mesmas quatro partes, e quase todos os problemas de um robô começam numa delas. Esta aula apresenta essas partes e a conta de energia que decide se o robô anda dez minutos ou duas horas.
+
+## Sentir, decidir, agir
+
+Todo robô repete, sem parar, três passos:
+
+1. **Sentir:** ler os sensores (onde está a linha, se há uma parede à frente, quanto a roda girou).
+2. **Decidir:** o programa compara o que leu com o que quer e calcula o que fazer.
+3. **Agir:** mudar o PWM dos motores, mover um servo, acender um LED.
+
+Esse ciclo é o **laço de controle**. Ele é uma <Term id="realimentacao">realimentação</Term>: o resultado da ação muda o que o sensor vai ler na próxima volta. No seguidor de linha deste módulo, o laço roda cem vezes por segundo.
+
+Por que a pressa? Porque o robô não para enquanto o programa pensa. A 0,6 m/s, um laço de 100 ms deixa o robô andar 6 cm "às cegas" entre duas leituras, mais que a largura da linha. Um `delay(100)` esquecido no programa é suficiente para o robô sair da pista.
+
+## As quatro partes
+
+**Sensores.** Os olhos e o tato do robô. Neste módulo: o sensor infravermelho refletivo para a linha (<LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia">aula 26.4</LinkAula>), o ultrassom para obstáculos e o encoder, que conta quanto a roda girou (<LinkAula id="m26-robotica/03-encoder-e-odometria">aula 26.3</LinkAula>).
+
+**Controlador.** Um microcontrolador, como o de uma placa Arduino ou ESP32, que lê os sensores e roda o programa. Ele não tem força para mover nada: um pino entrega poucas dezenas de miliampères.
+
+<Model3D
+  part="dev-board"
+  annotations
+  caption="Placa com microcontrolador: o cérebro do robô. Ela comanda os motores pelo driver, nunca direto pelo pino."
+/>
+
+**Atuadores e driver.** Os motores das rodas, quase sempre motores CC com redução (motorredutores), e servos para garras e braços. Entre o microcontrolador e os motores fica o **driver**, uma <Term id="ponte-h">ponte H</Term> que recebe o sinal fraco do pino e entrega a corrente da bateria, nos dois sentidos (<LinkAula id="m26-robotica/02-motores-rodas-e-driver">aula 26.2</LinkAula>).
+
+**Alimentação.** A bateria e, quase sempre, um regulador que dá 5 V ou 3,3 V estáveis para a eletrônica. É a parte mais esquecida e a origem de muitos defeitos estranhos, como o robô que reinicia sozinho (<LinkAula id="m26-robotica/07-alimentacao-e-ruido">aula 26.7</LinkAula>).
+
+O **chassi** junta tudo: duas rodas com motor, uma roda boba ou uma esfera na frente, e as placas presas com parafusos e espaçadores.
+
+## Quanto o robô gasta
+
+A autonomia sai de uma conta simples:
+
+$$
+t = \frac{C \cdot f}{I}
+$$
+
+em que $t$ é o tempo em horas, $C$ a capacidade da bateria em ampère-hora (2.000 mAh = 2 Ah), $f$ a fração que dá para usar antes de a tensão cair demais (aqui, 80 %, típico) e $I$ a corrente média total, em ampères.
+
+Mas a autonomia é só metade do problema. Na partida, um motor parado puxa várias vezes a corrente de quando está girando: ele ainda não tem a força contraeletromotriz que freia a corrente, como você viu no <LinkAula id="m08-motores/01-motor-cc">motor CC</LinkAula>. A bateria precisa entregar esse pico sem a tensão despencar.
+
+## Explore: a conta de energia
+
+<EnergyBudget client:visible />
+
+1. Com as quatro pilhas AA recarregáveis e 250 mA por motor, quanto tempo o robô anda?
+2. Troque pela bateria de 9 V. O que acontece com a autonomia e com o aviso?
+3. Volte para as pilhas, ligue a garra com servo e suba os motores para 400 mA.
+4. Experimente as duas células de lítio com os mesmos valores.
+
+No passo 1, são 650 mA no total e quase 2 h 30 min de autonomia. No passo 2 a autonomia cai para uns 37 min, e o pior: a bateria de 9 V comum não entrega o pico de mais de 2 A da partida. É a escolha errada mais comum em robôs de iniciante. No passo 4, o lítio dá mais tempo e aguenta o pico com folga.
+
+## Exemplo resolvido
+
+Um robô usa dois motores de 300 mA em média, uma placa de 50 mA e sensores de 100 mA, com quatro pilhas AA de 2.000 mAh. Quanto tempo ele anda?
+
+**Passo 1: a corrente total.** $2 \times 300 + 50 + 100 = 750\,\text{mA} = 0{,}75\,\text{A}$.
+
+**Passo 2: a capacidade útil.** $2\,\text{Ah} \times 0{,}8 = 1{,}6\,\text{Ah}$.
+
+**Passo 3: o tempo.** $1{,}6 / 0{,}75 \approx 2{,}1\,\text{h}$, pouco mais de duas horas.
+
+**Passo 4: o pico.** Se cada motor puxa quatro vezes mais na partida, são $2 \times 1{,}2 = 2{,}4\,\text{A}$ só nos motores. Pilhas AA recarregáveis entregam isso; uma bateria de 9 V comum, não.
+
+<RealCase title="O aspirador robô">
+O aspirador robô tem tudo isso em escala maior: sensores de queda (infravermelhos refletivos virados para o chão, iguais aos do seguidor de linha), para-choque com chaves, encoders nas rodas, uma bateria de lítio e um laço de controle que decide para onde ir. Quando a bateria chega perto do fim, o programa muda de objetivo e procura a base. A mesma conta de autonomia desta aula decide o tamanho da bateria e quantos metros quadrados ele limpa por carga.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Motor direto no pino do microcontrolador.** O pino não aguenta a corrente e pode queimar. Use sempre um driver.
+- **Bateria de 9 V para motores.** Ela foi feita para correntes pequenas, como a de um detector de fumaça.
+- **`delay()` no laço principal.** Enquanto o programa espera, o robô anda às cegas.
+- **Bateria de lítio sem cuidado.** Use carregador próprio para a química da célula, nunca deixe em curto e não use célula estufada ou amassada. Ponha um fusível logo na saída da bateria.
+- **Testar com o robô na mão.** As engrenagens prendem dedos e fios. Teste com o robô no chão ou com as rodas no ar, apoiado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'No laço sentir, decidir e agir, em que passo entra o cálculo do PID?',
+      options: [
+        { text: 'Decidir', correct: true, feedback: 'Isso. O PID transforma o erro lido pelos sensores na correção dos motores.' },
+        { text: 'Sentir', feedback: 'Sentir é só ler os sensores.' },
+        { text: 'Agir', feedback: 'Agir é aplicar o resultado nos motores.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'O laço de controle demora 50 ms e o robô anda a 0,8 m/s. Quantos centímetros ele anda entre duas leituras?',
+      answer: 4,
+      tolerance: 0.01,
+      unit: 'cm',
+      explanation: '0,8 m/s × 0,05 s = 0,04 m = 4 cm.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Corrente média de 500 mA e bateria de 2.500 mAh, usando 80 % dela. Quantas horas de autonomia?',
+      answer: 4,
+      tolerance: 0.02,
+      unit: 'h',
+      explanation: '2,5 Ah × 0,8 = 2 Ah; 2 / 0,5 = 4 h.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que o microcontrolador não liga o motor direto no pino?',
+      options: [
+        { text: 'O pino entrega poucas dezenas de miliampères, e o motor pede centenas', correct: true, feedback: 'Isso. O driver faz a ponte entre o sinal fraco e a corrente da bateria.' },
+        { text: 'O motor só funciona com corrente alternada', feedback: 'O motor das rodas é de corrente contínua.' },
+        { text: 'O pino só entrega 0 V', feedback: 'O pino entrega 0 V ou a tensão de alimentação, mas com pouca corrente.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Na partida, um motor CC parado puxa mais corrente do que quando está girando.',
+      answer: true,
+      explanation: 'Parado, ele não tem força contraeletromotriz: a corrente só é limitada pela resistência do enrolamento.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Todo robô repete sentir, decidir e agir num laço que precisa ser rápido.
+- As quatro partes: sensores, controlador, atuadores com driver e alimentação.
+- O microcontrolador comanda; quem entrega a corrente aos motores é o driver.
+- Autonomia: capacidade útil dividida pela corrente média. Além dela, a bateria precisa aguentar o pico da partida.
+- Bateria de 9 V comum não serve para motores; pilhas AA recarregáveis ou células de lítio, sim.

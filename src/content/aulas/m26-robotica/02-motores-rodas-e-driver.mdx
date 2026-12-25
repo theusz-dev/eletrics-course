@@ -1,0 +1,145 @@
+---
+titulo: 'Motores, rodas e driver'
+modulo: m26-robotica
+ordem: 2
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Calcular a velocidade do robô a partir da rotação do motor, da redução e da roda
+  - Estimar o torque que o motor precisa para subir uma rampa
+  - Comparar a queda de tensão de um driver bipolar com a de um driver com MOSFET
+  - Reconhecer o motor travado e o risco de queimá-lo
+prerequisitos:
+  - m26-robotica/01-o-robo-por-dentro
+  - m08-motores/02-ponte-h-e-pwm
+  - m08-motores/06-redutores-torque-e-potencia
+tags: [robótica, motorredutor, ponte H, driver, MOSFET, torque, roda]
+seguranca: baixa-tensao
+---
+
+Duas pessoas montam o mesmo robô, com os mesmos motores e as mesmas pilhas. O de uma anda rápido; o da outra parece cansado e não sobe nem a rampa de um livro. A diferença está numa plaquinha que quase ninguém olha: o driver dos motores.
+
+## Do motor à roda
+
+O motor CC pequeno gira rápido demais e com pouca força para empurrar um robô. Por isso ele vem com uma caixa de engrenagens, a **redução**, formando o motorredutor. O mais comum em robôs pequenos é o motorredutor amarelo de 3 a 6 V com redução de 1:48 (típico): o eixo do motor dá 48 voltas para a roda dar uma.
+
+A velocidade do robô sai em três passos:
+
+$$
+v = \frac{n_\text{motor}}{i} \cdot \frac{\pi \cdot D}{60}
+$$
+
+em que $v$ é a velocidade em m/s, $n_\text{motor}$ a rotação do eixo do motor em rpm, $i$ a relação de redução (48), $D$ o diâmetro da roda em metros e o 60 converte minutos em segundos.
+
+A força vai no sentido contrário. A redução multiplica o torque do motor por $i$ (menos as perdas das engrenagens, que num redutor de plástico barato podem levar 30 a 50 % do torque, típico), e a roda transforma torque em força no chão:
+
+$$
+F = \frac{T_\text{roda}}{r}
+$$
+
+em que $F$ é a força que a roda faz no chão (N), $T_\text{roda}$ o torque no eixo da roda (N·m) e $r$ o raio da roda (m). Roda maior anda mais rápido e empurra menos; roda menor, o contrário. É a mesma troca entre velocidade e força das <LinkAula id="m08-motores/06-redutores-torque-e-potencia">engrenagens</LinkAula>.
+
+## O driver: a ponte H em um chip
+
+O driver é uma <Term id="ponte-h">ponte H</Term> pronta, com duas entradas por motor que vêm do microcontrolador: uma combinação gira para a frente, outra para trás, outra freia. O PWM numa das entradas controla a velocidade, como você viu na <LinkAula id="m08-motores/02-ponte-h-e-pwm">aula de ponte H e PWM</LinkAula>.
+
+Toda corrente do motor passa por **duas chaves** da ponte, uma em cima e uma embaixo. E aí está a diferença entre os drivers:
+
+- **Drivers antigos, com transistores bipolares**, muito comuns em kits por serem baratos e robustos: cada transistor perde perto de 1 V quando conduz. São uns 2 V a menos para o motor (típico; cresce com a corrente).
+- **Drivers com MOSFET**: cada chave se comporta como um resistor de fração de ohm. Com algumas centenas de miliampères, a perda é de décimos de volt.
+
+Com 6 V de pilhas, perder 2 V é jogar fora um terço da tensão, e com ela velocidade e força. E esse 1/3 vira calor no driver, por isso os antigos vêm com dissipador.
+
+## Explore: driver antigo, driver novo
+
+No circuito, os dois diodos fazem o papel das duas chaves bipolares que conduzem; a chave S1 é o atalho do driver com MOSFET. O controle de carga simula uma rampa, um tapete ou a roda presa.
+
+<Simulation circuit="m26/driver-e-motor" />
+
+1. Com a carga mínima, leia a tensão e a rotação do motor com o driver antigo. Feche S1.
+2. Suba a carga até uns 5 mN·m, com e sem S1. Compare a rotação.
+3. Leve a carga ao máximo: a roda trava. Leia a corrente nos dois drivers e acompanhe a temperatura do enrolamento.
+
+No passo 1, o driver antigo deixa uns 4,3 V para o motor, que gira a cerca de 6.200 rpm; com o MOSFET são uns 5,9 V e 8.750 rpm. Com a redução de 1:48 e a roda de 65 mm, isso dá 0,44 m/s contra 0,62 m/s. No passo 3 o motor para, e a corrente fica limitada só pela resistência do enrolamento: cerca de 1,7 A com o driver antigo e 2,5 A com o novo, bem acima dos 0,6 A que ele aguenta continuamente. A temperatura sobe a cada segundo.
+
+## Exemplo resolvido
+
+O robô pesa 0,5 kg e precisa subir uma rampa de 15°. As rodas têm 65 mm e o redutor é de 1:48, com 60 % de rendimento. Qual o torque em cada motor?
+
+**Passo 1: a força da rampa.** A gravidade puxa o robô rampa abaixo com $F = m \cdot g \cdot \sin\theta = 0{,}5 \times 9{,}8 \times 0{,}26 \approx 1{,}3\,\text{N}$, dividida entre duas rodas: 0,65 N em cada.
+
+**Passo 2: o torque na roda.** $T = F \cdot r = 0{,}65 \times 0{,}0325 \approx 0{,}021\,\text{N·m}$.
+
+**Passo 3: o torque no motor.** $0{,}021 / (48 \times 0{,}6) \approx 0{,}00073\,\text{N·m}$, menos de 1 mN·m, somado ao atrito do próprio redutor.
+
+**Passo 4: e para arrancar?** Partir parado na rampa pede mais que isso, para acelerar o robô. Com o driver antigo e pilhas fracas, é aí que ele empaca.
+
+<DeepDive title="Freio e roda livre">
+Com as duas entradas do driver iguais, há dois jeitos de parar. Em **freio**, as duas chaves de baixo ficam fechadas: o motor vira gerador em curto e para rápido. Em **roda livre**, todas abertas: o motor desliga e o robô desliza até parar. O PWM também pode alternar entre ligar e frear ou entre ligar e soltar; com freio, a velocidade responde melhor ao PWM, e é o modo que muitos robôs de competição usam.
+</DeepDive>
+
+<RealCase title="O robô que não subia o livro">
+O robô de um curso usava o driver bipolar do kit e quatro pilhas alcalinas já usadas. Com carga, as pilhas davam uns 5 V e o driver tirava 2 V: sobravam 3 V para motores de 6 V. Trocar por um driver com MOSFET e usar pilhas recarregáveis carregadas dobrou a força de arranque, sem mexer em mais nada.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Esquecer a perda do driver.** Motor de 6 V com driver bipolar pede uns 8 V de bateria para render o mesmo.
+- **Driver sem dissipador.** O antigo esquenta com a perda; o chip desliga ou queima.
+- **Deixar o motor travado.** Robô preso na parede com os motores ligados queima o enrolamento ou o driver. O programa deve desligar se o encoder não registrar movimento.
+- **Inverter a alimentação do driver.** Muitos não têm proteção. Confira o positivo antes de ligar.
+- **Dedos na engrenagem.** O redutor tem força para prender a pele. Teste com as rodas no ar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'O eixo do motor gira a 9.600 rpm, a redução é de 1:48 e a roda tem 65 mm. Qual a velocidade do robô, em m/s?',
+      answer: 0.68,
+      tolerance: 0.03,
+      unit: 'm/s',
+      explanation: '9.600 / 48 = 200 rpm na roda; 200 × π × 0,065 / 60 ≈ 0,68 m/s.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Com 6 V de bateria e um driver que perde 2 V, que fração da tensão chega ao motor, em %?',
+      answer: 67,
+      tolerance: 0.03,
+      unit: '%',
+      explanation: '4 V / 6 V ≈ 0,67, ou seja, uns 67 %.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que o driver com MOSFET deixa mais tensão para o motor?',
+      options: [
+        { text: 'Cada chave conduz como um resistor pequeno, em vez de perder perto de 1 V fixo', correct: true, feedback: 'Isso. Com pouca resistência, a queda é de décimos de volt.' },
+        { text: 'Ele eleva a tensão da bateria', feedback: 'O driver não eleva a tensão; ele só a liga e desliga.' },
+        { text: 'Ele não usa ponte H', feedback: 'Os dois são pontes H; muda o tipo de chave.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O robô fica preso contra a parede com os motores ligados. O que acontece com a corrente?',
+      options: [
+        { text: 'Sobe até o limite dado pela resistência do enrolamento', correct: true, feedback: 'Isso. Parado, o motor não gera força contraeletromotriz, e a corrente dispara.' },
+        { text: 'Cai a zero, porque o motor não gira', feedback: 'É o contrário: o motor parado puxa a maior corrente.' },
+        { text: 'Fica igual à da reta', feedback: 'Na reta, a força contraeletromotriz limita a corrente; parado, não.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Trocar a roda por outra de diâmetro maior deixa o robô mais rápido e com menos força para subir rampas.',
+      answer: true,
+      explanation: 'Mais diâmetro, mais caminho por volta; mas a mesma força exige mais torque, porque o braço é maior.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Velocidade do robô: rotação do motor dividida pela redução, vezes o perímetro da roda.
+- A redução multiplica o torque (menos as perdas); a roda transforma torque em força no chão.
+- Driver bipolar perde perto de 2 V; driver com MOSFET, décimos de volt.
+- Motor travado puxa a corrente máxima e esquenta: o programa deve perceber e desligar.

@@ -1,0 +1,139 @@
+---
+titulo: 'Alimentação e ruído'
+modulo: m26-robotica
+ordem: 7
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar por que a partida do motor derruba a tensão das pilhas
+  - Reconhecer o reinício do microcontrolador por subtensão
+  - Separar a alimentação da lógica com diodo e capacitor
+  - Reduzir o ruído dos motores com capacitores, fiação e terra bem ligados
+prerequisitos:
+  - m26-robotica/02-motores-rodas-e-driver
+  - m12-microcontroladores/04-atuadores
+tags: [robótica, alimentação, ruído, reinício, capacitor, diodo Schottky, desacoplamento]
+seguranca: baixa-tensao
+---
+
+O robô liga, pisca o LED, você aperta o botão para largar e... ele pisca de novo, desde o começo. Cada vez que os motores arrancam, o programa recomeça. Não é defeito do programa nem do microcontrolador: é a alimentação. Esse é o defeito mais comum de robôs montados em casa, e um dos mais confusos, porque some quando o robô está parado na bancada.
+
+## A partida puxa muita corrente
+
+Parado, o motor CC é só a resistência do enrolamento: uns 2 Ω no motorredutor pequeno. No instante da partida, ainda sem força contraeletromotriz, ele puxa a corrente de travamento, que pode passar de 1 A, por algumas dezenas de milissegundos, até ganhar velocidade.
+
+As pilhas não são uma fonte perfeita: têm <Term id="resistencia-interna">resistência interna</Term>, e ela cresce quando a pilha se gasta. A corrente da partida passa por essa resistência e a tensão nos terminais cai:
+
+$$
+V = E - I \cdot R_\text{int}
+$$
+
+em que $V$ é a tensão que sobra nos terminais, $E$ a tensão das pilhas sem carga, $I$ a corrente puxada e $R_\text{int}$ a resistência interna de todo o pacote.
+
+## O microcontrolador desliga sozinho
+
+O microcontrolador tem um circuito de proteção, o detector de subtensão (em inglês, *brown-out*): abaixo de certa tensão, ele se desliga para não executar o programa errado, e só volta quando a tensão sobe de novo. Quando volta, o programa recomeça do zero, como se você tivesse apertado o reset. No simulador, o microcontrolador de 5 V desliga abaixo de 3,0 V e religa acima de 3,5 V.
+
+## Explore: o reinício na partida
+
+O microcontrolador deste circuito pisca um LED e grava na memória quantas vezes reiniciou. O osciloscópio mostra a queda na tensão das pilhas e na do microcontrolador.
+
+<Simulation circuit="m26/reset-do-motor" />
+
+1. Com as pilhas gastas, S2 fechado e S3 aberta, ligue o motor (S1). Leia a tensão mínima e o contador de reinícios.
+2. Troque por pilhas novas e repita.
+3. Volte às pilhas gastas. Abra só S2 (o diodo entra no caminho) e repita. Depois feche S2 e feche só S3 (o capacitor sem o diodo).
+4. Agora abra S2 e feche S3: diodo e capacitor juntos.
+
+Com as pilhas gastas, a partida puxa uns 1,4 A e a tensão desce até uns 2,9 V: o microcontrolador reinicia. Com pilhas novas, a tensão não passa de uns 4,3 V e nada acontece. No passo 3, o diodo sozinho até piora (ele tira uns 0,3 V e não guarda nada), e o capacitor sozinho segura por um fio, uns 3,0 V, porque ele também está ligado ao motor e se esvazia nele. Com os dois juntos, o diodo impede que o capacitor alimente o motor, e o microcontrolador não passa de uns 3,9 V para baixo.
+
+## Separe a lógica dos motores
+
+O diodo e o capacitor são a solução mais barata. Há outras, da mais simples à mais robusta:
+
+- **Capacitores perto do driver:** um eletrolítico de algumas centenas de µF entre o positivo e o terra do driver, junto dele, atende os picos do motor sem puxar tudo pelos fios das pilhas.
+- **Diodo e capacitor para a lógica:** como no circuito, um diodo Schottky (perde pouco, 0,2 a 0,4 V) e um capacitor de 1.000 a 2.200 µF depois dele, só para o microcontrolador e os sensores.
+- **Regulador para a lógica:** a bateria um pouco acima do necessário (7,4 V de duas células de lítio, por exemplo) e um regulador de 5 V para a lógica. Quedas na bateria não chegam aos 5 V enquanto ela ficar acima de uns 6 V.
+- **Duas baterias:** uma só para os motores e outra para a lógica, com os terras ligados. É o que robôs de competição costumam fazer.
+
+## Ruído: os motores também gritam
+
+Mesmo sem reiniciar, o motor atrapalha. As escovas do motor CC soltam faíscas pequenas a cada troca de bobina, e o PWM liga e desliga ampères milhares de vezes por segundo. Tudo isso vira ruído na alimentação e nos fios, e aparece como leitura errada nos sensores ou pulsos falsos no encoder.
+
+- **Capacitor cerâmico nos terminais do motor:** 100 nF soldado direto nos terminais absorve as faíscas das escovas.
+- **<Term id="desacoplamento">Desacoplamento</Term> no chip:** 100 nF junto a cada circuito integrado.
+- **Fios curtos e torcidos:** os dois fios do motor torcidos juntos irradiam menos.
+- **Terra em estrela:** os terras do motor e da lógica se encontram num ponto só, junto da bateria, para a corrente do motor não passar pelo fio do terra dos sensores.
+
+## Exemplo resolvido
+
+Quatro pilhas AA gastas: 5,2 V sem carga e 1,6 Ω de resistência interna no total. A partida do motor puxa 1,4 A. O microcontrolador reinicia abaixo de 3,0 V?
+
+**Passo 1: a queda.** $1{,}4 \times 1{,}6 = 2{,}24\,\text{V}$.
+
+**Passo 2: a tensão.** $5{,}2 - 2{,}24 \approx 2{,}96\,\text{V}$, abaixo de 3,0 V: reinicia.
+
+**Passo 3: com pilhas novas.** Com 0,4 Ω, a corrente de partida sobe (a pilha deixa passar mais), mas a queda fica perto de 0,9 V, e a tensão não desce de uns 4,3 V.
+
+**Passo 4: o capacitor.** Para o microcontrolador, que consome uns 30 mA, atravessar 50 ms caindo no máximo 1 V, basta $C = I \cdot t / \Delta V = 0{,}03 \times 0{,}05 / 1 = 1.500\,\mu\text{F}$. O de 2.200 µF dá folga.
+
+<DeepDive title="Por que o diodo precisa ser Schottky">
+Um diodo comum de silício, como o 1N4007, perde uns 0,7 V. Com 4,8 V de pilhas, sobrariam 4,1 V para a lógica, e muito menos na partida. O Schottky perde 0,2 a 0,4 V com essa corrente. Ele também precisa aguentar a corrente de carga inicial do capacitor, que no primeiro instante é alta; um de 1 A, como o 1N5819, basta para um robô pequeno.
+</DeepDive>
+
+<RealCase title="O robô que reiniciava na largada">
+Numa competição de seguidores de linha, um robô reiniciava sempre ao largar, mas funcionava na bancada. Na bancada ele estava ligado a uma fonte de 5 V e 3 A; na pista, nas pilhas usadas de um treino anterior. A equipe colocou um diodo Schottky e um capacitor de 1.000 µF só para a placa e trocou as pilhas. Nas corridas seguintes, passaram a medir a tensão das pilhas com carga antes de cada largada.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Testar só com a fonte de bancada.** Ela aguenta a partida; as pilhas, não. Teste com a bateria real.
+- **Capacitor eletrolítico invertido.** Ele esquenta e pode estourar. Confira a faixa do negativo.
+- **Capacitor com tensão menor que a da bateria.** Use um de pelo menos 1,5 vez a tensão máxima.
+- **Terras separados.** Duas baterias precisam ter os negativos ligados, ou os sinais entre as placas não têm referência.
+- **Bateria de lítio sem proteção.** Um curto numa célula de lítio solta muita corrente e pode pegar fogo. Use pacotes com placa de proteção e fusível.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Pilhas de 5,0 V sem carga, resistência interna de 1,2 Ω. A partida puxa 1,5 A. Qual a tensão nos terminais, em volts?',
+      answer: 3.2,
+      tolerance: 0.03,
+      unit: 'V',
+      explanation: '1,5 × 1,2 = 1,8 V de queda; 5,0 − 1,8 = 3,2 V.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que o capacitor sozinho, sem o diodo, ajuda pouco?',
+      options: [
+        { text: 'Ele também está ligado ao motor e se esvazia nele na partida', correct: true, feedback: 'Isso. O diodo impede que a carga do capacitor vá para o motor.' },
+        { text: 'O capacitor só funciona em corrente alternada', feedback: 'Ele guarda carga em corrente contínua; é isso que segura a tensão.' },
+        { text: 'O capacitor aumenta a corrente da partida', feedback: 'Ele não muda a corrente do motor.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'A lógica consome 40 mA e precisa atravessar 50 ms caindo no máximo 1 V. Qual o capacitor mínimo, em µF?',
+      answer: 2000,
+      tolerance: 0.03,
+      unit: 'µF',
+      explanation: 'C = I × t / ΔV = 0,04 × 0,05 / 1 = 0,002 F = 2.000 µF.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Um capacitor cerâmico de 100 nF nos terminais do motor reduz o ruído das escovas.',
+      answer: true,
+      explanation: 'Ele absorve os picos rápidos das faíscas antes que cheguem aos fios.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- A partida do motor puxa a corrente de travamento, e a resistência interna das pilhas derruba a tensão.
+- Abaixo do limite, o microcontrolador desliga e o programa recomeça.
+- Diodo Schottky e capacitor só para a lógica, ou regulador, ou baterias separadas.
+- Contra ruído: capacitor no motor, desacoplamento nos chips, fios curtos e terra em estrela.

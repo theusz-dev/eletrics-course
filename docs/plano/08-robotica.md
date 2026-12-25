@@ -30,7 +30,7 @@ Peças novas: sensor infravermelho refletivo como dispositivo do motor de simula
 ## Ordem de produção
 
 1. Peças novas do simulador e do 3D, com testes.
-2. Duas aulas-piloto: 26.4 (sensores) e 26.6 (seguidor de linha), para avaliar o nível de realismo.
+2. Duas aulas-piloto: 26.4 (sensores) e 26.6 (seguidor de linha), para avaliar o nível de realismo (feito).
 3. As demais aulas e a oficina.
 4. Revisão técnica e de segurança.
 
