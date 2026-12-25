@@ -1,0 +1,150 @@
+---
+titulo: Modulação AM
+modulo: m28-radio-e-telecomunicacoes
+ordem: 2
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Descrever um sinal AM pelo envelope da portadora
+  - Calcular o índice de modulação a partir do envelope medido no osciloscópio
+  - Explicar de onde vêm as bandas laterais e calcular a largura de banda
+  - Calcular quanta potência do transmissor leva o som
+  - Reconhecer a sobremodulação e o estrago que ela faz
+prerequisitos:
+  - m28-radio-e-telecomunicacoes/01-do-som-a-onda-de-radio
+  - m03-medicoes/05-osciloscopio
+tags: [AM, modulação em amplitude, envelope, banda lateral, índice de modulação, sobremodulação, rádio]
+seguranca: nenhum
+---
+
+import ModuladorAM from '../../../lessons/m28/ModuladorAM.tsx';
+
+Na final do campeonato, o narrador grita "gooool" e o rádio AM do porteiro distorce, enquanto o FM do carro continua limpo. À noite, o mesmo rádio AM pega uma emissora de outro estado, a centenas de quilômetros. As duas coisas têm a ver com o jeito mais antigo e mais simples de pôr som numa onda de rádio: mudar a **amplitude** da portadora.
+
+## A ideia: o som desenha o contorno
+
+Na <Term id="modulacao-am">modulação em amplitude</Term> (AM), a portadora mantém a frequência e só muda de tamanho. Quando o som está no pico positivo, a portadora fica maior; no pico negativo, menor. Se você ligar um osciloscópio na antena e olhar devagar, verá uma faixa de senoides muito rápidas cujo contorno, o **envelope**, tem exatamente o formato do som.
+
+Para um tom puro de frequência $f_a$ modulando uma portadora de frequência $f_c$ e amplitude $A$:
+
+$$
+v(t) = A\,\big[1 + m\,\text{sen}(2\pi f_a t)\big]\cdot \text{sen}(2\pi f_c t)
+$$
+
+O termo entre colchetes é o envelope. O número $m$ é o <Term id="indice-de-modulacao">índice de modulação</Term>: diz quanto o envelope sobe e desce em relação à portadora parada. Com $m = 0{,}5$, o envelope vai de 50 % a 150 % da portadora; com $m = 1$, vai de zero ao dobro.
+
+No osciloscópio, com o envelope máximo $V_{máx}$ e o mínimo $V_{mín}$ (de pico a pico, ou de pico, desde que os dois da mesma forma):
+
+$$
+m = \frac{V_{máx} - V_{mín}}{V_{máx} + V_{mín}}
+$$
+
+## As bandas laterais
+
+Multiplicar duas senoides dá a soma de duas outras, uma na soma e outra na diferença das frequências. Abrindo a conta do sinal AM:
+
+$$
+v(t) = A\,\text{sen}(2\pi f_c t) + \frac{mA}{2}\cos\!\big(2\pi (f_c - f_a) t\big) - \frac{mA}{2}\cos\!\big(2\pi (f_c + f_a) t\big)
+$$
+
+São três senoides: a portadora, parada em $f_c$, e duas <Term id="banda-lateral">bandas laterais</Term>, uma de cada lado, afastadas pela frequência do som. Com um som de verdade, que tem muitas frequências, cada lado vira uma faixa inteira, a imagem espelhada do espectro do som. A largura ocupada é o dobro da maior frequência do áudio:
+
+$$
+B = 2\,f_{a,\text{máx}}
+$$
+
+As rádios AM no Brasil usam canais de 10 kHz, então cortam o áudio em cerca de 4,5 kHz: $B = 9$ kHz. É por isso que a música no AM soa abafada, sem os agudos.
+
+## Explore: o transmissor AM
+
+<ModuladorAM client:visible />
+
+Comece com $m = 0{,}5$ e um tom de 1 kHz. Suba $m$ até 1 e anote a potência nas bandas laterais. Depois passe de 1. Por fim, volte para $m = 0{,}5$ e suba o tom até 8 kHz.
+
+**O que você deve ter visto.** Com $m = 0{,}5$, só 11 % da potência vai para as bandas laterais, que são as que levam o som; o resto fica na portadora. Com $m = 1$, chega a 33 %, o máximo sem distorcer. Acima de 1, o envelope cruza o zero, o detector devolve um som achatado (a distorção salta) e aparecem frequências extras que invadem os canais vizinhos: é a **sobremodulação**. E com o tom de 8 kHz, as bandas laterais ficam a 8 kHz da portadora e saem do canal de 10 kHz.
+
+## A potência do transmissor
+
+A potência de cada componente é proporcional ao quadrado da amplitude. A portadora tem amplitude $A$; cada banda lateral, $mA/2$. A potência total, para uma portadora de potência $P_c$:
+
+$$
+P_{total} = P_c\left(1 + \frac{m^2}{2}\right)
+$$
+
+e a fração que leva o som é
+
+$$
+\frac{P_{laterais}}{P_{total}} = \frac{m^2}{2 + m^2}
+$$
+
+Com $m = 1$, um terço. Na prática, a voz e a música têm picos raros e a modulação média fica bem abaixo de 1: só uma pequena parte da energia do transmissor leva a informação. É o grande defeito do AM, e o motivo de existirem variações como a **banda lateral única** (SSB), usada por radioamadores e na aviação de longa distância, que manda só uma banda lateral e economiza potência e espaço.
+
+## Por que o AM chia e por que ele vai longe
+
+O ruído elétrico (de motores, lâmpadas, raios, fontes chaveadas) também é uma variação de amplitude. Ele soma direto no envelope, e o receptor AM não tem como separar o ruído do som: tudo vira chiado e estalos. Esse é o ponto fraco do AM, e a grande vantagem do FM, assunto da próxima aula.
+
+O ponto forte é o alcance. As ondas médias, de 530 kHz a 1.700 kHz, viajam colando no chão (onda de superfície) por dezenas a centenas de quilômetros e, à noite, refletem numa camada alta da atmosfera e voltam ao chão muito longe. Isso fica para a aula de propagação.
+
+## Exemplo resolvido: o transmissor de 10 kW
+
+Uma emissora AM tem portadora de 10 kW e o técnico mede, no osciloscópio da saída, um envelope que vai de 50 V a 250 V de pico.
+
+**1. O índice de modulação.**
+
+$$
+m = \frac{250 - 50}{250 + 50} = \frac{200}{300} \approx 0{,}67
+$$
+
+**2. A potência total.**
+
+$$
+P_{total} = 10\,\text{kW}\cdot\left(1 + \frac{0{,}67^2}{2}\right) = 10 \cdot 1{,}22 \approx 12{,}2\,\text{kW}
+$$
+
+**3. A que leva o som.** $12{,}2 - 10 = 2{,}2$ kW, ou 18 % do total.
+
+**4. A conferência.** $0{,}67^2/(2 + 0{,}67^2) = 0{,}45/2{,}45 = 0{,}18$. Confere.
+
+<RealCase title="O narrador que estourava no gol">
+
+Numa rádio AM, o gol do time da casa sempre saía rasgado no ar. No estúdio, a gravação estava limpa. O técnico olhou o envelope do transmissor no osciloscópio durante um gol e viu o contorno tocar o zero e achatar: sobremodulação. O processador de áudio que limita os picos estava com o limite mal ajustado depois de uma troca. Com o limitador no lugar, o índice parou em 0,95 nos gritos, o som limpou e a emissora vizinha parou de reclamar de interferência.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que mais modulação é sempre melhor.** Até $m = 1$, sim, o som fica mais alto no receptor; acima disso, distorce e interfere nos vizinhos.
+- **Esquecer que a portadora não leva informação.** Ela é a maior parte da potência, mas é só a referência para o receptor.
+- **Calcular a largura de banda pela frequência da portadora.** A largura depende só do áudio: o dobro da maior frequência dele.
+- **Medir o envelope com o osciloscópio na base de tempo errada.** Para ver o contorno, a tela precisa mostrar alguns ciclos do som, milissegundos, não da portadora.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "O envelope de um sinal AM vai de 2 V a 6 V de pico. Qual é o índice de modulação?", answer: 0.5, tolerance: 0.01, explanation: "m = (6 − 2) / (6 + 2) = 0,5." },
+    { type: 'numerica', prompt: "Uma rádio AM em 1.200 kHz transmite um tom de 3 kHz. Em que frequência fica a banda lateral de cima?", answer: 1203, tolerance: 0.5, unit: "kHz", explanation: "fc + fa = 1.200 + 3 = 1.203 kHz. A de baixo fica em 1.197 kHz." },
+    { type: 'numerica', prompt: "Qual é a largura ocupada por um sinal AM com áudio até 4,5 kHz?", answer: 9, tolerance: 0.1, unit: "kHz", explanation: "B = 2 × 4,5 = 9 kHz, dentro do canal de 10 kHz." },
+    { type: 'numerica', prompt: "Um transmissor AM tem portadora de 1 kW e modulação m = 1. Qual é a potência total?", answer: 1.5, tolerance: 0.01, unit: "kW", explanation: "1 × (1 + 1²/2) = 1,5 kW. As bandas laterais levam 0,5 kW." },
+    { type: 'multipla', prompt: "O que acontece com m = 1,3?", options: [
+      { text: "O som fica 30 % mais alto e limpo", feedback: "Acima de 1, o envelope cruza o zero." },
+      { text: "O envelope cruza o zero, o som distorce e o sinal invade canais vizinhos", correct: true, feedback: "É a sobremodulação." },
+      { text: "Nada: o receptor corrige", feedback: "O detector de envelope não tem como recuperar o formato original." },
+    ] },
+    { type: 'multipla', prompt: "Por que o AM é tão sensível a ruído elétrico?", options: [
+      { text: "Porque o ruído também muda a amplitude e se soma ao envelope", correct: true, feedback: "O receptor não tem como separar os dois." },
+      { text: "Porque a frequência do AM é baixa demais", feedback: "O motivo é o jeito de modular, não a frequência em si." },
+      { text: "Porque os transmissores AM são fracos", feedback: "Há transmissores AM de centenas de quilowatts." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- No **AM**, o som muda a **amplitude** da portadora; o contorno é o **envelope**.
+- O **índice de modulação** $m$ vai de 0 a 1; acima de 1 há **sobremodulação**.
+- O sinal tem a portadora e duas **bandas laterais**; a largura é **o dobro do áudio**, 9 kHz no rádio AM.
+- Só $m^2/(2+m^2)$ da potência leva o som: **um terço**, no máximo.
+- O AM **chia** com ruído elétrico, mas **vai longe** nas ondas médias.
+
+Agora o jeito que resolve o chiado: <LinkAula id="m28-radio-e-telecomunicacoes/03-modulacao-fm" />.

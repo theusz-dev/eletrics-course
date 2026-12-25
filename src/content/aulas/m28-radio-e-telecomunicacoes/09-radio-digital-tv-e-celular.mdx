@@ -1,0 +1,139 @@
+---
+titulo: Rádio digital, TV e celular
+modulo: m28-radio-e-telecomunicacoes
+ordem: 9
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como bits viram símbolos numa portadora (ASK, FSK, PSK e QAM)
+  - Ler um diagrama de constelação e relacionar ruído, bits por símbolo e erros
+  - Explicar para que servem a correção de erros e o OFDM
+  - Descrever o padrão de TV digital brasileiro e a organização da rede celular em células
+prerequisitos:
+  - m28-radio-e-telecomunicacoes/03-modulacao-fm
+  - m28-radio-e-telecomunicacoes/08-propagacao-e-alcance
+  - m11-digital/01-analogico-e-digital
+tags: [modulação digital, QAM, PSK, constelação, relação sinal-ruído, OFDM, ISDB-Tb, TV digital, celular, 4G, 5G]
+seguranca: nenhum
+---
+
+import Constelacao from '../../../lessons/m28/Constelacao.tsx';
+
+Com cinco barrinhas de sinal, o celular baixa um vídeo em segundos; com uma barrinha, a mesma antena, a mesma operadora e o mesmo plano, o vídeo trava. Na TV digital, a imagem é perfeita ou não existe, sem o chuvisco de antigamente. As duas coisas vêm do mesmo lugar: rádio, TV e celular hoje mandam **bits**, e a quantidade de bits que cabe em cada pedaço do sinal depende de quanto ruído ele aguenta.
+
+## Bits numa portadora
+
+Na aula de controles remotos, você viu o jeito mais simples de mandar bits pelo rádio: ligar e desligar a portadora (OOK). As outras formas são variações das que você já conhece para o som:
+
+- **ASK:** amplitude alta ou baixa.
+- **FSK:** frequência um pouco acima ou abaixo. Usada no LoRa, no Bluetooth e em muitos sensores.
+- **PSK:** a mesma frequência e amplitude, mas a fase pula. Na BPSK, a portadora pode estar em 0° ou 180°: 1 bit por vez. Na QPSK, em quatro fases: 2 bits por vez.
+- **QAM:** amplitude e fase juntas. A 16-QAM tem 16 combinações, 4 bits por vez; a 64-QAM, 64 combinações, 6 bits.
+
+Cada combinação é um **símbolo**. O número de símbolos por segundo é limitado pela largura do canal; para mandar mais bits no mesmo canal, o jeito é pôr mais bits em cada símbolo.
+
+## O diagrama de constelação
+
+Os técnicos desenham cada símbolo como um ponto num plano: a distância ao centro é a amplitude e o ângulo é a fase. Os eixos se chamam I e Q (em fase e em quadratura). Esse desenho é a **constelação**. A <Term id="qam">QAM</Term> de 16 pontos é uma grade de 4 × 4; a de 64, de 8 × 8.
+
+O ruído empurra cada símbolo recebido para longe do lugar certo. O receptor decide pelo ponto ideal mais próximo; se o ruído empurrou o símbolo para mais perto de um vizinho, o receptor erra. Quanto mais pontos na constelação, mais perto eles ficam uns dos outros, e menos ruído basta para errar. A medida que manda aqui é a <Term id="relacao-sinal-ruido">relação sinal-ruído</Term> (SNR), em decibéis.
+
+## Explore: a constelação com ruído
+
+<Constelacao client:visible />
+
+Comece com QPSK e 14 dB. Baixe para 6 dB. Volte a 14 dB e troque para 64-QAM. Depois suba a relação sinal-ruído até os erros sumirem.
+
+**O que você deve ter visto.** A QPSK com 14 dB não erra praticamente nada; com 6 dB, uns 4 % dos símbolos saem errados. A 64-QAM com os mesmos 14 dB erra perto de 40 % dos símbolos: os pontos estão tão juntos que as nuvens se misturam. Ela só fica limpa perto de 27 dB. O preço de 6 bits por símbolo, em vez de 2, é precisar de um sinal muito mais limpo. É exatamente o que o celular faz: com sinal forte usa 64-QAM ou 256-QAM e baixa rápido; com sinal fraco cai para QPSK e baixa devagar, mas não perde a conexão.
+
+## Correção de erros
+
+Nenhum enlace real é perfeito, então o transmissor acrescenta bits redundantes calculados a partir dos dados, e o receptor usa essa redundância para achar e corrigir os bits errados. Um código de taxa 3/4 manda 4 bits para cada 3 de informação. Com ele, uma taxa de erro de 1 em 1.000 vira, depois da correção, menos de 1 em 1 bilhão. Mas há um limite: acima de uma certa taxa de erro a correção desiste de uma vez. É o efeito penhasco da TV digital: perfeita até um ponto, e travada logo abaixo dele.
+
+## OFDM: milhares de portadoras lentas
+
+Na cidade, o sinal chega à antena pelo caminho direto e também refletido em prédios, com atrasos de alguns microssegundos. Num sinal digital rápido, cada eco cai em cima do símbolo seguinte e embaralha tudo.
+
+O <Term id="ofdm">OFDM</Term> resolve dividindo o canal em milhares de portadoras estreitas, bem juntinhas, cada uma levando símbolos lentos. Um símbolo lento dura centenas de microssegundos, e um eco de 5 µs fica pequeno perto dele. Um intervalo de guarda entre os símbolos absorve o eco. TV digital, Wi-Fi, 4G e 5G usam OFDM.
+
+## A TV digital brasileira
+
+O Brasil usa o padrão <Term id="isdb-tb">ISDB-Tb</Term>, de origem japonesa com melhorias brasileiras (como a compressão de vídeo mais moderna). Cada canal de 6 MHz é dividido em 13 segmentos de OFDM:
+
+- **1 segmento** com QPSK, robusto, para celulares e receptores portáteis (o "1seg");
+- **12 segmentos** com 64-QAM, para a imagem em alta definição da TV de casa, em torno de 18 Mbit/s no total, conforme a configuração da emissora.
+
+Em 18 Mbit/s cabem um programa em alta definição e mais alguns em definição padrão: são os subcanais como 5.1, 5.2.
+
+## O celular: células e ERBs
+
+A rede celular divide a cidade em <Term id="estacao-radio-base">células</Term>, cada uma atendida por uma estação rádio base (ERB), as antenas em torres e topos de prédio. Cada ERB tem potência baixa e alcance pequeno, de centenas de metros a alguns quilômetros. Assim, as mesmas frequências podem ser reusadas em células não vizinhas, e a rede atende milhões de pessoas com poucas faixas. Quando você anda, o celular passa de uma célula para outra sem cair a ligação (o **handover**).
+
+O 4G e o 5G somam OFDM, QAM adaptativa (o celular troca de modulação conforme o sinal) e várias antenas ao mesmo tempo (MIMO), que mandam fluxos diferentes pelo mesmo canal aproveitando as reflexões.
+
+## Exemplo resolvido: quanto cabe num canal
+
+Um canal de TV de 6 MHz tem, numa conta simplificada, uns 4 milhões de símbolos úteis por segundo, depois de tirar os pilotos e o intervalo de guarda, com código de taxa 3/4.
+
+**1. Com 64-QAM (6 bits por símbolo).**
+
+$$
+4 \times 10^6 \cdot 6 \cdot \frac{3}{4} = 18\,\text{Mbit/s}
+$$
+
+**2. Com QPSK (2 bits por símbolo).** $4 \times 10^6 \cdot 2 \cdot 0{,}75 = 6$ Mbit/s.
+
+**3. A troca.** A QPSK leva um terço dos dados, mas funciona com uns 13 dB a menos de relação sinal-ruído. Por isso o segmento do celular usa QPSK: na mão de alguém andando, o sinal é fraco e variável.
+
+<RealCase title="A TV que travava quando a torre de celular chegou">
+
+No bairro, várias TVs passaram a travar em alguns canais logo depois que uma operadora ligou uma ERB de 4G na faixa de 700 MHz, que fica logo acima do canal 51 da TV. A antena e o amplificador de mastro de cada prédio recebiam o sinal forte do 4G junto com a TV, e o amplificador saturava. A solução foi o **filtro de 4G**, um filtro que corta acima de 698 MHz, instalado entre a antena e o amplificador. Ninguém precisou trocar TV, antena ou cabo.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que mais bits por símbolo é sempre melhor.** Só com sinal limpo. Com ruído, uma modulação mais simples entrega mais dados úteis.
+- **Esperar que a TV digital "chuvisque" quando o sinal enfraquece.** Ela trava e some de uma vez: é preciso medir o nível e ter folga.
+- **Medo das antenas de celular.** As ERBs emitem radiação não ionizante, como rádio e TV, com limites de exposição definidos pela Anatel e medidos nas áreas onde há gente. O celular no ouvido costuma expor você mais que a torre na esquina.
+- **Bloqueadores de sinal.** Montar ou usar bloqueador de celular, de GPS ou de Wi-Fi é proibido para particulares e pode derrubar chamadas de emergência.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quantos bits leva cada símbolo numa 16-QAM?", answer: 4, tolerance: 0, explanation: "16 = 2⁴: 4 bits por símbolo." },
+    { type: 'numerica', prompt: "Um enlace tem 2 milhões de símbolos por segundo com 16-QAM e código de taxa 3/4. Quantos Mbit/s de dados úteis?", answer: 6, tolerance: 0.05, unit: "Mbit/s", explanation: "2 × 4 × 0,75 = 6 Mbit/s." },
+    { type: 'multipla', prompt: "O sinal do celular enfraquece. O que o celular faz?", options: [
+      { text: "Troca para uma modulação com menos bits por símbolo, mais lenta e mais robusta", correct: true, feedback: "É a modulação adaptativa." },
+      { text: "Aumenta a frequência da portadora", feedback: "A frequência é a da faixa da operadora." },
+      { text: "Desliga a correção de erros", feedback: "Com sinal fraco, a correção é ainda mais necessária." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o OFDM?", options: [
+      { text: "Para dividir o canal em muitas portadoras lentas e aguentar os ecos dos prédios", correct: true, feedback: "Cada símbolo lento fica muito mais longo que o eco." },
+      { text: "Para aumentar a potência do transmissor", feedback: "Não muda a potência." },
+      { text: "Para criptografar o sinal", feedback: "Criptografia é outra camada." },
+    ] },
+    { type: 'multipla', prompt: "Na constelação 64-QAM, por que os erros aparecem com menos ruído do que na QPSK?", options: [
+      { text: "Porque os pontos ficam muito mais perto uns dos outros", correct: true, feedback: "Com a mesma energia média, 64 pontos ficam bem mais apertados que 4." },
+      { text: "Porque a 64-QAM usa frequência mais alta", feedback: "A frequência pode ser a mesma." },
+      { text: "Porque a 64-QAM não usa a fase", feedback: "Ela usa amplitude e fase." },
+    ] },
+    { type: 'multipla', prompt: "Quantos segmentos tem um canal de TV digital ISDB-Tb?", options: [
+      { text: "13, sendo 1 para receptores portáteis", correct: true, feedback: "12 levam a imagem da TV de casa e 1 o sinal para celulares." },
+      { text: "2, um de vídeo e um de áudio", feedback: "Vídeo e áudio vão juntos nos dados." },
+      { text: "64", feedback: "64 é o número de pontos da 64-QAM." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Rádio digital manda **símbolos**: **ASK, FSK, PSK e QAM**, de 1 a 8 ou mais bits por símbolo.
+- A **constelação** mostra os símbolos; ruído espalha os pontos e causa **erros**.
+- Mais bits por símbolo exige **mais relação sinal-ruído**: o celular **adapta** a modulação.
+- A **correção de erros** limpa os erros até um limite, e depois desiste: o **efeito penhasco**.
+- O **OFDM** aguenta os ecos; a TV brasileira usa **ISDB-Tb**, com 13 segmentos em 6 MHz.
+- O celular divide a cidade em **células**, cada uma com a sua **ERB**.
+
+Para terminar, mãos na massa: <LinkAula id="m28-radio-e-telecomunicacoes/10-oficina-receptor-am" />.

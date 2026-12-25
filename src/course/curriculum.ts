@@ -521,4 +521,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-notebook-que-nao-liga', 'Oficina: o notebook que não liga'],
     ],
   ),
+  mod(
+    'm28-radio-e-telecomunicacoes',
+    5,
+    'Rádio e telecomunicações',
+    'Como a voz e os dados viajam pelo ar: modulação AM e FM, circuito sintonizado, rádio de galena, super-heteródino, antenas e cabos de TV, alcance, rádio digital e um receptor AM montado na bancada.',
+    'antena',
+    [
+      ['01-do-som-a-onda-de-radio', 'Do som à onda de rádio'],
+      ['02-modulacao-am', 'Modulação AM'],
+      ['03-modulacao-fm', 'Modulação FM'],
+      ['04-circuito-sintonizado', 'O circuito sintonizado'],
+      ['05-radio-de-galena', 'O rádio de galena'],
+      ['06-receptor-super-heterodino', 'O receptor super-heteródino', 'A'],
+      ['07-antenas-e-cabos-coaxiais', 'Antenas de TV e cabos coaxiais'],
+      ['08-propagacao-e-alcance', 'Propagação e alcance'],
+      ['09-radio-digital-tv-e-celular', 'Rádio digital, TV e celular'],
+      ['10-oficina-receptor-am', 'Oficina: montar e consertar um receptor AM'],
+    ],
+  ),
 ];
