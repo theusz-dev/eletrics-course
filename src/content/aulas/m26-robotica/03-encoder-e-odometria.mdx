@@ -1,0 +1,138 @@
+---
+titulo: 'Encoder e odometria'
+modulo: m26-robotica
+ordem: 3
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Explicar como um encoder óptico conta as voltas da roda
+  - Descobrir o sentido de giro pelos dois canais em quadratura
+  - Converter contagens em distância e em ângulo de giro do robô
+  - Reconhecer por que a odometria acumula erro com o tempo
+prerequisitos:
+  - m26-robotica/02-motores-rodas-e-driver
+  - m12-microcontroladores/03-sensores
+tags: [robótica, encoder, quadratura, odometria, interrupção]
+seguranca: baixa-tensao
+---
+
+import EncoderDisc from '../../../lessons/m26/EncoderDisc.tsx';
+
+Mande os dois motores girarem com o mesmo PWM e o robô não anda reto: um motor é sempre um pouco mais forte, uma roda um pouco maior, uma engrenagem um pouco mais dura. Para o robô andar reto, virar exatamente 90° ou parar a um metro da largada, o programa precisa **medir** quanto cada roda girou. Quem mede é o encoder.
+
+## Um disco com fendas
+
+O encoder mais simples de um robô pequeno é um disco com fendas preso ao eixo e um sensor óptico em forma de U, o mesmo par LED e <Term id="fototransistor">fototransistor</Term> da aula de sensores, só que um de frente para o outro. Cada fenda que passa deixa a luz chegar, e o sensor dá um pulso. Com 20 fendas, são 20 pulsos por volta.
+
+Contar pulsos já diz quanto a roda girou, mas não diz **para que lado**. Um pulso para a frente e um para trás são iguais.
+
+## Dois canais em quadratura
+
+A solução é pôr dois sensores, A e B, deslocados de um quarto de fenda. Quando a roda gira para a frente, A muda antes de B; para trás, B muda antes de A. Os dois sinais formam quatro combinações que se repetem em ordem (00, 01, 11, 10) num sentido e na ordem contrária no outro. Essa defasagem de 90° é a **quadratura**.
+
+O programa olha as quatro mudanças por fenda, não só uma: com 20 fendas, são 80 contagens por volta. Na prática, cada mudança de A ou B dispara uma interrupção no microcontrolador, que soma ou subtrai 1 conforme o estado do outro canal.
+
+## Explore: o disco e as ondas
+
+<EncoderDisc client:visible />
+
+1. Gire para a frente e conte as contagens em uma volta inteira da roda.
+2. Pause, zere e gire para trás. Compare a contagem dos dois canais com a do canal A sozinho.
+3. Observe as ondas: em que ordem A e B mudam em cada sentido?
+
+Uma volta dá 80 contagens com os dois canais e 20 pulsos só com o A. Para trás, a contagem com A e B desce (−80 numa volta), mas o canal A sozinho continua somando: ele não sabe o sentido. É por isso que um robô com encoder de um canal só se perde quando é empurrado para trás.
+
+## Da contagem à distância
+
+Cada contagem vale um pedaço do perímetro da roda:
+
+$$
+d = \frac{N}{C} \cdot \pi \cdot D
+$$
+
+em que $d$ é a distância percorrida (m), $N$ o número de contagens, $C$ as contagens por volta (80 aqui) e $D$ o diâmetro da roda (m). Com a roda de 65 mm, uma volta anda 0,204 m e cada contagem vale cerca de 2,6 mm.
+
+Se o encoder estiver no eixo do **motor**, antes da redução, cada volta da roda vale muito mais contagens: um encoder magnético de 12 pulsos por volta, em quadratura (48 contagens) e com redução de 1:48, dá 2.304 contagens por volta da roda. Mais resolução, menos erro.
+
+## Odometria: onde está o robô?
+
+Com as duas rodas medidas, o programa sabe também quanto o robô girou. Se a roda direita andou mais que a esquerda, o robô virou para a esquerda:
+
+$$
+\Delta\theta = \frac{d_D - d_E}{b}
+$$
+
+em que $\Delta\theta$ é o giro do robô (rad), $d_D$ e $d_E$ as distâncias das rodas direita e esquerda (m) e $b$ a distância entre as rodas (m). Somando distância e giro a cada volta do laço, o robô estima a própria posição. Isso é a **odometria**.
+
+## Exemplo resolvido
+
+O robô tem rodas de 65 mm, encoder de 80 contagens por volta e 12 cm entre as rodas. Ele precisa girar 90° no lugar, uma roda para a frente e outra para trás. Quantas contagens em cada roda?
+
+**Passo 1: o arco.** Girando no lugar, cada roda descreve um arco de raio $b/2 = 0{,}06\,\text{m}$. Para 90° ($\pi/2$ rad): $0{,}06 \times \pi/2 \approx 0{,}094\,\text{m}$.
+
+**Passo 2: as voltas.** $0{,}094 / 0{,}204 \approx 0{,}46$ volta.
+
+**Passo 3: as contagens.** $0{,}46 \times 80 \approx 37$ contagens: a esquerda conta +37 e a direita −37.
+
+**Passo 4: a precisão.** Uma contagem vale 2,6 mm, ou cerca de 2,4° de giro. Errar uma contagem já tira o robô do esquadro em 2°.
+
+<DeepDive title="Por que a odometria se perde">
+A roda escorrega na partida, a roda de borracha amassa e fica menor com o peso, uma emenda na pista faz a roda pular. Cada erro pequeno de giro vira um erro de posição que cresce com a distância: 2° de erro depois de 2 m já são 7 cm de lado. Por isso os robôs combinam a odometria com outra referência, como a linha no chão, uma parede, um giroscópio ou, no aspirador robô, a câmera e o laser.
+</DeepDive>
+
+<RealCase title="O robô que andava torto só na sala">
+Um robô de oficina andava reto na bancada e torto no tapete da sala. Os encoders contavam o mesmo nas duas rodas, mas uma roda escorregava mais no pelo do tapete: girava o mesmo e andava menos. O encoder mede a roda, não o chão. A solução foi trocar por rodas de borracha mais macia e acelerar mais devagar.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Contar só um canal.** O robô não sabe quando foi empurrado para trás.
+- **Ler o encoder no laço principal.** Se o programa demora, perde pulsos. Use interrupções.
+- **Luz do sol no sensor em U.** O encoder óptico aberto pode contar errado no sol forte; cubra o disco.
+- **Disco solto no eixo.** Escorrega e conta menos que a roda gira.
+- **Fios do encoder junto dos fios do motor.** O ruído do motor vira pulsos falsos. Afaste ou torça os pares.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'O encoder tem 80 contagens por volta e a roda, 65 mm. Depois de 400 contagens, quantos metros o robô andou?',
+      answer: 1.02,
+      tolerance: 0.03,
+      unit: 'm',
+      explanation: '400 / 80 = 5 voltas; 5 × π × 0,065 ≈ 1,02 m.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Para que servem os dois canais A e B deslocados de um quarto de fenda?',
+      options: [
+        { text: 'Para saber o sentido do giro e contar 4 vezes por fenda', correct: true, feedback: 'Isso. A ordem das mudanças diz o sentido.' },
+        { text: 'Para ter um sensor reserva', feedback: 'Os dois trabalham juntos; nenhum é reserva.' },
+        { text: 'Para medir a corrente do motor', feedback: 'O encoder mede a posição da roda, não a corrente.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Rodas a 12 cm uma da outra. A roda direita andou 0,30 m e a esquerda 0,20 m. Quanto o robô girou, em graus?',
+      answer: 48,
+      tolerance: 0.05,
+      unit: '°',
+      explanation: '(0,30 − 0,20) / 0,12 ≈ 0,83 rad ≈ 48°, para a esquerda.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Se a roda escorrega no chão, o encoder percebe e corrige a distância.',
+      answer: false,
+      explanation: 'O encoder mede quanto a roda girou. Se ela escorrega, ele conta voltas que o robô não andou.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O encoder óptico conta as fendas que passam diante de um sensor em U.
+- Dois canais em quadratura dão o sentido e quatro contagens por fenda.
+- Distância: contagens divididas pelas contagens por volta, vezes o perímetro.
+- A diferença entre as rodas dá o giro; somando tudo, a odometria estima a posição, com erro que cresce.

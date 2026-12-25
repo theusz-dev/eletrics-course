@@ -484,4 +484,22 @@ export const CURRICULUM: PlannedModule[] = [
       ['09-oficina-bicicleta-sem-autonomia', 'Oficina: a bicicleta elétrica que perdeu autonomia'],
     ],
   ),
+  mod(
+    'm26-robotica',
+    5,
+    'Robótica',
+    'Do motor à roda e do sensor à decisão: driver, encoder, sensores de linha e de distância, controle PID, alimentação, servos e um robô que segue linha.',
+    'chip',
+    [
+      ['01-o-robo-por-dentro', 'O robô por dentro'],
+      ['02-motores-rodas-e-driver', 'Motores, rodas e driver'],
+      ['03-encoder-e-odometria', 'Encoder e odometria'],
+      ['04-sensores-de-linha-e-distancia', 'Sensores de linha e de distância'],
+      ['05-controle-pid', 'Controle em malha fechada e PID'],
+      ['06-robo-que-segue-linha', 'O robô que segue linha'],
+      ['07-alimentacao-e-ruido', 'Alimentação e ruído do motor'],
+      ['08-servos-e-braco-robotico', 'Servos e braço robótico'],
+      ['09-oficina-robo-que-sai-da-pista', 'Oficina: o robô que sai da pista'],
+    ],
+  ),
 ];
