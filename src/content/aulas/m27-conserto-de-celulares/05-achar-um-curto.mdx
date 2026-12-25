@@ -1,0 +1,141 @@
+---
+titulo: Achar um curto na placa
+modulo: m27-conserto-de-celulares
+ordem: 5
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Confirmar um curto com o multímetro e saber em qual linha ele está
+  - Injetar tensão com limite de corrente sem danificar o resto da placa
+  - Achar a peça em curto com câmera térmica, breu, álcool ou milivoltímetro
+  - Diferenciar uma linha em curto de uma linha de resistência baixa normal
+prerequisitos:
+  - m27-conserto-de-celulares/03-esquema-e-mapa-da-placa
+  - m27-conserto-de-celulares/04-linhas-de-alimentacao
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+tags: [curto, injeção de tensão, câmera térmica, breu, capacitor, conserto, celular]
+seguranca: baixa-tensao
+---
+
+import CacaAoCurto from '../../../lessons/m27/CacaAoCurto.tsx';
+
+A fonte de bancada acendeu a luz CC no instante em que foi ligada. A linha principal está em curto. Ela passa por nove capacitores, pelo PMIC, pelo carregador, pelo driver da luz de fundo e pelo amplificador de RF. Uma dessas peças, do tamanho de um grão de areia, está ligando a linha ao terra. Qual?
+
+## Confirmar e localizar a linha
+
+Antes de procurar a peça, confirme o curto e descubra em que linha ele está. Placa sem bateria e sem fonte:
+
+1. **Modo diodo**, vermelha no terra, preta num capacitor de cada linha principal. A linha em curto mostra `0,000` ou quase isso, onde a placa boa mostraria algumas centenas de milivolts.
+2. **Resistência** na mesma linha. Um curto de verdade fica abaixo de 1 Ω e não sobe com o tempo. Uma linha boa, com capacitores grandes, começa baixa e sobe enquanto eles carregam.
+
+<Callout type="atencao" title="Resistência baixa nem sempre é curto">
+  Algumas linhas têm resistência baixa por natureza. A linha da CPU alimenta muitos núcleos em paralelo e
+  pode mostrar poucos ohms, ou uma leitura de modo diodo perto de 0,05 V, numa placa perfeita. Só a
+  comparação com a placa boa decide. Injetar corrente numa linha dessas "para achar o curto" esquenta o
+  processador à toa.
+</Callout>
+
+## A ideia da injeção de tensão
+
+Um curto é uma resistência pequena, de décimos de ohm, num lugar só. Se você empurrar corrente pela linha, quase toda a potência vai ser dissipada exatamente ali:
+
+$$
+P = I^2 \cdot R
+$$
+
+Com 1 A num curto de 0,08 Ω, são 0,08 W concentrados numa peça de meio milímetro. Parece pouco, mas é o bastante para ela ficar alguns graus mais quente que as vizinhas em segundos. Com 2 A, a potência quadruplica: 0,32 W. O cobre da linha também tem resistência, de milésimos de ohm por milímetro, mas dissipa quase nada, porque $R$ é muito menor.
+
+Na prática:
+
+1. Ligue a fonte **entre o terra e um capacitor da linha em curto**, com a saída desligada.
+2. Ajuste a **tensão abaixo da tensão normal da linha**. Para a `VDD_MAIN`, de 3,85 V, comece em 1 V. Para uma linha de 1,1 V, não passe de 1 V.
+3. Comece com o **limite de corrente baixo**, como 0,5 A ou 1 A.
+4. Ligue a saída. A fonte entra em limite: a luz CC acende e a tensão cai para poucos décimos de volt.
+5. Observe a placa e suba a corrente aos poucos, se nada aparecer.
+
+O cuidado com a tensão é para o momento em que o curto *abre*: um capacitor rachado pode se partir com o calor, o curto desaparece e a fonte, que estava em limite, entrega de uma vez a tensão ajustada para todas as peças da linha. Por isso ela nunca fica acima do valor normal da linha.
+
+## Como ver a peça quente
+
+- **Câmera térmica.** Mostra a placa em cores: a peça em curto aparece como um ponto claro. É o método mais rápido, e as câmeras de celular ficaram baratas.
+- **Breu (colofônia).** Uma ponta de ferro encostada num pedaço de breu solta um vapor que condensa sobre a placa como uma película branca. Com a injeção, a película derrete e solta fumaça primeiro em cima da peça mais quente, perto de 75 °C.
+- **Álcool isopropílico.** Uma gota sobre a área: ele seca primeiro onde a placa está mais quente.
+- **Milivoltímetro.** Sem calor nenhum: com a corrente passando, meça a tensão em cada capacitor da linha. A tensão cai ao longo do cobre e é **menor no ponto do curto**. A diferença é de décimos de milivolt, então use a escala de milivolts e pontas finas. É o método para curtos de resistência baixíssima, que quase não esquentam.
+
+## Explore: a caça ao curto
+
+<CacaAoCurto client:visible />
+
+1. Deixe 1 V e 1 A. Ligue a fonte e observe a câmera térmica por alguns segundos. Qual peça aquece?
+2. Troque para **fumaça de breu**. Ela aparece com 1 A? A partir de que corrente aparece?
+3. Toque em três capacitores da linha e anote a tensão de cada um. Onde ela é menor?
+4. Retire a peça suspeita. A resistência voltou ao normal?
+5. Clique em **Outra placa** e repita. Em alguma delas o curto está dentro de um chip? O que muda?
+
+**O que você deve ter visto.** Com 1 A, a câmera já mostra o capacitor em curto alguns graus acima da placa, mas o breu só derrete quando a peça passa de 75 °C, o que pede mais corrente. A tensão em milivolts é a menor de todas no capacitor em curto; peças que ficam depois dele, num ramo sem saída, mostram o mesmo valor, porque nenhuma corrente passa por elas. Quando o curto está dentro do PMIC ou do amplificador de RF, o aquecimento é mais fraco e espalhado, porque o chip é maior e passa o calor para a placa: aí os milivolts ajudam a confirmar antes de decidir tirar um chip.
+
+## Exemplo resolvido: curto na linha principal
+
+Celular sem ligar, fonte em limite assim que conectada.
+
+**1. A linha.** Modo diodo na `VDD_MAIN` (capacitor C1): `0,002`. Placa boa: `0,38`. Resistência: 0,1 Ω, parada.
+
+**2. A injeção.** Fonte no C1, 1 V, limite de 1 A. A fonte entra em limite e mostra 0,15 V.
+
+**3. A câmera.** Depois de cinco segundos, um ponto claro perto do driver da luz de fundo: o capacitor C6, com 38 °C, contra 25 °C do resto.
+
+**4. A confirmação.** Milivoltímetro: 99 mV no C1, 96 mV no C4, 80 mV no C6. A tensão cai na direção do C6.
+
+**5. A troca.** C6 retirado com ar quente. Modo diodo na `VDD_MAIN`: `0,381`. Capacitor novo, do mesmo valor, tensão e tamanho. A placa liga.
+
+A conta da potência confere: a fonte mostra 1 A e 0,15 V, ou seja, cerca de 0,15 W no total. Desses, 0,08 W ficam no curto de 0,08 Ω; o resto se divide entre os cabos e o cobre.
+
+<RealCase title="Por que os capacitores entram em curto">
+
+Os capacitores cerâmicos minúsculos são camadas finíssimas de cerâmica e metal. Uma queda, uma placa que entorta no bolso ou um aperto de parafuso podem trincar a cerâmica por dentro, sem marca por fora. A umidade entra na trinca e, com o tempo, forma um caminho entre as camadas. Por isso o curto em capacitor é um dos defeitos mais comuns em celulares que "pararam do nada" semanas depois de uma queda. Outro clássico é o surto de um carregador ruim, que perfura o capacitor da linha de entrada.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Injetar com a tensão acima da linha.** Se o curto abrir, todas as peças recebem a tensão ajustada.
+- **Começar com corrente alta.** Uma peça a mais de 150 °C descola a ilha, empola a placa e às vezes espalha o curto.
+- **Injetar na linha errada.** Confirme com o modo diodo qual linha está em curto.
+- **Tirar peças sem confirmar.** Cada peça retirada à toa é mais calor na placa e mais uma solda para refazer.
+- **Deixar o capacitor fora "porque funcionou".** O capacitor está ali para filtrar picos. Sem ele, o aparelho pode travar ou reiniciar sob carga. Coloque um novo.
+- **Esquecer a bateria.** A injeção é com a bateria desconectada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Com 1,5 A num curto de 0,1 Ω, quantos watts se dissipam no curto?", answer: 0.225, tolerance: 0.005, unit: "W", explanation: "P = I² × R = 1,5² × 0,1 = 0,225 W." },
+    { type: 'multipla', prompt: "Até que tensão você ajustaria a fonte para injetar numa linha de 1,1 V em curto?", options: [
+      { text: "4 V, para esquentar mais rápido", feedback: "Se o curto abrir, 4 V numa linha de 1,1 V queima o processador." },
+      { text: "No máximo 1 V", correct: true, feedback: "Abaixo da tensão normal da linha: nada se danifica se o curto abrir." },
+      { text: "Tanto faz, o limite de corrente protege", feedback: "O limite protege enquanto há curto. Quando ele abre, vale a tensão." },
+    ] },
+    { type: 'multipla', prompt: "No método do milivoltímetro, onde a tensão é menor?", options: [
+      { text: "No ponto de injeção", feedback: "Ali ela é maior: a corrente ainda não percorreu o cobre." },
+      { text: "Na peça em curto", correct: true, feedback: "A tensão cai ao longo do cobre até o curto." },
+      { text: "É igual em todos os capacitores", feedback: "Há diferenças de décimos de milivolt, e são elas que apontam o curto." },
+    ] },
+    { type: 'vf', prompt: "Uma linha de CPU que mede poucos ohms para o terra está sempre em curto.", answer: false, explanation: "Algumas linhas têm resistência baixa por natureza. Compare com a placa boa." },
+    { type: 'multipla', prompt: "Por que o breu precisa de mais corrente que a câmera térmica?", options: [
+      { text: "Porque ele só derrete perto de 75 °C, e a câmera mostra poucos graus de diferença", correct: true, feedback: "A câmera vê o aquecimento bem antes de o breu derreter." },
+      { text: "Porque o breu isola a placa", feedback: "A película é fina e não impede o aquecimento." },
+      { text: "Porque o breu conduz corrente", feedback: "Ele é isolante." },
+    ] },
+    { type: 'numerica', prompt: "A fonte mostra 0,24 V e 2 A durante a injeção. Qual é a resistência total vista por ela?", answer: 0.12, tolerance: 0.005, unit: "Ω", explanation: "R = V / I = 0,24 / 2 = 0,12 Ω, somando cabos, cobre e o curto." },
+  ]}
+/>
+
+## Resumo
+
+- Confirme o curto com **modo diodo e resistência**, linha por linha, e **compare com a placa boa**.
+- Na injeção, a potência vai para o curto: $P = I^2 \cdot R$. **Tensão abaixo da linha, corrente começando baixa.**
+- Veja a peça com **câmera térmica, breu ou álcool**; confirme com o **milivoltímetro**, que mostra a menor tensão no curto.
+- Curto dentro de chip aquece **mais fraco e espalhado**: confirme antes de tirar.
+- Troque o capacitor por **um novo igual** e meça antes de ligar.
+
+Muitos curtos começam no conector de carga. A próxima aula é sobre ele e a bateria: <LinkAula id="m27-conserto-de-celulares/06-bateria-e-usb-c" />.

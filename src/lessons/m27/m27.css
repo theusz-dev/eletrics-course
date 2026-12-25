@@ -1,0 +1,332 @@
+/* Module 27: the study board and the bench of the phone and laptop lessons. */
+
+.placa27 {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-mono);
+  touch-action: manipulation;
+}
+
+.placa27__pcb {
+  fill: #14313a;
+  stroke: #0b1d22;
+  stroke-width: 3;
+}
+
+.placa27__furo {
+  fill: var(--bg);
+  stroke: #c9a24a;
+  stroke-width: 3;
+}
+
+.placa27__blindagem {
+  fill: none;
+  stroke: #9aa5ad;
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+  opacity: 0.55;
+}
+
+.placa27__alvo {
+  fill: transparent;
+}
+
+.placa27__corpo {
+  fill: #2b2f33;
+  stroke: #5d666e;
+  stroke-width: 1;
+}
+
+.placa27__peca[data-kind='capacitor'] .placa27__corpo {
+  fill: #b89a6a;
+}
+
+.placa27__peca[data-kind='bobina'] .placa27__corpo {
+  fill: #474c52;
+}
+
+.placa27__peca[data-kind='conector'] .placa27__corpo {
+  fill: #cfd3d6;
+}
+
+.placa27__peca[data-kind='resistor'] .placa27__corpo {
+  fill: #1a1a1a;
+}
+
+.placa27__peca[data-kind='filtro'] .placa27__corpo {
+  fill: #3a3a3a;
+}
+
+.placa27__terminal {
+  fill: #d8dcdf;
+}
+
+.placa27__ref {
+  fill: #f1f3f4;
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+.placa27__peca[data-kind='conector'] .placa27__ref {
+  fill: #1b1d1f;
+}
+
+.placa27__ref--fora,
+.placa27__peca[data-kind='conector'] .placa27__ref--fora {
+  fill: #e9eef0;
+  font-size: 9px;
+}
+
+.placa27__peca[role='button'] {
+  cursor: pointer;
+}
+
+.placa27__peca[role='button']:focus {
+  outline: none;
+}
+
+.placa27__peca[role='button']:focus-visible .placa27__corpo,
+.placa27__peca[role='button']:hover .placa27__corpo {
+  stroke: #ffd24a;
+  stroke-width: 2;
+}
+
+.placa27__peca[data-net='sim'] .placa27__corpo {
+  stroke: #ffd24a;
+  stroke-width: 3;
+}
+
+.placa27__peca[data-selected='sim'] .placa27__corpo {
+  stroke: #ff5a4a;
+  stroke-width: 3.5;
+}
+
+.placa27__mancha {
+  fill: #7fd1b3;
+  opacity: 0.55;
+}
+
+.placa27__mancha--verde {
+  fill: #4fae6b;
+}
+
+.placa27__fumaca {
+  fill: #f4f4f4;
+  opacity: 0.8;
+}
+
+.m27__grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 52rem) {
+  .m27__grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.m27__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m27__card h4 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.m27__pinos {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.m27__pino {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.m27__pino code,
+.m27__mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.m27__chip {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.m27__chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.m27__missoes {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m27__missao {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.m27__missao[data-feita='sim'] {
+  color: var(--fg-muted);
+}
+
+.m27__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.m27__fonte {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: #1d2124;
+  color: #e9eef0;
+}
+
+.m27__visores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.m27__visor {
+  display: grid;
+  min-width: 8rem;
+  padding: 0.35rem 0.75rem;
+  border-radius: 0.4rem;
+  background: #0b0d0e;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.m27__visor b {
+  color: #ff6a4a;
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+
+.m27__visor--a b {
+  color: #48d17a;
+}
+
+.m27__visor small {
+  color: #9aa5ad;
+  font-size: 0.75rem;
+}
+
+.m27__cc {
+  align-self: center;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.3rem;
+  background: #ff6a4a;
+  color: #111;
+  font-weight: 700;
+}
+
+.m27__grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+  font-family: var(--font-sans);
+}
+
+.m27__grafico text {
+  fill: #9aa5ad;
+  font-size: 11px;
+}
+
+.m27__grafico .m27__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m27__grafico .m27__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m27__grafico .m27__curva--b {
+  stroke: #ffb84a;
+}
+
+.m27__grafico .m27__curva--c {
+  stroke: #8ab4ff;
+  stroke-dasharray: 5 4;
+}
+
+.m27__grafico .m27__limite {
+  stroke: #ff6a4a;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.m27__trilhos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: 0.35rem;
+}
+
+.m27__trilho {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.m27__trilho[data-on='sim'] {
+  border-color: #2f9e5a;
+  background: color-mix(in srgb, #2f9e5a 14%, transparent);
+}
+
+.m27__trilho[data-on='nao'] {
+  border-color: #d0312d;
+  background: color-mix(in srgb, #d0312d 10%, transparent);
+}
+
+.m27__escala {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.m27__escala span[aria-hidden] {
+  width: 8rem;
+  height: 0.6rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, #1b0f3a, #6a1b8a, #d0312d, #ff9a2a, #fff3a0);
+}

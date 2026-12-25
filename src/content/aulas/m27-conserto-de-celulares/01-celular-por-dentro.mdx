@@ -1,0 +1,161 @@
+---
+titulo: Um celular por dentro
+modulo: m27-conserto-de-celulares
+ordem: 1
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Reconhecer as camadas de um celular e a ordem em que se desmonta
+  - Saber o que cada placa e cada cabo flat faz
+  - Identificar uma bateria estufada e saber por que ela é perigosa
+  - Decidir quando abrir um celular vale a pena
+prerequisitos:
+  - m14-placas/02-anatomia-da-placa
+  - m10-fontes/03-baterias-e-nobreak
+  - m15-diagnostico/01-metodo-de-diagnostico
+tags: [celular, conserto, bateria, placa lógica, cabo flat, desmontagem]
+seguranca: baixa-tensao
+---
+
+Um celular parou de ligar depois de uma noite no carregador. Na loja de conserto, o técnico olha a tela por um segundo e já sabe se o problema provavelmente é a bateria, a placa ou o conector. Não é adivinhação. Ele sabe o que tem dentro e em que ordem as coisas acontecem quando você aperta o botão.
+
+Esta trilha leva você do sintoma até a peça queimada, numa placa de celular e numa de notebook. A primeira aula é a mais concreta: abrir o aparelho e dar nome a cada peça.
+
+<Callout type="atencao" title="Bateria de lítio">
+  A bateria de um celular guarda energia suficiente para pegar fogo se for furada, dobrada ou posta em
+  curto. Ela fica colada no chassi. Nunca use uma ferramenta de metal para soltá-la e nunca aqueça uma
+  bateria estufada. Desconecte o conector da bateria antes de qualquer outra coisa, assim que tiver
+  acesso a ele.
+</Callout>
+
+## As camadas
+
+Um celular atual é um sanduíche fino, com cerca de 8 mm de espessura. Abra a vista explodida e gire o modelo.
+
+<Model3D
+  part="smartphone"
+  explode
+  annotations
+  caption="Celular de 6,1 polegadas aberto em camadas, como numa foto de desmontagem. Da esquerda para a direita: a tela com o vidro, o chassi de alumínio, o vidro traseiro com a placa lógica e a placa inferior, e a bateria."
+/>
+
+De cima para baixo, um aparelho deitado com a tela para cima tem:
+
+1. **Tela.** Um painel OLED ou LCD colado sob o vidro frontal. O vidro e o painel quase sempre vêm juntos, como uma peça só. O sensor de toque fica entre eles.
+2. **Chassi.** Uma moldura de alumínio com uma chapa no meio. Ele dá rigidez e é parte das antenas: as faixas de plástico na lateral separam os pedaços de metal que funcionam como antena.
+3. **Placa lógica.** Fica na parte de cima e concentra o que importa: processador, memórias, o <Term id="pmic">PMIC</Term> e os circuitos de rádio, quase tudo debaixo de <Term id="blindagem">blindagens</Term> de metal.
+4. **Bateria.** Uma bolsa de íon-lítio que ocupa o meio do aparelho, com uma pequena placa de proteção na ponta.
+5. **Placa inferior.** Leva o conector USB-C, o microfone e às vezes o alto-falante. Um <Term id="cabo-flat">cabo flat</Term> a liga à placa lógica.
+6. **Vidro traseiro.** Com o bloco das câmeras.
+
+Alguns modelos abrem pela frente: a tela sai primeiro. Outros abrem por trás. Isso muda a ordem de desmontagem, mas não muda o que existe dentro.
+
+## Quem fala com quem
+
+Tudo se liga à placa lógica por <Term id="conector-placa-a-placa">conectores placa a placa</Term>, aqueles retângulos pretos com fileiras de contatos dourados. O cabo flat encaixa por pressão, como um botão de roupa. Para soltar, levanta-se com uma espátula de plástico, nunca puxando pelo cabo.
+
+| Peça | Conector | O que passa por ele |
+| --- | --- | --- |
+| Bateria | Conector de bateria, largo | Positivo, negativo e o termistor que mede a temperatura |
+| Tela | Conector da tela | Imagem, toque e as alimentações da tela |
+| Placa inferior | Cabo flat comprido | Os 5 V a 20 V da carga, dados do USB, microfone |
+| Câmeras | Um conector por câmera | Imagem e alimentação |
+| Botões | Flex lateral | Liga, volume e às vezes o leitor de digital |
+
+Os conectores são a peça que mais falha por mau contato, principalmente depois de uma queda. Desencaixar e encaixar de novo, olhando no microscópio se algum contato entortou, resolve uma boa parte dos defeitos que parecem graves.
+
+## A placa lógica
+
+Sem as blindagens, a placa mostra as peças que você vai estudar em todas as aulas desta trilha. A placa abaixo é a placa de estudo do módulo: genérica, sem marca, com o mesmo arranjo das placas de verdade.
+
+<Model3D
+  part="phone-logic-board"
+  props={{ shields: false }}
+  annotations
+  caption="Placa de estudo do módulo, sem as blindagens. O conector USB-C fica à esquerda, o processador no centro e o PMIC entre os dois, cercado de bobinas e capacitores."
+/>
+
+- **Processador com memória RAM empilhada.** O maior chip. A memória fica em cima dele, soldada como um segundo andar.
+- **Memória de armazenamento.** Onde ficam o sistema, os aplicativos e as fotos.
+- **PMIC.** O gerenciador de energia. Recebe a tensão da bateria e gera uma dezena de tensões diferentes, na ordem certa. Muito defeito de "não liga" passa por ele.
+- **Carregador.** Decide de onde vem a energia: do USB ou da bateria. Também controla a carga.
+- **Bobinas e capacitores.** As peças pretas maiores são bobinas dos conversores. As minúsculas, cor de areia, são capacitores <Term id="smd">SMD</Term>. Há centenas deles, e um só em curto derruba a placa inteira.
+
+Os chips grandes são <Term id="bga">BGA</Term>: as soldas ficam embaixo, numa grade de bolinhas que você não vê. Por isso não se mede um pino de processador com a ponta do multímetro: mede-se nos capacitores e nas bobinas em volta, que estão ligados às mesmas linhas.
+
+## A bateria estufada
+
+Uma célula de lítio velha, superaquecida ou carregada fora do limite pode gerar gás. A bolsa incha, empurra a tela para fora e às vezes trinca o vidro.
+
+<Model3D
+  part="smartphone"
+  props={{ battery: 'estufada' }}
+  explode
+  caption="A mesma desmontagem com a bateria estufada: a bolsa ganhou uma barriga e já não cabe no chassi."
+/>
+
+Bateria estufada não se fura para "tirar o ar", não se aperta para caber e não se aquece para descolar. Retire-a com a cola amolecida por álcool isopropílico ou pelo puxador próprio, sem dobrar, e guarde num recipiente de metal ou de cerâmica, longe de coisas que queimam, até o descarte num ponto de coleta.
+
+## Exemplo resolvido: o celular que caiu e não mostra imagem
+
+Um celular caiu de bolso. Ele vibra quando recebe mensagem e toca quando alguém liga, mas a tela fica preta.
+
+**1. O sintoma.** Vibrar e tocar significa que a placa ligou e o sistema está rodando. O defeito está no caminho até a imagem.
+
+**2. As hipóteses, da mais barata para a mais cara.** Cabo da tela solto pelo impacto; tela quebrada por dentro, sem trinca no vidro; e só por último a placa.
+
+**3. O primeiro teste.** Desligado, sem a bateria conectada, o técnico solta e encaixa de novo o conector da tela. Nada.
+
+**4. O segundo teste.** Ele encaixa uma tela boa de teste, sem fechar o aparelho. A imagem aparece. A tela original estava quebrada por dentro: o painel OLED trincou embaixo do vidro intacto.
+
+**5. A decisão.** Trocar a tela inteira, porque vidro e painel vêm colados.
+
+O raciocínio é o mesmo da aula de diagnóstico: dividir o problema e testar primeiro o que é mais provável e mais barato.
+
+<RealCase title="Quanto vale abrir">
+
+Antes de abrir, o técnico confere três coisas com o cliente: se o aparelho já foi aberto por outra loja, se tem molhado (aula de placa molhada) e quanto custa um usado igual. Uma troca de bateria ou de conector costuma compensar em quase qualquer celular. Uma troca de chip na placa só compensa em aparelhos mais caros ou quando o cliente quer recuperar fotos. Saber isso antes evita um orçamento que o cliente não vai aprovar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Soltar qualquer coisa antes da bateria.** Com a bateria ligada, um conector encaixado torto pode pôr duas linhas em curto e queimar a placa.
+- **Usar chave de fenda de metal como alavanca.** Fura a bateria, risca a placa e corta cabos flat. Use espátulas e palhetas de plástico.
+- **Puxar pelo cabo flat.** Levante o conector, nunca o cabo.
+- **Misturar parafusos.** Parafusos de comprimentos diferentes em furos parecidos: um parafuso longo no lugar errado fura a placa por baixo. Separe-os num tapete magnético, na posição em que saíram.
+- **Esquecer a eletricidade estática.** As peças são sensíveis à <Term id="descarga-eletrostatica">descarga eletrostática</Term>. Trabalhe com pulseira aterrada sobre manta antiestática.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual é a primeira coisa a desconectar depois de abrir o celular?", options: [
+      { text: "A tela", feedback: "Com a bateria ligada, mexer em qualquer conector pode causar curto." },
+      { text: "A bateria", correct: true, feedback: "Sem energia na placa, os outros conectores podem ser soltos com segurança." },
+      { text: "As câmeras", feedback: "Elas podem esperar. A bateria vem antes." },
+    ] },
+    { type: 'multipla', prompt: "O celular vibra e toca, mas a tela fica preta. Por onde começar?", options: [
+      { text: "Trocar o processador", feedback: "Ele está funcionando: o sistema roda." },
+      { text: "Pelo conector e pela tela", correct: true, feedback: "A placa funciona. O defeito está no caminho até a imagem." },
+      { text: "Pela bateria", feedback: "Com bateria ruim, ele não vibraria nem tocaria." },
+    ] },
+    { type: 'vf', prompt: "Uma bateria estufada pode ser furada para sair o gás e depois voltar ao aparelho.", answer: false, explanation: "Furar uma célula de lítio pode provocar fogo. Ela deve ser retirada sem dobrar e levada ao descarte." },
+    { type: 'multipla', prompt: "Por que não se mede direto nos pinos do processador?", options: [
+      { text: "Porque são BGA: as soldas ficam embaixo do chip", correct: true, feedback: "Mede-se nos capacitores e nas bobinas ligados às mesmas linhas." },
+      { text: "Porque ele não tem pinos de alimentação", feedback: "Tem centenas deles, escondidos embaixo do chip." },
+      { text: "Porque o multímetro queimaria o chip", feedback: "Medir tensão não queima nada. O problema é o acesso." },
+    ] },
+    { type: 'numerica', prompt: "A bateria é de 3.300 mAh e 3,87 V. Quantos watts-hora ela guarda? (Wh = Ah × V)", answer: 12.8, tolerance: 0.1, unit: "Wh", explanation: "3,3 Ah × 3,87 V = 12,8 Wh." },
+  ]}
+/>
+
+## Resumo
+
+- Um celular é um sanduíche: **tela, chassi, placa lógica, bateria, placa inferior e vidro traseiro**.
+- **Desconecte a bateria primeiro.** Use ferramentas de plástico e separe os parafusos na ordem.
+- A placa lógica concentra **processador, memórias, PMIC e carregador**, sob blindagens.
+- Os chips grandes são **BGA**: mede-se nos capacitores e bobinas em volta.
+- **Bateria estufada** não se fura, não se aperta e não se aquece.
+
+Antes de medir, monte a bancada certa: <LinkAula id="m27-conserto-de-celulares/02-bancada-e-ferramentas" />.

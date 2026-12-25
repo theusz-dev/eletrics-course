@@ -1,0 +1,156 @@
+---
+titulo: As linhas de alimentação e a ordem em que ligam
+modulo: m27-conserto-de-celulares
+ordem: 4
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Descrever o caminho da energia da bateria até o processador
+  - Explicar por que o PMIC usa conversores chaveados para as linhas de corrente alta
+  - Seguir a sequência de ligação e achar a primeira linha que falta
+  - Separar defeito de botão, de alimentação, de PMIC e de processamento
+prerequisitos:
+  - m10-fontes/02-fontes-chaveadas
+  - m27-conserto-de-celulares/02-bancada-e-ferramentas
+  - m27-conserto-de-celulares/03-esquema-e-mapa-da-placa
+tags: [linhas de alimentação, PMIC, conversor buck, sequência de ligação, conserto, celular]
+seguranca: baixa-tensao
+---
+
+import SequenciaDeLigacao from '../../../lessons/m27/SequenciaDeLigacao.tsx';
+
+Na aula anterior, a fonte mostrou zero ampère, apertando ou não o botão. Pode ser o botão, pode ser o PMIC, pode faltar a linha principal. Trocar as três peças às cegas custaria caro e talvez nem resolvesse. Medir na ordem certa leva cinco minutos.
+
+## O caminho da energia
+
+Num celular, a energia percorre sempre o mesmo caminho, e cada etapa só começa quando a anterior está pronta:
+
+1. **Bateria.** Entra pelo conector, passa por um filtro em série (o `FL1` da placa de estudo) e chega ao carregador como `VBAT`.
+2. **Linha principal.** O carregador entrega a `VDD_MAIN`, com a tensão da bateria, a cerca de 3,85 V. Ela alimenta o PMIC, a luz de fundo e o amplificador de RF.
+3. **Linha sempre ligada.** O PMIC gera, sozinho, uma linha pequena: a `PP1V8_AON`. Ela existe com o celular desligado e alimenta o circuito que fica esperando o botão.
+4. **Botão.** O sinal `PWR_KEY` fica em 1,8 V por um resistor de <Term id="pull-up">pull-up</Term>. Apertar o botão leva o sinal a 0 V.
+5. **A sequência.** O PMIC liga, uma depois da outra, a linha da CPU, a da memória, a de 1,8 V e as demais. Ele confere cada uma antes de passar à seguinte.
+6. **O reset.** Com tudo certo, o PMIC solta o `RESET_N` e o processador começa a trabalhar.
+7. **A confirmação.** O processador responde com o `PS_HOLD`: "estou vivo, mantenha tudo ligado". Se a confirmação não vier em poucos segundos, o PMIC desliga tudo.
+8. **A tela.** Por último, o sistema liga a luz de fundo e a imagem aparece.
+
+Essa ordem é o mapa do diagnóstico. A pergunta é sempre: **qual foi a última etapa que aconteceu?**
+
+## Por que conversores chaveados
+
+O processador trabalha com menos de 1 V e pode puxar vários ampères em picos. Se o PMIC usasse um regulador linear, que desperdiça a diferença de tensão como calor, a conta seria esta, para 3 A:
+
+$$
+P = (V_{entrada} - V_{saída}) \cdot I = (3{,}85 - 0{,}8) \cdot 3 \approx 9{,}2\,\text{W}
+$$
+
+Mais de 9 W dentro de um chip do tamanho de uma unha. Impossível. Por isso as linhas de corrente alta saem de <Term id="fonte-chaveada">conversores chaveados</Term> do tipo buck, como na <LinkAula id="m10-fontes/02-fontes-chaveadas" />: um transistor dentro do PMIC liga e desliga milhões de vezes por segundo, a bobina e o capacitor alisam os pulsos, e a tensão de saída fica perto de
+
+$$
+V_{saída} \approx D \cdot V_{entrada}
+$$
+
+onde $D$ é o <Term id="ciclo-de-trabalho">ciclo de trabalho</Term>, a fração do tempo em que o transistor conduz. Para 0,8 V a partir de 3,85 V, $D \approx 0{,}21$. Com uma eficiência típica de 90 %, os mesmos 2,4 W de saída pedem da bateria
+
+$$
+I_{bateria} = \frac{0{,}8 \cdot 3}{3{,}85 \cdot 0{,}9} \approx 0{,}69\,\text{A}
+$$
+
+e o PMIC dissipa só uns 0,27 W. É por isso que cada linha forte tem **a sua bobina** ao lado do PMIC: L1 para a CPU, L2 para a memória, L4 para 1,8 V. Uma bobina aberta derruba só a linha dela.
+
+As linhas de corrente pequena, como a dos sensores, usam reguladores lineares dentro do próprio PMIC, sem bobina.
+
+## Explore: a sequência na placa de estudo
+
+<SequenciaDeLigacao client:visible />
+
+Comece pela **placa boa**: meça as linhas nos quatro momentos e anote a ordem em que elas aparecem. Depois resolva as placas 1 a 5. Em cada uma:
+
+1. Meça antes de apertar o botão: a bateria chega ao PMIC? A linha sempre ligada existe?
+2. Meça com o botão apertado: o `PWR_KEY` vai a 0 V?
+3. Meça 1 segundo depois: até onde a sequência chegou?
+4. Meça 10 segundos depois: a placa continuou ligada?
+
+**O que você deve ter visto.** Na placa 1, o `PWR_KEY` não muda ao apertar: o aperto não chega. Na 2, há tensão no conector da bateria e zero logo depois do filtro. Na 3, a sequência para na `PP1V1` e, dez segundos depois, tudo se apaga: o PMIC desistiu. Na 4, todas as linhas e o reset estão certos, mas a corrente para em 90 mA e a luz de fundo não liga. Na 5, a `PP1V8_AON` não existe, e por isso o `PWR_KEY` também está em zero, já que o pull-up é alimentado por ela.
+
+## O padrão da corrente encaixa na sequência
+
+Os desenhos da fonte de bancada, da aula de bancada, agora fazem sentido:
+
+| O que a fonte mostra | Até onde a sequência chegou | Onde procurar |
+| --- | --- | --- |
+| Zero, mesmo com o botão | Antes do passo 5 | Filtro da bateria, linha sempre ligada, botão, PMIC |
+| Degrau pequeno e volta a zero | Passo 5, interrompido | A linha que não subiu: bobina, capacitor em curto, PMIC |
+| Valor fixo, sem oscilar | Passo 6 ou 7 | Processador, memória, sistema |
+| Liga e reinicia | Passo 7 ou depois | Sistema, memória, às vezes bateria |
+
+<DeepDive title="Por que o PMIC desliga tudo quando uma linha falha">
+
+Cada conversor do PMIC tem um sinal de "tensão boa" (*power good*). Se a linha não chegar a cerca de 90 % do valor em alguns milissegundos, o PMIC entende que há curto ou falha e corta a sequência, para não deixar o processador meio alimentado. Alguns PMICs tentam de novo algumas vezes, o que aparece na fonte como pulsos de corrente repetidos. Esse comportamento protege o processador, mas também faz uma só linha ruim parecer uma placa morta.
+
+</DeepDive>
+
+## Exemplo resolvido: o celular que só dá um soluço
+
+Fonte no conector da bateria, 4 V, limite de 1 A. Antes do botão: 0,000 A. Apertando: a corrente sobe para 40 mA por pouco mais de um segundo e volta a zero.
+
+**1. A leitura da fonte.** O PMIC começou a sequência e desistiu. Alguma linha não subiu.
+
+**2. Antes do botão.** `VDD_MAIN` em 3,85 V e `PP1V8_AON` em 1,8 V, medidas nos capacitores C1 e C12. A parte sempre ligada está certa.
+
+**3. Logo depois do botão.** Multímetro no capacitor C13: `VDD_CPU` em 0,8 V. No C15: `PP1V1` em 0 V. A sequência parou na memória.
+
+**4. Placa desligada, modo diodo.** C15 mede `0,281`, igual à placa boa: a linha não está em curto. O conversor não consegue entregar tensão a ela.
+
+**5. A peça.** Continuidade na bobina L2: aberta. A bobina trincou com a queda do aparelho. Troca da bobina, e o celular liga.
+
+Repare que nenhuma peça foi trocada antes da medida que a apontou.
+
+<RealCase title="O botão que parecia placa">
+
+Um celular chega "morto" depois de cair na água e secar. A loja anterior condenou a placa. Na bancada, a fonte mostra zero com o botão. A `PP1V8_AON` existe, mas o `PWR_KEY` continua em 1,8 V com o botão apertado. O flex dos botões estava corroído num ponto. Troca do flex, e o aparelho liga. A placa nunca teve defeito: faltava só o aperto chegar até ela.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Começar pelo fim.** Medir a linha da CPU antes de conferir se a bateria chega ao PMIC desperdiça tempo.
+- **Medir sem o botão apertado** as linhas que só existem depois dele, e concluir que estão faltando.
+- **Esquecer o tempo.** Uma linha que aparece e some em um segundo pode passar despercebida. Meça logo depois de apertar, ou observe a corrente da fonte ao mesmo tempo.
+- **Pôr tensão externa numa linha** do PMIC "para ver se liga". Uma tensão acima da nominal queima o processador.
+- **Tocar duas peças com a ponta.** Use pontas finas e meça no microscópio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Com a bateria conectada e o botão solto, que linha deve existir?", options: [
+      { text: "VDD_CPU", feedback: "Ela só liga depois do botão." },
+      { text: "PP1V8_AON", correct: true, feedback: "É a linha sempre ligada, que espera o botão." },
+      { text: "BL_OUT em 20 V", feedback: "A luz de fundo é a última a ligar." },
+    ] },
+    { type: 'numerica', prompt: "Um buck entrega 1,1 V a partir de 3,85 V. Qual é, aproximadamente, o ciclo de trabalho? (responda como fração)", answer: 0.286, tolerance: 0.01, explanation: "D ≈ Vsaída / Ventrada = 1,1 / 3,85 ≈ 0,29." },
+    { type: 'numerica', prompt: "Um regulador linear tiraria 1,8 V de 3,85 V com 0,5 A. Quanto ele dissiparia?", answer: 1.025, tolerance: 0.02, unit: "W", explanation: "P = (3,85 − 1,8) × 0,5 = 1,025 W." },
+    { type: 'multipla', prompt: "O PWR_KEY continua em 1,8 V com o botão apertado. Onde está o defeito?", options: [
+      { text: "No processador", feedback: "Ele nem foi chamado ainda." },
+      { text: "No botão, no flex ou no conector dele", correct: true, feedback: "O aperto não chega à placa." },
+      { text: "Na bobina da memória", feedback: "A sequência nem começou." },
+    ] },
+    { type: 'multipla', prompt: "A sequência liga a VDD_CPU e para na PP1V1, que mede normal em modo diodo. Qual é o próximo teste?", options: [
+      { text: "Continuidade da bobina L2", correct: true, feedback: "Com a linha sem curto, uma bobina aberta explica a falta de tensão." },
+      { text: "Trocar o processador", feedback: "Ele ainda nem recebeu todas as linhas." },
+      { text: "Trocar a bateria", feedback: "A parte sempre ligada está funcionando." },
+    ] },
+    { type: 'vf', prompt: "Se o processador não confirmar que está vivo, o PMIC desliga tudo depois de alguns segundos.", answer: true, explanation: "É a função do PS_HOLD: sem ele, o PMIC corta as linhas." },
+  ]}
+/>
+
+## Resumo
+
+- A energia segue uma ordem: **bateria, VDD_MAIN, linha sempre ligada, botão, sequência do PMIC, reset, confirmação, tela**.
+- Linhas de corrente alta saem de **conversores buck**, cada um com a **sua bobina**: $V_{saída} \approx D \cdot V_{entrada}$.
+- **Ache a última etapa que aconteceu** e procure entre ela e a seguinte.
+- Linha em **0 V sem curto**: procure a peça em série ou o conversor. Linha **em curto**: próxima aula.
+- O padrão da corrente na fonte diz **até onde a sequência chegou**.
+
+Quando a linha está em curto, o trabalho é achar a peça entre dezenas: <LinkAula id="m27-conserto-de-celulares/05-achar-um-curto" />.

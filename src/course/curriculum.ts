@@ -502,4 +502,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['09-oficina-robo-que-sai-da-pista', 'Oficina: o robô que sai da pista'],
     ],
   ),
+  mod(
+    'm27-conserto-de-celulares',
+    5,
+    'Conserto de celulares e notebooks',
+    'Achar o defeito numa placa de verdade, do sintoma à peça queimada: fonte de bancada, esquema e mapa da placa, linhas de alimentação, curto, bateria, USB-C, tela, microsolda e placa molhada.',
+    'chip',
+    [
+      ['01-celular-por-dentro', 'Um celular por dentro'],
+      ['02-bancada-e-ferramentas', 'Bancada e ferramentas'],
+      ['03-esquema-e-mapa-da-placa', 'Ler o esquema e o mapa da placa'],
+      ['04-linhas-de-alimentacao', 'As linhas de alimentação e a ordem em que ligam'],
+      ['05-achar-um-curto', 'Achar um curto na placa'],
+      ['06-bateria-e-usb-c', 'Bateria, conector de carga e USB-C'],
+      ['07-tela-toque-e-cabos-flat', 'Tela, toque e cabos flat'],
+      ['08-microsolda', 'Microsolda: componentes SMD minúsculos'],
+      ['09-placa-que-caiu-na-agua', 'Placa que caiu na água'],
+      ['10-oficina-notebook-que-nao-liga', 'Oficina: o notebook que não liga'],
+    ],
+  ),
 ];
