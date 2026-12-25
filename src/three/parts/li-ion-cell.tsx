@@ -173,9 +173,23 @@ export default function LiIonCell(props: LiIonCellProps) {
     const shell = shellProfile(pts, 0.09);
     const v = shell.map(([r, y]) => new Vector2(Math.max(r, 0), y));
     // A damaged sleeve misses a wedge near the top: drawn as an open lathe.
+    // Built half a turn around and turned back, so the middle of the print (U = 0,5)
+    // faces the viewer and the seam hides behind the cell, as in `lathe` with `seam`.
     const g = p.damaged
-      ? new LatheGeometry(v, 64, 0.5, Math.PI * 2 - 0.9)
+      ? new LatheGeometry(v, 64, 0.5 + Math.PI, Math.PI * 2 - 0.9)
       : new LatheGeometry(v, 64);
+    g.rotateY(Math.PI);
+    // V along the height, so the print lands where it is drawn (as `lathe` does).
+    const position = g.attributes.position!;
+    const uv = g.attributes.uv!;
+    for (let i = 0; i < position.count; i++) uv.setY(i, position.getY(i) / L);
+    if (p.damaged) {
+      // U around the whole cell, not just the open arc.
+      const span = (Math.PI * 2 - 0.9) / (Math.PI * 2);
+      for (let i = 0; i < uv.count; i++)
+        uv.setX(i, uv.getX(i) * span + (0.5 + Math.PI) / (Math.PI * 2));
+    }
+    uv.needsUpdate = true;
     return g;
   }, [R, L, crimp, p.damaged]);
 
