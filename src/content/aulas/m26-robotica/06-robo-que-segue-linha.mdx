@@ -1,0 +1,177 @@
+---
+titulo: 'O robô que segue linha'
+modulo: m26-robotica
+ordem: 6
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Calcular a posição da linha a partir das leituras de uma barra de sensores
+  - Explicar o que fazem o ganho proporcional e o derivativo na direção do robô
+  - Ajustar Kp, Kd e a velocidade base para completar a pista sem zigue-zague
+  - Decidir o que o programa faz quando nenhum sensor vê a linha
+prerequisitos:
+  - m26-robotica/04-sensores-de-linha-e-distancia
+  - m08-motores/02-ponte-h-e-pwm
+  - m12-microcontroladores/05-programando-um-microcontrolador
+tags: [robótica, seguidor de linha, controle PID, PWM, sensores, ajuste]
+seguranca: baixa-tensao
+---
+
+import LineFollower from '../../../lessons/m26/LineFollower.tsx';
+
+Quase todo mundo que monta o primeiro seguidor de linha passa pela mesma cena: na reta o robô vai bem, na primeira curva ele sai da pista. Você aumenta a correção, ele passa a curva, mas agora sacode de um lado para o outro e fica mais lento do que antes. Não é defeito de peça. É o ajuste do controle, e nesta aula você vai fazer esse ajuste na pista.
+
+## O robô em três partes
+
+O seguidor de linha deste curso tem:
+
+- **cinco sensores refletivos** numa barra, 15 mm um do outro, 5 cm à frente do eixo das rodas;
+- **um microcontrolador** que, cem vezes por segundo, lê os sensores, faz uma conta e muda o PWM dos motores;
+- **dois motores com redução**, um em cada roda, ligados por uma ponte H. Não há volante: o robô vira porque uma roda gira mais rápido que a outra. Isso se chama **tração diferencial**.
+
+A pista é de fita isolante preta de 19 mm sobre papel branco. Como a fita é mais larga que o espaço entre dois sensores, sempre há pelo menos um sensor vendo parte da linha enquanto o robô está em cima dela.
+
+## Onde está a linha
+
+Com cada sensor calibrado de 0 (branco) a 1 (preto), como na <LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia">aula 26.4</LinkAula>, o programa calcula a posição da linha como uma **média ponderada**:
+
+$$
+e = \frac{\sum_i v_i \cdot x_i}{\sum_i v_i}
+$$
+
+em que $e$ é o **erro** (a posição da linha em relação ao centro da barra, em mm, positivo para a direita), $v_i$ a leitura do sensor $i$ e $x_i$ a posição desse sensor: −30, −15, 0, +15 e +30 mm.
+
+Se só o sensor do meio vê a linha, $e = 0$. Se o sensor da direita lê 1 e o seguinte lê 0,5, a linha está entre os dois, mais perto do primeiro.
+
+## A conta que vira a roda
+
+Com o erro em mãos, o programa decide a correção. A ideia mais simples é a **proporcional**: quanto mais longe a linha, mais forte a curva.
+
+$$
+c = K_p \cdot e + K_d \cdot \frac{\Delta e}{\Delta t}
+$$
+
+$$
+\text{PWM}_\text{esquerdo} = B + c \qquad \text{PWM}_\text{direito} = B - c
+$$
+
+em que $c$ é a correção (em % de PWM), $B$ a velocidade base, $K_p$ o ganho proporcional (% por mm de erro) e $K_d$ o ganho derivativo, que multiplica a **velocidade com que o erro muda** ($\Delta e$ é a mudança do erro desde a última leitura e $\Delta t$ o tempo entre leituras, 10 ms). Linha à direita: a roda esquerda acelera, a direita freia, e o robô vira para a direita.
+
+Esse é o <Term id="controle-pid">controle PID</Term> sem o termo integral, que fica para a <LinkAula id="m26-robotica/05-controle-pid">aula 26.5</LinkAula>. Para o seguidor de linha, quase sempre o P e o D bastam.
+
+**Por que o proporcional sozinho sacode?** O robô não muda de direção na hora: os motores levam uma fração de segundo para mudar de velocidade, e o chassi tem peso. Quando o erro volta a zero, o robô já está girando e passa do ponto. O erro troca de lado, a correção também, e começa o zigue-zague. Quanto mais rápido o robô, pior.
+
+**O que o derivativo faz.** Quando a linha está voltando para o centro depressa, $\Delta e / \Delta t$ tem sinal contrário ao do erro e diminui a correção antes da hora. É como tirar o pé do acelerador antes de chegar no carro da frente.
+
+## Explore: a pista
+
+<LineFollower client:visible />
+
+Aperte **Largar**. Na pista, de 1,8 × 1,0 m, há uma reta longa, uma curva aberta, um S e um grampo bem fechado, com uns 4 cm de raio na ponta.
+
+1. Com Kp = 2, Kd = 0 e base de 40 %, deixe o robô dar uma volta. Olhe o gráfico do erro e o "Zigue-zague".
+2. Recomece com Kp = 0,5. O que acontece no S?
+3. Volte para Kp = 2 e ponha Kd = 0,1. Compare o zigue-zague e o tempo da volta.
+4. Zere Kd e suba a base para 70 %. Depois use Kp = 3 e Kd = 0,2.
+5. Desafio: faça uma volta abaixo de 10,5 s sem sair da pista.
+
+No passo 1 o robô completa a volta em cerca de 20 s. Na reta ele vai bem, mas depois do S entra num zigue-zague que não para mais: o erro vai de um lado ao outro da barra e o "Zigue-zague" passa de 20 mm. No passo 2 a correção é fraca demais: o robô não acompanha a primeira curva do S e sai da pista. No passo 3 o robô ainda balança na saída das curvas, mas o balanço morre em seguida; na média, o zigue-zague cai para menos de um terço e a volta fica um pouco mais rápida. No passo 4, só com o proporcional, o robô sacode tanto que mal sai do lugar; com Kd = 0,2 a volta cai para uns 12 s. Para o desafio, base de 100 %, Kp = 5 e Kd = 0,3 fazem a volta em pouco mais de 10 s.
+
+Use a **câmera lenta** para ver o robô passar do ponto em cada troca de lado.
+
+## Quando a linha some
+
+Num grampo fechado, a linha pode sair por baixo da barra antes de o robô terminar de virar. Nenhum sensor passa do limiar e a fórmula do erro divide por zero. O programa precisa de uma regra para esse caso, e a mais usada é **lembrar o último lado**: se a linha foi vista pela última vez à direita, o erro vira o máximo para a direita (aqui, 40 mm) até ela reaparecer. No simulador, o aviso "Nenhum sensor vê a linha" mostra quando isso acontece.
+
+Sem essa regra, o robô que perde a linha segue reto, e é assim que muitos saem da pista no primeiro grampo.
+
+## Exemplo resolvido
+
+O sensor de +15 mm lê 1 e o de +30 mm lê 0,5; os outros, 0. Com Kp = 3, Kd = 0, base de 60 %, quanto vai para cada motor?
+
+**Passo 1: o erro.** $e = (1 \cdot 15 + 0{,}5 \cdot 30) / (1 + 0{,}5) = 30 / 1{,}5 = 20\,\text{mm}$.
+
+**Passo 2: a correção.** $c = 3 \times 20 = 60\,\%$.
+
+**Passo 3: os motores.** Esquerdo $60 + 60 = 120\,\%$, que o programa limita a 100 %; direito $60 - 60 = 0\,\%$. O robô gira forte para a direita, em torno da roda parada.
+
+**Passo 4: e com Kd = 0,2?** Se 10 ms antes o erro era 22 mm, a linha está voltando ao centro a $(20 - 22)/0{,}01 = -200\,\text{mm/s}$. O derivativo soma $0{,}2 \times (-200) = -40\,\%$: a correção cai para 20 %, e os motores ficam em 80 % e 40 %. O robô já começa a desfazer a curva.
+
+<DeepDive title="Ajustar na ordem certa">
+Uma receita prática, usada em robôs de competição: comece com Kd = 0 e uma base baixa, e suba Kp até o robô seguir a linha com um zigue-zague leve. Depois suba Kd até o zigue-zague sumir. Só então aumente a base aos poucos, ajustando os dois de novo. Velocidade maior pede mais Kd. O termo integral raramente ajuda num seguidor de linha: ele serve para erros que ficam parados, como um motor mais fraco que o outro, e atrapalha nas curvas.
+</DeepDive>
+
+<RealCase title="A competição de seguidor de linha">
+Em competições de robôs seguidores, o ajuste fino é feito na véspera, na própria pista, porque o piso e a luz mudam o contraste. As equipes guardam vários conjuntos de Kp, Kd e base e trocam por um botão no robô: um conjunto seguro para garantir a volta e outro rápido para tentar o melhor tempo. É a mesma escolha que você fez no desafio.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Sinal invertido.** Se o robô vira para o lado errado, a linha sai da barra na hora. Troque o sinal da correção ou os fios de um motor, não os dois.
+- **Ajustar Kp e base ao mesmo tempo.** Mude uma coisa por vez, senão você não sabe o que melhorou.
+- **Laço lento.** Um `delay()` ou uma leitura de ultrassom que espera o eco travam o laço. A 0,7 m/s, 30 ms parados são 2 cm sem olhar a linha.
+- **Bateria caindo.** A mesma porcentagem de PWM dá menos velocidade com a bateria fraca, e o ajuste muda. Ajuste com a bateria carregada e confira com ela no meio.
+- **Testar no colo.** Rodas e engrenagens prendem dedos e cabelo. Teste com o robô no chão ou com as rodas no ar, apoiado, e desligue antes de mexer.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Só os sensores de 0 mm e de −15 mm leem 1; os outros, 0. Qual o erro, em mm?',
+      answer: -7.5,
+      tolerance: 0.01,
+      unit: 'mm',
+      explanation: '(1 × 0 + 1 × (−15)) / 2 = −7,5 mm: a linha está um pouco à esquerda.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Erro de 10 mm, Kp = 2,5, Kd = 0 e base de 50 %. Qual o PWM do motor esquerdo, em %?',
+      answer: 75,
+      tolerance: 0.01,
+      unit: '%',
+      explanation: 'Correção 2,5 × 10 = 25 %; esquerdo 50 + 25 = 75 %, direito 50 − 25 = 25 %.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O robô completa a pista, mas sacode de um lado para o outro. Qual o primeiro ajuste a tentar?',
+      options: [
+        { text: 'Aumentar Kd', correct: true, feedback: 'Isso. O derivativo freia a correção quando o erro está voltando depressa e amortece o zigue-zague.' },
+        { text: 'Aumentar a velocidade base', feedback: 'Mais velocidade costuma piorar o zigue-zague.' },
+        { text: 'Diminuir Kp até zero', feedback: 'Sem Kp o robô não corrige nada e sai na primeira curva.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'No grampo, todos os sensores passam a ler branco. Qual a melhor reação do programa?',
+      options: [
+        { text: 'Continuar virando para o lado em que a linha foi vista por último', correct: true, feedback: 'Isso. A linha quase sempre saiu por esse lado, e o robô a reencontra.' },
+        { text: 'Seguir reto até achar a linha', feedback: 'Num grampo, seguir reto leva o robô para fora da pista.' },
+        { text: 'Usar erro zero', feedback: 'Erro zero também faz o robô seguir reto.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Num robô com tração diferencial, o robô vira à direita quando a roda esquerda gira mais rápido que a direita.',
+      answer: true,
+      explanation: 'A roda de fora da curva percorre mais caminho. Para virar à direita, a de fora é a esquerda.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'O laço de controle roda a cada 10 ms e o robô anda a 0,6 m/s. Quantos milímetros ele percorre entre duas leituras?',
+      answer: 6,
+      tolerance: 0.01,
+      unit: 'mm',
+      explanation: '0,6 m/s × 0,01 s = 0,006 m = 6 mm.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- A barra de sensores dá a posição da linha por média ponderada das leituras calibradas.
+- A correção $c = K_p \cdot e + K_d \cdot \Delta e / \Delta t$ soma num motor e tira do outro: é a tração diferencial.
+- Kp pequeno demais perde as curvas; só Kp faz zigue-zague, que piora com a velocidade; Kd amortece.
+- Quando a linha some, o programa gira para o último lado em que a viu.
+- Ajuste uma coisa por vez, na pista de verdade, com a bateria carregada.

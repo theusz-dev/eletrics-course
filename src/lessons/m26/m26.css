@@ -1,0 +1,111 @@
+/* The interactive figures of module 26 (robotics). */
+
+.robo__values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.robo .robo__value {
+  font-size: 1.3rem;
+}
+
+.robo__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The floor is white paper and the line black tape in both themes, as in real life. */
+.robo__pista {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #f3f1ec;
+  border: 1px solid var(--border);
+  touch-action: manipulation;
+}
+
+.robo__fita {
+  fill: none;
+  stroke: #161616;
+  stroke-linejoin: round;
+}
+
+.robo__rastro {
+  fill: none;
+  stroke: #d9480f;
+  stroke-width: 4;
+  stroke-opacity: 0.55;
+  stroke-linejoin: round;
+}
+
+.robo__chassi {
+  fill: #2f6f4f;
+  stroke: #173a29;
+  stroke-width: 2;
+}
+
+.robo__roda {
+  fill: #222;
+}
+
+.robo__barra {
+  fill: #1f3d8a;
+}
+
+.robo__largada {
+  stroke: #2b8a3e;
+  stroke-width: 6;
+}
+
+.robo__grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.robo__grade {
+  stroke: var(--border);
+}
+
+.robo__tick {
+  fill: var(--fg-muted);
+  font-size: 12px;
+}
+
+.robo__curva {
+  fill: none;
+  stroke: var(--copper);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.robo__leituras {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: center;
+}
+
+.robo__leitura {
+  width: 2.4rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+}
+
+.robo__led {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0 auto 0.2rem;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+}
+
+@media (max-width: 36rem) {
+  .robo__tick {
+    font-size: 16px;
+  }
+}
