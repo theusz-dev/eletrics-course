@@ -113,6 +113,7 @@ Diodos, transistores, amplificadores operacionais e afins são resolvidos por Ne
 | `fuse` | Aquecimento do elo (i² filtrado pelo I²t) chega a (1,6·In)²: nunca a 1,5×, segundos a 2×, milissegundos a 10×; tipos rápido (F) e retardado (T) dentro das janelas da IEC 60127-2 | Abre; `blown` |
 | `thermal-fuse` | A peça em `heater` (resistência ou enrolamento de motor) chega à temperatura `cutoff`; a corrente sozinha não abre | Abre de vez; `blown` |
 | `heating-element` | O fio passa de 1.300 °C (127 V ligada em 220 V, por exemplo) | Abre; `burned` |
+| `overload-protector` | Corrente acima de `rating` por alguns segundos | Abre e fecha sozinho ao esfriar; `closed`, `trips` |
 | `lamp` | Filamento acima de 3.300 K (cerca de 1,7× a tensão nominal) | Abre; `burned`, brilho 0 |
 | `resistor` | Aviso acima da potência nominal; queima com cerca de 5× a nominal sustentada (segundos a 10×, menos de 0,5 s a 100×) | Abre; `burned`, `temperature` |
 | `potentiometer` | Cada trecho da pista aguenta a fração da potência do seu comprimento (cursor perto do fim em curto queima) | Abre; `burned` |

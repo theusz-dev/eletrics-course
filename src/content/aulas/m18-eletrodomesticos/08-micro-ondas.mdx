@@ -1,0 +1,210 @@
+---
+titulo: Micro-ondas
+modulo: m18-eletrodomesticos
+ordem: 8
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como o forno produz e contém as micro-ondas
+  - Entender por que ele pode matar mesmo fora da tomada
+  - Descrever as três chaves da porta e o papel da chave monitora
+  - Fazer os testes por fora e decidir quando chamar um técnico
+prerequisitos:
+  - m18-eletrodomesticos/01-antes-de-abrir
+  - m05-magnetismo/04-transformadores
+  - m13-sem-fio/01-ondas-eletromagneticas
+tags: [micro-ondas, magnetron, alta tensão, chave monitora, segurança, diagnóstico]
+seguranca: rede
+---
+
+import PortaMicroondas from '../../../lessons/m18/PortaMicroondas';
+
+O prato gira, a luz acende, o ventilador sopra e a comida sai fria. É um defeito comum, e a internet está cheia de vídeos mostrando como trocar a peça. O que muitos não dizem é que este é um dos aparelhos domésticos mais perigosos de abrir.
+
+Por isso esta aula é diferente das outras. Você vai entender o forno por inteiro, fazer os testes que dão para fazer **com ele fechado** e parar ali.
+
+<Callout type="seguranca-rede">
+  **Não abra o forno de micro-ondas.** O circuito interno chega a cerca de 4.000 V, com corrente de sobra
+  para matar, e um capacitor pode guardar essa tensão depois de o plugue sair da tomada. Os testes desta
+  aula são todos por fora. Se for mexer na tomada dele, desligue o disjuntor, sinalize o quadro e confira
+  a ausência de tensão com um instrumento que você acabou de testar. O conserto interno é de um técnico
+  com formação e instrumento para medir vazamento de micro-ondas.
+</Callout>
+
+## Por dentro, sem abrir
+
+<Model3D
+  part="microwave-oven"
+  cutaway
+  annotations
+  caption="Micro-ondas em corte. À direita ficam o transformador, o capacitor de alta tensão e o magnetron, a região que não se abre."
+/>
+
+- **Comando:** painel, placa e relés. Trabalha com baixa tensão e com a rede.
+- **Chaves da porta:** três <Term id="microchave">microchaves</Term> atrás do trinco.
+- **Transformador de alta tensão:** leva os 127 V a cerca de 2.000 V. Nos modelos inverter, uma placa eletrônica faz esse trabalho.
+- **Capacitor e diodo de alta tensão:** dobram a tensão para perto de 4.000 V.
+- **<Term id="magnetron">Magnetron</Term>:** a válvula que transforma essa energia em micro-ondas.
+- **Cavidade:** a caixa de metal onde fica a comida. Ela e a tela da porta prendem as ondas.
+
+## Como ele esquenta
+
+As ondas têm 2,45 GHz. O comprimento delas é:
+
+$$
+\lambda = \frac{c}{f} = \frac{3 \times 10^8}{2{,}45 \times 10^9} = 0{,}122\,\text{m}
+$$
+
+São 12,2 cm. As moléculas de água tentam acompanhar o campo elétrico, que se inverte bilhões de vezes por segundo, e o movimento vira calor. As ondas batem nas paredes e se somam em alguns pontos, separados por cerca de meio comprimento de onda, 6 cm. É por isso que o prato gira: sem ele, a comida fica fervendo num lugar e fria no outro.
+
+A tela da porta tem furos de poucos milímetros, muito menores que 12 cm. A luz passa, e as micro-ondas, não. Uma porta torta, enferrujada ou com a tela furada acaba com essa proteção.
+
+As micro-ondas não deixam a comida radioativa e somem no instante em que o magnetron para. O perigo que **continua** depois de desligar é outro: o capacitor carregado.
+
+## As três chaves da porta
+
+O forno não pode funcionar aberto, nem com uma peça quebrada. A solução é um exemplo bonito de projeto seguro:
+
+- a **primária** e a **secundária** ficam em série com o transformador. Basta uma delas abrir para o forno parar;
+- a **monitora** não liga nada. Com a porta aberta, ela fecha um **curto** depois das outras duas.
+
+Se as duas primeiras abriram, esse curto não tem tensão, e nada acontece. Se as duas estiverem coladas, o curto encontra a rede, e o fusível do forno abre.
+
+<PortaMicroondas client:visible />
+
+1. Com as chaves boas, abra a porta milímetro por milímetro. Anote a ordem.
+2. Escolha "Primária colada" e repita. O usuário perceberia?
+3. Escolha as duas coladas e abra até o fim.
+4. Troque só o fusível e abra outra vez.
+
+**O que você deve ter visto.** A primária abre primeiro, a secundária logo depois e só então a monitora fecha. Com a primária colada, o forno desliga dois milímetros mais tarde, e **ninguém nota**: ele perdeu uma proteção em silêncio. Com as duas coladas, a monitora queima o fusível em vez de deixar o forno ligado e aberto.
+
+E trocar só o fusível não resolve. Ele volta a abrir na próxima vez que a porta se mover, porque a causa está nas chaves. Quem põe um fusível maior ou elimina a monitora desmonta a última proteção.
+
+## O que você pode testar por fora
+
+<Steps>
+  <Step>
+    **A tomada.** Ligue outro aparelho nela. O micro-ondas puxa perto de 10 A, ou mais, em 127 V e pede uma tomada
+    de 20 A, de preferência com circuito próprio.
+  </Step>
+  <Step>
+    **A trava de criança e o modo demonstração.** Os dois deixam o painel aceso e o forno sem aquecer.
+    Consulte o manual.
+  </Step>
+  <Step>
+    **A porta.** Feche devagar. Ela tem que encostar por igual, sem folga, e o trinco, entrar sem
+    esforço. Se está torta, trincada ou enferrujada na vedação, pare de usar.
+  </Step>
+  <Step>
+    **A limpeza.** Restos de comida na placa de mica, a "cartolina" da parede interna, queimam e soltam
+    faíscas. Fora da tomada, limpe com pano úmido. Placa furada ou carbonizada precisa ser trocada.
+  </Step>
+  <Step>**O teste da água,** a seguir.</Step>
+</Steps>
+
+### O teste da água
+
+Ele mede a potência que chega à comida, sem abrir nada.
+
+1. Ponha **1 litro** de água da torneira num recipiente próprio para micro-ondas e meça a temperatura.
+2. Aqueça por **2 minutos** na potência máxima.
+3. Mexa com colher de pau e meça de novo.
+
+A potência é o calor recebido dividido pelo tempo:
+
+$$
+P = \frac{m \cdot c \cdot \Delta T}{t} = \frac{1 \times 4186 \times \Delta T}{120} \approx 35 \cdot \Delta T
+$$
+
+em que $m$ é a massa da água, em quilos, $c$ é o calor específico dela e $\Delta T$, o quanto a temperatura subiu, em graus. Um forno de 700 W esquenta esse litro perto de 20 °C. O recipiente e o ar ficam com uma parte, então 10 % ou 20 % a menos é normal.
+
+## O que o sintoma diz
+
+| Sintoma                                   | O que indica                                             | O que fazer             |
+| ----------------------------------------- | -------------------------------------------------------- | ----------------------- |
+| Totalmente morto                          | tomada, ou fusível interno aberto                        | testar a tomada; técnico |
+| Prato gira, mas não esquenta              | alta tensão, magnetron, ou chave da porta                | técnico                 |
+| Morre ao abrir a porta                    | chaves da porta: a monitora queimou o fusível            | técnico, sem insistir   |
+| Zumbido muito forte e não esquenta        | diodo ou capacitor de alta tensão em curto               | desligar; técnico       |
+| Faíscas dentro                            | metal, sujeira, mica queimada, pintura descascada        | limpar ou trocar a mica |
+| O prato não gira, mas esquenta            | roda do prato fora do lugar ou motor do prato            | encaixar; técnico       |
+| Funciona com a porta aberta               | falha grave nas proteções                                | tirar da tomada e não usar mais |
+
+## Exemplo resolvido: o forno está fraco?
+
+A etiqueta diz 700 W de saída e 1.200 W de consumo. O litro de água foi de 24 °C a 36 °C em 2 minutos.
+
+**1. A potência medida.** $P = 35 \times 12 = 420\,\text{W}$.
+
+**2. A comparação.** É 60 % de 700 W. Mesmo descontando as perdas, está fraco.
+
+**3. A tomada.** Com o forno ligado, um medidor de tomada mostra 109 V. A rede de 127 V está perdendo 18 V no caminho.
+
+**4. A causa.** Ele estava numa extensão fina, dividida com a cafeteira. Na tomada de 20 A, com 125 V, o teste dá uma subida de 18 °C.
+
+**5. O resultado.** $35 \times 18 = 630\,\text{W}$. O forno está bom. Quem precisava de conserto era a ligação.
+
+Se a potência continuasse baixa na tomada certa, o suspeito seria o magnetron gasto, e aí a conta é com o técnico.
+
+<RealCase title="O fusível que o cunhado trocou">
+
+Um forno morre no instante em que alguém abre a porta. Um parente abre a caixa, acha o fusível queimado e troca. Funciona por três dias e morre de novo, do mesmo jeito. Ele põe então um fusível maior. A assistência recebe o forno com a monitora derretida, as outras duas chaves coladas e uma porta que já não desligava nada. O fusível original tinha avisado duas vezes.
+
+</RealCase>
+
+## Por que nem um técnico descuidado escapa
+
+Um capacitor de 1 µF com 2.000 V guarda $\tfrac{1}{2} C V^2 = 2\,\text{J}$. Parece pouco, mas é uma descarga capaz de parar um coração. Muitos têm um resistor interno que os descarrega, e esse resistor também falha, sem aviso nenhum. Com o forno ligado é pior: o transformador entrega, sem limite, centenas de miliamperes a 2.000 V. Nenhum DR percebe um choque entre os fios do secundário.
+
+A cerâmica de alguns magnetrons contém **óxido de berílio**, cujo pó é tóxico. Ela nunca deve ser quebrada nem lixada. Também por isso, o destino do forno velho é a coleta de eletrônicos.
+
+O transformador de micro-ondas aparece em vídeos de "projetos caseiros", como queimar madeira com alta tensão. Essas montagens já mataram muita gente. Não faça nenhuma delas.
+
+## Vale a pena consertar?
+
+Mica, prato e roda do prato são baratos e não pedem que se abra a caixa. Fusível com chaves da porta costuma compensar, com técnico. Magnetron num forno simples muitas vezes custa perto da metade de um novo. Porta danificada, em geral, aposenta o forno.
+
+## Erros comuns e segurança
+
+- **Abrir "só para olhar o fusível".** Ele fica a poucos centímetros da alta tensão.
+- **Ligar vazio.** Sem comida, a energia volta para o magnetron.
+- **Usar metal, papel-alumínio ou louça com filete dourado.**
+- **Aquecer água parada por muito tempo.** Ela pode passar de 100 °C sem ferver e explodir quando alguém mexe. Deixe uma colher de pau dentro.
+- **Usar com a porta que não fecha bem,** mesmo que ele funcione.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que o micro-ondas é perigoso mesmo fora da tomada?", options: [
+      { text: "Porque as micro-ondas ficam presas na cavidade", feedback: "Elas somem no instante em que o magnetron para." },
+      { text: "Porque o capacitor de alta tensão pode continuar carregado", correct: true, feedback: "Ele guarda milhares de volts, e o resistor que o descarrega pode ter falhado." },
+      { text: "Porque a comida fica radioativa", feedback: "Micro-ondas aquecem. Elas não tornam nada radioativo." },
+    ] },
+    { type: 'numerica', prompt: "Um litro de água subiu 22 °C em 2 minutos. Qual é a potência entregue? Use P ≈ 35 · ΔT.", answer: 770, tolerance: 15, unit: "W", explanation: "35 × 22 = 770 W." },
+    { type: 'multipla', prompt: "O fusível do forno queima sempre que a porta é aberta. O que isso significa?", options: [
+      { text: "O fusível é pequeno demais", feedback: "Ele é do tamanho certo e está cumprindo a função. Um maior deixaria o forno sem proteção." },
+      { text: "As duas chaves principais não abrem, e a monitora faz o curto", correct: true, feedback: "É o caso para o qual a monitora existe. O defeito está nas chaves." },
+      { text: "O magnetron está gasto", feedback: "Um magnetron gasto aquece pouco, mas não queima o fusível na abertura da porta." },
+    ] },
+    { type: 'numerica', prompt: "Qual é, em centímetros, metade do comprimento de onda de 2,45 GHz? É a distância entre os pontos mais quentes.", answer: 6.1, tolerance: 0.2, unit: "cm", explanation: "λ = 3×10⁸ / 2,45×10⁹ = 12,2 cm. A metade é 6,1 cm." },
+    { type: 'multipla', prompt: "Com só a primária colada, o que o usuário percebe?", options: [
+      { text: "Nada: a secundária ainda desliga o forno", correct: true, feedback: "A falha fica escondida, por isso o técnico testa as três chaves sempre que mexe na porta." },
+      { text: "O fusível queima", feedback: "A secundária abre antes de a monitora fechar, e não há curto." },
+      { text: "O forno fica ligado com a porta aberta", feedback: "A secundária, em série, abre o caminho." },
+    ] },
+    { type: 'vf', prompt: "Um DR de 30 mA protege quem encosta na alta tensão do forno.", answer: false, explanation: "O transformador separa os dois lados. A corrente que passa pela pessoa no secundário não aparece como diferença entre fase e neutro na entrada." },
+  ]}
+/>
+
+## Resumo
+
+- O forno trabalha com cerca de **4.000 V**, e o capacitor pode guardar carga **fora da tomada**. Não abra.
+- O **magnetron** gera ondas de 2,45 GHz, e a cavidade e a tela da porta as prendem.
+- **Primária e secundária** desligam o forno. A **monitora** queima o fusível se as duas falharem.
+- Fusível que abre junto com a porta é **aviso das chaves**, não defeito do fusível.
+- O **teste da água** mede a potência por fora: 1 litro, 2 minutos, 35 W por grau.
+- Porta danificada ou forno que liga aberto: tire da tomada e **não use mais**.
+
+De volta à bancada, com tensões que dá para medir: <LinkAula id="m18-eletrodomesticos/09-fontes-chaveadas-e-tv-led" />.

@@ -94,3 +94,70 @@
 .aparelho__resultado[data-ok='nao'] strong {
   color: var(--danger);
 }
+
+/* Washing machine (Lavadora.tsx) and microwave door (PortaMicroondas.tsx). */
+
+.lavadora {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.lavadora__sinais {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.lavadora__sinais > div {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+}
+
+.lavadora__sinais > div[data-ligado] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.lavadora__sinais dt {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.lavadora__sinais dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.lavadora__sinais > div[data-ligado] dt {
+  color: var(--accent-strong);
+}
+
+.aparelho__botoes .lw__btn {
+  min-height: 2.5rem;
+  padding-block: 0.4rem;
+  text-align: left;
+}
+
+.tv__barreira {
+  fill: none;
+  stroke: var(--danger);
+  stroke-dasharray: 6 5;
+  stroke-width: 2;
+}
+
+.oficina__decisao {
+  display: grid;
+  gap: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+
+.aparelho__resultado[data-decisao='sim'] strong {
+  color: var(--success);
+}
+
+.aparelho__resultado[data-decisao='nao'] strong {
+  color: var(--danger);
+}

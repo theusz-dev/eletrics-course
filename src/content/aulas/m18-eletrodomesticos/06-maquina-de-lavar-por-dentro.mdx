@@ -1,0 +1,179 @@
+---
+titulo: Máquina de lavar por dentro
+modulo: m18-eletrodomesticos
+ordem: 6
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Identificar válvula, pressostato, bomba, motor, trava e placa, e a função de cada um
+  - Descrever o ciclo como uma sequência de estados com condições de passagem
+  - Distinguir o que a placa manda do que ela lê
+  - Calcular a força da centrifugação
+prerequisitos:
+  - m12-microcontroladores/02-maquinas-de-estado
+  - m08-motores/04-motor-monofasico-capacitor
+  - m18-eletrodomesticos/01-antes-de-abrir
+tags: [máquina de lavar, pressostato, válvula, bomba, trava, máquina de estados]
+seguranca: rede
+---
+
+import CicloLavadora from '../../../lessons/m18/CicloLavadora';
+
+A máquina de lavar parece o aparelho mais complicado da casa. Ela enche, bate, esvazia e gira a roupa a centenas de rotações por minuto, tudo sozinha. Por dentro, porém, há só uma placa que liga e desliga quatro coisas e espera por duas respostas.
+
+Quem conhece essa sequência descobre metade dos defeitos sem abrir nada, só vendo **em que etapa** a máquina parou.
+
+<Callout type="seguranca-rede">
+  Água e rede elétrica dividem o mesmo gabinete. Tire o plugue da tomada, feche a torneira e deixe o
+  plugue à vista antes de abrir a máquina. A tomada precisa ter terra e DR. Se for mexer na tomada,
+  desligue o disjuntor, sinalize o quadro e confira a ausência de tensão com um instrumento que você
+  acabou de testar. Nunca trabalhe sozinho em rede energizada, e chame um profissional habilitado quando
+  não tiver segurança.
+</Callout>
+
+## As peças
+
+<Model3D
+  part="washing-machine"
+  cutaway
+  annotations
+  caption="Máquina de abrir por cima, em corte. Gire para ver a placa e a válvula atrás, e o motor e a bomba embaixo."
+/>
+
+A máquina tem dois recipientes, um dentro do outro. O **tanque** é de plástico, segura a água e fica pendurado em quatro hastes com molas. O **cesto** é de metal, cheio de furos, e gira com a roupa.
+
+### O que a placa manda
+
+- **Válvula de entrada:** uma torneira com <Term id="solenoide">solenoide</Term>. Sem corrente, fica fechada. As duplas têm uma bobina para cada caminho da água, um deles pelo sabão.
+- **Motor:** nos modelos comuns de abrir por cima, é um <Term id="motor-de-inducao">motor de indução</Term> com capacitor, ligado ao cesto por correia. Os mais novos podem ter motor sem escovas, preso direto ao eixo.
+- **Bomba de drenagem:** um motorzinho com hélice, que empurra a água pela mangueira de saída.
+- **Trava da tampa:** prende a tampa antes de o cesto acelerar.
+
+### O que a placa lê
+
+- **<Term id="pressostato">Pressostato</Term>:** diz se o tanque está vazio, enchendo ou cheio.
+- **Contato da trava:** confirma que a tampa está mesmo travada.
+
+As teclas e o seletor completam as entradas. Algumas máquinas têm também sensores de rotação, de temperatura e de desbalanceamento.
+
+## Como medir água sem molhar o sensor
+
+Do fundo do tanque sobe uma mangueira fina até o pressostato, lá em cima. Quando a água sobe, o ar preso na mangueira é comprimido e empurra uma membrana. A pressão depende só da **altura** da água:
+
+$$
+p = \rho \cdot g \cdot h = 1000 \times 9{,}8 \times 0{,}30 \approx 2{,}9\,\text{kPa}
+$$
+
+em que $\rho$ é a densidade da água, $g$ é a gravidade e $h$ é a altura, aqui 30 cm. É uma pressão pequena, perto de 3 % da atmosférica. Um furo minúsculo na mangueira deixa o ar escapar, e a placa passa a achar que o tanque está vazio.
+
+Nos modelos antigos, o pressostato é uma chave com um ou mais níveis. Nos novos, é um sensor que manda à placa um sinal de frequência variável.
+
+## Um ciclo é uma máquina de estados
+
+Você já viu <Term id="maquina-de-estados">máquinas de estados</Term>. A lavadora é um exemplo perfeito. Cada etapa liga algumas saídas e tem uma condição para acabar:
+
+| Etapa          | A placa liga          | Só passa adiante quando         |
+| -------------- | --------------------- | ------------------------------- |
+| Enchendo       | válvula               | o pressostato diz "cheio"       |
+| Lavando        | motor, vai e volta    | o tempo acaba                   |
+| Drenando       | bomba                 | o pressostato diz "vazio"       |
+| Centrifugando  | trava, motor e bomba  | a trava confirma e o tempo acaba |
+
+Duas dessas condições dependem de uma resposta do mundo real. Se a resposta não vem, a placa espera um tempo e para com um código de erro, ou com luzes piscando.
+
+## Explore: rode um ciclo
+
+O simulador faz uma lavagem curta, com uma só drenagem. A máquina de verdade repete o enchimento e a drenagem para cada enxágue.
+
+<CicloLavadora client:visible />
+
+1. Inicie o ciclo e, em cada etapa, veja quais saídas ficam ligadas.
+2. Anote quanto tempo leva para encher e para esvaziar.
+3. No começo da centrifugação, observe a ordem: trava, confirmação, motor.
+4. Repare no que a bomba faz enquanto o cesto gira.
+
+**O que você deve ter visto.** O tanque recebe 90 litros em 5 minutos, o que dá 18 litros por minuto. A bomba esvazia tudo em 3 minutos. A lavagem é a única etapa que depende **só do relógio**. Na centrifugação, a bomba continua ligada, porque a roupa ainda solta água. O ciclo inteiro leva cerca de 24 minutos.
+
+A válvula e a bomba nunca ficam ligadas juntas. Isso é um <Term id="intertravamento">intertravamento</Term>, como nos relés do portão.
+
+## A força da centrifugação
+
+A 750 rotações por minuto, num cesto de 20 cm de raio:
+
+$$
+\omega = \frac{2\pi \cdot n}{60} = \frac{2\pi \times 750}{60} = 78{,}5\,\text{rad/s}
+$$
+
+$$
+a = \omega^2 \cdot r = 78{,}5^2 \times 0{,}20 \approx 1230\,\text{m/s}^2
+$$
+
+São mais de **120 vezes** a gravidade. Uma camiseta molhada de 500 g aperta a parede do cesto como se pesasse 60 kg. Duas consequências práticas:
+
+- a trava da tampa não é enfeite, e ninguém deve eliminá-la;
+- roupa amontoada de um lado só faz o tanque bater. A máquina percebe, para e tenta redistribuir. Um cobertor sozinho costuma dar esse "defeito".
+
+## Exemplo resolvido: a máquina que demora a encher
+
+O dono diz que a lavagem ficou 15 minutos mais longa. Tudo funciona.
+
+**1. Que etapa cresceu?** Cronometrando, o enchimento levou 20 minutos, em vez de 5.
+
+**2. A vazão.** $90/20 = 4{,}5$ litros por minuto, um quarto do normal.
+
+**3. O teste sem ferramenta.** Com a mangueira solta sobre um balde de 10 litros, a torneira o enche em 30 segundos: 20 litros por minuto. A água da casa está boa.
+
+**4. O culpado** está entre a mangueira e o tanque. Na entrada da válvula há uma telinha, e ela está coberta de areia.
+
+**5. O conserto.** Torneira fechada, plugue fora da tomada, telinha lavada com escova. O enchimento volta a 5 minutos.
+
+Nenhuma medida elétrica foi necessária, porque a válvula abria. Só passava pouca água.
+
+<RealCase title="A água que entrava e saía sozinha">
+
+Uma máquina nova enche sem parar, e a conta de água dispara. O técnico não acha defeito na placa nem na válvula. A mangueira de saída estava enfiada fundo num ralo no chão, mais baixo que o tanque. A água entrava pela válvula e escorria por gravidade ao mesmo tempo, como um sifão. O nível nunca chegava a "cheio". Pendurada na altura pedida pelo manual, a máquina voltou ao normal.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar adaptador que elimina o pino de terra.** Numa máquina com água, o terra e o DR salvam vidas.
+- **Pôr a mão no cesto antes de ele parar.** Espere a trava soltar.
+- **Encher de sabão.** A espuma confunde o pressostato e faz a bomba girar em ar.
+- **Inclinar a máquina ligada na tomada** para olhar embaixo.
+- **Transportar sem prender o tanque.** As hastes saem do lugar, e o tanque passa a bater.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A máquina lava, mas não sai da etapa de drenagem. Que resposta a placa está esperando?", options: [
+      { text: "O pressostato dizer \"vazio\"", correct: true, feedback: "A drenagem só acaba quando o nível desce. Se a água não sai, a resposta não vem." },
+      { text: "A trava confirmar a tampa", feedback: "Essa confirmação é pedida na centrifugação, depois da drenagem." },
+      { text: "O tempo de lavagem acabar", feedback: "A lavagem já terminou, porque a drenagem vem depois dela." },
+    ] },
+    { type: 'numerica', prompt: "A coluna de água no tanque tem 25 cm. Qual é a pressão na mangueira do pressostato? Use g = 9,8 m/s².", answer: 2.45, tolerance: 0.05, unit: "kPa", explanation: "p = 1.000 × 9,8 × 0,25 = 2.450 Pa, ou 2,45 kPa." },
+    { type: 'multipla', prompt: "A mangueira do pressostato soltou. O que a máquina faz?", options: [
+      { text: "Não deixa entrar água", feedback: "Sem pressão, a placa lê \"vazio\" e manda encher." },
+      { text: "Enche além do nível", correct: true, feedback: "A placa nunca lê \"cheio\" e mantém a válvula aberta até o tempo limite." },
+      { text: "Centrifuga cheia de água", feedback: "Ela não passa do enchimento." },
+    ] },
+    { type: 'numerica', prompt: "Um cesto de 0,22 m de raio gira com velocidade angular de 100 rad/s. Qual é a aceleração na parede?", answer: 2200, tolerance: 20, unit: "m/s²", explanation: "a = ω²·r = 100² × 0,22 = 2.200 m/s², mais de 220 vezes a gravidade." },
+    { type: 'multipla', prompt: "Qual destas é uma entrada da placa, e não uma saída?", options: [
+      { text: "A válvula de água", feedback: "A placa liga a válvula. É uma saída." },
+      { text: "A bomba de drenagem", feedback: "A placa liga a bomba. É uma saída." },
+      { text: "O contato que confirma a trava", correct: true, feedback: "A placa lê esse contato para decidir se pode centrifugar." },
+    ] },
+    { type: 'vf', prompt: "Se a válvula de entrada perder a alimentação, ela fica aberta e a água não para de entrar.", answer: false, explanation: "A mola fecha a válvula sem corrente. Água entrando com a máquina desligada indica sujeira ou defeito mecânico na própria válvula." },
+  ]}
+/>
+
+## Resumo
+
+- A placa **manda** em quatro coisas: válvula, motor, bomba e trava.
+- Ela **lê** duas: o nível da água e a confirmação da trava.
+- O **pressostato** sente a altura da água pelo ar preso numa mangueira.
+- O ciclo é uma **máquina de estados**. A etapa em que ela para indica onde procurar.
+- A centrifugação passa de **100 vezes a gravidade**. A trava da tampa fica sempre no lugar.
+
+Agora use essa sequência para achar defeitos: <LinkAula id="m18-eletrodomesticos/07-maquina-de-lavar-com-defeito" />.

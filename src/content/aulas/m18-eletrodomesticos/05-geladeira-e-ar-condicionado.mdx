@@ -1,0 +1,204 @@
+---
+titulo: Geladeira e ar-condicionado
+modulo: m18-eletrodomesticos
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como a geladeira tira calor de dentro e o despeja fora
+  - Descrever a partida do compressor com relé PTC e protetor térmico
+  - Medir os três terminais do compressor e a isolação para a carcaça
+  - Saber o que é serviço de bancada e o que é serviço de técnico em refrigeração
+prerequisitos:
+  - m08-motores/04-motor-monofasico-capacitor
+  - m04-passivos/02-resistores-variaveis
+  - m18-eletrodomesticos/01-antes-de-abrir
+tags: [geladeira, ar-condicionado, compressor, relé de partida, PTC, protetor térmico, conserto]
+seguranca: rede
+---
+
+import BancadaAparelho from '../../../lessons/m18/BancadaAparelho';
+
+A luz da geladeira acende, mas a comida está quente. Encostando o ouvido atrás, você escuta um zumbido de alguns segundos, um clique e silêncio. Minutos depois, tudo de novo. O vizinho diz que o compressor morreu. Pode ser. Mas a mesma cena acontece quando quebra uma peça de encaixe que cabe na palma da mão.
+
+<Callout type="seguranca-rede">
+  Tire a geladeira da tomada antes de afastar a tampa dos terminais do compressor, e deixe o plugue à
+  vista. No ar-condicionado, desligue o disjuntor do circuito, sinalize o quadro e confira a ausência de
+  tensão com um instrumento que você acabou de testar. Descarregue os capacitores antes de tocar neles.
+  Não fure, corte nem solde a tubulação: muitas geladeiras usam gás inflamável. Nunca trabalhe sozinho em
+  rede energizada, e chame um técnico em refrigeração para tudo o que envolve o gás.
+</Callout>
+
+## A geladeira não fabrica frio
+
+<Model3D
+  part="refrigerator"
+  props={{ side: 'costas', heatView: true, running: true }}
+  annotations
+  caption="Geladeira vista por trás. O calor retirado de dentro sai pela serpentina, e o compressor fica embaixo."
+/>
+
+Ela **transporta calor**. Um <Term id="fluido-refrigerante">fluido refrigerante</Term> dá voltas num circuito fechado:
+
+1. O <Term id="compressor">compressor</Term> aperta o gás, que esquenta.
+2. Na serpentina de trás ou da lateral, o gás quente perde calor para a cozinha e vira líquido.
+3. O líquido passa por um tubo muito fino, a pressão cai e ele esfria bastante.
+4. Dentro da geladeira, ele evapora e absorve o calor dos alimentos. O gás volta ao compressor.
+
+Por isso a serpentina quente é sinal de saúde. Se ela não tem espaço ou está coberta de pó, o calor não sai, e o compressor trabalha sem parar.
+
+Do ponto de vista elétrico, a geladeira simples tem pouca coisa: um <Term id="termostato">termostato</Term> que liga e desliga, o compressor com dois acessórios de partida, uma lâmpada e, nos modelos sem gelo, uma resistência de degelo e um ventilador.
+
+## A partida do compressor
+
+O motor fica lacrado com o óleo e o gás numa lata de aço soldada. Só três terminais saem dela:
+
+- **C**, o comum;
+- **R**, do enrolamento de marcha (*run*, em inglês);
+- **S**, do enrolamento de partida (*start*).
+
+O enrolamento de marcha sozinho não faz o motor sair do lugar. O de partida cria o <Term id="campo-girante">campo girante</Term>, mas não aguenta ficar ligado. Quem o liga e desliga é o **relé PTC**.
+
+O nome engana, porque não há bobina nem contato. É uma pastilha de cerâmica, um <Term id="ptc">PTC</Term>, em série com o enrolamento de partida. Fria, ela tem poucos ohms e deixa passar a corrente. Em poucos segundos se aquece, a resistência sobe milhares de vezes e a corrente quase some.
+
+Ao lado dele fica o <Term id="protetor-termico">protetor térmico</Term>, em série com o comum. Se o motor não parte, a corrente alta o aquece e ele abre com um clique. Quando esfria, fecha e tenta de novo. É o ciclo de zumbido e clique da abertura desta aula.
+
+## Explore: a partida no simulador
+
+<Simulation circuit="m18/compressor" layout="esquema+3d" />
+
+1. Desligue e ligue o termostato e acompanhe a corrente nos primeiros dez segundos.
+2. Com o compressor girando, desligue por uns cinco segundos e ligue outra vez.
+3. Abra o relé de partida e observe por um minuto.
+4. Com o relé bom, ponha a pressão em "Alta" e compare com o passo 3.
+
+**O que você deve ter visto.**
+
+| Situação                 | Corrente             | O que acontece                       |
+| ------------------------ | -------------------- | ------------------------------------ |
+| Partida normal           | 4,6 A                | o motor acelera em segundos          |
+| Em marcha                | 1,15 A               | o PTC quente tirou o enrolamento     |
+| Religado em seguida      | cerca de 3 A         | não parte: o PTC ainda está quente   |
+| Relé aberto              | 3,0 A                | zumbe parado, e o protetor abre      |
+| Pressão alta             | 4,6 A, depois 3,0 A  | não vence a pressão, e o protetor abre |
+
+O passo 2 explica a recomendação de **esperar alguns minutos** antes de religar uma geladeira. O PTC precisa esfriar, e a pressão dos dois lados do compressor precisa se igualar. No simulador, o protetor volta em menos de meio minuto. Numa geladeira de verdade, costuma levar alguns minutos.
+
+## Medir o compressor
+
+Com a geladeira fora da tomada, solte o relé e o protetor dos três pinos. Quando não houver identificação, as medidas mostram quem é quem:
+
+- a **maior** é entre R e S, porque são os dois enrolamentos em série;
+- o pino que ficou de fora dessa medida é o **C**;
+- de C, o de **menor** resistência é o R, e o de maior, o S.
+
+$$
+R_{SR} = R_{CR} + R_{CS}
+$$
+
+Depois meça de cada pino para a carcaça, num ponto sem tinta. Tem que dar **OL**.
+
+<BancadaAparelho client:visible aparelho="compressor" />
+
+Repare em dois casos. O relé quebrado e o compressor travado zumbem do mesmo jeito, mas só o primeiro aparece no ohmímetro. E o protetor térmico aberto e o termostato que não fecha deixam a geladeira igualmente muda.
+
+## O frio é fraco, mas tudo funciona
+
+Nem todo defeito é elétrico. Antes de medir, confira:
+
+- **Borracha da porta:** prenda uma folha de papel na porta fechada. Se ela sair sem resistência, o ar quente está entrando.
+- **Serpentina:** pó acumulado e geladeira encostada na parede.
+- **Gelo grosso no congelador:** degele. Nas sem gelo, o bloqueio aponta para a resistência de degelo, o sensor ou o ventilador interno.
+- **Compressor que gira sem parar e serpentina morna:** pode ser falta de gás. Gás não se gasta: se falta, há vazamento, e ele precisa ser achado e consertado antes de recarregar.
+
+## Ar-condicionado: a mesma ideia, com mais força
+
+O ar-condicionado faz o mesmo transporte de calor, com um ventilador em cada lado. As diferenças elétricas:
+
+- **Capacitor permanente** no lugar do PTC, muitas vezes **duplo**: uma caneca com três terminais. **C** é o comum, **HERM** vai ao compressor e **FAN**, ao ventilador. Uma das metades pode falhar sozinha.
+- **Circuito próprio** no quadro, com disjuntor dedicado, conforme o manual e a <Term id="nbr-5410">NBR 5410</Term>.
+- **Modelos inverter:** uma placa transforma a rede em corrente contínua e depois em três fases de frequência variável. O compressor nunca parte de uma vez: acelera aos poucos e ajusta a rotação à necessidade. O consumo cai, e os testes de relé e capacitor desta aula **não se aplicam**. A placa guarda alta tensão nos capacitores depois de desligada.
+
+O serviço do dono é limpar os filtros, manter livre a unidade externa e observar. Se o ventilador externo gira e o compressor não, o técnico começa pelo capacitor.
+
+## O gás
+
+As geladeiras novas usam em geral o **R600a**, que é isobutano, parente do gás de cozinha. A quantidade é pequena, mas ele pega fogo quando misturado ao ar em proporções a partir de cerca de 1,5 %. A etiqueta traz o tipo e a carga, em gramas.
+
+<Callout type="atencao">
+  Não raspe gelo com faca: furar o evaporador solta o gás dentro de um armário fechado, perto do contato
+  do termostato e da lâmpada. Se isso acontecer, desligue no quadro o disjuntor daquele circuito, abra as
+  janelas e não mexa no plugue nem na porta até arejar.
+</Callout>
+
+## Exemplo resolvido: quanto a geladeira gasta
+
+O compressor puxa 1,15 A em 127 V e consome 68 W. Ele fica ligado 45 % do tempo.
+
+**1. A potência aparente** é $S = 127 \times 1{,}15 = 146\,\text{VA}$.
+
+**2. O fator de potência** é $68/146 = 0{,}47$. Multiplicar volts por ampères daria o dobro do consumo verdadeiro.
+
+**3. A energia por dia** é $0{,}068 \times 24 \times 0{,}45 = 0{,}73\,\text{kWh}$.
+
+**4. Por mês,** cerca de **22 kWh**, sem contar degelo e lâmpada.
+
+**5. O diagnóstico.** Se a borracha da porta falha e o compressor passa a ficar ligado o tempo todo, o consumo sobe para $0{,}068 \times 24 \times 30 = 49\,\text{kWh}$, mais que o dobro. Uma borracha nova se paga na conta de luz.
+
+<RealCase title="O compressor condenado sem medida">
+
+Uma geladeira de dez anos zumbe e desiste. O primeiro orçamento é de compressor novo, com gás, por quase metade do preço de outra geladeira. O segundo técnico solta o relé e sacode: ele chocalha. A pastilha tinha se partido. Com o relé novo, o compressor parte na primeira tentativa. O teste levou dois minutos, e a peça custou menos que a visita.
+
+</RealCase>
+
+## O que você faz e o que o técnico faz
+
+| Na sua bancada                          | Técnico em refrigeração               |
+| --------------------------------------- | ------------------------------------- |
+| Relé, protetor, termostato              | Troca do compressor                   |
+| Borracha, lâmpada, limpeza              | Vazamento, solda e carga de gás       |
+| Medir enrolamentos e isolação           | Placa inverter                        |
+
+## Erros comuns e segurança
+
+- **Ligar o compressor direto, sem o relé e o protetor.** O enrolamento de partida queima em segundos.
+- **Usar um relé "parecido".** Ele precisa servir para aquele compressor.
+- **Religar várias vezes em seguida.** Espere cinco minutos entre as tentativas.
+- **Deitar a geladeira e ligar logo depois.** O óleo pode ter saído do lugar. Siga o tempo do manual.
+- **Continuar usando com o DR desarmando.** Fuga para a carcaça numa cozinha molhada é risco de morte.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A geladeira zumbe, clica e para, repetidas vezes. O que o clique indica?", options: [
+      { text: "O termostato chegando à temperatura", feedback: "O termostato desligaria um compressor que está girando, e a geladeira estaria fria." },
+      { text: "O protetor térmico abrindo pela corrente alta", correct: true, feedback: "O motor não partiu, a corrente ficou alta e o protetor o desligou." },
+      { text: "O relé PTC mudando de posição", feedback: "O PTC é uma pastilha sem partes móveis. Ele não faz clique." },
+    ] },
+    { type: 'numerica', prompt: "Num compressor, C e R medem 12 Ω, e C e S medem 28 Ω. Quanto deve medir entre S e R?", answer: 40, tolerance: 1, unit: "Ω", explanation: "Os dois enrolamentos ficam em série: 12 + 28 = 40 Ω." },
+    { type: 'multipla', prompt: "Por que a geladeira religada logo depois de desligar costuma não partir?", options: [
+      { text: "O gás acabou de se gastar", feedback: "O gás circula num circuito fechado e não se gasta." },
+      { text: "O PTC está quente e as pressões ainda não se igualaram", correct: true, feedback: "Quente, o PTC não alimenta o enrolamento de partida, e o pistão encontra pressão alta." },
+      { text: "A tensão da rede cai depois de cada partida", feedback: "A queda dura só o tempo da partida." },
+    ] },
+    { type: 'numerica', prompt: "Uma geladeira consome 80 W e fica ligada metade do tempo. Quantos kWh ela gasta em 30 dias?", answer: 28.8, tolerance: 0.5, unit: "kWh", explanation: "0,080 kW × 24 h × 0,5 × 30 = 28,8 kWh." },
+    { type: 'multipla', prompt: "O compressor mede certo entre os três pinos, mas mostra 5 kΩ do pino C para a carcaça. O que fazer?", options: [
+      { text: "Usar, porque os enrolamentos estão bons", feedback: "A corrente passaria para a carcaça, e quem encostasse poderia levar um choque." },
+      { text: "Trocar o relé de partida", feedback: "O relé não tem ligação com essa medida. A falha é na isolação dentro do compressor." },
+      { text: "Tirar de uso e chamar um técnico em refrigeração", correct: true, feedback: "A isolação interna falhou, e o compressor lacrado só pode ser trocado." },
+    ] },
+    { type: 'vf', prompt: "Uma geladeira com pouco gás precisa só de uma recarga.", answer: false, explanation: "O circuito é fechado. Se falta gás, há vazamento, e a recarga vaza pelo mesmo lugar." },
+  ]}
+/>
+
+## Resumo
+
+- A geladeira **transporta calor** de dentro para a serpentina. Serpentina quente é bom sinal.
+- O **relé PTC** liga o enrolamento de partida por poucos segundos. O **protetor térmico** desliga o motor que não parte.
+- Zumbido e clique repetidos: relé, pressão alta ou compressor travado. **Teste o relé primeiro.**
+- Entre os pinos, **S–R = C–R + C–S**. Para a carcaça, **OL**.
+- Espere alguns minutos antes de religar.
+- Gás, solda e compressor são serviço de **técnico em refrigeração**.
+
+O próximo aparelho junta motor, água, sensores e uma placa que decide tudo: <LinkAula id="m18-eletrodomesticos/06-maquina-de-lavar-por-dentro" />.

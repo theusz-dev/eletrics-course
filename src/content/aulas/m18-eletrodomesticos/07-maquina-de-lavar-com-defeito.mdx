@@ -1,0 +1,164 @@
+---
+titulo: Máquina de lavar com defeito
+modulo: m18-eletrodomesticos
+ordem: 7
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Partir da etapa em que o ciclo para e chegar a poucas peças suspeitas
+  - Separar falta de comando, peça aberta e bloqueio mecânico
+  - Interpretar um DR que desarma sempre no mesmo ponto do ciclo
+  - Fazer as medidas com a máquina fora da tomada
+prerequisitos:
+  - m18-eletrodomesticos/06-maquina-de-lavar-por-dentro
+  - m15-diagnostico/01-metodo-de-diagnostico
+tags: [máquina de lavar, diagnóstico, bomba, válvula, pressostato, DR, conserto]
+seguranca: rede
+---
+
+import Diagnostico from '../../../lessons/m18/Diagnostico';
+
+"Minha máquina quebrou" não ajuda ninguém. "Ela lava, mas para cheia de água" já elimina quase tudo: a placa funciona, a válvula abriu, o pressostato leu e o motor girou. Sobrou a drenagem.
+
+Nesta aula você pratica essa eliminação em cinco máquinas com defeito.
+
+<Callout type="seguranca-rede">
+  Rode o ciclo com o gabinete fechado e observe de fora. Para medir, tire o plugue da tomada, feche a
+  torneira, retire a água e descarregue o capacitor do motor. Deixe o plugue à vista. Se for mexer na
+  tomada, desligue o disjuntor, sinalize o quadro e confira a ausência de tensão com um instrumento que
+  você acabou de testar. Nunca trabalhe sozinho em rede energizada, e chame um profissional habilitado
+  quando não tiver segurança.
+</Callout>
+
+## O mapa do defeito
+
+| Onde para                        | Suspeitos, do mais fácil ao mais difícil                    |
+| -------------------------------- | ----------------------------------------------------------- |
+| Não entra água                   | torneira, telinha da entrada, bobina da válvula, placa      |
+| Enche sem parar                  | mangueira de saída baixa, mangueira do pressostato, pressostato |
+| Não bate                         | correia, capacitor, motor, placa                            |
+| Não esvazia                      | mangueira dobrada, objeto na bomba, motor da bomba, placa   |
+| Não centrifuga                   | carga desigual, água que não saiu, trava, correia           |
+| O DR desarma                     | a peça que foi ligada naquele instante                      |
+
+Leia da esquerda para a direita. O começo de cada lista não exige ferramenta, e é onde está boa parte dos casos.
+
+## Três maneiras de uma peça não funcionar
+
+Quando uma peça não faz o serviço, há três explicações, e cada uma se testa de um jeito:
+
+1. **Ela está aberta.** A bobina ou o enrolamento rompeu. O ohmímetro mostra **OL**.
+2. **Ela está presa.** A medida é normal, mas algo impede o movimento. Só abrindo e girando com a mão se descobre.
+3. **Ela não recebe ordem.** A peça está boa e livre, mas a tensão não chega: conector, fio ou placa.
+
+A ordem importa. Medir e olhar a peça é seguro, com a máquina fora da tomada. Conferir se a placa manda tensão exige a máquina ligada e aberta, e fica para um profissional. Por exclusão, peça boa, livre e bem conectada aponta para a placa.
+
+## Quanto esperar no ohmímetro
+
+Os valores mudam entre fabricantes, mas a ordem de grandeza se repete. Na máquina de 127 V do nosso exercício:
+
+| Peça                 | Medida   |
+| -------------------- | -------- |
+| Bobina da válvula    | 1,0 kΩ   |
+| Bobina da trava      | 120 Ω    |
+| Motor da bomba       | 40 Ω     |
+| Qualquer uma, para o gabinete | OL |
+
+Nos modelos de 220 V, as bobinas têm fio mais fino e mais espiras. A resistência fica por volta de **três vezes** maior, porque para a mesma potência ela cresce com o quadrado da tensão. Uma válvula de 127 V ligada em 220 V queima.
+
+## Na bancada: cinco máquinas
+
+Rode o ciclo até ele parar. **Antes de clicar em qualquer verificação**, diga em voz alta quais são os suspeitos. Depois faça o menor número de verificações que confirme um deles.
+
+<Diagnostico client:visible aparelho="lavadora" />
+
+**O que você deve ter visto.** A etapa em que o ciclo para reduz sete verificações a uma ou duas:
+
+- **Enchendo, com o tanque vazio:** torneira e válvula. **Enchendo, com água demais:** pressostato.
+- **Drenando, com água:** a bomba mede 40 Ω, normal. O defeito só aparece ao abrir. Uma bomba **travada** engana o ohmímetro.
+- **Centrifugando, sem girar:** o motor é o mesmo que bateu a roupa minutos antes. Então ele está bom, e sobra a trava.
+
+## O DR que desarma sempre no mesmo ponto
+
+Quando o <Term id="dr">DR</Term> cai no instante em que a máquina é ligada na tomada, a fuga está no que fica energizado o tempo todo: cabo, filtro, placa. Quando ele cai **no meio do ciclo**, a fuga está na peça que acabou de ser ligada.
+
+Se desarma quando a drenagem começa, é a bomba. A medida confirma. Com 3 kΩ da bomba para o gabinete:
+
+$$
+I = \frac{127}{3000} = 42\,\text{mA}
+$$
+
+É mais que os 30 mA do DR. Sem o terra e sem o DR, a máquina continuaria funcionando, com o gabinete pronto para dar choque em quem encostasse. **O DR não é o defeito. Ele achou o defeito.**
+
+## Exemplo resolvido: a roupa sai pingando
+
+A máquina termina o ciclo, mas a roupa sai encharcada.
+
+**1. A etapa.** A roupa foi lavada e a água saiu do tanque. Faltou centrifugar.
+
+**2. Os suspeitos.** Carga desigual, trava, correia e motor.
+
+**3. O que já está provado.** O motor bateu a roupa por dez minutos, então motor e capacitor funcionam. A correia também, em boa parte.
+
+**4. O teste barato.** Repetir a centrifugação com três toalhas bem distribuídas. Continua sem girar, e a trava não estala.
+
+**5. A medida.** Fora da tomada, a bobina da trava mostra OL. Nesta máquina deveria mostrar 120 Ω.
+
+**6. O conserto.** Trava nova, do mesmo modelo. No teste, ela estala, a luz de tampa travada acende e o cesto acelera.
+
+Alguém pode sugerir unir os dois fios do contato e "enganar" a placa. O cesto passaria a girar a centenas de rotações com a tampa livre. Não faça isso.
+
+<RealCase title="Três consertos para uma moeda">
+
+Uma máquina não esvaziava. O primeiro atendimento trocou a placa. O segundo, a bomba, e a máquina funcionou por um mês. No terceiro, o técnico abriu a bomba nova e encontrou uma moeda e um grampo de cabelo. A bomba antiga estava boa. As duas peças trocadas custaram mais que um conserto, porque ninguém tinha aberto a bomba antes de condená-la. A receita final foi um saquinho para esvaziar os bolsos antes de lavar.
+
+</RealCase>
+
+## Vale a pena consertar?
+
+Válvula, bomba, trava, mangueira e correia são peças de preço baixo perto do valor da máquina, e quase sempre compensam. Placa e motor pesam mais: compare com metade do preço de uma nova. Rolamento e retentor do tanque dão muito serviço, e o barulho de avião na centrifugação costuma ser o aviso deles. Se a água já chegou ao motor, some as duas contas antes de decidir.
+
+## Erros comuns e segurança
+
+- **Começar pela placa.** Ela é a peça mais cara e quase nunca é a primeira suspeita.
+- **Condenar a bomba só porque não gira.** Abra e procure o objeto.
+- **Condenar a bomba só porque a medida está boa.** Ela pode estar presa.
+- **Trocar o DR por um disjuntor comum** porque "o DR cai à toa".
+- **Unir os fios da trava da tampa.**
+- **Abrir a bomba com o tanque cheio.** São dezenas de litros no chão, perto de uma tomada. Esvazie antes com a mangueira num balde baixo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A máquina bateu a roupa normalmente e depois não centrifugou. Qual peça já está praticamente inocentada?", options: [
+      { text: "A trava da tampa", feedback: "A trava só entra em ação na centrifugação. Ainda é suspeita." },
+      { text: "O motor", correct: true, feedback: "O mesmo motor bateu a roupa minutos antes." },
+      { text: "A bomba", feedback: "Se a água não saiu direito, a máquina não centrifuga. Confira o tanque." },
+    ] },
+    { type: 'multipla', prompt: "A bomba não esvazia e mede 40 Ω, o valor normal. Qual é o próximo passo?", options: [
+      { text: "Trocar a placa", feedback: "É a peça mais cara, e ainda não há motivo para suspeitar dela." },
+      { text: "Abrir a bomba e girar a hélice", correct: true, feedback: "A medida normal não mostra um bloqueio mecânico." },
+      { text: "Trocar a bomba", feedback: "Ela pode estar só presa por um objeto." },
+    ] },
+    { type: 'numerica', prompt: "Entre a bomba e o gabinete você mede 2 kΩ. Em 127 V, qual é a corrente de fuga?", answer: 63.5, tolerance: 1.5, unit: "mA", explanation: "I = 127/2.000 = 0,0635 A, ou 63,5 mA. Um DR de 30 mA desarma." },
+    { type: 'numerica', prompt: "Uma válvula de 127 V tem 1,0 kΩ. Quanto se espera, aproximadamente, de uma equivalente para 220 V, com a mesma potência?", answer: 3, tolerance: 0.25, unit: "kΩ", explanation: "(220/127)² = 3,0. A resistência fica cerca de três vezes maior." },
+    { type: 'multipla', prompt: "O DR desarma sempre que a máquina começa a encher. Onde procurar primeiro?", options: [
+      { text: "Na bomba", feedback: "A bomba só liga na drenagem." },
+      { text: "Na válvula de entrada", correct: true, feedback: "É a peça que acabou de ser ligada quando o DR caiu." },
+      { text: "No motor", feedback: "O motor só liga na lavagem." },
+    ] },
+    { type: 'vf', prompt: "Se a água continua entrando com a máquina fora da tomada, o defeito está na placa.", answer: false, explanation: "Sem energia, a placa não comanda nada. A válvula não está fechando, quase sempre por sujeira." },
+  ]}
+/>
+
+## Resumo
+
+- Pergunte primeiro **em que etapa parou**. Isso elimina a maior parte das peças.
+- Uma peça falha por estar **aberta**, **presa** ou **sem ordem**. O ohmímetro só vê a primeira.
+- O que funcionou numa etapa anterior está inocentado.
+- DR que cai no meio do ciclo aponta para **a peça que acabou de ligar**.
+- Placa e motor são os últimos suspeitos, não os primeiros.
+- A trava da tampa se troca. Não se elimina.
+
+O próximo aparelho é o único que vamos estudar sem abrir: <LinkAula id="m18-eletrodomesticos/08-micro-ondas" />.

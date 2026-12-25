@@ -1,0 +1,99 @@
+---
+/* The 16-pin OBD-II socket seen from the front, with the standardized pins. */
+const named: Record<number, string> = {
+  2: 'J1850+',
+  4: 'massa',
+  5: 'sinal',
+  6: 'CANH',
+  7: 'K',
+  10: 'J1850−',
+  14: 'CANL',
+  15: 'L',
+  16: '+ bat.',
+};
+const pins = Array.from({ length: 16 }, (_, i) => {
+  const n = i + 1;
+  return { n, x: 34 + (i % 8) * 40, y: i < 8 ? 52 : 112, label: named[n] };
+});
+---
+
+<figure class="obd">
+  <svg viewBox="0 0 348 160" role="img" aria-labelledby="obd-titulo">
+    <title id="obd-titulo">
+      Conector OBD-II visto de frente: pinos 1 a 8 na fileira de cima e 9 a 16 na de baixo. Pino 4,
+      massa do chassi; 5, massa de sinal; 6, CANH; 14, CANL; 16, positivo da bateria.
+    </title>
+    <path d="M6 14H342L318 148H30Z" class="obd__body"></path>
+    {pins.map((p) => (
+      <g>
+        <rect
+          x={p.x - 13}
+          y={p.y - 16}
+          width="26"
+          height="26"
+          rx="4"
+          class={p.label ? 'obd__pin obd__pin--named' : 'obd__pin'}
+        />
+        <text x={p.x} y={p.y - 2} class="obd__number">
+          {p.n}
+        </text>
+        {p.label && (
+          <text x={p.x} y={p.y + 22} class="obd__label">
+            {p.label}
+          </text>
+        )}
+      </g>
+    ))}
+  </svg>
+  <figcaption>
+    Conector de 16 pinos (SAE J1962). Os pinos sem nome ficam a critério de cada fabricante.
+  </figcaption>
+</figure>
+
+<style>
+  .obd {
+    max-width: 32rem;
+    margin: 1.5rem auto;
+  }
+
+  .obd svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .obd__body {
+    fill: var(--surface);
+    stroke: var(--border-strong);
+    stroke-width: 2;
+  }
+
+  .obd__pin {
+    fill: var(--bg);
+    stroke: var(--border-strong);
+  }
+
+  .obd__pin--named {
+    fill: var(--accent-soft);
+    stroke: var(--accent);
+  }
+
+  .obd__number,
+  .obd__label {
+    fill: var(--fg);
+    font-size: 11px;
+    text-anchor: middle;
+    dominant-baseline: middle;
+  }
+
+  .obd__label {
+    font-size: 9.5px;
+    font-weight: 700;
+  }
+
+  .obd figcaption {
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+    text-align: center;
+  }
+</style>

@@ -53,3 +53,90 @@
   overflow: auto;
   font-size: 0.8rem;
 }
+
+.lw .esquema__grade,
+.lw .encaixes__grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.esquema__peca,
+.encaixes__grade li {
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+}
+
+.esquema__peca[data-on] {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.esquema__peca label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+
+.esquema__peca dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lw .esquema__peca dd {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+
+.encaixes__grade li {
+  display: grid;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.encaixes__grade svg {
+  width: 100%;
+  border-radius: 0.5rem;
+  background: #0f3d2a;
+}
+
+.refluxo__grafico {
+  width: 100%;
+  font-size: 11px;
+  fill: var(--fg-muted);
+}
+
+.refluxo__grade {
+  stroke: var(--border);
+}
+
+.refluxo__fusao {
+  stroke: var(--fg-muted);
+  stroke-dasharray: 4 3;
+}
+
+.refluxo__curva {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+
+.lw .energia__passos {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.lw .lw__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lw__row [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

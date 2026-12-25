@@ -55,7 +55,7 @@ export default defineDevice({
       setpoint: { label: 'Temperatura de abertura', unit: '°C' },
     },
   },
-  links: { heater: ['heating-element', 'ac-motor-1ph-cap'] },
+  links: { heater: ['heating-element', 'ac-motor-1ph-cap', 'universal-motor'] },
   create({ params, pins: [a, b] }) {
     let heat: Heat | undefined;
     /** Position of the bimetal, whatever the state of the contact. */
