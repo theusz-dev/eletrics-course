@@ -1,0 +1,110 @@
+---
+titulo: Freio que devolve energia
+modulo: m25-mobilidade-eletrica
+ordem: 6
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar como o motor vira gerador e carrega a bateria na frenagem
+  - Calcular a energia de movimento e quanto dela volta para a bateria
+  - Entender por que a regeneração some com a bateria cheia ou fria
+  - Comparar o ganho numa bicicleta e num carro
+prerequisitos:
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+  - m25-mobilidade-eletrica/05-motor-brushless-e-controlador
+tags: [freio regenerativo, regeneração, energia cinética, gerador, BMS, autonomia]
+seguranca: baixa-tensao
+---
+
+import FreioRegenerativo from '../../../lessons/m25/FreioRegenerativo.tsx';
+
+Quem dirige um carro elétrico pela primeira vez estranha: ao tirar o pé do acelerador, o carro freia sozinho, e o painel mostra uma seta de energia voltando para a bateria. Numa descida de serra, o indicador de autonomia chega a **subir**. Já na bicicleta elétrica com regeneração, o ganho é tão pequeno que muitos fabricantes nem oferecem. As duas coisas têm a mesma explicação.
+
+## A ideia
+
+Na aula 5 você viu que o motor girando gera uma tensão contrária, proporcional à rotação. Na frenagem, o controlador faz essa tensão trabalhar a favor: ele comuta os MOSFETs de modo que a corrente saia do motor e entre na bateria. O motor passa a ser um **gerador**, e a força que ele faz contra o giro freia o veículo. É o mesmo efeito que deixou a roda pesada quando você encostou duas fases, na aula 5, só que a energia, em vez de virar calor nas bobinas, vai para as células.
+
+Esse é o <Term id="freio-regenerativo">freio regenerativo</Term>. Ele tem três limites:
+
+1. **Só devolve parte da energia.** Perdas no motor, no controlador e na própria carga da bateria comem de 30 a 40 %, típico.
+2. **Só funciona enquanto a bateria aceita carga.** Com a bateria cheia, ou fria, o BMS recusa a corrente, e o motor não pode frear.
+3. **Não para o veículo sozinho** numa emergência, nem segura parado. Abaixo de uns poucos km/h a tensão gerada é baixa demais.
+
+Por isso **todo** veículo elétrico tem freio de atrito comum, e ele precisa estar sempre bom.
+
+## A energia do movimento
+
+A energia guardada no movimento é a <Term id="energia-eletrica">energia</Term> cinética:
+
+$$
+E_c = \tfrac{1}{2}\, m\, v^2
+$$
+
+Aqui $E_c$ é a energia em joules, $m$ a massa em quilogramas e $v$ a velocidade em metros por segundo (km/h ÷ 3,6). Para passar para watt-hora, divida por 3.600.
+
+A velocidade entra **ao quadrado**. Dobrar a velocidade quadruplica a energia. A massa entra direto: um carro pesa umas 16 vezes mais que uma bicicleta com a pessoa.
+
+## Explore: quanto volta
+
+<FreioRegenerativo client:visible />
+
+1. Na **bicicleta**, a 25 km/h, freie em 5 s. Quanto volta para a bateria? Compare com os 432 Wh da bateria da aula 2.
+2. Troque para o **carro**, a 60 km/h, em 8 s. Quanto volta agora?
+3. No carro, suba a velocidade para 120 km/h. A energia dobrou ou quadruplicou?
+4. Suba a carga da bateria para **95 %** e depois **100 %**. Quem faz a frenagem?
+
+Uma parada da bicicleta devolve menos de meio watt-hora, perto de um milésimo da bateria. Parando 50 vezes num trajeto, são uns 25 Wh, pouco mais de um quilômetro de autonomia, e o motor de cubo com regeneração costuma ter mais atrito quando gira sem força. Uma parada do carro a 60 km/h devolve uns 45 Wh. No trânsito de cidade, com dezenas de paradas por hora, isso faz diferença: é por isso que carros elétricos gastam menos na cidade do que na estrada, o contrário dos carros a combustão.
+
+## Exemplo resolvido: a descida da serra
+
+Um carro de 1.800 kg desce 800 m de altitude, a velocidade constante. A energia potencial que ele perde é:
+
+$$
+E_p = m\, g\, h = 1800 \times 9{,}81 \times 800 \approx 14{,}1\,\text{MJ} \approx 3{,}9\,\text{kWh}
+$$
+
+Aqui $g = 9{,}81$ m/s² é a aceleração da gravidade e $h$ a altura. Parte dessa energia vai para o atrito com o ar e com a estrada; o que sobrar para frear, a regeneração devolve com uns 65 % de rendimento. Se metade dos 3,9 kWh precisar ser freada, voltam $1{,}95 \times 0{,}65 \approx 1{,}3$ kWh, perto de 8 km de autonomia num carro que gasta 16 kWh a cada 100 km. É assim que o indicador sobe na serra.
+
+Agora imagine o mesmo carro saindo do alto da serra com a bateria a 100 %. O BMS não aceita carga, o motor não freia, e todo o trabalho vai para as pastilhas. Muitos carros avisam isso e reduzem a regeneração quando a bateria está cheia. Se você mora no alto de um morro, carregar até 80 % é também uma questão de freio.
+
+<DeepDive title="Como o controlador faz o motor frear">
+  Num controlador de seis passos, o jeito mais simples de regenerar é deixar os MOSFETs de cima desligados e fazer PWM nos de baixo. Quando um MOSFET de baixo conduz, a fase do motor fica em curto pelo lado negativo e a corrente cresce na indutância da bobina. Quando ele abre, essa corrente não pode parar de repente: ela segue pelo diodo do MOSFET de cima até o positivo da bateria. A cada ciclo de PWM a bobina "bombeia" um pouco de energia para a bateria, mesmo quando a tensão gerada pelo motor é menor que a da bateria. É o mesmo princípio do conversor elevador (boost) da <LinkAula id="m10-fontes/02-fontes-chaveadas">aula de fontes chaveadas</LinkAula>.
+
+  O controlador regula o ciclo de trabalho para regular a corrente de frenagem, e com ela a força do freio. O BMS informa (ou o controlador estima pela tensão) quanta corrente a bateria aceita, e a regeneração é reduzida perto de 100 % de carga ou em baixa temperatura. Nos carros, o pedal de freio mistura os dois freios: os primeiros centímetros do curso regeneram, e só depois as pastilhas entram.
+</DeepDive>
+
+<RealCase title="O patinete que desligava na descida">
+   Um patinete com regeneração forte desligava sozinho no meio de uma ladeira longa, sempre logo depois de
+   sair de casa com a bateria cheia. Com a bateria a 100 %, a corrente de regeneração levava um grupo acima
+   do limite e o BMS cortava a bateria inteira, levando junto o controlador e, com ele, o freio
+   regenerativo. Reduzir a regeneração no ajuste do controlador, frear com o freio de disco nas descidas e
+   evitar sair de bateria cheia no alto da ladeira resolveu.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Contar com o freio regenerativo como único freio.** Ele some com a bateria cheia, com o BMS em proteção e em baixa velocidade.
+- **Deixar o freio de atrito sem manutenção** porque "quase não uso". Pastilhas paradas oxidam e o disco enferruja.
+- **Esperar ganho grande na bicicleta.** A massa é pequena e as paradas são lentas.
+- **Ligar regeneração forte num controlador** com bateria pequena, que não aceita a corrente.
+- **Descer serra com a bateria a 100 %** e esquecer que o carro vai frear menos sozinho.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Qual a energia cinética, em joules, de uma bicicleta com a pessoa (100 kg) a 18 km/h (5 m/s)?', answer: 1250, tolerance: 0.01, unit: 'J', explanation: '½ × 100 × 5² = 1.250 J.' },
+    { type: 'numerica', prompt: 'Um carro tem 200 kJ de energia cinética. Com 65 % de rendimento, quantos watt-hora a regeneração devolve numa parada?', answer: 36.1, tolerance: 0.02, unit: 'Wh', explanation: '200.000 × 0,65 ÷ 3.600 ≈ 36,1 Wh.' },
+    { type: 'multipla', prompt: 'A velocidade de um carro passa de 50 para 100 km/h. A energia cinética:', options: [{ text: 'quadruplica', correct: true, feedback: 'A velocidade entra ao quadrado.' }, { text: 'dobra', feedback: 'Dobraria se a energia fosse proporcional à velocidade.' }, { text: 'não muda', feedback: 'Muda, e muito.' }] },
+    { type: 'vf', prompt: 'Com a bateria cheia, o freio regenerativo funciona normalmente.', answer: false, explanation: 'O BMS não aceita carga e o motor não pode frear.' },
+    { type: 'vf', prompt: 'Carros elétricos costumam gastar menos por quilômetro na cidade do que na estrada.', answer: true, explanation: 'Velocidade menor e muitas paradas que a regeneração aproveita.' },
+  ]}
+/>
+
+## Resumo
+
+- Na frenagem, o motor vira **gerador** e o controlador manda a corrente para a bateria.
+- Energia do movimento: $\tfrac{1}{2} m v^2$; volta cerca de **65 %** do que o motor freia.
+- **Bateria cheia ou fria**: sem regeneração, só o freio de atrito.
+- Na bicicleta o ganho é pequeno; no carro, no trânsito e na serra, é grande.
+- O freio comum continua **obrigatório e em bom estado**.

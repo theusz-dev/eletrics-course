@@ -1,0 +1,110 @@
+---
+titulo: Carga lenta, carga rápida e vida útil
+modulo: m25-mobilidade-eletrica
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Descrever as duas fases da carga CC/CV de uma célula de lítio
+  - Explicar por que a carga rápida anuncia "até 80 %"
+  - Usar a taxa C para comparar correntes de carga
+  - Apontar o que mais encurta a vida de uma bateria e como evitar
+prerequisitos:
+  - m25-mobilidade-eletrica/01-celulas-de-litio-por-dentro
+  - m25-mobilidade-eletrica/03-bms
+tags: [carga CC/CV, carga rápida, taxa C, ciclos, vida útil, degradação, temperatura]
+seguranca: baixa-tensao
+---
+
+import CargaCcCv from '../../../lessons/m25/CargaCcCv.tsx';
+
+Duas pessoas compraram a mesma bicicleta elétrica no mesmo dia. Depois de três anos, a bateria de uma ainda faz 80 % da autonomia de nova; a da outra, menos de 60 %. As duas rodaram mais ou menos o mesmo. A diferença estava em como, quando e onde elas carregavam.
+
+## A ideia: corrente constante, depois tensão constante
+
+Uma célula de lítio não pode passar da tensão máxima (4,2 V numa NMC). O carregador segue um roteiro de duas fases, chamado <Term id="carga-cc-cv">CC/CV</Term>:
+
+1. **Corrente constante (CC).** O carregador entrega uma corrente fixa, e a tensão da célula vai subindo conforme ela enche.
+2. **Tensão constante (CV).** Quando a tensão chega ao limite, o carregador para de subir e segura a tensão. A corrente cai sozinha, porque a diferença entre a tensão do carregador e a da célula diminui. A carga termina quando a corrente fica bem pequena.
+
+Na primeira fase entra a maior parte da energia. A segunda completa os últimos 15 a 25 % devagar. A luz do carregador de bicicleta que fica vermelha por horas e verde no final está mostrando isso.
+
+## Corrente em "C"
+
+Para comparar baterias de tamanhos diferentes, a corrente é dada em <Term id="taxa-c">taxa C</Term>, em relação à capacidade:
+
+$$
+I = C_{\text{taxa}} \times Q
+$$
+
+Aqui $I$ é a corrente em ampères, $Q$ a capacidade em ampère-hora e $C_{\text{taxa}}$ a taxa (em "C", por hora). Numa bateria de bicicleta de 12 Ah, um carregador de 2 A carrega a 0,17 C; um de 5 A, a 0,42 C. Num carro com 60 kWh, um carregador rápido de 150 kW chega a 2,5 C. A maioria das células de energia aceita entre 0,5 e 1 C de carga contínua sem prejuízo grande; acima disso, só as feitas para isso e com controle de temperatura.
+
+## Explore: a curva de carga
+
+<CargaCcCv client:visible />
+
+1. Com **0,5 C** e **4,20 V**, observe o momento em que a tensão para de subir. O que acontece com a corrente a partir daí?
+2. Suba para **2 C**. Quanto tempo leva até 80 %? E até o fim? A segunda fase ficou mais curta ou mais longa em proporção?
+3. Volte a 0,5 C e escolha **4,10 V**. Quanta carga você deixa de pôr? Quanto a vida estimada muda?
+4. Na parte de vida útil, compare **100 % a 25 °C** com **60 % a 25 °C** e com **100 % a 45 °C**.
+
+Com 2 C, a carga até 80 % cai para uns 20 minutos, mas os últimos 20 % levam quase o mesmo tempo. A fase de tensão constante começa mais cedo, porque a corrente alta empurra a tensão para cima (a resistência interna de novo). É por isso que todo carregador rápido anuncia o tempo "até 80 %". Parar em 4,1 V deixa uns 7 % de fora e, nesta estimativa, quase dobra os ciclos.
+
+## O que gasta uma bateria
+
+Os números do simulador são uma **tendência típica**, não a promessa de um fabricante. A folha de dados e a garantia do veículo dizem o que vale para a sua bateria. Mesmo assim, quatro fatores aparecem em todos os testes publicados:
+
+- **Calor.** É o maior inimigo. Uma bateria guardada ou usada perto de 40 °C envelhece muito mais depressa que a 25 °C. Deixar a bicicleta no sol, ou o carro com a bateria quente estacionado sob o sol, conta.
+- **Ficar cheia ou vazia por muito tempo.** Perto de 4,2 V as reações que gastam a célula aceleram; perto de zero, o cobre do ânodo pode começar a se dissolver. Para guardar por semanas, deixe entre 40 e 60 %.
+- **Ciclos profundos.** Usar de 100 a 0 % todo dia gasta mais que usar de 80 a 30 %. A energia total entregue ao longo da vida costuma ser maior com ciclos rasos.
+- **Carga rápida e carga no frio.** Corrente alta esquenta a célula e, abaixo de uns 5 °C, faz o lítio se depositar como metal no ânodo em vez de entrar no grafite. Esse lítio metálico não volta e pode crescer até furar o separador.
+
+## Exemplo resolvido: o tempo de carga
+
+Uma bateria de 36 V e 12 Ah chega em casa com 20 %. O carregador é de 2 A. Quanto demora?
+
+1. **Carga que falta:** $12 \times 0{,}8 = 9{,}6$ Ah.
+2. **Fase CC:** leva uns 80 % disso, $7{,}7 \div 2 \approx 3{,}8$ h.
+3. **Fase CV:** os últimos 1,9 Ah entram com a corrente caindo, em média menos da metade; conte mais 1,5 a 2 h.
+4. **Total:** perto de 5,5 h. Com um carregador de 4 A, a fase CC cai pela metade, mas a fase CV quase não muda: o total fica perto de 3,5 h.
+
+<DeepDive title="Por que os carros limitam a carga em 80 % e esquentam a bateria antes">
+  Muitos carros elétricos sugerem carregar até 80 % no dia a dia e 100 % só antes de viagem. É o mesmo raciocínio do simulador: tensão alta parada por horas gasta as células, e os últimos 20 % são os mais lentos. Carros com bateria LFP costumam pedir o contrário, uma carga completa de vez em quando, porque a curva plana da LFP faz o BMS perder a conta da carga e ele precisa ver a bateria cheia para recalibrar.
+
+  Antes de um carregador rápido, o carro pode **aquecer a bateria** para uns 25 a 35 °C. Parece contraditório com "o calor gasta", mas no frio a carga rápida deposita lítio metálico, e isso é pior. O sistema térmico do carro mantém a bateria na faixa em que ela aceita corrente alta com menos dano. Bicicletas e patinetes não têm nada disso: por isso não se carrega bateria de bicicleta gelada, recém-chegada de uma manhã fria.
+</DeepDive>
+
+<RealCase title="A bateria que ficou no porta-malas">
+   Um entregador guardava a bateria reserva da bicicleta no baú, carregada a 100 %, todos os dias, para uma
+   emergência que quase nunca acontecia. O baú ficava sob o sol. Em um ano, a reserva tinha menos capacidade
+   que a bateria usada todo dia. Guardar entre 40 e 60 %, na sombra, e carregar só na véspera de usar teria
+   mantido a reserva quase nova.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar carregador de outra bateria** porque "o conector serve". A tensão final precisa ser a da sua bateria (42 V para 10S, 54,6 V para 13S).
+- **Carregar uma bateria gelada** ou deixar carregando no sol.
+- **Deixar a bicicleta guardada por meses** cheia ou descarregada. Confira de mês em mês e deixe pela metade.
+- **Carregar sem ninguém por perto, de madrugada, dentro do quarto.** A aula 8 explica por quê.
+- **Comprar carregador "turbo" genérico** sem saber a corrente máxima que a bateria aceita.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quanto é 0,5 C para uma bateria de 14 Ah?', answer: 7, tolerance: 0.01, unit: 'A', explanation: '0,5 × 14 = 7 A.' },
+    { type: 'numerica', prompt: 'Uma bateria de 10 Ah recebe 2 A em corrente constante. Quantas horas leva para pôr 6 Ah?', answer: 3, tolerance: 0.01, unit: 'h', explanation: '6 Ah ÷ 2 A = 3 h.' },
+    { type: 'multipla', prompt: 'Na fase de tensão constante da carga, o que acontece?', options: [{ text: 'A tensão fica fixa e a corrente cai até quase zero', correct: true, feedback: 'Isso.' }, { text: 'A corrente fica fixa e a tensão sobe', feedback: 'Essa é a fase de corrente constante.' }, { text: 'O carregador desliga e religa', feedback: 'Isso é outro tipo de carregador, de chumbo-ácido barato.' }] },
+    { type: 'multipla', prompt: 'Qual destes hábitos mais encurta a vida da bateria?', options: [{ text: 'Guardá-la cheia num lugar quente', correct: true, feedback: 'Calor e tensão alta juntos são o pior caso.' }, { text: 'Carregar até 80 % no dia a dia', feedback: 'Isso ajuda a durar mais.' }, { text: 'Carregar com corrente baixa', feedback: 'Corrente baixa gasta menos.' }] },
+    { type: 'vf', prompt: 'Dobrar a corrente do carregador corta pela metade o tempo total de carga.', answer: false, explanation: 'Só a fase de corrente constante encurta; a de tensão constante quase não muda.' },
+  ]}
+/>
+
+## Resumo
+
+- Lítio carrega em **CC/CV**: corrente fixa até a tensão máxima, depois tensão fixa com a corrente caindo.
+- A **taxa C** compara correntes: 1 C enche (ou esvazia) a bateria em uma hora.
+- Carga rápida enche **até 80 %** depressa; o resto é lento de qualquer jeito.
+- **Calor**, **ficar cheia parada**, **ciclos fundos** e **carga no frio** encurtam a vida.
+- Para guardar: entre 40 e 60 %, na sombra.
