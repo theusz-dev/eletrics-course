@@ -1,0 +1,215 @@
+---
+titulo: Sensores do motor
+modulo: m22-automotiva
+ordem: 5
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar como a central lê um sensor de temperatura NTC e reconhecer fio interrompido e fio em curto
+  - Distinguir o sensor de rotação indutivo do Hall pelo sinal
+  - Conferir o sensor da borboleta e o MAP com o multímetro e o osciloscópio
+  - Interpretar o sinal da sonda lambda sem condenar a sonda cedo demais
+  - Testar o circuito antes de trocar a peça
+prerequisitos:
+  - m03-medicoes/05-osciloscopio
+  - m05-magnetismo/05-sensores-magneticos
+  - m22-automotiva/01-esquema-eletrico-do-carro
+tags: [sensor de temperatura, NTC, sensor de rotação, Hall, borboleta, MAP, sonda lambda]
+seguranca: baixa-tensao
+---
+
+A luz da injeção acende, o scanner mostra um código do sensor de temperatura, a pessoa troca o sensor e a luz volta no dia seguinte. O defeito estava no conector, verde de oxidação. Um código diz em **qual circuito** a central viu algo estranho. Quem diz se a culpa é do sensor, do fio ou do conector é a medição.
+
+## A ideia: o motor visto por tensões
+
+A <Term id="central-do-motor">central do motor</Term> não sente calor, movimento nem pressão. Ela só lê tensões. Cada sensor transforma uma grandeza numa tensão, e a central faz o caminho de volta:
+
+| Sensor | O que mede | O que a central lê |
+| --- | --- | --- |
+| Temperatura do líquido de arrefecimento | Calor do motor | Tensão contínua que muda devagar |
+| Rotação | Giro e posição do motor | Pulsos, cuja frequência sobe com a rotação |
+| Posição da borboleta | Quanto você acelera | Tensão que sobe com a abertura |
+| Pressão no coletor (MAP) | Quanto ar entra | Tensão proporcional à pressão |
+| Sonda lambda | Sobra de oxigênio no escape | Tensão pequena que sobe e desce |
+
+Muitos sensores usam três fios: **5 V** vindos da central, **massa** também vinda da central e o **sinal**. Os valores abaixo são típicos, para você saber o que esperar. O número certo de um carro está no manual de serviço dele.
+
+## Temperatura: um divisor de tensão
+
+O sensor de temperatura é um <Term id="ntc">NTC</Term>: a resistência **cai** quando esquenta. Dentro da central há um resistor ligado a 5 V, e o NTC fecha o caminho para a massa. É um <Term id="divisor-de-tensao">divisor de tensão</Term>:
+
+$$
+V_\text{sinal} = 5\,\text{V} \cdot \frac{R_\text{NTC}}{R_\text{NTC} + R_\text{central}}
+$$
+
+- $R_\text{NTC}$: resistência do sensor na temperatura atual;
+- $R_\text{central}$: resistor dentro da central (10 kΩ na simulação).
+
+<Simulation circuit="m22/sensor-temperatura" instruments={['multimetro']} />
+
+**Tarefa:** anote a tensão com a água a 20 °C e a 90 °C. Depois escolha **Fio interrompido** e, em seguida, volte o fio e encoste-o na massa. Que tensão aparece em cada defeito?
+
+O sensor deste exemplo tem 10 kΩ a 25 °C. Esse valor muda de carro para carro (muitos usam sensores de 2 a 3 kΩ), então compare sempre com a tabela do manual. Frio, o sinal fica perto de **2,75 V**; quente, perto de **0,55 V**. Com o fio interrompido aparecem **5 V** (nada puxa o sinal para baixo), e com o fio em curto aparecem **0 V**. A central reconhece esses dois extremos como falha, porque um motor de verdade não produz nenhum deles. O defeito traiçoeiro é o sensor que mede errado **dentro** da faixa: marca motor frio para sempre, e a central injeta combustível demais.
+
+### Exemplo resolvido
+
+Com a água a 20 °C, o sensor da simulação tem cerca de 12,2 kΩ:
+
+$$
+V = 5 \cdot \frac{12{,}2}{12{,}2 + 10} \approx 2{,}75\,\text{V}
+$$
+
+Se você medir 2,75 V no fio com o motor quente, o sensor (ou o fio) está contando que o motor está frio. Compare com um termômetro ou com o outro indicador de temperatura do carro antes de decidir.
+
+## Rotação: indutivo ou Hall
+
+Uma roda dentada presa ao virabrequim passa diante do <Term id="sensor-de-rotacao">sensor de rotação</Term>. Um arranjo comum é a roda **60-2**: 60 posições de dente, com duas vazias. O vazio marca a posição do virabrequim. Outro sensor, no comando de válvulas, diz em qual das duas voltas do ciclo o motor está.
+
+A frequência dos dentes é:
+
+$$
+f = \frac{n \cdot 60}{60} = n
+$$
+
+com $n$ em rpm e $f$ em hertz. Na roda de 60 posições os dois números coincidem: a 850 rpm, 850 dentes por segundo, contando os vazios.
+
+### O indutivo gera a própria tensão
+
+É uma bobina com um ímã, e só tem dois fios. Cada dente muda o campo magnético e induz uma tensão alternada (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />). Quanto mais rápido, **maior** o pico.
+
+<Simulation circuit="m22/sensor-rotacao-indutivo" instruments={['osciloscopio', 'multimetro']} />
+
+**Tarefa:** dê play e use o autoajuste do osciloscópio. Meça o pico a 850 rpm e a 3.000 rpm. Depois teste **sensor afastado**, **dente quebrado** e **fio interrompido**.
+
+O pico vai de cerca de **3,4 V** a cerca de **12 V**. Afastado, o sinal encolhe para menos de 1 V e a central pode não enxergá-lo na partida, quando o motor gira devagar. O dente quebrado aparece como um segundo vazio. Sem osciloscópio, o multímetro em CA com o motor girando na partida ao menos diz se o sensor gera alguma coisa, e em ohms diz se a bobina está aberta (compare com o valor do manual).
+
+### O Hall é uma chave eletrônica
+
+O sensor de <Term id="efeito-hall">efeito Hall</Term> precisa de alimentação e tem três fios. A saída liga o sinal à massa ou solta; um resistor na central puxa o sinal para cima. O resultado é uma onda quadrada com a **mesma altura em qualquer rotação**.
+
+<Simulation circuit="m22/sensor-rotacao-hall" instruments={['osciloscopio', 'multimetro']} />
+
+**Tarefa:** observe os dois níveis e mude a rotação. O que muda: a altura ou a largura dos pulsos? Depois teste os defeitos.
+
+Os níveis ficam perto de **4,9 V** e **0,1 V**, e só o tempo de cada pulso muda. Um multímetro em CC mostra um valor intermediário, perto de 2,6 V, que só indica que o sinal está chaveando. Se o fio de sinal se rompe, a central fica vendo 5 V parados.
+
+## Borboleta: um potenciômetro
+
+A <Term id="corpo-de-borboleta">borboleta</Term> controla o ar que entra. Seu sensor é um <Term id="potenciometro">potenciômetro</Term>: o cursor gira com o eixo e devolve cerca de **0,5 V** fechada e **4,5 V** toda aberta. A margem nas pontas tem um motivo: 0 V ou 5 V exatos só aparecem com fio em curto ou rompido.
+
+## Pressão: o MAP
+
+O <Term id="sensor-map">sensor MAP</Term> mede a pressão absoluta no coletor. Em marcha lenta, com a borboleta quase fechada, os cilindros puxam contra a passagem estreita e a pressão fica baixa, algo como 35 kPa. Pé no fundo ou motor desligado, ela se aproxima da pressão atmosférica, perto de 100 kPa ao nível do mar (menos em cidades altas).
+
+<Simulation circuit="m22/sensor-posicao-e-pressao" instruments={['osciloscopio', 'multimetro']} />
+
+**Tarefa da borboleta:** escolha **Pisar e soltar sem parar** e olhe a rampa no osciloscópio. Depois ligue a **trilha gasta**. O que aparece no meio da subida?
+
+A rampa boa é lisa, de 0,5 V a 4,5 V. Na trilha gasta, o sinal **cai a zero** num trecho: o cursor perdeu contato. No carro isso é um engasgo sempre no mesmo ponto do pedal. Um multímetro lento pode não mostrar a queda; o osciloscópio mostra. Muitos carros atuais têm borboleta motorizada com dois sinais, um conferindo o outro, e o princípio é o mesmo.
+
+**Tarefa do MAP:** mude a pressão de 35 kPa para 100 kPa. Depois escolha **Tomada de vácuo solta**.
+
+A tensão vai de cerca de **1,2 V** para perto de **4,4 V**. Com a tomada solta, o sensor lê a atmosfera mesmo em marcha lenta: a central acha que o motor está cheio de ar e injeta demais. O sensor está bom; o defeito é a mangueira ou a vedação.
+
+## Sonda lambda: o fiscal do escapamento
+
+A <Term id="sonda-lambda">sonda lambda</Term> de banda estreita compara o oxigênio do escape com o do ar. Mistura **rica** (combustível sobrando) dá perto de **0,9 V**; **pobre** (ar sobrando), perto de **0,1 V**. Ela só funciona quente, a partir de uns 300 °C, e por isso costuma ter uma resistência de aquecimento.
+
+Em funcionamento normal, a central injeta um pouco mais, a sonda acusa rica; injeta um pouco menos, acusa pobre. O sinal sobe e desce sem parar. Isso é a **malha fechada**.
+
+<Simulation circuit="m22/sonda-lambda" instruments={['osciloscopio', 'multimetro']} />
+
+**Tarefa:** com a sonda boa, conte quantas vezes o sinal sobe em alguns segundos. Depois teste a sonda **envelhecida**, a mistura **presa pobre** e **desmarque o aquecimento**.
+
+A sonda boa oscila entre cerca de 0,1 V e 0,85 V, mais de uma vez por segundo. A envelhecida oscila devagar e pouco. Fria ou muda, o fio fica parado nos **0,45 V** de referência que a própria central aplica. Sinal **preso em pobre** nem sempre é sonda ruim: uma entrada de ar falso, um bico entupido ou um furo no escapamento antes da sonda produzem o mesmo desenho, e a sonda está só contando a verdade.
+
+Existe também a sonda de **banda larga**, comum antes do catalisador em carros novos, com outro circuito e outro sinal. Não aplique a regra dos 0,1 a 0,9 V nela.
+
+## Na prática
+
+<RealCase title="Antes de comprar o sensor">
+
+1. Leia o código e os **dados ao vivo** no scanner. A temperatura mostrada com o motor frio deve ser parecida com a do ambiente.
+2. Olhe o conector: pino torto, verde, folgado, fio mordido ou derretido.
+3. Com a chave ligada, confira no conector a **alimentação** (perto de 5 V) e a **massa** (quase 0 V de queda para o negativo da bateria).
+4. Meça o **sinal** com o sensor ligado, sem furar a isolação: use ponta própria para conector ou uma caixa de derivação.
+5. Sacuda o chicote enquanto observa o sinal. Falha que aparece assim é fio ou contato.
+6. Só então troque o sensor.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Furar o fio para medir.** A umidade entra pelo furo e cria o próximo defeito.
+- **Medir resistência com o sensor ligado à central.** O resultado sai errado. Desligue a ignição e solte o conector.
+- **Aplicar 12 V num sensor de 5 V** "para testar". Pode queimar o sensor e a central.
+- **Trocar a sonda lambda** porque o scanner diz "mistura pobre".
+- **Motor quente e peças girando:** cuidado com escapamento, ventoinha (que pode ligar sozinha) e correias.
+- **Líquido de arrefecimento sob pressão:** nunca retire o sensor nem a tampa do reservatório com o motor quente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O scanner mostra temperatura da água de −40 °C num motor quente. A tensão no sinal está em 5 V. O que é mais provável?',
+      options: [
+        { text: 'Circuito aberto: conector solto, fio rompido ou sensor aberto', correct: true, feedback: 'Sem caminho para a massa, o sinal fica em 5 V e a central entende frio extremo.' },
+        { text: 'Fio do sinal em curto com a massa', feedback: 'Um curto daria perto de 0 V.' },
+        { text: 'Motor superaquecido', feedback: 'Quente, a resistência cai e a tensão é baixa.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'O resistor da central é de 10 kΩ, ligado a 5 V, e o NTC está com 10 kΩ. Qual é a tensão do sinal, em volts?',
+      answer: 2.5,
+      tolerance: 0.05,
+      unit: 'V',
+      explanation: 'Resistências iguais dividem a tensão ao meio: 5 × 10 / 20 = 2,5 V.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual sinal tem a altura aumentando com a rotação?',
+      options: [
+        { text: 'O do sensor indutivo', correct: true, feedback: 'A tensão induzida cresce com a rapidez da variação do campo.' },
+        { text: 'O do sensor Hall', feedback: 'O Hall chaveia entre dois níveis fixos; muda só o tempo.' },
+        { text: 'O da sonda lambda', feedback: 'A sonda depende do oxigênio no escape.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O sinal da borboleta cai a zero sempre no mesmo ponto do pedal. O que isso indica?',
+      options: [
+        { text: 'Trilha gasta no potenciômetro', correct: true, feedback: 'O cursor perde contato naquele trecho.' },
+        { text: 'Bateria fraca', feedback: 'Não dependeria da posição do pedal.' },
+        { text: 'Sonda lambda fria', feedback: 'É outro circuito.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Em marcha lenta, o MAP mostra pressão quase igual à atmosférica. O que olhar primeiro?',
+      options: [
+        { text: 'Mangueira ou vedação do sensor solta, e entradas de ar', correct: true, feedback: 'O sensor pode estar certo sobre o que está sentindo.' },
+        { text: 'Trocar o alternador', feedback: 'Não há relação.' },
+        { text: 'Nada, é o normal', feedback: 'Em marcha lenta há vácuo parcial no coletor.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Uma sonda de banda estreita parada em 0,1 V está necessariamente queimada.',
+      answer: false,
+      explanation: 'A mistura pode estar de fato pobre: ar falso, bico entupido ou furo no escapamento.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- A central lê tensões; o código aponta o circuito, a medição acha a peça.
+- NTC: quente dá tensão baixa; 5 V é circuito aberto, 0 V é curto.
+- Indutivo gera tensão alternada que cresce com a rotação; Hall é alimentado e dá onda quadrada.
+- Borboleta: cerca de 0,5 a 4,5 V sem falhas no caminho. MAP: tensão baixa em marcha lenta.
+- Sonda lambda: oscila quando quente e saudável; parada pode ser sinal verdadeiro de outro defeito.
+
+A aula <LinkAula id="m22-automotiva/06-ignicao-e-injecao" /> mostra o que a central faz com essas leituras: a faísca e o combustível.

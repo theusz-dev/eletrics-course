@@ -1,0 +1,249 @@
+---
+titulo: Iluminação e acessórios
+modulo: m22-automotiva
+ordem: 4
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Escolher a seção do fio e o fusível de um acessório
+  - Ligar uma carga grande por relé, na ordem segura
+  - Testar a proteção e entender por que um fusível grande demais não protege
+  - Explicar os problemas de pôr lâmpada LED num farol feito para halógena
+  - Saber o que as regras de trânsito brasileiras permitem mudar na iluminação
+prerequisitos:
+  - m04-passivos/06-fusiveis-e-protecao
+  - m04-passivos/07-chaves-botoes-e-reles
+  - m22-automotiva/01-esquema-eletrico-do-carro
+tags: [farol, relé, fusível, bitola, LED, halógena, acessórios, Contran]
+seguranca: baixa-tensao
+---
+
+Uma semana depois de instalado o farol extra, o carro começa a cheirar a plástico queimado. O farol foi ligado com um fio fino que "estava sobrando", e o fusível que vivia rompendo foi trocado por um de 30 A. Cada escolha parece pequena. Juntas, transformam o fio no fusível.
+
+## A ideia: três peças, três funções
+
+Um acessório potente precisa de:
+
+- um **<Term id="fusivel">fusível</Term>**, o mais perto possível do positivo da bateria, para proteger o fio;
+- um **<Term id="rele">relé</Term>**, para a chave do painel levar só a corrente da bobina;
+- um **fio** com <Term id="bitola">seção</Term> suficiente, para não esquentar nem perder tensão.
+
+O fusível perto da bateria importa porque o trecho **antes** dele não tem proteção nenhuma. Um fio descascado ali encosta na lataria e leva tudo o que a bateria consegue entregar.
+
+## A conta: corrente, fio e fusível
+
+Primeiro, a corrente da carga:
+
+$$
+I = \frac{P}{V}
+$$
+
+- $P$: potência, em watts (W);
+- $V$: tensão do sistema, em volts (12 V na conta de projeto);
+- $I$: corrente, em ampères (A).
+
+Depois, a resistência do fio, que cresce com o comprimento $L$ (em metros) e cai com a seção $S$ (em mm²). Para o cobre, $\rho \approx 0{,}0172\,\Omega\cdot\text{mm}^2/\text{m}$:
+
+$$
+R = \rho \cdot \frac{L}{S} \qquad\qquad V_\text{perdida} = R \cdot I
+$$
+
+Para 3 m de fio de 2,5 mm² são cerca de 21 mΩ; de 0,5 mm², 103 mΩ, quase cinco vezes mais. A volta pela carroceria entra à parte.
+
+Por fim, o fusível fica **acima da corrente normal** (uma folga de pelo menos 25 %) e **abaixo do que o fio aguenta**:
+
+$$
+1{,}25 \cdot I_\text{carga} \leq I_\text{fusível} \leq I_\text{máx do fio}
+$$
+
+A corrente máxima do fio depende da isolação, do calor do local e de quantos fios vão no mesmo feixe. Use a tabela do fabricante do cabo. Como referência prática, a aula <LinkAula id="m17-projetos/05-sistema-eletrico-do-carro" /> trata 0,5 mm² como fio para até cerca de 7,5 A.
+
+<Model3D
+  part="fuse-blade"
+  props={{ amps: 10 }}
+  annotations
+  caption="Fusível de lâmina de 10 A (vermelho). O elo estreito derrete quando a corrente passa do limite por tempo suficiente."
+/>
+
+Um detalhe: o fusível de 10 A não rompe em 10,1 A. Ele demora muito com uma sobrecarga leve e milésimos de segundo num curto. Por isso ele não "limita" a corrente: ele a interrompe depois de um tempo.
+
+## Explore: instalar e testar o farol auxiliar
+
+O circuito tem o fusível perto da bateria, um fio de 3 m até o relé, a chave no painel e um farol auxiliar de 55 W. O fio longo aparece no simulador como um resistor, para que você veja a queda de tensão e o aquecimento dele; os avisos o chamam de resistor `FIO`.
+
+<Simulation circuit="m22/farol-auxiliar" instruments={['multimetro', 'grafico']} />
+
+1. Com 2,5 mm² e 10 A, ligue o farol. Qual a corrente no fusível, na chave e a queda no fio?
+2. Troque para o fio de 0,5 mm². O que acontece com a queda e com a tensão no farol?
+3. Faça o **curto franco** com o fusível de 10 A. O que o fusível faz?
+4. Reinicie (↻). Fio de 0,5 mm², fio descascado que **encosta mal**, fusível de 10 A. Protegeu?
+5. Reinicie e repita com o fusível de **30 A**. Acompanhe a temperatura do fio por uns 40 segundos.
+
+Com o fio de 2,5 mm², passam cerca de 4,8 A no fusível e 0,16 A na chave, e o fio perde uns 0,1 V. Com 0,5 mm², a queda sobe para perto de 0,47 V e o farol recebe cerca de 11,9 V em vez de 12,3 V. No curto franco, o fusível de 10 A rompe quase na hora. No curto que encosta mal, a corrente passa de 30 A: o de 10 A ainda rompe, mas o de 30 A **não rompe**, e o fio fino esquenta até queimar em menos de 40 segundos. O fio virou o fusível, só que dentro do chicote, ao lado dos outros.
+
+<Callout type="atencao" title="Nunca no carro de verdade">
+Este teste existe para o simulador. No carro, a proteção se confere **olhando**: valor do fusível, seção do fio, fixação e isolação. Não provoque um curto para "ver se o fusível funciona".
+</Callout>
+
+## Exemplo resolvido: dimensionar o farol auxiliar
+
+Farol de 55 W, fio de 3 m, sistema de 12 V.
+
+**Corrente:**
+
+$$
+I = \frac{55\,\text{W}}{12\,\text{V}} \approx 4{,}6\,\text{A}
+$$
+
+**Fusível mínimo:** $1{,}25 \cdot 4{,}6 \approx 5{,}7\,\text{A}$. Os valores comerciais próximos são 7,5 A e 10 A.
+
+**Fio:** com 2,5 mm², a queda é $0{,}021 \cdot 4{,}6 \approx 0{,}1\,\text{V}$, menos de 1 %. Um fio de 0,5 mm² perderia cerca de 0,47 V, quase 4 %, e só admitiria fusível de até uns 7,5 A.
+
+**Escolha:** 2,5 mm² com fusível de 10 A (ou o valor que o fabricante do farol pedir, se for menor e suportar a carga). A lâmpada fria puxa um pico bem maior que 4,6 A ao ligar, e o fusível de lâmina comum suporta esse instante.
+
+## Instalação na ordem segura
+
+1. Confira se o carro **pode** receber o farol (veja as regras abaixo).
+2. Carro desligado, chave fora, freio de mão puxado.
+3. Solte o cabo **negativo** da bateria, depois de ver no manual se algum módulo ou rádio pede cuidado.
+4. Monte o porta-fusível **sem o fusível**, a poucos centímetros do positivo.
+5. Passe o fio por dentro de conduíte, longe de partes quentes e móveis. Na parede entre motor e cabine, use uma borracha de passagem.
+6. Ligue o relé (30, 87, 86, 85), em lugar protegido de água. A massa vai num ponto limpo, sem tinta.
+7. Crimpe os terminais e proteja com termorretrátil. Evite emenda torcida com fita.
+8. Religue o negativo, ponha o fusível e teste.
+
+Não corte o chicote original para "puxar um positivo" e **não passe perto de peças do airbag** nem use os conectores amarelos (aula <LinkAula id="m22-automotiva/01-esquema-eletrico-do-carro" />). Modificar o chicote também pode afetar a garantia do carro.
+
+## LED no lugar de halógena
+
+A conta elétrica parece ótima: um conjunto LED de 25 W puxa uns 2,1 A, contra 4,6 A da <Term id="lampada-halogena">lâmpada halógena</Term> de 55 W. O problema está na luz.
+
+- **<Term id="facho-de-luz">Facho</Term>.** O refletor ou a lente foi calculado para o filamento, um fio de luz numa posição exata. Os chips de LED ficam em outro lugar e emitem em outras direções. O resultado pode ser ofuscamento de quem vem e manchas escuras para você, mesmo parecendo mais claro.
+- **Calor.** O LED esquenta na base, e dentro de um farol fechado precisa dissipar. Superaquecido, perde brilho e vida útil.
+- **Eletrônica.** O <Term id="driver-de-led">driver</Term> pode gerar interferência no rádio.
+- **Painel.** Carros que vigiam a corrente das lâmpadas podem acusar "lâmpada queimada" ou fazer o LED piscar.
+
+## O que diz a regra no Brasil
+
+A norma de iluminação veicular é a **Resolução Contran nº 970/2022** (conferida em dezembro de 2026). Em linguagem simples:
+
+- trocar lâmpada por outra de **potência ou tecnologia diferente**, assim como **instalar dispositivo novo**, só se o **manual ou a literatura oficial do fabricante** do veículo previr (art. 11);
+- são proibidos adesivos, películas e pinturas não originais nos faróis e lanternas, e luzes estroboscópicas em carro particular (art. 10);
+- o total de faróis instalados e funcionando ao mesmo tempo não passa de oito, sem contar os de rodagem diurna (art. 10).
+
+Isso vale para a lâmpada LED "que encaixa": sem previsão do fabricante, é irregular, mesmo bem regulada. Circular assim se enquadra no art. 230, XIII, do Código de Trânsito: infração **grave**, com retenção do veículo para regularizar.
+
+O mesmo vale para o farol auxiliar desta aula. Na rua, ele só é regular se o fabricante previr aquele equipamento para o seu carro (como o farol de neblina de uma versão mais completa). Farol de neblina dianteiro também tem requisitos próprios de posição e acionamento, entre eles ser ligado em separado do farol alto e do baixo e ter luz indicadora no painel.
+
+Havia em 2026 projetos de lei para permitir a troca por LED com critérios técnicos. Confira se algum virou lei antes de decidir: esta aula descreve a regra conferida na data acima.
+
+## Na prática
+
+<RealCase title="O acessório que descarrega e derrete">
+
+Um carro recebeu uma barra de luz e um carregador, ambos pendurados no mesmo fio que saía de um fusível do painel. O fusível original rompia, e foi trocado por um maior. Semanas depois, o conector da caixa de fusíveis apareceu amarelado e deformado.
+
+A correção foi remover a ligação improvisada, repor o fusível do manual e, para o carregador, puxar um circuito próprio: fusível junto à bateria, fio calculado para a corrente e relé comandado pela linha 15, para não consumir com o carro desligado.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Aumentar o fusível porque ele rompe.** Ele está avisando de um curto ou de carga demais.
+- **Pôr o fusível perto do acessório.** O fio até ele fica sem proteção.
+- **Fio fino porque "a lâmpada é pequena".** Some o comprimento e o pico de partida.
+- **Ligar a bobina na linha 30 sem pensar.** O acessório pode ficar ligado com o carro fechado.
+- **Tocar no bulbo da halógena com os dedos**, ou trocar a lâmpada logo depois de usada: ela queima a pele.
+- **Trabalhar com anel ou relógio perto do positivo.** O metal fecha curto e fica em brasa.
+
+Se você não tem segurança para instalar, procure um eletricista automotivo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Um acessório de 90 W em 12 V puxa quantos ampères?',
+      answer: 7.5,
+      tolerance: 0.02,
+      unit: 'A',
+      explanation: 'I = P / V = 90 / 12 = 7,5 A. Com 25 % de folga, 9,4 A: fusível de 10 A, num fio que aguente.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Um fio com 0,05 Ω leva 8 A. Quantos volts se perdem nele?',
+      answer: 0.4,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: 'V = R · I = 0,05 × 8 = 0,4 V.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Onde deve ficar o fusível de um acessório ligado direto da bateria?',
+      options: [
+        {
+          text: 'Junto ao positivo da bateria',
+          correct: true,
+          feedback: 'Assim quase todo o fio fica protegido.',
+        },
+        { text: 'Junto ao acessório', feedback: 'Um curto no meio do fio não passaria pelo fusível.' },
+        {
+          text: 'No fio de massa',
+          feedback: 'Um fio positivo encostado na lataria fecharia o curto sem passar pela massa do acessório.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'No simulador, por que o fusível de 30 A não protegeu o fio de 0,5 mm²?',
+      options: [
+        {
+          text: 'A corrente do defeito ficou perto de 32 A, pouco para romper um fusível de 30 A e muito para o fio',
+          correct: true,
+          feedback: 'O fusível precisa ser menor que o que o fio aguenta.',
+        },
+        { text: 'O relé segurou a corrente', feedback: 'O contato do relé não limita corrente.' },
+        {
+          text: 'Fusível de 30 A só rompe com CA',
+          feedback: 'Fusíveis funcionam em CC e em CA; o carro é todo em CC.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Um carro saiu de fábrica com farol halógeno e o manual não prevê LED. Pode pôr uma lâmpada LED que encaixa?',
+      options: [
+        {
+          text: 'Não: a Resolução Contran 970/2022 só admite o que o fabricante prevê',
+          correct: true,
+          feedback: 'Além de irregular, o facho pode ofuscar.',
+        },
+        {
+          text: 'Sim, se consumir menos que a halógena',
+          feedback: 'A regra fala em potência ou tecnologia diferentes; consumir menos não libera.',
+        },
+        {
+          text: 'Sim, se o facho for regulado depois',
+          feedback: 'A regulagem não muda a regra nem corrige a posição da fonte de luz dentro do farol.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Um fusível de 10 A rompe no instante em que a corrente chega a 10,1 A.',
+      answer: false,
+      explanation: 'O fusível aquece com o tempo. Numa sobrecarga leve ele demora muito; num curto, rompe em milésimos de segundo.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Fusível junto à bateria, relé para a carga grande, fio calculado.
+- $1{,}25 \cdot I_\text{carga} \leq I_\text{fusível} \leq I_\text{máx do fio}$.
+- Fusível grande demais deixa o fio queimar antes.
+- LED em farol de halógena muda o facho e pode ofuscar.
+- No Brasil, lâmpada de outra tecnologia e farol novo só com previsão do fabricante (Contran 970/2022, art. 11).
+
+Depois da iluminação, a trilha segue para os sensores do motor. Para rever como o alternador sustenta todas essas cargas, volte a <LinkAula id="m22-automotiva/03-alternador" />.

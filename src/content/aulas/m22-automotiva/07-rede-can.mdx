@@ -1,0 +1,231 @@
+---
+titulo: Rede CAN
+modulo: m22-automotiva
+ordem: 7
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Explicar por que as centrais do carro conversam por um par de fios
+  - Reconhecer os níveis de tensão do CANH e do CANL
+  - Medir a terminação do barramento com o carro sem energia e interpretar a leitura
+  - Ler as partes de um quadro CAN e dizer qual mensagem tem prioridade
+  - Distinguir curto, fio rompido e terminação errada
+prerequisitos:
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+  - m22-automotiva/01-esquema-eletrico-do-carro
+tags: [CAN, barramento, terminação, par diferencial, quadro, arbitragem]
+seguranca: baixa-tensao
+---
+
+import CanArbitration from '../../../components/m22/CanArbitration';
+
+O painel acende várias luzes de uma vez, o velocímetro cai a zero e o scanner lista códigos de "perda de comunicação" em quatro centrais diferentes. É pouco provável que quatro centrais tenham queimado juntas. O que elas têm em comum são dois fios.
+
+## A ideia: um assunto para todos, num par de fios
+
+Um carro tem várias centrais: do motor, do câmbio, dos freios, do painel, da carroceria. Muitas precisam da mesma informação. A velocidade das rodas, por exemplo, interessa aos freios, ao câmbio e ao painel. Com um fio para cada informação e cada destino, o chicote ficaria enorme.
+
+A <Term id="rede-can">rede CAN</Term> resolve isso com um **barramento**: um par de fios que passa por todas as centrais. Quem tem uma informação a envia uma vez, todas ouvem, e cada uma usa o que lhe interessa. É como um rádio de equipe: um fala, todos escutam. A comparação para aí, porque na CAN duas centrais podem começar juntas sem que as duas mensagens se percam, como você verá adiante.
+
+## Dois fios, um sinal
+
+Os fios se chamam **CANH** (CAN High) e **CANL** (CAN Low) e formam um <Term id="par-diferencial">par diferencial</Term>, trançado. Cada <Term id="bit">bit</Term> é um destes dois estados (valores típicos da CAN de alta velocidade):
+
+| Estado do barramento | Bit | CANH | CANL | Diferença |
+| --- | --- | --- | --- | --- |
+| **Recessivo** (ninguém puxa) | 1 | 2,5 V | 2,5 V | 0 V |
+| **Dominante** (alguém puxa) | 0 | 3,5 V | 1,5 V | 2 V |
+
+Quem recebe olha só a diferença $V_\text{CANH} - V_\text{CANL}$. Se um ruído da ignição somar 1 V aos dois fios, a diferença continua a mesma. O nome "recessivo" diz que esse estado cede: basta uma central puxar para o dominante que o barramento inteiro fica dominante.
+
+## A terminação de 120 Ω
+
+Em cada **ponta** do barramento há um resistor de 120 Ω entre CANH e CANL, a <Term id="terminacao-can">terminação</Term>. Ela tem duas funções:
+
+- absorver o sinal que chega à ponta do cabo, para ele não voltar como um eco;
+- levar os dois fios de volta ao mesmo potencial depois de um bit dominante. A capacitância dos fios segura a tensão, e o resistor a descarrega.
+
+Para o ohmímetro, os dois terminadores estão em paralelo:
+
+$$
+R_\text{medida} = \frac{120 \cdot 120}{120 + 120} = 60\,\Omega
+$$
+
+O ponto de medida habitual é o conector de diagnóstico, nos pinos **6 (CANH)** e **14 (CANL)**. A medida só vale com o **carro sem energia**: chave desligada, negativo da bateria solto e alguns minutos de espera para as centrais adormecerem. Com tensão no circuito, o ohmímetro mostra um número sem sentido.
+
+Nem todo carro tem a rede principal disponível nesses dois pinos: em muitos, uma central (o *gateway*, ou porta de ligação) fica entre o conector e as redes internas. Confirme no esquema do veículo.
+
+## Explore: o ohmímetro no conector
+
+O circuito abaixo é o barramento com o carro desligado. A leitura aparece embaixo do ohmímetro.
+
+<Simulation circuit="m22/can-resistencia" />
+
+1. Anote a leitura com tudo em ordem.
+2. Desligue a chave **Fio CANH inteiro**, que rompe o fio entre o conector e a ponta direita. O que muda?
+3. Religue o fio e tire o **terminador da ponta direita**. A leitura é diferente da anterior?
+4. Ponha os fios em **curto**, depois ligue o **terceiro terminador**.
+
+Barramento bom mostra **60 Ω**. Fio rompido ou um terminador faltando mostram **120 Ω** (o ohmímetro só enxerga um resistor). Curto mostra quase **0 Ω**, e um terceiro terminador, **40 Ω**. Repare que 120 Ω sozinho não diz se o problema é o fio ou o resistor: para separar, meça em outro ponto ou siga o esquema.
+
+## Explore: o barramento em funcionamento
+
+Agora um módulo transmite e outro escuta, a 500 mil bits por segundo, uma taxa comum no carro. Cada bit dura 2 µs, rápido demais para acompanhar a olho: use o osciloscópio.
+
+<Simulation circuit="m22/can-barramento" instruments={['osciloscopio']} />
+
+**Tarefa:** aperte o play e, depois que o desenho aparecer, o autoajuste do osciloscópio. Ajuste a **posição** dos dois canais para o mesmo valor (por exemplo, −3 divisões): assim o CANH (canal 1) e o CANL (canal 2) repousam na mesma linha, um sobe, o outro desce, e a diferença é a distância entre os traços. Depois aplique um defeito de cada vez, voltando ao normal entre um e outro, e aperte o play de novo sempre que a tela estiver parada.
+
+1. Sem nada errado, confira os 3,5 V, os 1,5 V e o repouso em 2,5 V.
+2. Escolha **sem terminador** à direita. O que acontece com a altura do sinal?
+3. Escolha o valor errado de **40 Ω**.
+4. Feche **CANH em curto com CANL**.
+5. Ligue o **CANL à massa**.
+6. Rompa o **fio CANH**.
+
+| Situação no simulador | No bit dominante | O que se vê |
+| --- | --- | --- |
+| Normal | diferença de 2 V | duas linhas espelhadas |
+| Um terminador a menos | diferença de 2,5 V | sinal mais alto e volta mais lenta |
+| Terminador de 40 Ω | diferença de cerca de 1,4 V | sinal achatado, margem menor |
+| CANH em curto com CANL | 0 V | as duas linhas coladas |
+| CANL na massa | CANL em 0 V | o par perde a simetria |
+| CANH rompido | cerca de 0 V no módulo que escuta | as duas linhas andam juntas |
+
+Note que, com um terminador errado, o módulo simulado ainda consegue ler os bits. Em um carro, com fios longos e muitas centrais, isso aparece como **falha intermitente**, o tipo mais trabalhoso de achar. Um circuito didático como este também não mostra os reflexos no cabo.
+
+## O quadro: a mensagem inteira
+
+Os bits viajam em pacotes chamados quadros (*frames*). O quadro de dados clássico, com identificador de 11 bits, tem:
+
+| Campo | Bits | Para que serve |
+| --- | --- | --- |
+| Início (SOF) | 1 | Um bit dominante que acorda quem escuta |
+| Identificador | 11 | Diz **que assunto** é e define a prioridade |
+| Controle (RTR, IDE, reservado) | 3 | Tipo do quadro |
+| Tamanho (DLC) | 4 | Quantos bytes de dados seguem |
+| Dados | 0 a 64 | De 0 a 8 bytes de informação |
+| Verificação (CRC e delimitador) | 16 | Detecta erro de transmissão |
+| Confirmação (ACK e delimitador) | 2 | Quem recebeu bem escreve um bit dominante |
+| Fim (EOF) | 7 | Sete bits recessivos |
+
+O identificador não é o endereço de uma central: é o rótulo do conteúdo, como "rotação do motor". Os números e o significado de cada um são escolhidos pelo fabricante. Há ainda uma versão com identificador de 29 bits e a CAN FD, que leva mais dados.
+
+<DeepDive title="Bit de enchimento">
+Depois de cinco bits iguais seguidos, o transmissor insere um bit contrário, que o receptor retira. Isso garante mudanças de nível suficientes para as centrais manterem o sincronismo. Por causa disso, um quadro real é um pouco mais longo do que a soma da tabela.
+</DeepDive>
+
+## Arbitragem: quem passa primeiro
+
+Se duas centrais começam ao mesmo tempo, a <Term id="arbitragem-can">arbitragem</Term> decide no próprio identificador. Todas enviam bit a bit e **leem o barramento enquanto falam**. Quem envia 1 (recessivo) e lê 0 (dominante) percebe que há alguém mais prioritário e se cala. Vence o **menor identificador**, e a mensagem vencedora não sofre nenhum estrago.
+
+<CanArbitration client:visible />
+
+**Tarefa:** com Motor, Painel e Ar-condicionado marcados, avance bit a bit e anote em que bit cada um desiste. Depois marque os Freios. Em que bit a disputa entre freios e motor se resolve?
+
+## Exemplo resolvido
+
+Quanto tempo ocupa um quadro com 8 bytes de dados a 500 kbit/s? Somando a tabela, sem os bits de enchimento:
+
+$$
+1 + 11 + 3 + 4 + 64 + 16 + 2 + 7 = 108\,\text{bits}
+$$
+
+$$
+t = \frac{108}{500.000} = 0{,}000216\,\text{s} \approx 0{,}22\,\text{ms}
+$$
+
+Cabem milhares de mensagens por segundo, e por isso a mesma informação é repetida o tempo todo.
+
+## Na prática
+
+<RealCase title="Falha de comunicação depois de instalar um acessório">
+
+Depois da instalação de um rastreador, o painel passa a acender luzes de vez em quando. O roteiro:
+
+1. Perguntar o que foi mexido. Emendas recentes são o primeiro lugar a olhar.
+2. Com o carro sem energia, medir entre os pinos 6 e 14, se o esquema confirmar que a rede está ali. Perto de 60 Ω: a terminação está inteira, mas pode haver mau contato intermitente.
+3. Balançar o chicote enquanto mede e olhar se a leitura salta.
+4. Desligar o acessório e apagar os códigos. Rodar e ver se voltam.
+5. Com a rede energizada, um osciloscópio mostra o formato do sinal. Um multímetro em tensão mostra só uma média, pouco acima de 2,5 V no CANH e pouco abaixo no CANL, o que serve apenas de indício.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Medir resistência com o carro energizado.** A leitura não vale.
+- **Furar o isolamento dos fios CAN.** A água entra pelo furo e corrói o cobre. Meça nos conectores.
+- **Emendar sem manter o par trançado** ou pendurar um fio extra para alimentar um acessório. CANH e CANL não são fontes de sinal nem de energia.
+- **Trocar uma central por causa de um código de comunicação.** Antes, confira alimentação, massa e fiação dela.
+- **Encostar as pontas de prova nos pinos vizinhos.** O pino 16 do conector é o positivo da bateria, ligado mesmo com a chave desligada.
+- **Mexer perto de conectores de airbag** (geralmente amarelos) sem o procedimento do fabricante.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Com o carro sem energia e o barramento em ordem, quanto o ohmímetro lê entre CANH e CANL, em ohms?',
+      answer: 60,
+      tolerance: 3,
+      unit: 'Ω',
+      explanation: 'São dois terminadores de 120 Ω em paralelo: 60 Ω.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'A leitura entre os pinos 6 e 14 é de 120 Ω. O que ela indica?',
+      options: [
+        {
+          text: 'Há só um terminador no caminho: fio rompido ou resistor faltando',
+          correct: true,
+          feedback: 'As duas falhas dão a mesma leitura. É preciso medir em outro ponto.',
+        },
+        { text: 'O barramento está perfeito', feedback: 'O normal é cerca de 60 Ω.' },
+        { text: 'CANH e CANL estão em curto', feedback: 'Um curto daria perto de 0 Ω.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Três centrais começam a transmitir juntas com os identificadores 0x3D0, 0x0C8 e 0x5A0. Qual continua?',
+      options: [
+        { text: '0x0C8', correct: true, feedback: 'O menor identificador tem os bits dominantes primeiro.' },
+        { text: '0x5A0', feedback: 'É o maior número: desiste já no primeiro bit.' },
+        { text: 'Nenhuma, as três mensagens se estragam', feedback: 'A arbitragem preserva a mensagem vencedora.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Num bit dominante, quais são as tensões típicas?',
+      options: [
+        { text: 'CANH 3,5 V e CANL 1,5 V', correct: true, feedback: 'A diferença é de 2 V.' },
+        { text: 'CANH 2,5 V e CANL 2,5 V', feedback: 'Esse é o repouso, o bit recessivo.' },
+        { text: 'CANH 12 V e CANL 0 V', feedback: 'A CAN trabalha com poucos volts.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'O identificador de um quadro CAN é o endereço da central que deve recebê-lo.',
+      answer: false,
+      explanation: 'Ele identifica o conteúdo. Todas as centrais ouvem, e cada uma escolhe o que usar.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Quanto dura um bit a 500 kbit/s, em microssegundos?',
+      answer: 2,
+      tolerance: 0.05,
+      unit: 'µs',
+      explanation: '1 / 500.000 = 0,000002 s = 2 µs.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- A CAN liga as centrais por um par trançado, CANH e CANL, e todas ouvem tudo.
+- Recessivo: os dois em 2,5 V. Dominante: 3,5 V e 1,5 V. Vale a diferença.
+- Sem energia, a leitura normal é de **60 Ω**; 120 Ω indica um terminador a menos no caminho; perto de 0 Ω, curto.
+- Na disputa, vence o menor identificador, sem estragar a mensagem.
+- Antes de culpar uma central, confira fiação, alimentação e massa.
+
+Na próxima aula, <LinkAula id="m22-automotiva/08-scanner-obd" />, você usa o conector de diagnóstico para perguntar ao carro o que ele percebeu.

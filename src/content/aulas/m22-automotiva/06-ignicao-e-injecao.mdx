@@ -1,0 +1,202 @@
+---
+titulo: Ignição e injeção
+modulo: m22-automotiva
+ordem: 6
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Explicar como a bobina transforma 12 V em milhares de volts
+  - Relacionar tempo de carga, corrente e faísca
+  - Ler o sinal do bico injetor e o que é largura de pulso
+  - Separar falha de faísca de falha de combustível
+  - Trabalhar na ignição sem tomar choque nem estragar peças
+prerequisitos:
+  - m04-passivos/05-indutores-e-circuito-rl
+  - m09-semicondutores/06-transistor-como-chave
+  - m22-automotiva/05-sensores-do-motor
+tags: [ignição, bobina, vela, bico injetor, largura de pulso, alta tensão]
+seguranca: baixa-tensao
+---
+
+O motor treme em marcha lenta, a luz da injeção pisca e falta força na subida. Um cilindro não está queimando. Pode faltar faísca, pode faltar combustível, e trocar as quatro velas "para ver" só acerta por sorte. As duas coisas são comandadas por fios que você consegue medir.
+
+<Callout type="perigo" title="Alta tensão na ignição">
+A ignição produz **dezenas de milhares de volts** do lado da vela e centenas de volts no fio de comando da bobina. O choque assusta, pode fazer você jogar a mão numa correia ou numa parte quente, e é especialmente perigoso para quem usa marca-passo ou outro implante (essas pessoas não devem mexer na ignição ligada). Desligue a chave antes de soltar conector, bobina, cabo ou vela. Nunca segure cabo, bobina ou vela com o motor girando ou dando partida.
+</Callout>
+
+## A ideia: guardar energia e cortar de repente
+
+A <Term id="bobina-de-ignicao">bobina de ignição</Term> é um <Term id="transformador">transformador</Term> com dois enrolamentos no mesmo núcleo de ferro: o **primário**, de poucas voltas e fio grosso, e o **secundário**, com cerca de cem vezes mais voltas. Mas um transformador não funciona com corrente contínua parada. O truque tem dois tempos:
+
+1. **Carga.** A central liga o primário à massa. A corrente sobe aos poucos, como em todo <Term id="indutor">indutor</Term>, e cria um campo magnético.
+2. **Corte.** A central desliga. A corrente tenta continuar, o campo desaba e induz uma tensão alta no primário, cem vezes maior no secundário.
+
+Essa tensão sobe até romper o ar entre os eletrodos da <Term id="vela-de-ignicao">vela</Term>. Aí salta a faísca.
+
+<Model3D
+  part="ignition-coil"
+  annotations
+  explode
+  height={460}
+  caption="Bobina individual sobre a vela, separada: conector, núcleo, primário, secundário, capuz e vela."
+/>
+
+**Explore:** abra a vista explodida e ache a folga da vela e a rosca. Por que a vela precisa de um fio só, o da alta tensão? (A outra ponta do circuito é a própria rosca, aparafusada no motor, que é a massa.)
+
+Em alguns carros há uma bobina para cada cilindro, como a da figura; em outros, um bloco único com cabos de vela.
+
+## As contas
+
+A corrente no primário sobe assim:
+
+$$
+i(t) = \frac{V}{R}\left(1 - e^{-t/\tau}\right) \qquad \tau = \frac{L}{R}
+$$
+
+- $V$: tensão da bateria (V);
+- $R$: resistência do primário (Ω);
+- $L$: indutância do primário, em henry (H);
+- $t$: tempo de carga (s).
+
+E a energia guardada no campo, no instante do corte:
+
+$$
+E = \tfrac{1}{2} L\, i^2
+$$
+
+<DeepDive title="Por que a tensão sobe tanto">
+
+A tensão num indutor é $v = L \cdot \dfrac{di}{dt}$: quanto mais rápido a corrente muda, maior a tensão. No corte, quase 7 A tentam sumir numa fração de milésimo de segundo. No primário a tensão chega a algumas centenas de volts, limitada por uma proteção do transistor; no secundário, multiplicada pela relação de espiras, pode chegar a dezenas de quilovolts. Ela sobe só até a faísca saltar.
+
+</DeepDive>
+
+### Exemplo resolvido
+
+Na simulação, a bateria tem 14 V, o primário 0,7 Ω e 5 mH, e a carga dura 3 ms:
+
+$$
+\tau = \frac{0{,}005}{0{,}7} \approx 7{,}1\,\text{ms} \qquad i = 20 \cdot \left(1 - e^{-3/7{,}1}\right) \approx 6{,}9\,\text{A}
+$$
+
+A resistência do transistor é pequena e a simulação mostra cerca de **6,8 A**. A energia é $\tfrac12 \cdot 0{,}005 \cdot 6{,}8^2 \approx 0{,}115\,\text{J}$: pouca, mas entregue em poucos milésimos de segundo, o bastante para inflamar a mistura.
+
+## Explore: a bobina disparando a vela
+
+<Simulation circuit="m22/bobina-de-ignicao" instruments={['osciloscopio', 'multimetro']} />
+
+Dê play e olhe os três canais: o terminal 1, a tensão na vela e a corrente.
+
+1. Siga um ciclo: a rampa de corrente, o pico no corte, a faísca. Quanto dura a faísca?
+2. Diminua o tempo de carga para **0,6 ms**. Há faísca?
+3. Volte a 3 ms e escolha **vela gasta**. A tensão necessária sobe ou desce?
+4. Teste **vela suja** e **espiras em curto**.
+
+Com tudo em ordem, o terminal 1 fica quase em 0 V durante a carga, salta para perto de **390 V** no corte e fica em torno de **29 V** enquanto a faísca queima, por cerca de **2 ms**. A vela rompe a **12 kV**. Com a folga grande, são precisos quase **22 kV**: a bobina ainda consegue aqui, mas trabalha no limite e pode falhar em aceleração forte. Com carga curta, fuligem ou espiras em curto, a tensão não chega lá e o cilindro **falha**.
+
+O simulador simplifica: não mostra as oscilações no fim da faísca que um osciloscópio real mostra, e os valores variam de motor para motor. A central de verdade também ajusta o tempo de carga conforme a tensão da bateria e escolhe **quando** cortar, o chamado avanço da ignição, a partir da rotação, da carga e da temperatura.
+
+## Injeção: o tempo é a dose
+
+O <Term id="bico-injetor">bico injetor</Term> é um <Term id="solenoide">solenoide</Term> que levanta uma agulha. O combustível chega sob pressão constante, de modo que a quantidade depende de **quanto tempo** o bico fica aberto. Esse tempo de comando é a <Term id="largura-de-pulso">largura de pulso</Term>.
+
+Como na ignição, o positivo chega ao bico pela fiação do carro e a central liga o outro fio à massa. O tipo mais comum, de alta impedância, mede tipicamente **12 a 16 Ω**.
+
+<Simulation circuit="m22/injecao" instruments={['osciloscopio', 'multimetro']} />
+
+**Tarefa:** com 850 rpm e pulso de 3 ms, olhe o fio de comando e a corrente. Depois mude o pulso para 10 ms e teste cada defeito do bico.
+
+No repouso o fio de comando está em **14 V** (não há corrente, então não há queda na bobina). Ligado, vai a quase **0 V**, e a corrente sobe até cerca de **0,94 A**. No corte aparece um pico de cerca de **60 V**. A agulha demora a levantar: o pulso é de 3 ms, mas o bico fica aberto cerca de **2,2 ms** e entrega uns **6,6 mm³**. Com 10 ms, fica aberto cerca de 9,2 ms e entrega quase 28 mm³.
+
+Repare nos defeitos **entupido** e **agulha travada**: o sinal elétrico fica **igual**. O osciloscópio confirma o comando e a bobina, não o combustível que sai. Para isso existem os testes de vazão em bancada. Já a bobina interrompida zera a corrente, e o multímetro em ohms acha o defeito com o conector solto.
+
+### Quando cada um acontece
+
+Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A 850 rpm isso dá cerca de 7 ciclos por segundo, um a cada 141 ms; a 6.000 rpm, um a cada 20 ms. Um pulso de 10 ms ocupa 7% do ciclo em marcha lenta e metade dele a 6.000 rpm. A central calcula o pulso com o que leu nos sensores (MAP, rotação, temperatura) e corrige com a sonda lambda.
+
+## Na prática
+
+<RealCase title="O cilindro que falha">
+
+1. Leia os códigos. Um código de falha num cilindro específico já reduz a busca.
+2. Com o motor **desligado e frio**, troque a bobina (ou o cabo) com a de outro cilindro. Se a falha mudar junto, achou.
+3. Faça o mesmo com a vela e olhe os eletrodos: fuligem, óleo, desgaste, folga fora do manual, isolador trincado.
+4. Para testar faísca, use um **centelhador de teste** ligado a um bom ponto de massa, conforme o manual, e siga a instrução de desativar a injeção. Não encoste a vela no motor segurando com a mão.
+5. Se a faísca está boa, confira o bico: resistência, comando (há uma lâmpada de teste própria, a "noid") e, se preciso, vazão.
+6. Faísca e combustível certos e o cilindro ainda falha: meça a compressão. O defeito é mecânico.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Puxar cabo ou bobina com o motor funcionando** para "ver qual cilindro falha". Há risco de choque, e a alta tensão sem caminho pode furar o isolamento da bobina e danificar a central.
+- **Dar partida repetidas vezes sem faísca** com os bicos ativos. O combustível cru vai para o escapamento e pode estragar o catalisador.
+- **Ligar a ponta do osciloscópio na saída de alta tensão.** Nunca. Para o secundário existem sensores capacitivos próprios, que não tocam o condutor. No primário, o pico de centenas de volts exige ponta atenuadora adequada.
+- **Soltar uma linha de combustível sem aliviar a pressão.** Siga o manual, sem chama nem faísca por perto, com extintor à mão.
+- **Vela com a especificação errada**, ou apertada sem torque: pode estragar a rosca do cabeçote.
+- **Bobina ligada com a chave e motor parado** por muito tempo, em sistemas antigos sem proteção, esquenta e queima.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Em que instante a bobina gera a alta tensão?',
+      options: [
+        { text: 'Quando a central corta a corrente do primário', correct: true, feedback: 'O campo desaba depressa e induz a tensão.' },
+        { text: 'Durante toda a carga', feedback: 'Na carga a corrente sobe devagar e a tensão induzida é pequena.' },
+        { text: 'Com a corrente contínua parada', feedback: 'Sem variação não há indução.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma bobina de 5 mH é cortada com 6 A. Quanta energia ela guardava, em milijoules?',
+      answer: 90,
+      tolerance: 1,
+      unit: 'mJ',
+      explanation: 'E = ½ × 0,005 × 6² = 0,09 J = 90 mJ.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que acontece com a tensão necessária para a faísca quando a folga da vela aumenta com o desgaste?',
+      options: [
+        { text: 'Aumenta, e a bobina trabalha mais perto do limite', correct: true, feedback: 'Mais ar entre os eletrodos pede mais tensão para romper.' },
+        { text: 'Diminui', feedback: 'É o contrário.' },
+        { text: 'Não muda', feedback: 'A folga influencia diretamente.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Se o sinal elétrico do bico está normal no osciloscópio, o bico certamente entrega a quantidade certa.',
+      answer: false,
+      explanation: 'Um bico entupido ou travado pode ter o mesmo sinal elétrico.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Num motor de quatro tempos a 3.000 rpm, quantos milissegundos dura o ciclo de um cilindro (duas voltas)?',
+      answer: 40,
+      tolerance: 0.5,
+      unit: 'ms',
+      explanation: '3.000 rpm são 50 voltas por segundo; duas voltas levam 2/50 = 0,04 s = 40 ms.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual é a forma segura de verificar se há faísca?',
+      options: [
+        { text: 'Com a chave desligada, ligar um centelhador de teste à massa e seguir o manual', correct: true, feedback: 'A faísca tem um caminho definido e você não toca em nada.' },
+        { text: 'Segurar a vela perto do motor durante a partida', feedback: 'Risco de choque.' },
+        { text: 'Puxar o cabo com o motor ligado', feedback: 'Risco de choque e de dano à bobina e à central.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- A bobina carrega o primário e, no corte, gera milhares de volts no secundário.
+- Tempo de carga curto, vela suja ou bobina em curto: falta faísca. Folga grande exige mais tensão.
+- No bico, a quantidade de combustível é dada pela largura de pulso.
+- Sinal elétrico bom não garante vazão boa.
+- Ignição é alta tensão: chave desligada para mexer, nada na mão durante a partida.
+
+Na aula seguinte, a rede CAN leva essas informações de uma central a outra, e o scanner as mostra para você.
