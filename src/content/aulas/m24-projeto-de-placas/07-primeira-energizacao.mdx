@@ -1,0 +1,111 @@
+---
+titulo: "Primeira energização"
+modulo: m24-projeto-de-placas
+ordem: 7
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Inspecionar a placa antes de ligar
+  - Medir curto entre alimentação e terra com o multímetro
+  - Ligar com limite de corrente e comparar com o esperado
+  - Localizar a falha a partir das leituras
+prerequisitos:
+  - m24-projeto-de-placas/06-solda-smd
+  - m03-medicoes/06-protoboard-e-fonte-de-bancada
+tags: [energização, curto, fonte de bancada, teste]
+seguranca: baixa-tensao
+rascunho: false
+---
+
+import PrimeiraEnergizacao from '../../../lessons/m24/PrimeiraEnergizacao.tsx';
+
+A placa está soldada e a fonte, do lado. O impulso é ligar. Trinta segundos de medida antes disso decidem se um erro vira um conserto ou uma peça queimada.
+
+## A ideia: nunca dar à placa mais corrente do que ela precisa
+
+Uma fonte de bancada com **limite de corrente** é um fusível ajustável: se houver um curto, a tensão cai e a corrente para no limite. O módulo pede cerca de 71 mA com o relé ligado, então 100 mA de limite bastam.
+
+## O roteiro
+
+1. **Olhar.** Lupa em todas as juntas: pontes, bolinhas, peça invertida (diodo, LED, capacitor, transistor).
+2. **Medir desligado.** Resistência entre VCC e GND. Um valor perto de zero é curto. Capacitores fazem o valor subir aos poucos.
+3. **Ligar limitado.** Ajuste 5 V e 100 mA antes de conectar. Se a fonte entrar em limite, desligue.
+4. **Testar as funções**, uma por vez, anotando tensões e correntes.
+
+## Explore: quatro placas, algumas com defeito
+
+<PrimeiraEnergizacao client:visible />
+
+## Exemplo resolvido: onde está o curto?
+
+A resistência entre VCC e GND é 0,4 Ω. Olhe primeiro as peças ligadas entre as duas redes: C1. Se não houver nada visível, injete uma corrente baixa (100 mA) e meça a queda em milivolts em vários pontos do caminho: quanto mais perto do curto, menor a queda entre VCC e GND.
+
+<RealCase title="O curto que a fonte de celular não perdoou">
+
+Uma placa com uma ponte entre alimentação e terra foi ligada direto num carregador de 2 A. A trilha fina esquentou até descolar antes que alguém tirasse o plugue. Com o limite em 100 mA, o mesmo defeito teria aparecido só como uma leitura estranha na fonte.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ajustar o limite depois de conectar.** Ajuste antes.
+- **Medir resistência com a placa ligada.** A leitura sai errada e o instrumento pode sofrer.
+- **Trocar a peça queimada sem achar a causa.**
+- **Pôr o dedo para “sentir o que esquenta”.** Aproxime sem encostar; componentes em curto queimam a pele.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      "type": "ordenar",
+      "prompt": "Ordene a primeira energização.",
+      "items": [
+        "Inspecionar com lupa",
+        "Medir a resistência entre VCC e GND",
+        "Ligar com limite de corrente",
+        "Testar as funções"
+      ]
+    },
+    {
+      "type": "multipla",
+      "prompt": "A fonte entrou em limite de corrente ao ligar. O que fazer?",
+      "options": [
+        {
+          "text": "Desligar e procurar o curto",
+          "correct": true,
+          "feedback": "O limite segurou o dano; agora ache a causa."
+        },
+        {
+          "text": "Aumentar o limite",
+          "feedback": "Só aumenta o estrago."
+        },
+        {
+          "text": "Esperar aquecer para achar a peça",
+          "feedback": "É arriscado e pode destruir a placa."
+        }
+      ]
+    },
+    {
+      "type": "numerica",
+      "prompt": "O módulo consome 71 mA em 5 V. Qual a potência em watts?",
+      "answer": 0.355,
+      "tolerance": 0.05,
+      "unit": "W",
+      "explanation": "5 × 0,071 = 0,355 W."
+    },
+    {
+      "type": "vf",
+      "prompt": "Uma resistência que começa baixa e vai subindo entre VCC e GND é sempre um curto.",
+      "answer": false,
+      "explanation": "É o comportamento de um capacitor carregando pela corrente do multímetro."
+    }
+  ]}
+/>
+
+## Resumo
+
+- Inspecione, meça desligado, ligue limitado e só então teste.
+- O limite de corrente transforma um curto numa leitura.
+- Compare com o esperado: cerca de 71 mA com o relé ligado.
+- Ache a causa antes de trocar peças.
