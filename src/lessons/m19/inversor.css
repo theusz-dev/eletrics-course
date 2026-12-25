@@ -1,0 +1,83 @@
+/* Inversor.tsx: frequency inverter in V/f, lesson 19.5. */
+
+.inversor__body {
+  align-items: start;
+}
+
+@media (min-width: 52rem) {
+  .inversor__body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+
+  .inversor__status {
+    grid-column: 1 / -1;
+  }
+}
+
+.inversor__readings {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.inversor__readings dd {
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.lw .inversor__figure {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+}
+
+.inversor__figure svg {
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.inversor__axis {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.inversor__tick {
+  fill: var(--fg-muted);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.inversor__tick--start {
+  text-anchor: start;
+}
+
+.inversor__tick--end {
+  text-anchor: end;
+}
+
+.inversor__curve {
+  fill: none;
+  stroke: var(--copper);
+  stroke-width: 2.5;
+}
+
+.inversor__curve--rated {
+  stroke: var(--fg-subtle);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.5;
+}
+
+.inversor__load {
+  stroke: var(--info);
+  stroke-width: 1.75;
+}
+
+.inversor__point {
+  fill: var(--copper);
+  stroke: var(--bg);
+  stroke-width: 2;
+}

@@ -1,0 +1,224 @@
+---
+titulo: Partida estrela-triângulo
+modulo: m19-comandos-eletricos
+ordem: 4
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar por que ligar em estrela na partida reduz a corrente e o torque a um terço
+  - Ler a força e o comando com três contatores e um temporizador
+  - Escolher um tempo de troca que não devolva o pico de corrente
+  - Reconhecer quando a estrela-triângulo não serve
+prerequisitos:
+  - m19-comandos-eletricos/02-partida-direta
+  - m08-motores/03-motor-de-inducao-trifasico
+tags: [estrela-triângulo, corrente de partida, torque de partida, temporizador, contator, motor trifásico]
+seguranca: rede
+rascunho: false
+---
+
+import { currentSeries, speedSeries } from '../../../lessons/m19/estrela-triangulo-curvas';
+
+<Callout type="seguranca-rede">
+
+Faça esta aula no simulador ou numa bancada protegida. Antes de tocar num painel real, desligue o disjuntor, sinalize e bloqueie, teste a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, e nunca trabalhe sozinho. Painel energizado é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
+
+</Callout>
+
+Toda vez que o ventilador grande de um galpão liga, as lâmpadas piscam. O motor está puxando, por um instante, várias vezes a corrente normal, e a rede do prédio sente. Uma das soluções mais antigas para isso não usa eletrônica: só três contatores e um temporizador.
+
+## A ideia: começar com menos tensão em cada bobina
+
+O motor tem três bobinas. Na <Term id="ligacao-triangulo">ligação triângulo</Term>, cada uma recebe os 220 V entre duas fases. Na <Term id="ligacao-estrela">ligação estrela</Term>, cada uma fica entre uma fase e o ponto comum, com 127 V.
+
+A <Term id="partida-estrela-triangulo">partida estrela-triângulo</Term> liga o motor em estrela para arrancar e, depois que ele ganhou velocidade, passa para triângulo, onde ele trabalha.
+
+Duas condições são obrigatórias:
+
+- o motor precisa ter as **seis pontas** acessíveis na caixa de ligação (U1, V1, W1, U2, V2, W2);
+- a tensão de triângulo da placa precisa ser a da rede. Numa rede de 220 V, um motor 220/380 V serve; um 380/660 V serve em rede de 380 V.
+
+## Um terço da corrente, um terço do torque
+
+Cada bobina recebe a tensão dividida por $\sqrt{3}$:
+
+$$
+V_Y = \frac{V}{\sqrt{3}} = \frac{220}{1{,}73} \approx 127\,\text{V}
+$$
+
+em que $V$ é a tensão entre fases e $V_Y$ a tensão em cada bobina em estrela. A corrente **na linha** cai a um terço, e o <Term id="torque">torque</Term> também, porque ele varia com o quadrado da tensão:
+
+$$
+\frac{I_Y}{I_\Delta} = \frac{1}{3} \qquad \frac{T_Y}{T_\Delta} = \left(\frac{1}{\sqrt{3}}\right)^2 = \frac{1}{3}
+$$
+
+em que $I$ é a corrente de linha, $T$ o torque, e os índices $Y$ e $\Delta$ indicam estrela e triângulo.
+
+<DeepDive title="Por que um terço, se a tensão cai só 1,73 vez">
+
+Em estrela, a corrente de linha é a própria corrente da bobina, que caiu $\sqrt{3}$ vez. Em triângulo, a linha alimenta duas bobinas defasadas, e a corrente de linha é $\sqrt{3}$ vezes a da bobina. Juntando as duas coisas: $\sqrt{3} \times \sqrt{3} = 3$.
+
+</DeepDive>
+
+## A força e o comando
+
+Na força há três contatores:
+
+- **K1 (principal):** leva as fases a U1, V1 e W1;
+- **K3 (estrela):** une W2, U2 e V2;
+- **K2 (triângulo):** liga W2 a L1, U2 a L2 e V2 a L3.
+
+K2 e K3 fechados juntos seriam um curto entre fases. Por isso eles têm intertravamento, elétrico pelo 21-22 de cada um e, no painel, também mecânico (aula <LinkAula id="m19-comandos-eletricos/03-reversao-de-sentido" />).
+
+No comando entra o <Term id="rele-temporizador">relé temporizador</Term> KT, com retardo na energização: ele começa a contar quando recebe tensão e só depois do tempo ajustado muda os contatos, o **15-16 (NF)** e o **15-18 (NA)**. A sequência é:
+
+1. Aperte B1: atracam K1 e K3 (estrela), e KT começa a contar. K1 faz o selo.
+2. Fim do tempo: o 15-16 solta K3.
+3. K3 volta ao repouso, o 21-22 dele fecha, e o 15-18 liga K2 (triângulo).
+
+O relé térmico desta montagem fica **no ramo das bobinas**, entre K1 e o motor, e não na linha. Ali passa a corrente de bobina, que é a de linha dividida por $\sqrt{3}$. Para o motor de 3,02 A de placa, o ajuste é cerca de 1,75 A. Em outras montagens o relé fica na linha, antes de K1, e se ajusta nos 3,02 A: confira no diagrama qual é o caso.
+
+## Explore: partida e troca
+
+A carga começa em 2 N·m e o temporizador em 5 s. O simulador não calcula o transitório do instante da troca, que no motor real pode dar um pico curto além do que aparece aqui.
+
+<Simulation
+  circuit="m19/estrela-triangulo"
+  height={520}
+  instruments={[{ kind: 'grafico', series: ['IL'] }, 'multimetro']}
+/>
+
+1. Aperte o play (▶), depois aperte e solte **B1**. Quais contatores atracaram? Qual a corrente na fase L1 (clique em F1)?
+2. Espere o temporizador. Que contator sai, qual entra, e o que a corrente faz?
+3. Aperte B0, reinicie, ponha o **tempo** em 2 s e repita. Compare o pico na troca.
+4. Ponha o tempo em 5 s e a **carga** em 4 N·m. O motor gira em estrela?
+
+O que você deve ver: em estrela, a corrente de partida é de cerca de 6,4 A. Com 2 N·m de carga, o motor chega a uns 1.680 rpm e a troca para triângulo, aos 5 s, dá um pico de cerca de 4,2 A, assentando em 1.764 rpm e 1,9 A. Com a troca aos 2 s, o motor ainda está lento, e o pico sobe para cerca de 12 A. Com 4 N·m, o motor **não sai do lugar** em estrela: fica parado puxando 6,4 A e só parte na troca, com o pico inteiro de 19 A.
+
+## Comparando com a partida direta
+
+Os gráficos abaixo vêm do mesmo circuito. A partida direta é o temporizador em zero, que vai logo para triângulo.
+
+<Plot data={currentSeries()} title="Corrente de linha na partida, carga de 2 N·m" />
+
+<Plot data={speedSeries()} title="Rotação na partida, carga de 2 N·m" />
+
+A direta arranca com 19 A e gira quase na hora. A estrela-triângulo arranca com 6,4 A e demora mais. Você troca pressa por um pico menor.
+
+### Exemplo resolvido: a carga cabe em estrela?
+
+No simulador, o torque de partida desse motor em triângulo é de cerca de 11,9 N·m. Em estrela:
+
+$$
+T_Y = \frac{11{,}9\,\text{N·m}}{3} \approx 4\,\text{N·m}
+$$
+
+em que $T_Y$ é o torque de partida em estrela. Uma carga de 2 N·m, mais um pouco de atrito, cabe: sobra torque para acelerar. Uma carga de 4 N·m, somada ao atrito, já passa do que a estrela entrega, e o eixo não sai do lugar. Os catálogos dão o torque de partida de cada motor; use o do seu, e não este número.
+
+## Como escolher o tempo
+
+O certo é trocar quando o motor **parou de acelerar** em estrela, perto da rotação final. Com o motor girando, dá para ouvir o som se estabilizar e ver a corrente cair no alicate amperímetro. Cedo demais, o pico volta. Tarde demais, o motor fica fraco e, se a carga for alta para a estrela, esquenta.
+
+## Quando não serve
+
+- **Carga pesada desde o início:** esteira carregada, britador, compressor partindo sob pressão. Um terço do torque não move.
+- **Motor sem as seis pontas**, ou cuja tensão de triângulo não é a da rede.
+- **Carga que perde velocidade depressa** na troca, quando o motor fica um instante sem energia: o segundo pico volta grande.
+- **Quando se quer rampa ajustável ou parada suave:** aí entram o soft-starter e o inversor, na próxima aula.
+
+Bombas centrífugas e ventiladores costumam servir, porque pedem pouco torque em baixa rotação. A carga do simulador é constante; a de um ventilador cresce com a velocidade, o que ajuda ainda mais.
+
+<RealCase title="O ventilador que desarmava na troca">
+
+Num aviário, o disjuntor do exaustor desarmava de vez em quando, sempre alguns segundos depois de ligar. O eletricista cronometrou a partida: o temporizador estava em 2 s, e o exaustor, com a hélice grande, levava bem mais para ganhar velocidade. A troca acontecia cedo, com um pico quase de partida direta. Ele ajustou o tempo ouvindo o motor estabilizar e conferiu a corrente com o alicate.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar um motor de 220/380 V em estrela-triângulo numa rede de 380 V:** em triângulo cada bobina receberia 380 V e queimaria.
+- **Trocar a ordem das pontas no K2:** o motor tranca ou puxa corrente alta. Confira o diagrama ponta por ponta.
+- **Ajustar o térmico no valor errado** para o lugar onde ele está ligado.
+- **Tirar o intertravamento entre K2 e K3.**
+- **Deixar em estrela por muito tempo** com carga: o motor aquece sem torque suficiente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Um motor puxa 36 A na partida direta. Quanto puxa, na linha, partindo em estrela?',
+      answer: 12,
+      tolerance: 0.03,
+      unit: 'A',
+      explanation: 'Um terço: 36 ÷ 3 = 12 A.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'O torque de partida em triângulo é 30 N·m. Qual o torque em estrela?',
+      answer: 10,
+      tolerance: 0.03,
+      unit: 'N·m',
+      explanation: 'O torque também cai a um terço: 30 ÷ 3 = 10 N·m.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Qual motor serve para estrela-triângulo numa rede de 220 V?',
+      options: [
+        {
+          text: 'Um 220/380 V com seis pontas',
+          correct: true,
+          feedback: 'Em triângulo, cada bobina recebe os 220 V para os quais foi feita.',
+        },
+        {
+          text: 'Um 127/220 V com seis pontas',
+          feedback: 'Em triângulo, a bobina de 127 V receberia 220 V.',
+        },
+        {
+          text: 'Qualquer motor de três fios',
+          feedback: 'É preciso ter as duas pontas de cada bobina.',
+        },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O pico de corrente na troca está quase igual ao da partida direta. O que verificar primeiro?',
+      options: [
+        {
+          text: 'Se o tempo do temporizador está curto demais, ou a carga alta demais para a estrela',
+          correct: true,
+          feedback: 'Nos dois casos o motor está lento quando o triângulo entra.',
+        },
+        {
+          text: 'Se o térmico está ajustado alto',
+          feedback: 'O ajuste do térmico não muda a corrente do motor.',
+        },
+        {
+          text: 'Se o selo de K1 está ligado',
+          feedback: 'Sem selo o motor nem ficaria ligado até a troca.',
+        },
+      ],
+    },
+    {
+      type: 'associar',
+      prompt: 'Associe cada aparelho à sua função.',
+      pairs: [
+        ['K1', 'Leva as fases a U1, V1 e W1'],
+        ['K3', 'Une W2, U2 e V2'],
+        ['K2', 'Leva W2, U2 e V2 às fases'],
+        ['KT', 'Decide o momento da troca'],
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Em estrela cada bobina recebe $1/\sqrt{3}$ da tensão: **corrente e torque de partida a um terço**.
+- Precisa de motor de **seis pontas** que trabalhe em triângulo na tensão da rede.
+- **K1 + K3** partem, o temporizador solta K3, e **K1 + K2** trabalham. K2 e K3 são intertravados.
+- Troque quando o motor parar de acelerar; cedo demais, o pico volta.
+- Não serve para carga que exige torque desde o zero.
+
+Próxima aula: <LinkAula id="m19-comandos-eletricos/05-soft-starter-e-inversor" />.

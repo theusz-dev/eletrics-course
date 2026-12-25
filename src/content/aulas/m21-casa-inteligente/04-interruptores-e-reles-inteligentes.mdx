@@ -1,0 +1,160 @@
+---
+titulo: Interruptores e relés inteligentes
+modulo: m21-casa-inteligente
+ordem: 4
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Identificar fase, neutro e retorno na caixa 4×2
+  - Escolher entre relé com neutro e sem neutro
+  - Prever o resultado de uma ligação errada
+  - Lidar com cargas indutivas, interruptor paralelo e falta de espaço
+prerequisitos:
+  - m12-microcontroladores/06-automacao-residencial
+  - m17-projetos/02-escada-interruptor-paralelo
+tags: [relé inteligente, interruptor, caixa 4x2, neutro, carga indutiva]
+seguranca: rede
+---
+
+import CaixaInteligente from '../../../lessons/m21/CaixaInteligente';
+
+<Callout type="seguranca-rede">
+Desligue o disjuntor do circuito, teste a ausência de tensão com um instrumento que você acabou de conferir numa tomada energizada, sinalize o quadro e não trabalhe sozinho em rede energizada. Sem segurança para identificar os fios, chame um eletricista habilitado.
+</Callout>
+
+Você comprou um relé minúsculo para pôr atrás do interruptor, abriu a caixa 4×2 e encontrou três fios, nenhum com a cor que o manual mostra. Ou só dois: falta o neutro. É aqui que a maioria das instalações de automação para.
+
+## A ideia: o relé mora atrás do interruptor
+
+O <Term id="rele">relé</Term> inteligente é um interruptor comandado por rádio, com uma fonte pequena dentro. Ele faz duas coisas ao mesmo tempo: **alimenta a própria eletrônica** e **abre ou fecha** o caminho para a lâmpada. O interruptor antigo continua na parede, ligado à entrada de comando, para acender mesmo sem celular.
+
+Os fios da caixa:
+
+- **Fase**: o fio com tensão em relação à terra. É ele que o interruptor deve cortar.
+- **<Term id="retorno">Retorno</Term>**: sai do interruptor e vai até a lâmpada.
+- **<Term id="neutro">Neutro</Term>**: fecha o circuito. Em muitas casas ele vai direto do quadro à lâmpada e não passa pela caixa do interruptor.
+
+As cores ajudam, mas não provam nada: meça. A aula <LinkAula id="m00-comece-aqui/02-seguranca-em-eletricidade" /> mostra o cuidado básico.
+
+## Com neutro e sem neutro
+
+**Com neutro**, o relé recebe fase e neutro o tempo todo. Sua alimentação não depende da lâmpada. É o mais estável.
+
+**Sem neutro**, o relé fica em série com a lâmpada e se alimenta por uma corrente pequena que passa por ela mesmo desligada. Uma lâmpada incandescente nem percebe. Uma LED pode piscar ou ficar acesa fraquinha, porque o capacitor da fonte dela carrega com essa corrente e descarrega num clarão. O fabricante costuma indicar uma carga mínima ou um **capacitor de desvio** (ligado em paralelo com a lâmpada, próprio para rede) para resolver.
+
+## Explore: ligue o relé
+
+<CaixaInteligente client:visible />
+
+1. No modelo com neutro, ligue **Fase** em L, **Neutro** em N e o **retorno** na saída. Funciona?
+2. Troque fase e neutro entre L e N. A lâmpada acende, mas o que continua energizado com ela apagada?
+3. Ligue o neutro na saída com a fase em L. O que acontece quando o relé fecha?
+4. Desmarque **A caixa tem fio neutro** e escolha o modelo sem neutro. Ligue a fase em L e o retorno na saída.
+
+O passo 2 é o mais traiçoeiro, porque **parece certo**: a luz acende e apaga. Mas com o relé cortando o neutro, o soquete continua com fase e a troca de lâmpada vira risco de choque.
+
+## Cargas indutivas
+
+Motor de ventilador, bomba, eletroválvula e transformador são <Term id="indutor">indutivos</Term>. Ao abrir o circuito, a bobina tenta manter a corrente e gera um pico de tensão, com faísca nos contatos. Cuidados:
+
+- Confira no manual a **corrente máxima para carga indutiva**, quase sempre bem menor que a de carga resistiva.
+- Motor consome várias vezes a corrente nominal ao partir.
+- Para cargas pesadas, o relé comanda a bobina de um <Term id="contator">contator</Term>, que é quem carrega a carga. Veja <LinkAula id="m05-magnetismo/06-reles-e-contatores" />.
+- Proteção contra o pico (um supressor próprio para rede) pode ser indicada pelo fabricante.
+
+Chuveiro nunca vai num relé de caixa: a corrente é alta demais.
+
+## Paralelo e intermediário
+
+Numa escada com <Term id="interruptor-paralelo">dois interruptores</Term>, o relé fica numa caixa só, e a segunda posição de comando vira uma entrada de interruptor ou um botão sem fio. Refazer os paralelos com o relé no meio, sem esquema, é a receita para um deles ficar "ao contrário". Desenhe antes, com os fios identificados.
+
+## Espaço na caixa
+
+A caixa 4×2 já tem os fios, as emendas e o interruptor. O relé precisa caber **sem forçar** os fios nem esmagar a isolação, com o rádio longe de placas metálicas. Se não couber, use uma caixa mais funda, instale o relé junto à lâmpada (onde costuma haver neutro) ou um módulo no quadro. Emendas com conector adequado, nunca só fita.
+
+## Exemplo resolvido: o relé aguenta?
+
+Um ventilador de teto de 120 W em 127 V, com uma luz LED de 20 W, num relé de 10 A resistivo e 2 A indutivo (valores de exemplo, leia os do seu).
+
+**1. Corrente nominal do motor:**
+
+$$
+I = \frac{P}{V \cdot fp} \approx \frac{120}{127 \times 0{,}7} \approx 1{,}35\,\text{A}
+$$
+
+onde $fp$ é o <Term id="fator-de-potencia">fator de potência</Term>, aqui um valor típico.
+
+**2. Comparar:** 1,35 A está abaixo de 2 A, mas a partida pode pedir várias vezes isso por instantes. O relé precisa estar especificado para motor; se o manual não falar em motor, use um contator ou um módulo próprio para ventilador, que também trata da velocidade.
+
+<RealCase title="A lâmpada que piscava de madrugada">
+
+Depois de instalar um relé sem neutro, a lâmpada LED do quarto passou a dar um clarão a cada poucos segundos. Nada estava solto: era a corrente de alimentação do relé carregando o capacitor da lâmpada. As saídas, em ordem: conferir a carga mínima no manual, instalar o capacitor de desvio indicado pelo fabricante, ou puxar o neutro até a caixa e trocar para o modelo com neutro.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar fase por neutro.** Funciona, mas o soquete fica energizado.
+- **Usar o neutro de outro circuito.** Pode sobrecarregá-lo e faz o <Term id="dr">DR</Term> desarmar, além de deixar um fio energizado mesmo com "o disjuntor certo" desligado.
+- **Fio de proteção (terra) como neutro.** Nunca. O terra não é caminho de corrente de trabalho.
+- **Relé apertado, com emendas sem conector.** Aquecimento e mau contato.
+- **Sem comando físico.** Ligue o interruptor na entrada do relé para a luz não depender do Wi-Fi.
+- **Ligar algo em carga maior do que a do manual.** Os contatos colam ou queimam.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Qual fio o relé deve cortar na saída para a lâmpada?',
+      options: [
+        { text: 'A fase', correct: true, feedback: 'Assim o soquete fica sem tensão com a luz apagada.' },
+        { text: 'O neutro', feedback: 'O soquete continuaria com fase.' },
+        { text: 'O terra', feedback: 'O terra nunca é comutado.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'No relé sem neutro, passa uma pequena corrente pela lâmpada mesmo apagada.',
+      answer: true,
+      explanation: 'É como o relé alimenta a própria eletrônica.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Uma bomba de 3 A nominais, relé com 2 A para carga indutiva. O que fazer?',
+      options: [
+        { text: 'O relé comanda um contator, que carrega a bomba', correct: true, feedback: 'O contator é dimensionado para a partida do motor.' },
+        { text: 'Ligar direto, porque o relé diz 10 A', feedback: 'Os 10 A valem para carga resistiva.' },
+        { text: 'Ligar dois relés em paralelo', feedback: 'Contatos não dividem a corrente por igual nem fecham juntos.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma carga resistiva de 1.270 W em 127 V. Qual a corrente?',
+      answer: 10,
+      tolerance: 0.1,
+      unit: 'A',
+      explanation: 'I = 1.270 ÷ 127 = 10 A.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'A caixa só tem fase e retorno. Uma opção segura é:',
+      options: [
+        { text: 'Relé sem neutro compatível com a lâmpada, ou puxar o neutro', correct: true, feedback: 'Ou instalar o relé junto da lâmpada.' },
+        { text: 'Usar o fio terra como neutro', feedback: 'Nunca: é perigoso e desarma o DR.' },
+        { text: 'Pegar o neutro de outra caixa qualquer', feedback: 'Misturar circuitos cria riscos.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- Meça e identifique fase, neutro e retorno; a cor não basta.
+- O relé **com neutro** é o mais estável; o **sem neutro** exige lâmpada compatível.
+- A saída corta a **fase**; juntar fase e neutro é curto.
+- Carga indutiva tem limite menor; para motores grandes, **contator**.
+- Deixe o interruptor físico funcionando e não force o relé na caixa.
+
+Com a casa comandada, o próximo passo é saber quanto ela gasta: <LinkAula id="m21-casa-inteligente/05-medir-o-consumo-da-casa" />.

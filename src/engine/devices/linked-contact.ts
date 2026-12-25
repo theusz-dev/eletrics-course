@@ -26,7 +26,7 @@ export default defineDevice({
       closed: { label: 'Contato fechado' },
     },
   },
-  links: { of: ['contactor-coil', 'thermal-overload'] },
+  links: { of: ['contactor-coil', 'thermal-overload', 'timer-relay', 'safety-relay'] },
   create({ params, pins: [a, b] }) {
     let actuator: Actuator | undefined;
     const sense = () => (actuator?.active ?? false) !== bool(params, 'normallyClosed');
