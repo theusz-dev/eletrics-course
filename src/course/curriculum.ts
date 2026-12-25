@@ -559,4 +559,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-esteira-de-separacao', 'Oficina: a esteira de separação'],
     ],
   ),
+  mod(
+    'm34-telas-e-displays',
+    5,
+    'Telas e displays',
+    'Como uma tela forma a imagem, vista pixel a pixel: LEDs e sete segmentos, cristal líquido, matriz ativa, luz de fundo, OLED, papel eletrônico, toque, sinais de vídeo e um placar montado na bancada.',
+    'lupa',
+    [
+      ['01-do-pixel-a-imagem', 'Do pixel à imagem'],
+      ['02-leds-sete-segmentos-e-multiplexacao', 'LEDs, sete segmentos e multiplexação'],
+      ['03-cristal-liquido', 'Cristal líquido: a persiana de luz'],
+      ['04-matriz-ativa', 'A matriz ativa: um transistor por subpixel'],
+      ['05-luz-de-fundo-e-escurecimento-local', 'Luz de fundo e escurecimento local'],
+      ['06-oled', 'OLED: cada ponto é uma luz'],
+      ['07-papel-eletronico', 'Papel eletrônico'],
+      ['08-toque-resistivo-e-capacitivo', 'Toque resistivo e capacitivo'],
+      ['09-sinais-de-video', 'Do processador à tela: sinais e taxas', 'A'],
+      ['10-oficina-placar-com-display', 'Oficina: um placar com display'],
+    ],
+  ),
 ];
