@@ -17,7 +17,8 @@ export const FULL_SWING = 0.3;
 const STEP = 0.001;
 
 /** Speed relative to the middle of the swing: slower near the ends. */
-const mobility = (white: number) => 0.35 + 0.65 * Math.sin(Math.PI * Math.min(Math.max(white, 0), 1));
+const mobility = (white: number) =>
+  0.35 + 0.65 * Math.sin(Math.PI * Math.min(Math.max(white, 0), 1));
 
 /** How much slower the particles are when cold (1 at 25 °C, about 2,8 at 10 °C). */
 export const coldFactor = (celsius: number) => Math.pow(2, (25 - celsius) / 10);
@@ -33,7 +34,7 @@ const MEAN = (() => {
 /** Applies a voltage for some seconds and returns the new state. */
 export function pulse(white: number, volts: number, seconds: number, celsius = 25): number {
   let w = white;
-  const rate = (volts / DRIVE / FULL_SWING / MEAN) / coldFactor(celsius);
+  const rate = volts / DRIVE / FULL_SWING / MEAN / coldFactor(celsius);
   for (let t = 0; t < seconds - 1e-9; t += STEP) {
     w += rate * mobility(w) * Math.min(STEP, seconds - t);
     if (w <= 0) return 0;

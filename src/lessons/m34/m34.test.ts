@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { Simulator } from '../../engine/analysis/simulator';
-import { lineTime, passiveContrast, selectionRatio, tilt, transmission, twist, V10, V90 } from './cristal';
+import {
+  lineTime,
+  passiveContrast,
+  selectionRatio,
+  tilt,
+  transmission,
+  twist,
+  V10,
+  V90,
+} from './cristal';
 import { dim, sceneImage, ZONINGS } from './dimming';
 import { coldFactor, FULL_SWING, timeBetween, update } from './epaper';
-import {
-  averageCurrent,
-  commonCurrent,
-  flicker,
-  pinsDirect,
-  pinsMultiplexed,
-} from './multiplex';
+import { averageCurrent, commonCurrent, flicker, pinsDirect, pinsMultiplexed } from './multiplex';
 import { CHECKS, FAULTS, result } from './oficina';
 import { burnIn, findPicture, lcdPower, oledPower } from './oled';
 import pixelOled from './pixel-oled.circuit';
@@ -83,7 +86,8 @@ describe('34.4 matrices', () => {
         sim.step();
         const t = sim.t;
         if (Math.abs(t - (2 / 60 + 0.002)) < 1e-5) afterWrite = sim.frame().readouts.VPIX as number;
-        if (Math.abs(t - (3 / 60 - 0.0001)) < 1e-5) beforeNext = sim.frame().readouts.VPIX as number;
+        if (Math.abs(t - (3 / 60 - 0.0001)) < 1e-5)
+          beforeNext = sim.frame().readouts.VPIX as number;
       }
       return { afterWrite, beforeNext };
     };
@@ -223,7 +227,7 @@ describe('34.9 video', () => {
   });
 
   it('limits the small displays the way the lesson says', () => {
-    expect(Math.floor(maxRefresh(iface("i2c"), findResolution("oled-128"), 1))).toBe(46);
+    expect(Math.floor(maxRefresh(iface('i2c'), findResolution('oled-128'), 1))).toBe(46);
     expect(maxRefresh(iface('spi'), findResolution('qvga'), 16)).toBeCloseTo(31, 0);
     expect(dataRate(findResolution('fhd'), 60, 24) / 1e9).toBeCloseTo(3.1, 1);
   });

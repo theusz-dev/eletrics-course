@@ -77,7 +77,14 @@ export default function OledOuLcd() {
               <text x={10} y={18}>
                 {b.label}
               </text>
-              <rect x={60} y={4} width={(b.value / MAX_W) * 220} height={20} rx={3} fill={b.color} />
+              <rect
+                x={60}
+                y={4}
+                width={(b.value / MAX_W) * 220}
+                height={20}
+                rx={3}
+                fill={b.color}
+              />
               <text x={64 + (b.value / MAX_W) * 220} y={18}>
                 {formatNumber(b.value, 2)} W
               </text>
@@ -101,8 +108,8 @@ export default function OledOuLcd() {
             </p>
           ) : (
             <p className="lw__status lw__status--ok">
-              O OLED gasta {formatNumber((1 - oled / lcd) * 100, 0)} % menos: os pixels pretos
-              estão apagados de verdade.
+              O OLED gasta {formatNumber((1 - oled / lcd) * 100, 0)} % menos: os pixels pretos estão
+              apagados de verdade.
             </p>
           )}
         </div>

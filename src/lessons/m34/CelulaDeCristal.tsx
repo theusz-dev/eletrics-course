@@ -134,7 +134,9 @@ export default function CelulaDeCristal() {
           <div className="lw__group">
             <div
               className="m34__cor"
-              style={{ background: `rgb(${Math.round(250 * t)} ${Math.round(250 * t)} ${Math.round(240 * t)})` }}
+              style={{
+                background: `rgb(${Math.round(250 * t)} ${Math.round(250 * t)} ${Math.round(240 * t)})`,
+              }}
               aria-hidden="true"
             />
             <p className="lw__note">O que o olho vê na frente da célula.</p>
@@ -200,9 +202,7 @@ export default function CelulaDeCristal() {
               Entre {formatNumber(V10, 1)} V e {formatNumber(V90, 2)} V: tons de cinza.
             </p>
           ) : (
-            <p className="lw__status lw__status--ok">
-              Moléculas em pé: a luz atravessa sem girar.
-            </p>
+            <p className="lw__status lw__status--ok">Moléculas em pé: a luz atravessa sem girar.</p>
           )}
         </div>
       </div>

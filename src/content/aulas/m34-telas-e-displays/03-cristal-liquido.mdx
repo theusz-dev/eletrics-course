@@ -1,0 +1,134 @@
+---
+titulo: 'Cristal líquido: a persiana de luz'
+modulo: m34-telas-e-displays
+ordem: 3
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar o que é luz polarizada e o que faz um polarizador
+  - Descrever como a célula de cristal líquido torcido controla a passagem da luz
+  - Relacionar a tensão eficaz na célula com o tom de cinza
+  - Explicar por que o cristal líquido só pode receber tensão alternada
+prerequisitos:
+  - m34-telas-e-displays/01-do-pixel-a-imagem
+  - m04-passivos/03-capacitores
+  - m06-corrente-alternada/02-pico-eficaz-e-medio
+tags: [LCD, cristal líquido, polarizador, nemático torcido, TN, calculadora, tensão eficaz]
+seguranca: nenhum
+---
+
+import CelulaDeCristal from '../../../lessons/m34/CelulaDeCristal.tsx';
+
+Olhe o visor de uma calculadora com óculos de sol polarizados e incline a cabeça devagar. Em algum ângulo, os números somem, ou o visor inteiro fica preto. O mesmo acontece com a tela do celular, a bomba do posto e o painel do carro. Os óculos não têm nada de especial: eles só revelam que essas telas trabalham com uma propriedade da luz que o olho não enxerga, a polarização.
+
+## Luz polarizada
+
+A luz é uma onda eletromagnética, como você viu na <LinkAula id="m13-sem-fio/01-ondas-eletromagneticas" />. O campo elétrico dela vibra de lado, perpendicular ao caminho. Na luz de uma lâmpada ou do Sol, cada pedacinho da onda vibra numa direção diferente, todas misturadas.
+
+Um <Term id="polarizador">polarizador</Term> é uma película com moléculas longas, alinhadas, que absorvem a vibração numa direção e deixam passar a vibração na direção perpendicular. Do outro lado sai só luz vibrando numa direção: luz **polarizada**. Como metade da luz misturada é absorvida, um polarizador deixa passar no máximo uns 40 % a 45 % da luz.
+
+Dois polarizadores **paralelos** deixam passar a luz do primeiro. Dois polarizadores **cruzados**, a 90° um do outro, bloqueiam quase tudo: o segundo absorve exatamente a direção que o primeiro deixou passar. É isso que os óculos fazem com o visor da calculadora: a luz que sai dela já é polarizada, e o óculos, girado, vira um polarizador cruzado.
+
+## O cristal líquido
+
+Algumas substâncias, entre sólido e líquido, escorrem como um líquido mas têm as moléculas arrumadas como num cristal. É o <Term id="cristal-liquido">cristal líquido</Term>. As moléculas usadas em telas são compridas, como bastonetes, e tendem a ficar paralelas umas às outras.
+
+Numa tela, o cristal líquido fica entre dois vidros separados por poucos micrômetros. A face interna de cada vidro tem uma camada com sulcos microscópicos, e as moléculas encostadas nela se deitam ao longo dos sulcos. O truque é montar os dois vidros com os sulcos **a 90°**: as moléculas de baixo apontam numa direção, as de cima na outra, e as do meio fazem a transição aos poucos, como uma escada em caracol. É o cristal **nemático torcido**, ou <Term id="nematico-torcido">TN</Term>.
+
+A luz polarizada que entra na escada acompanha o giro das moléculas e sai do outro lado girada 90°. Com polarizadores cruzados por fora, ela passa pelo segundo: a célula fica **clara**.
+
+## A tensão endireita as moléculas
+
+Os vidros têm, por dentro, eletrodos transparentes de óxido de índio e estanho. Uma tensão entre eles cria um campo elétrico através do cristal, e as moléculas tendem a se alinhar com o campo, ficando em pé. Em pé, elas não giram mais a luz, e o segundo polarizador a bloqueia: a célula fica **escura**.
+
+Entre os dois extremos há os tons de cinza. Abaixo de um limiar, as moléculas nem se mexem; acima de outro, estão praticamente todas em pé. Para uma mistura típica de displays de 5 V, o efeito começa perto de 1,5 V e está 90 % completo perto de 2,25 V.
+
+Na prática, a célula se comporta como um capacitor (os dois eletrodos e o cristal entre eles), com o cristal fazendo o papel de dielétrico. Ela praticamente não consome corrente para manter a imagem: só um pouquinho para carregar e descarregar o capacitor a cada troca.
+
+<Model3D
+  part="lcd-pixel"
+  props={{ red: 1, green: 0, blue: 0.5 }}
+  annotations
+  caption="Um pixel de LCD ampliado umas mil vezes. No subpixel vermelho, aceso, as moléculas fazem a escada de 90°; no verde, apagado, a tensão as deixou em pé; no azul, meio aceso, elas estão no meio do caminho."
+/>
+
+## Explore: a célula torcida
+
+<CelulaDeCristal client:visible />
+
+Com os polarizadores cruzados, suba a tensão de 0 a 5 V e observe a curva. Em que tensão a luz começa a cair, e em que tensão quase acabou? Troque para polarizadores paralelos e repita. Por fim, escolha alimentação contínua.
+
+**O que você deve ter visto.** Até perto de 1,5 V nada muda; entre 1,5 V e 2,25 V a luz cai depressa; acima de uns 2,5 V a célula está escura. Com polarizadores paralelos, tudo se inverte: escuro sem tensão, claro com tensão. Telas de calculadora e de relógio usam os cruzados, chamados de **normalmente branco**, porque assim a parte sem desenho não gasta nada. Com tensão contínua, a figura avisa que a célula se estraga.
+
+## Sempre tensão alternada
+
+O cristal líquido tem sempre um pouco de íons dissolvidos. Uma tensão contínua os arrasta para um dos eletrodos. Em horas ou dias, os íons acumulados criam uma tensão própria que deixa a imagem marcada, e as reações químicas no eletrodo degradam o material de vez.
+
+Por isso todo LCD é alimentado com tensão alternada de valor médio zero. O que endireita as moléculas é o campo, não o sentido dele, então o que importa é a <Term id="valor-eficaz">tensão eficaz</Term> (RMS), como na tomada. Os chips que acionam LCDs produzem ondas quadradas de algumas dezenas de hertz, invertendo a polaridade a cada quadro.
+
+## O LCD de segmentos
+
+O display da calculadora, do relógio, do multímetro e da bomba de gasolina é o LCD mais simples: cada segmento é um eletrodo com o formato do desenho, e o vidro de trás tem um eletrodo comum, o **plano de fundo** (*backplane*). Atrás do segundo polarizador há um espelho difuso, e a luz do ambiente entra, atravessa, reflete e volta: sem luz própria nenhuma.
+
+O consumo é de poucos microampères. É por isso que uma calculadora com uma celulazinha solar funciona por anos, e um relógio digital, anos com uma pilha de botão.
+
+## Exemplo resolvido: o display do multímetro
+
+O chip de um multímetro aciona o plano de fundo com uma onda quadrada de 0 a 3 V, a 60 Hz. Os segmentos apagados recebem a mesma onda, em fase; os acesos recebem a onda invertida, em oposição de fase. Que tensão fica sobre cada segmento?
+
+**1. Segmento apagado.** Os dois lados sobem e descem juntos: a diferença é sempre 0 V. Abaixo do limiar de 1,5 V, o segmento fica claro, invisível no fundo.
+
+**2. Segmento aceso.** Quando o plano de fundo está em 3 V, o segmento está em 0 V, e vice-versa. A diferença vai de +3 V a −3 V: uma onda quadrada de 3 V de pico. O valor eficaz de uma onda quadrada é igual ao pico: 3 V, acima dos 2,25 V que deixam a célula escura.
+
+**3. Média.** Metade do tempo +3 V e metade −3 V: média zero. Nenhum íon é arrastado.
+
+<RealCase title="O multímetro que ficou preto no painel do carro">
+
+Um eletricista deixou o multímetro no painel do carro, no sol. Na volta, o visor estava todo preto, com os números quase invisíveis. Ele achou que tinha queimado, mas meia hora depois, na sombra, o visor voltou ao normal. Acima de certa temperatura (típica de 70 °C a 90 °C, conforme a mistura), o cristal perde a arrumação de cristal e vira um líquido comum: deixa de girar a luz, e com polarizadores cruzados tudo fica escuro. Esfriando, ele volta. No frio acontece o contrário: o cristal fica viscoso, e o visor fica lento, com rastros a cada mudança.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Apertar a tela.** O cristal escorre entre os vidros e aparecem manchas coloridas que somem devagar. Uma pressão forte trinca o vidro.
+- **Achar que o LCD produz luz.** Ele só deixa passar ou bloqueia. Sem luz ambiente ou luz de fundo, não há imagem.
+- **Alimentar um LCD de segmentos com tensão contínua** num projeto caseiro. Funciona por um tempo e marca o display. Use um chip de acionamento de LCD ou ondas quadradas em oposição de fase.
+- **LCD quebrado.** O cristal líquido que vaza de uma tela trincada não deve ser tocado nem levado à boca: limpe com papel, lave as mãos com água e sabão e descarte a tela.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Dois polarizadores cruzados, sem nada entre eles. O que passa?", options: [
+      { text: "Quase nada", correct: true, feedback: "O segundo absorve a direção que o primeiro deixou passar." },
+      { text: "Metade da luz", feedback: "Isso é um polarizador sozinho, com luz misturada." },
+      { text: "Toda a luz", feedback: "Isso nem com polarizadores paralelos acontece: cada um absorve um pouco." },
+    ] },
+    { type: 'multipla', prompt: "Numa célula TN com polarizadores cruzados, sem tensão, a célula fica:", options: [
+      { text: "Clara, porque a escada de moléculas gira a luz 90°", correct: true, feedback: "A luz chega ao segundo polarizador já na direção que ele deixa passar." },
+      { text: "Escura, porque as moléculas bloqueiam a luz", feedback: "As moléculas giram a luz; quem bloqueia é o polarizador." },
+      { text: "Colorida", feedback: "A cor vem de filtros, que esta célula não tem." },
+    ] },
+    { type: 'multipla', prompt: "Por que um LCD não pode receber tensão contínua?", options: [
+      { text: "Porque arrasta os íons do cristal e degrada a célula", correct: true, feedback: "A imagem fica marcada e o material se estraga." },
+      { text: "Porque a célula não responde à tensão contínua", feedback: "Responde, no início; o problema é o estrago com o tempo." },
+      { text: "Porque consome corrente demais", feedback: "A célula é um capacitor e quase não consome." },
+    ] },
+    { type: 'numerica', prompt: "Um segmento recebe uma onda quadrada de +2,5 V e −2,5 V. Qual a tensão eficaz sobre ele?", answer: 2.5, tolerance: 0.05, unit: "V", explanation: "Numa onda quadrada simétrica, o valor eficaz é igual ao pico: 2,5 V." },
+    { type: 'multipla', prompt: "O display do relógio ficou preto depois de uma hora no sol, e voltou na sombra. O que aconteceu?", options: [
+      { text: "O cristal passou da temperatura em que deixa de ser cristal e voltou ao esfriar", correct: true, feedback: "É reversível, se a temperatura não danificou outras partes." },
+      { text: "A pilha descarregou", feedback: "Sem pilha o display ficaria em branco, não preto." },
+      { text: "O polarizador derreteu", feedback: "Nesse caso o dano seria permanente." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O **polarizador** deixa passar só a luz que vibra numa direção; dois **cruzados** bloqueiam.
+- O **cristal líquido torcido** (TN) gira a luz 90° e, entre polarizadores cruzados, deixa a célula **clara**.
+- A **tensão** põe as moléculas em pé e a célula fica **escura**; entre o limiar e a saturação estão os **tons de cinza**.
+- A célula é um **capacitor**: quase não consome para manter a imagem.
+- O LCD precisa de **tensão alternada** de média zero; o que conta é a **tensão eficaz**.
+
+Com poucos segmentos, cada um tem o seu fio. Com milhões de pixels, não: <LinkAula id="m34-telas-e-displays/04-matriz-ativa" />.

@@ -1,0 +1,161 @@
+---
+titulo: 'OLED: cada ponto é uma luz'
+modulo: m34-telas-e-displays
+ordem: 6
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Descrever as camadas de um OLED e como ele produz luz
+  - Explicar o pixel de dois transistores e um capacitor, que transforma tensão em corrente
+  - Comparar o consumo de OLED e LCD conforme a imagem
+  - Explicar o envelhecimento desigual (marca na tela) e como os aparelhos o atrasam
+prerequisitos:
+  - m34-telas-e-displays/04-matriz-ativa
+  - m09-semicondutores/04-leds
+  - m09-semicondutores/08-mosfet
+tags: [OLED, AMOLED, LED orgânico, pixel 2T1C, burn-in, retenção de imagem, modo escuro, consumo, microLED]
+seguranca: nenhum
+---
+
+import OledOuLcd from '../../../lessons/m34/OledOuLcd.tsx';
+import MarcaNaTela from '../../../lessons/m34/MarcaNaTela.tsx';
+
+O modo escuro economiza bateria? Num celular, sim, e muito; no outro, quase nada. A diferença está na tela. E aquele celular de vitrine, ligado o dia inteiro numa loja, com o desenho da barra de notificações marcado por cima de qualquer imagem, tem a mesma explicação: na tela dele, cada ponto é uma luz que acende, gasta e envelhece sozinha.
+
+## Um LED feito de plástico
+
+O <Term id="oled">OLED</Term> (diodo emissor de luz orgânico) funciona como o LED da <LinkAula id="m09-semicondutores/04-leds" />: elétrons e lacunas se encontram numa camada e, ao se recombinarem, liberam a energia como luz. A diferença é o material, moléculas orgânicas (à base de carbono) depositadas em camadas finíssimas, e não um cristal de semicondutor. Por isso o OLED pode ser feito em grandes áreas, sobre vidro ou plástico flexível, com cada subpixel um LED separado.
+
+De baixo para cima, um subpixel tem:
+
+- o **ânodo**, que injeta lacunas e reflete a luz para a frente;
+- a **camada de transporte de lacunas**;
+- a **camada emissora**, onde a luz nasce, com um material diferente para cada cor;
+- a **camada de transporte de elétrons**;
+- o **cátodo**, comum a todos os subpixels, fino a ponto de ser semitransparente.
+
+Tudo isso tem cerca de um décimo de micrômetro. A tensão de trabalho é de poucos volts, e o brilho é proporcional à **corrente**, como em qualquer LED.
+
+<Model3D
+  part="oled-pixel"
+  explode
+  annotations
+  caption="Um pixel de OLED ampliado umas mil vezes, com as camadas separadas. O subpixel azul é maior: o material azul é o menos eficiente e o que envelhece mais rápido, e uma área maior deixa ele trabalhar com menos corrente."
+/>
+
+Por cima vem o **encapsulamento**: o material orgânico se estraga em contato com umidade e oxigênio, e precisa ser selado com camadas alternadas de material inorgânico e orgânico. Uma tela OLED trincada costuma ganhar manchas pretas que crescem dia a dia, por onde o ar entrou.
+
+## O pixel precisa de uma fonte de corrente
+
+Num LCD, cada subpixel guarda uma **tensão**. Num OLED, ele precisa de uma **corrente** constante o quadro inteiro. A solução mais simples é o pixel **2T1C**, de dois transistores e um capacitor:
+
+- o **TFT de seleção** liga a linha de dados ao gate do TFT de acionamento enquanto a linha é escrita, como no LCD;
+- o **capacitor de armazenamento** guarda a tensão do gate até o próximo quadro;
+- o **TFT de acionamento** transforma essa tensão em corrente, que passa pelo OLED o quadro inteiro.
+
+O transistor de acionamento trabalha na região de saturação, onde a corrente segue a tensão entre gate e fonte, como no <LinkAula id="m09-semicondutores/08-mosfet" />:
+
+$$
+I_D = \frac{k_p}{2}\,(V_{SG} - V_{th})^2
+$$
+
+com $V_{SG}$ a tensão entre a fonte e o gate (o transistor é de canal P, com a fonte na alimentação), $V_{th}$ o limiar e $k_p$ um parâmetro do transistor.
+
+## Explore: o pixel de dois transistores
+
+<Simulation circuit="m34/pixel-oled" />
+
+As correntes estão ampliadas mil vezes para usar um LED comum (um subpixel de verdade trabalha com microampères). Com a linha selecionada, mude a tensão de dados entre 2,5 V e 4,5 V. Ponha em 3 V e desmarque **Linha selecionada**: mexa de novo na tensão de dados. Por fim, selecione de novo e troque o limiar para o do pixel vizinho.
+
+**O que você deve ter visto.** Quanto mais **baixa** a tensão de dados, mais luz: com 3 V, $V_{SG} = 2$ V e o OLED recebe cerca de 10 mA; com 2,5 V, cerca de 23 mA; acima de 4 V, o transistor corta. Com a linha desselecionada, mexer nos dados não muda nada: o capacitor segura o gate. E o vizinho, com limiar de 1,3 V em vez de 1 V, recebe só 4,9 mA com a mesma tensão: metade da luz.
+
+Esse último ponto é o grande problema do OLED. Os TFTs de uma tela não saem idênticos, e uma diferença de décimos de volt no limiar vira uma diferença enorme de brilho, porque a corrente depende do quadrado. Sem correção, a tela mostraria manchas em fundos cinza (o defeito chamado de *mura*). Os celulares usam pixels com seis ou sete transistores que medem e descontam o limiar de cada pixel a cada quadro, e a fábrica ainda fotografa cada tela e grava uma tabela de correção na memória dela.
+
+## O consumo depende da imagem
+
+Num LCD, a luz de fundo fica acesa com qualquer imagem. Num OLED, um pixel preto está apagado de verdade: não gasta nada e não vaza luz, e o contraste é praticamente infinito. Em compensação, um pixel branco no OLED acende os três subpixels no máximo, e o azul orgânico é pouco eficiente.
+
+<OledOuLcd client:visible />
+
+Compare a página branca com o aplicativo no modo escuro, no brilho máximo. Depois baixe o brilho para 50 %.
+
+**O que você deve ter visto.** Na página branca, o OLED gasta cerca de 2,25 W e o LCD 1,45 W: o OLED perde. No modo escuro, o OLED cai para uns 0,41 W, 72 % menos que o LCD, que continua com a luz de fundo acesa. É por isso que o modo escuro economiza muito em celulares com OLED e quase nada em celulares com LCD. Os valores são típicos de uma tela de 6,1".
+
+## A marca que fica na tela
+
+Cada subpixel de OLED perde um pouco de brilho a cada hora aceso, e perde mais depressa quanto mais forte trabalha. Se uma parte da imagem fica parada por milhares de horas (a barra de notificações, o logotipo de um canal, o teclado), os subpixels dali envelhecem mais que os vizinhos. Num fundo liso, aparece o contorno: a <Term id="retencao-de-imagem">marca na tela</Term> (*burn-in*). O azul é o que envelhece mais rápido, e por isso a marca costuma ser amarelada.
+
+<MarcaNaTela client:visible />
+
+Com o brilho no máximo, em quantas horas a marca fica visível? E com 50 %?
+
+**O que você deve ter visto.** No máximo, por volta de mil horas a diferença no azul passa de 3 % e a marca aparece num fundo cinza. Com 50 %, depois de 2.000 horas ela ainda está em uns 2,4 %, quase invisível. O brilho manda: dobrar o brilho mais que triplica a velocidade do envelhecimento. Os números são ilustrativos; cada material e cada fabricante tem os seus.
+
+Os aparelhos atrasam a marca de vários jeitos: deslocam a imagem alguns pixels de tempos em tempos, escurecem barras e logotipos parados, usam subpixels azuis maiores e, nas TVs, rodam um ciclo de compensação quando a TV é desligada, medindo o envelhecimento de cada pixel e ajustando a tabela de correção.
+
+## Brilho baixo e PWM
+
+Para baixar o brilho, um OLED pode diminuir a corrente, mas com corrente muito baixa as diferenças entre pixels aparecem mais. Muitos celulares preferem, no brilho baixo, apagar e acender a tela inteira algumas centenas de vezes por segundo, por PWM. É a mesma cintilação da aula anterior, e quem é sensível a ela costuma preferir o brilho um pouco mais alto ou celulares com PWM de frequência alta.
+
+## E o microLED?
+
+O microLED leva a ideia do OLED com LEDs de cristal, como os de um painel de fachada, só que de poucos micrômetros: cada subpixel é um LED inorgânico. Tem o preto do OLED, brilho muito maior e não marca, mas montar milhões de LEDs minúsculos sem nenhum defeito ainda é caro. Por enquanto ele aparece em telões modulares e em alguns relógios.
+
+## Exemplo resolvido: o modo escuro na bateria
+
+Um celular tem bateria de 4.000 mAh a 3,85 V e tela OLED de 6,1". A pessoa usa a tela 3 horas por dia, no brilho máximo. Quanto da bateria a tela gasta lendo páginas brancas, e quanto no modo escuro?
+
+**1. Energia da bateria.** $4{,}0\,\text{Ah} \times 3{,}85\,\text{V} = 15{,}4\,\text{Wh}$.
+
+**2. Páginas brancas.** $2{,}25\,\text{W} \times 3\,\text{h} = 6{,}75\,\text{Wh}$, que são $6{,}75 / 15{,}4 \approx 44\,\%$ da bateria.
+
+**3. Modo escuro.** $0{,}41\,\text{W} \times 3\,\text{h} = 1{,}23\,\text{Wh}$, uns 8 % da bateria.
+
+**4. Conclusão.** No brilho máximo, o modo escuro poupa mais de um terço da bateria só na tela. Com o brilho em 50 % a diferença cai à metade, porque a potência acompanha o brilho.
+
+<RealCase title="O celular do aplicativo de entregas">
+
+Um entregador levou o celular para a assistência com uma "sombra" do mapa e dos botões do aplicativo de entregas por cima de tudo. O aparelho tinha dois anos com o aplicativo aberto, no brilho máximo, umas 10 horas por dia: mais de 7.000 horas da mesma imagem. Não é defeito de placa nem de cabo: os subpixels sob os botões envelheceram. A única solução é trocar a tela. Para o aparelho novo, a orientação foi usar o brilho automático, o modo escuro do aplicativo e deixar a tela apagar sozinha entre as entregas.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que o modo escuro economiza em qualquer celular.** Só nos de tela OLED; no LCD, a luz de fundo fica acesa igual.
+- **Confundir marca na tela com imagem fantasma temporária.** Uma imagem que some em minutos é retenção temporária, comum também em LCD; a marca do OLED é permanente.
+- **Achar que o OLED não tem cintilação.** Muitos usam PWM no brilho baixo.
+- **Trocar a tela por manchas que somem com outro fundo.** Teste sempre com telas lisas de várias cores antes de concluir que há marca.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "No pixel 2T1C do OLED, o que define o brilho do subpixel?", options: [
+      { text: "A corrente do TFT de acionamento, controlada pela tensão guardada no gate", correct: true, feedback: "A tensão de dados vira corrente pelo transistor de acionamento." },
+      { text: "A tensão do cátodo comum", feedback: "O cátodo é igual para todos os subpixels." },
+      { text: "Quanto tempo o TFT de seleção fica ligado", feedback: "Ele só liga para escrever a linha." },
+    ] },
+    { type: 'numerica', prompt: "Um TFT de acionamento tem kp = 0,02 A/V² e limiar de 1 V. Com V_SG = 2,5 V, qual a corrente, em mA, pela fórmula da saturação?", answer: 22.5, tolerance: 0.3, unit: "mA", explanation: "I = 0,02/2 × (2,5 − 1)² = 0,01 × 2,25 = 0,0225 A = 22,5 mA." },
+    { type: 'multipla', prompt: "Por que o modo escuro economiza muito num celular OLED?", options: [
+      { text: "Os pixels pretos ficam apagados e não gastam nada", correct: true, feedback: "No OLED, cada subpixel só gasta pela luz que produz." },
+      { text: "Porque o processador trabalha menos", feedback: "O processador faz o mesmo trabalho." },
+      { text: "Porque a luz de fundo diminui", feedback: "OLED não tem luz de fundo." },
+    ] },
+    { type: 'multipla', prompt: "Qual cor de subpixel costuma envelhecer mais rápido no OLED?", options: [
+      { text: "Azul", correct: true, feedback: "Por isso a marca fica amarelada e o subpixel azul é maior." },
+      { text: "Vermelho", feedback: "O vermelho dura mais que o azul." },
+      { text: "Verde", feedback: "O verde é o que mais dura, em geral." },
+    ] },
+    { type: 'numerica', prompt: "Uma tela OLED gasta 0,5 W por 4 horas. Quanto isso representa de uma bateria de 15 Wh, em %?", answer: 13.3, tolerance: 0.3, unit: "%", explanation: "0,5 × 4 = 2 Wh; 2 / 15 = 13,3 %." },
+  ]}
+/>
+
+## Resumo
+
+- No **OLED**, cada subpixel é um LED orgânico: o brilho segue a **corrente**.
+- O pixel **2T1C** usa um TFT de seleção, um **capacitor** e um **TFT de acionamento** que transforma tensão em corrente.
+- Diferenças no **limiar** dos TFTs viram manchas; os pixels e a fábrica **compensam** cada ponto.
+- O consumo depende da **imagem**: preto não gasta, branco gasta mais que um LCD.
+- Imagens paradas **marcam** a tela, principalmente pelo azul; brilho alto acelera.
+
+A tela que não gasta nada para manter a imagem: <LinkAula id="m34-telas-e-displays/07-papel-eletronico" />.

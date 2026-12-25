@@ -36,7 +36,8 @@ export function locate(fingers: Cell[], scan: Scan): TouchResult {
 
 /** Resistive panel: the converter reads the fraction of the reference at the finger. */
 export const ADC_MAX = 1023;
-export const adcCode = (position: number) => Math.round(ADC_MAX * Math.min(Math.max(position, 0), 1));
+export const adcCode = (position: number) =>
+  Math.round(ADC_MAX * Math.min(Math.max(position, 0), 1));
 /** Width (mm) of a 4,3" resistive panel, typical: 95 mm. */
 export const PANEL_WIDTH = 95;
 export const positionMm = (code: number) => (code / ADC_MAX) * PANEL_WIDTH;

@@ -38,8 +38,8 @@ export default function EscurecimentoLocal() {
           Apague a luz onde a imagem é preta
         </h3>
         <p className="lw__lead">
-          O cristal líquido sempre deixa vazar um pouco de luz. Dividindo a luz de fundo em zonas,
-          a TV apaga as zonas escuras e o preto fica preto. Mas cada zona acesa clareia tudo o que
+          O cristal líquido sempre deixa vazar um pouco de luz. Dividindo a luz de fundo em zonas, a
+          TV apaga as zonas escuras e o preto fica preto. Mas cada zona acesa clareia tudo o que
           está na frente dela.
         </p>
       </div>

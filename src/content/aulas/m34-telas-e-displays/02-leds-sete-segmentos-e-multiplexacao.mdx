@@ -1,0 +1,156 @@
+---
+titulo: LEDs, sete segmentos e multiplexação
+modulo: m34-telas-e-displays
+ordem: 2
+nivel: B
+duracaoMin: 35
+objetivos:
+  - Identificar os segmentos e o comum de um display de sete segmentos
+  - Calcular o resistor de cada segmento
+  - Explicar como a multiplexação acende vários dígitos com poucos pinos
+  - Relacionar varredura, cintilação, corrente de pico e corrente média
+prerequisitos:
+  - m09-semicondutores/04-leds
+  - m09-semicondutores/06-transistor-como-chave
+  - m34-telas-e-displays/01-do-pixel-a-imagem
+tags: [display, sete segmentos, LED, multiplexação, cátodo comum, ânodo comum, painel de LED, cintilação]
+seguranca: baixa-tensao
+---
+
+import Multiplexacao from '../../../lessons/m34/Multiplexacao.tsx';
+
+Um relógio de micro-ondas mostra quatro dígitos. Cada dígito tem oito luzinhas (sete traços e um ponto): 32 LEDs ao todo. Mesmo assim, o display tem só 12 pinos, e o microcontrolador que o comanda tem poucos pinos sobrando. A conta não fecha, a menos que os 32 LEDs nunca estejam acesos ao mesmo tempo. E não estão: o display acende um dígito de cada vez, rápido demais para você perceber.
+
+## O display de sete segmentos
+
+Um <Term id="display-de-sete-segmentos">display de sete segmentos</Term> é um conjunto de LEDs com o formato de traços, arrumados como um 8. Os segmentos são chamados de **a** a **g**, começando pelo de cima e girando no sentido horário, com o **g** no meio. O ponto decimal é o **dp**. Acendendo a combinação certa, ele forma os números de 0 a 9 e algumas letras (A, b, C, d, E, F).
+
+<Model3D
+  part="seven-segment"
+  props={{ digit: '8', dp: true }}
+  annotations
+  caption="Display de sete segmentos de um dígito. Cada traço é um LED (às vezes dois, em série) atrás de uma janela difusora; os pinos ficam embaixo e em cima."
+/>
+
+Para não precisar de dois fios por segmento, os LEDs de um dígito compartilham um terminal:
+
+- No <Term id="catodo-comum">cátodo comum</Term>, os cátodos de todos os segmentos são um pino só, que vai ao negativo. Cada segmento acende quando o pino dele recebe tensão positiva.
+- No **ânodo comum**, é o contrário: o pino comum vai ao positivo e o segmento acende quando o pino dele vai ao negativo.
+
+Para descobrir o tipo de um display sem a folha de dados, use o modo diodo do multímetro: a ponta vermelha no ânodo e a preta no cátodo acendem o segmento fraquinho. Se a preta fica sempre no mesmo pino para acender todos os segmentos, esse pino é um cátodo comum.
+
+## Um resistor em cada segmento
+
+Cada segmento é um LED, e LED precisa de algo que limite a corrente, como você viu na <LinkAula id="m09-semicondutores/04-leds" />. Um display vermelho típico tem cerca de 2 V por segmento. Ligado a 5 V com 220 Ω:
+
+$$
+I = \frac{5\,\text{V} - 2\,\text{V}}{220\,\Omega} \approx 13{,}6\,\text{mA}
+$$
+
+O resistor vai em cada **linha de segmento**, nunca um só no comum. Com um só no comum, a corrente dele se divide entre os segmentos acesos: o 1 (dois segmentos) brilha forte e o 8 (sete segmentos) fica apagadinho. Essa é uma das falhas da oficina no fim do módulo.
+
+## Multiplexação: um dígito de cada vez
+
+Com quatro dígitos, a ligação direta pediria 32 pinos de segmento. A <Term id="multiplexacao">multiplexação</Term> resolve juntando o segmento **a** de todos os dígitos num fio só, o **b** de todos em outro, e assim por diante: 8 linhas de segmento compartilhadas, mais 1 comum por dígito. São 8 + 4 = 12 pinos.
+
+O microcontrolador então faz um rodízio:
+
+<Steps>
+  <Step title="Apaga">Desliga o comum de todos os dígitos.</Step>
+  <Step title="Escreve">Põe nas 8 linhas os segmentos do próximo dígito.</Step>
+  <Step title="Acende">Liga o comum só desse dígito, por alguns milissegundos.</Step>
+  <Step title="Repete">Passa ao dígito seguinte e, depois do último, volta ao primeiro.</Step>
+</Steps>
+
+Se a volta completa acontece mais de umas 60 vezes por segundo, o olho soma a luz de cada dígito e vê todos acesos ao mesmo tempo. É a mesma soma que mistura os subpixels da aula anterior, agora no tempo em vez de no espaço.
+
+## Explore: a varredura
+
+<Multiplexacao client:visible />
+
+Com 4 dígitos, 100 voltas por segundo e 20 mA de pico, quanto vale a corrente média de cada segmento? Agora baixe a varredura para 40 e depois para 20 voltas por segundo. Por fim, volte a 100 e mude para 8 dígitos: o que acontece com a corrente média?
+
+**O que você deve ter visto.** Cada segmento fica aceso só 1/4 do tempo, então a corrente média é 20 mA / 4 = 5 mA, e é ela que manda no brilho percebido. Abaixo de 60 voltas por segundo o display cintila, e com 20 dá para ver os dígitos acendendo em fila. Com 8 dígitos a corrente média cai para 2,5 mA: o display fica mais fraco, a não ser que o pico suba. E o pico tem limite: segmentos típicos aguentam pulsos bem acima da corrente contínua, mas não muito acima de umas três vezes.
+
+Repare também na corrente do comum. Com **8.** no dígito, os oito segmentos puxam pelo mesmo pino comum: com 13 mA cada, são mais de 100 mA. Um pino de microcontrolador entrega por volta de 20 mA, por isso cada comum passa por um transistor, como na <LinkAula id="m09-semicondutores/06-transistor-como-chave" />.
+
+<DeepDive title="O fantasma do dígito vizinho">
+
+Se o programa trocar os segmentos *depois* de acender o próximo dígito, durante alguns microssegundos esse dígito mostra o número do anterior. Parece pouco, mas acontece centenas de vezes por segundo, e aparece uma sombra fraca do número vizinho. Por isso a ordem do rodízio começa sempre por **apagar**. Outro cuidado: a varredura deve rodar numa interrupção de temporizador, em intervalos fixos. Se ela depender do resto do programa, qualquer tarefa demorada faz o display cintilar.
+
+</DeepDive>
+
+## Matrizes e painéis de LED
+
+O mesmo truque escala. Uma **matriz de LEDs** de 8 × 8 tem 64 LEDs e 16 fios: 8 linhas e 8 colunas, com uma linha acesa por vez. Os painéis de LED das fachadas, dos placares de estádio e dos telões de show são módulos de matriz com LEDs RGB, cada LED um pixel de verdade. Eles são vendidos pelo passo entre pixels: um painel **P10** tem pixels a cada 10 mm, bom para ser visto da rua; um P2,5 serve para uma sala.
+
+Esses módulos também multiplexam: a varredura "1/16" quer dizer que cada LED fica aceso 1/16 do tempo, com chips que fazem o rodízio sozinhos e regulam a corrente de cada coluna.
+
+Uma confusão comum: a "TV de LED" da loja não é uma tela de LED. Ela é uma tela de cristal líquido com LEDs atrás, na luz de fundo. As telas em que cada pixel é um LED são os painéis grandes e, em TVs caras, o microLED. O assunto volta na <LinkAula id="m34-telas-e-displays/05-luz-de-fundo-e-escurecimento-local" />.
+
+## Exemplo resolvido: o relógio de quatro dígitos
+
+Um relógio de 4 dígitos, cátodo comum, a 5 V, deve ter cerca de 4 mA médios por segmento. Que resistor usar, e quanto passa pelo transistor de cada dígito?
+
+**1. Corrente de pico.** Cada dígito fica aceso 1/4 do tempo, então o pico precisa ser 4 × 4 mA = 16 mA.
+
+**2. Resistor.** O segmento tem 2 V e o transistor do comum, saturado, uns 0,2 V:
+
+$$
+R = \frac{5 - 2 - 0{,}2}{0{,}016} = 175\,\Omega
+$$
+
+O valor comercial mais próximo acima é 180 Ω, que dá 15,6 mA de pico e 3,9 mA médios.
+
+**3. Corrente no comum.** Mostrando 8., são 8 × 15,6 mA ≈ 125 mA. Um transistor NPN de uso geral para 500 mA, com 1 kΩ na base, dá conta com folga: a base recebe (5 − 0,7) / 1.000 ≈ 4,3 mA, mais que o suficiente para saturar com 125 mA no coletor.
+
+**4. Varredura.** Para 100 voltas por segundo, o programa troca de dígito a cada 2,5 ms.
+
+<RealCase title="O painel de senhas que cansava a vista">
+
+O painel de senhas de uma farmácia, com três dígitos grandes, incomodava os clientes: parado parecia normal, mas quem passava os olhos por ele via os números tremendo. Filmando com o celular em câmera lenta, o técnico contou só 45 voltas por segundo: alguém tinha trocado o microcontrolador e o programa novo fazia a varredura no laço principal, junto com a leitura do teclado. Passando a varredura para uma interrupção a cada 2 ms (166 voltas por segundo), a cintilação sumiu.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Um resistor só no comum.** O brilho passa a depender do número mostrado. Um resistor por linha de segmento.
+- **Comum direto no pino do microcontrolador.** Com o dígito todo aceso, passa de 100 mA. Use um transistor por dígito.
+- **Varredura lenta ou irregular.** Abaixo de 60 voltas por segundo o display cintila; rode a varredura numa interrupção.
+- **Pico alto demais "para compensar" muitos dígitos.** O LED aguenta pulsos maiores que a corrente contínua, mas não sem limite: siga a folha de dados ou fique perto de três vezes a corrente contínua.
+- **Painéis de LED grandes ligados na rede.** Os módulos são de 5 V, mas as fontes que os alimentam são ligadas em 127 V ou 220 V e entregam dezenas de ampères: desligue a rede antes de mexer nos cabos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quantos pinos precisa um display de 6 dígitos multiplexado (8 linhas de segmento, um comum por dígito)?", answer: 14, tolerance: 0, explanation: "8 linhas de segmento + 6 comuns = 14 pinos. Sem multiplexar seriam 48." },
+    { type: 'numerica', prompt: "Um display de 4 dígitos multiplexado tem 20 mA de pico por segmento. Qual a corrente média de cada segmento?", answer: 5, tolerance: 0.1, unit: "mA", explanation: "Cada dígito fica aceso 1/4 do tempo: 20 / 4 = 5 mA." },
+    { type: 'numerica', prompt: "Que resistor dá 12 mA num segmento de 2 V ligado a 5 V, ignorando o transistor?", answer: 250, tolerance: 5, unit: "Ω", explanation: "R = (5 − 2) / 0,012 = 250 Ω. Um 270 Ω comercial dá pouco menos de 12 mA." },
+    { type: 'multipla', prompt: "O 1 do display brilha muito mais que o 8. Qual a causa provável?", options: [
+      { text: "Um resistor só no comum, em vez de um por segmento", correct: true, feedback: "A corrente do resistor se divide entre os segmentos acesos." },
+      { text: "Varredura lenta demais", feedback: "Varredura lenta faz cintilar, mas não muda o brilho conforme o número." },
+      { text: "Display de ânodo comum ligado como cátodo comum", feedback: "Ligado ao contrário, nenhum segmento acenderia." },
+    ] },
+    { type: 'multipla', prompt: "Por que a varredura começa apagando todos os dígitos?", options: [
+      { text: "Para o dígito seguinte não mostrar, por um instante, os segmentos do anterior", correct: true, feedback: "Sem isso aparece um fantasma do número vizinho." },
+      { text: "Para economizar bateria", feedback: "O tempo apagado é minúsculo; a razão é evitar o fantasma." },
+      { text: "Porque o LED precisa esfriar entre os pulsos", feedback: "Não é essa a razão." },
+    ] },
+    { type: 'multipla', prompt: "Uma \"TV de LED\" comum é:", options: [
+      { text: "Uma tela de cristal líquido com luz de fundo de LEDs", correct: true, feedback: "Os pixels são de cristal líquido; os LEDs ficam atrás." },
+      { text: "Uma tela em que cada pixel é um LED", feedback: "Isso é o painel de LED ou o microLED, bem mais caros em tamanho de TV." },
+      { text: "Uma tela OLED", feedback: "OLED é outra tecnologia, sem luz de fundo." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O display de **sete segmentos** tem os segmentos **a** a **g** e o ponto, com **cátodo comum** ou **ânodo comum**.
+- Cada **segmento** precisa do próprio **resistor**.
+- A **multiplexação** acende um dígito de cada vez e economiza pinos; acima de umas 60 voltas por segundo o olho vê todos acesos.
+- O brilho segue a **corrente média**: com N dígitos, o pico é N vezes maior; o **comum** de cada dígito precisa de um **transistor**.
+- Matrizes e **painéis de LED** usam o mesmo rodízio; a "TV de LED" é um LCD.
+
+Na próxima aula, a tela que não produz luz nenhuma: <LinkAula id="m34-telas-e-displays/03-cristal-liquido" />.

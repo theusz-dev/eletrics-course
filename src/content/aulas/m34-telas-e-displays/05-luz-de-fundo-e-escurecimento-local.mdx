@@ -1,0 +1,126 @@
+---
+titulo: Luz de fundo e escurecimento local
+modulo: m34-telas-e-displays
+ordem: 5
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Descrever as camadas da luz de fundo de um LCD, com LEDs na borda e atrás
+  - Explicar por que o preto de um LCD fica cinza e como o escurecimento local melhora isso
+  - Relacionar número de zonas, contraste, halo e consumo
+  - Explicar o controle de brilho por PWM e por corrente, e o que são mini-LED e pontos quânticos
+prerequisitos:
+  - m34-telas-e-displays/04-matriz-ativa
+  - m18-eletrodomesticos/09-fontes-chaveadas-e-tv-led
+  - m11-digital/06-conversao-ad-da-e-pwm
+tags: [luz de fundo, backlight, escurecimento local, local dimming, mini-LED, pontos quânticos, QLED, PWM, contraste, halo, TV]
+seguranca: baixa-tensao
+---
+
+import EscurecimentoLocal from '../../../lessons/m34/EscurecimentoLocal.tsx';
+
+Um filme no quarto escuro, numa TV LCD. As faixas pretas em cima e embaixo da imagem não são pretas: são de um cinza-azulado que brilha no escuro. Numa TV mais cara, as faixas ficam pretas de verdade, mas quando aparece a legenda branca, surge uma nuvem clara em volta dela. As duas coisas vêm do mesmo lugar: a luz que fica atrás do cristal líquido.
+
+## A luz que vem de trás
+
+O LCD só filtra, como você viu nas duas últimas aulas. A <Term id="luz-de-fundo">luz de fundo</Term> é uma folha de luz branca, a mais uniforme possível, atrás do painel. Ela é feita de várias camadas:
+
+- **LEDs**: na borda da tela (*edge-lit*), numa fileira ao longo de um ou dois lados, ou atrás dela (*direct-lit*), espalhados numa grade com uma lentinha em cada um.
+- **Guia de luz**: nas telas com LEDs na borda, uma placa de acrílico que leva a luz para o meio da tela. Pontinhos impressos no verso desviam a luz para a frente, mais densos longe dos LEDs para o brilho ficar igual.
+- **Refletor**: uma folha branca no fundo que devolve a luz que escapou para trás.
+- **Difusor**: uma folha leitosa que espalha a luz e esconde os pontos dos LEDs.
+- **Filmes prismáticos**: folhas com microprismas que dobram a luz para a frente, na direção de quem assiste.
+
+O caminho desperdiça muito. O polarizador de trás deixa passar menos da metade, os filtros de cor tiram dois terços (cada subpixel só deixa passar a sua cor), e os TFTs e as linhas de metal tapam parte de cada subpixel. Da luz que sai dos LEDs, só uns 5 % chegam ao olho, um número típico. Por isso a luz de fundo é a maior parte do consumo de uma TV LCD.
+
+## O preto que vaza
+
+Mesmo com as moléculas todas no ponto de bloquear, um pouco de luz escapa: o cristal não é perfeito e os polarizadores também não. Um painel IPS típico deixa passar 1/1.000 da luz no preto (contraste nativo de 1.000:1); um VA, uns 1/3.000. No claro do dia isso não se vê. No quarto escuro, com o olho adaptado, o "preto" de 1/1.000 de uma TV de 300 cd/m² (o nit, a unidade de brilho de tela) é 0,3 cd/m², e aparece como cinza.
+
+A saída é apagar a luz de fundo onde a imagem é escura. É o <Term id="escurecimento-local">escurecimento local</Term> (*local dimming*): a luz de fundo é dividida em zonas, e cada zona acende só o necessário para o pixel mais claro dela. O cristal líquido completa o trabalho, ajustando cada pixel dentro da zona.
+
+## Explore: zonas de luz de fundo
+
+<EscurecimentoLocal client:visible />
+
+Com a lua no céu escuro, passe por todas as opções de luz de fundo e anote o contraste, o halo e o consumo. Ligue **Mostrar só a luz de fundo** para ver as zonas. Depois troque para o filme com legenda e para a cena de dia.
+
+**O que você deve ter visto.** Sem escurecimento, o contraste é o do painel, 1.000:1, e o céu inteiro tem o mesmo cinza. Com 8 zonas na borda, cada faixa vertical que tem a lua acende inteira: o contraste mal sobe e quase todo o céu fica com halo. Com 32 zonas atrás, o contraste passa de 3.000:1, o consumo cai a menos de um terço, mas cerca de 30 % do céu ainda fica clareado em volta da lua e das estrelas. Com 576 zonas, o halo fica em menos de 2 % do céu e a luz de fundo gasta uns 5 % do total. Na cena de dia, quase toda zona precisa de luz: o escurecimento local quase não economiza.
+
+O halo (*blooming*) é o preço: em volta de cada coisa clara, a zona inteira acende, e o preto daquela zona volta ao cinza de 1/1.000. Os algoritmos das TVs escolhem entre preto profundo e halo pequeno; os menus de "escurecimento local: baixo, médio, alto" mexem justamente nisso.
+
+## Mini-LED e pontos quânticos
+
+O jeito de diminuir o halo é ter mais zonas, e para isso LEDs menores. As TVs e monitores <Term id="mini-led">mini-LED</Term> têm milhares de LEDs de uma fração de milímetro na luz de fundo, agrupados em centenas ou milhares de zonas. Elas chegam perto do preto do OLED, com o brilho alto que o LCD consegue.
+
+Outra melhoria é na cor. Os LEDs brancos comuns são LEDs azuis com um pó amarelo (fósforo) por cima, e o vermelho e o verde que saem disso são pouco puros. As telas com <Term id="pontos-quanticos">pontos quânticos</Term> (as "QLED" das lojas) usam LEDs azuis e um filme com nanocristais que convertem parte do azul em vermelho e verde bem puros. O resto do painel é um LCD comum.
+
+## Brilho: PWM ou corrente
+
+Para mudar o brilho, o driver da luz de fundo pode:
+
+- **baixar a corrente** dos LEDs (controle por corrente, ou "CC" de corrente contínua nos manuais): a luz é contínua, mas a cor dos LEDs muda um pouco em correntes baixas;
+- **ligar e desligar** os LEDs com corrente fixa, por <Term id="pwm">PWM</Term>, como você viu na <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm" />: o brilho segue o ciclo de trabalho.
+
+O PWM é mais simples e preciso, mas se a frequência for baixa (algumas centenas de hertz), algumas pessoas percebem a cintilação, principalmente com o brilho baixo, e sentem dor de cabeça. Um teste caseiro: filme a tela com o brilho no mínimo, pela câmera do celular. Faixas escuras rolando na imagem indicam PWM lento. Monitores anunciados como "sem cintilação" (*flicker-free*) usam corrente ou PWM de muitos quilohertz.
+
+## Exemplo resolvido: o consumo de uma TV no filme escuro
+
+Uma TV LCD de 55" tem 110 W de luz de fundo no brilho máximo e 32 zonas atrás. No filme escuro com a lua do exemplo, a luz de fundo média fica em 29 %. Quanto ela economiza numa sessão de duas horas?
+
+**1. Potência com escurecimento local.** $0{,}29 \times 110\,\text{W} \approx 32\,\text{W}$.
+
+**2. Economia na luz de fundo.** $110 - 32 = 78\,\text{W}$, durante 2 h: $78 \times 2 = 156\,\text{Wh}$, ou 0,156 kWh.
+
+**3. Na conta de luz.** Com a energia a R$ 0,90 por kWh, uns R$ 0,14 por filme. Pouco por sessão; o ganho maior do escurecimento local é o preto, não a conta. Os números de potência são típicos, e cada TV gasta diferente.
+
+<RealCase title="A nuvem em volta da legenda">
+
+Um cliente reclamou que a TV nova, com escurecimento local, mostrava "manchas claras" em volta das legendas e do logotipo da emissora em filmes escuros. A TV não tinha defeito: era o halo das zonas, que no modo de imagem "vívido" vinha com o escurecimento local no máximo. No modo "cinema", com o escurecimento local em médio, o halo diminuiu bastante, ao custo de um preto um pouco menos profundo. Antes de abrir uma TV por manchas na imagem, vale sempre conferir os ajustes de imagem.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Chamar a TV LCD de "TV de LED" e achar que é outra tecnologia.** É um LCD; o LED é só a luz de fundo.
+- **Confundir halo com defeito.** O halo é normal em telas com zonas; manchas fixas que aparecem em imagens claras são outra coisa (falha de LED, difusor deslocado).
+- **Abrir a TV ligada.** A fonte tem um lado ligado direto à rede, capacitores que guardam carga depois de desligar, e as barras de LED em série recebem dezenas a centenas de volts do driver. Desligue da tomada, espere e siga os cuidados da <LinkAula id="m18-eletrodomesticos/09-fontes-chaveadas-e-tv-led" />. A troca de barras de LED e os testes do driver estão lá e na <LinkAula id="m27-conserto-de-celulares/07-tela-toque-e-cabos-flat" />.
+- **Encostar nos filmes ópticos.** Digitais e riscos nos filmes prismáticos e no difusor aparecem como manchas na imagem. Segure pelas bordas, com luvas sem pó.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que o preto de uma TV LCD fica cinza no quarto escuro?", options: [
+      { text: "O cristal e os polarizadores deixam vazar um pouco da luz de fundo, que fica acesa", correct: true, feedback: "Uns 1/1.000 da luz num painel IPS típico." },
+      { text: "Porque os pixels pretos ficam com defeito", feedback: "É assim em todo LCD sem escurecimento local." },
+      { text: "Porque a TV aumenta o brilho no escuro", feedback: "O vazamento existe com qualquer brilho." },
+    ] },
+    { type: 'numerica', prompt: "Um painel tem contraste nativo de 1.000:1 e brilho de 400 cd/m² no branco. Qual o brilho do preto, em cd/m²?", answer: 0.4, tolerance: 0.01, unit: "cd/m²", explanation: "400 / 1.000 = 0,4 cd/m²." },
+    { type: 'multipla', prompt: "Com mais zonas de luz de fundo:", options: [
+      { text: "O halo em volta dos objetos claros diminui", correct: true, feedback: "Cada zona cobre uma área menor da imagem." },
+      { text: "O halo aumenta", feedback: "Zonas menores acendem menos área em volta do objeto." },
+      { text: "O consumo aumenta sempre", feedback: "Em cenas escuras, o consumo cai." },
+    ] },
+    { type: 'multipla', prompt: "O que faz o filme de pontos quânticos numa TV \"QLED\"?", options: [
+      { text: "Converte parte da luz azul dos LEDs em vermelho e verde puros", correct: true, feedback: "As cores ficam mais saturadas; o resto é um LCD." },
+      { text: "Faz cada pixel emitir luz própria", feedback: "Isso é o OLED ou o microLED." },
+      { text: "Substitui o cristal líquido", feedback: "O cristal líquido continua lá." },
+    ] },
+    { type: 'multipla', prompt: "Filmando a tela com o brilho no mínimo, aparecem faixas escuras rolando. O que isso indica?", options: [
+      { text: "A luz de fundo é controlada por PWM de frequência baixa", correct: true, feedback: "A câmera pega os instantes apagados do PWM." },
+      { text: "Defeito na matriz ativa", feedback: "Defeito nos TFTs não aparece assim." },
+      { text: "Que a tela é OLED", feedback: "Alguns OLED também usam PWM, mas o sinal vem do PWM, não da tecnologia." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **luz de fundo** tem LEDs na borda ou atrás, guia de luz, refletor, difusor e filmes prismáticos; só uns 5 % da luz chega ao olho.
+- O LCD **vaza** um pouco no preto: o contraste nativo fica entre 1.000:1 e 5.000:1.
+- O **escurecimento local** apaga as zonas escuras: mais contraste e menos consumo, com **halo** em volta do que é claro.
+- **Mini-LED** são milhares de LEDs pequenos em muitas zonas; **pontos quânticos** deixam as cores mais puras.
+- O brilho se controla por **corrente** ou por **PWM**; PWM lento cintila.
+
+E se cada subpixel fosse a própria luz? <LinkAula id="m34-telas-e-displays/06-oled" />.

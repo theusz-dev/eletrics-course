@@ -100,7 +100,9 @@ export default function MatrizPassiva() {
           </p>
           <p className="m34__numero">
             <span>Razão entre ligado e desligado</span>
-            <strong>{kind === 'passiva' ? formatNumber(ratio, 3) : 'não depende das linhas'}</strong>
+            <strong>
+              {kind === 'passiva' ? formatNumber(ratio, 3) : 'não depende das linhas'}
+            </strong>
           </p>
           <p className="m34__numero">
             <span>Contraste</span>

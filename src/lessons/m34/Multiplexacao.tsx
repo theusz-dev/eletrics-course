@@ -60,8 +60,8 @@ export default function Multiplexacao() {
           Um dígito de cada vez
         </h3>
         <p className="lw__lead">
-          Os segmentos iguais de todos os dígitos estão ligados juntos. O microcontrolador acende
-          um dígito, troca os segmentos, acende o próximo, e repete. O desenho anda 50 vezes mais
+          Os segmentos iguais de todos os dígitos estão ligados juntos. O microcontrolador acende um
+          dígito, troca os segmentos, acende o próximo, e repete. O desenho anda 50 vezes mais
           devagar que o display de verdade.
         </p>
       </div>

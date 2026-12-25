@@ -14,7 +14,7 @@ const NAMES = ['Era branco', 'Era cinza', 'Era preto'];
 /** Positions of the particles inside a capsule, the same on every page. */
 const DOTS = Array.from({ length: 22 }, (_, i) => {
   const a = i * 2.39996;
-  const r = 0.45 + 0.4 * ((i * 37) % 11) / 11;
+  const r = 0.45 + (0.4 * ((i * 37) % 11)) / 11;
   return [Math.cos(a) * r, Math.sin(a) * r * 0.45] as const;
 });
 

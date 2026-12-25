@@ -110,7 +110,13 @@ export default defineCircuit({
     { id: 'G', type: 'ground', at: [6, 16] },
   ],
   probes: [
-    { id: 'VADC', kind: 'voltage', plus: 'RIN.a', minus: 'GND', label: 'Tensão lida pelo conversor' },
+    {
+      id: 'VADC',
+      kind: 'voltage',
+      plus: 'RIN.a',
+      minus: 'GND',
+      label: 'Tensão lida pelo conversor',
+    },
   ],
   goals: [
     {
@@ -121,7 +127,8 @@ export default defineCircuit({
     },
     {
       id: 'solto',
-      description: 'Tire o dedo da tela: a entrada cai para 0 V, e o controlador sabe que não há toque.',
+      description:
+        'Tire o dedo da tela: a entrada cai para 0 V, e o controlador sabe que não há toque.',
       check: { readout: 'VADC', op: '<', value: 0.01 },
       solution: { 'SW.closed': false },
     },

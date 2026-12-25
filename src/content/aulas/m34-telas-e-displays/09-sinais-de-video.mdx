@@ -1,0 +1,142 @@
+---
+titulo: 'Do processador à tela: sinais e taxas'
+modulo: m34-telas-e-displays
+ordem: 9
+nivel: A
+duracaoMin: 35
+objetivos:
+  - Explicar o caminho da imagem da memória de vídeo até as linhas e colunas do painel
+  - Calcular a taxa de dados de uma tela e escolher a ligação que a suporta
+  - Diferenciar as ligações de displays pequenos, internas e externas (SPI, I²C, MIPI DSI, LVDS, HDMI, DisplayPort)
+  - Explicar tempo de resposta, borrão de movimento e taxa de atualização variável
+prerequisitos:
+  - m34-telas-e-displays/04-matriz-ativa
+  - m11-digital/04-flip-flops-contadores-e-memoria
+  - m12-microcontroladores/05-programando-um-microcontrolador
+tags: [vídeo, HDMI, DisplayPort, MIPI DSI, LVDS, SPI, I2C, framebuffer, T-Con, taxa de atualização, tempo de resposta, largura de banda]
+seguranca: nenhum
+---
+
+import BandaDeVideo from '../../../lessons/m34/BandaDeVideo.tsx';
+
+Uma pessoa comprou um monitor de 144 Hz para jogar, ligou com o cabo HDMI que já tinha e o monitor continuou em 60 Hz, sem opção de subir. Trocou para o cabo DisplayPort que veio na caixa e os 144 Hz apareceram. O cabo não era defeituoso: ele só não tinha largura para tantos bits por segundo. Uma tela é, antes de tudo, um enorme fluxo de dados.
+
+## A imagem mora na memória
+
+O processador gráfico não desenha direto na tela. Ele escreve cada quadro numa região da memória, o <Term id="framebuffer">framebuffer</Term>, com um número para cada subpixel. Um controlador de vídeo lê essa memória, linha por linha, sempre no mesmo ritmo, e manda os números para a tela, enquanto o processador já desenha o próximo quadro em outra região (é o *double buffering*: duas memórias que se revezam).
+
+O sinal que vai para a tela tem um ritmo fixo, herdado das TVs de tubo:
+
+- um **relógio de pixel**, a cada tique um pixel;
+- depois de cada linha, um **intervalo horizontal** com um pulso de sincronismo;
+- depois de cada quadro, um **intervalo vertical**, com mais algumas linhas sem imagem.
+
+Nas TVs de tubo, os intervalos davam tempo ao feixe de elétrons de voltar ao começo da linha e ao topo da tela. Hoje servem para o painel se organizar e para levar som e dados de controle; nas telas modernas eles foram encurtados, e somam uns 5 % aos dados da imagem.
+
+## Quantos bits por segundo
+
+A taxa de dados de uma imagem sem compressão é:
+
+$$
+R = L \cdot A \cdot f \cdot b \cdot 1{,}05
+$$
+
+com $L$ e $A$ a largura e a altura em pixels, $f$ a <Term id="taxa-de-atualizacao">taxa de atualização</Term> em hertz, $b$ os bits por pixel e 1,05 o acréscimo dos intervalos.
+
+## Explore: a ligação dá conta?
+
+<BandaDeVideo client:visible />
+
+Comece com 4K a 60 Hz e 24 bits. Que ligações dão conta? Suba para 120 Hz e depois para 144 Hz. Depois escolha o OLED pequeno de 128 × 64, com 1 bit por pixel, a 60 Hz, e a tela de 320 × 240 com 16 bits.
+
+**O que você deve ter visto.** 4K a 60 Hz pede uns 12,5 Gbit/s: o HDMI 1.4 não dá conta (vai só até uns 39 Hz, por isso ele faz 4K a 30 Hz), o HDMI 2.0 sim. A 120 Hz são uns 25 Gbit/s, no limite do DisplayPort 1.4; a 144 Hz, só o HDMI 2.1, ou o DisplayPort com compressão. Do outro lado, o OLED de 128 × 64 pede pouco mais de 500 kbit/s, mais que o I²C rápido aguenta: ele chega a uns 46 quadros por segundo. E a tela de 320 × 240 em SPI vai até uns 31.
+
+## As ligações
+
+| Onde | Ligação | Como é |
+| --- | --- | --- |
+| Displays de projeto | **I²C** | Dois fios (dados e relógio), compartilhados com outros chips, centenas de kbit/s |
+| Displays de projeto | **SPI** | Quatro fios, dezenas de Mbit/s |
+| Displays de projeto | **Paralela** | 8 ou 16 fios de dados ao mesmo tempo, comum em telas de 2" a 4" |
+| Dentro do celular | **MIPI DSI** | Pares diferenciais rápidos no cabo flat entre a placa e a tela |
+| Dentro do notebook e da TV | **eDP, LVDS, V-by-One** | Pares diferenciais da placa principal à placa do painel |
+| Entre aparelhos | **HDMI, DisplayPort** | Cabos com pares diferenciais blindados, de 8 a mais de 40 Gbit/s |
+
+As ligações rápidas usam **pares diferenciais**: cada bit vai em dois fios, um com o sinal e o outro com o sinal invertido, e o receptor olha a diferença entre eles. O ruído que entra igual nos dois fios se cancela. A <Term id="hdmi">HDMI</Term> manda três pares de dados e um de relógio; a <Term id="mipi-dsi">MIPI DSI</Term> do celular, de uma a quatro "vias", cada uma um par.
+
+Quando nem a ligação mais rápida basta (8K a 120 Hz com 10 bits por cor, por exemplo), entra a **compressão de vídeo** na própria ligação (DSC), que reduz os dados umas três vezes, com perda que o olho praticamente não vê.
+
+## Da ligação ao painel: o T-Con
+
+Na TV, o sinal HDMI chega à placa principal, que processa a imagem (escala, cores, movimento) e manda o resultado pela ligação interna até a placa do painel, o **controlador de tempo**, ou <Term id="t-con">T-Con</Term>. Ele faz o trabalho da aula de matriz ativa: separa os dados por coluna, manda para os drivers de fonte na borda do vidro, comanda os pulsos dos drivers de gate e inverte a polaridade a cada quadro. Também é ele que faz o *overdrive*, explicado logo abaixo. Nos celulares, o T-Con fica num chip só com os drivers, colado no próprio vidro ou no cabo flat.
+
+## Tempo de resposta e borrão
+
+O cristal líquido não muda instantaneamente: as moléculas levam alguns milissegundos para girar. Esse é o <Term id="tempo-de-resposta">tempo de resposta</Term>. Se ele for maior que um quadro (16,7 ms a 60 Hz, 6,9 ms a 144 Hz), cada imagem nova começa antes de a anterior terminar, e aparecem rastros.
+
+Os T-Cons usam o **overdrive**: na hora de mudar um subpixel, aplicam por um quadro uma tensão **além** da final, para as moléculas começarem a girar mais depressa, e depois a tensão certa. Com overdrive demais, aparece um contorno claro atrás dos objetos que se movem.
+
+Mesmo uma tela instantânea, como o OLED, borra o movimento. O olho segue o objeto que se move, mas a tela mostra cada quadro **parado** durante o quadro inteiro: a imagem fica "atrasada" em relação ao olho e borra. Só diminui com quadros mais curtos (taxa de atualização maior) ou apagando a tela entre os quadros (inserção de quadro preto, ou a luz de fundo piscando).
+
+## Taxa de atualização variável
+
+Num jogo, cada quadro leva um tempo diferente para ficar pronto. Com a tela em ritmo fixo, ou ela espera o próximo instante de atualização (e o jogo trava um pouco), ou troca a imagem no meio da varredura e aparece um "rasgo" horizontal, metade quadro velho, metade novo. Com a **taxa de atualização variável**, a tela espera o quadro ficar pronto e só então o mostra, estendendo o intervalo vertical. Os celulares usam a mesma ideia ao contrário: com a imagem parada, a tela cai para 1 a 10 Hz e economiza energia.
+
+## Exemplo resolvido: o monitor de 144 Hz
+
+O monitor do começo da aula tem 2560 × 1440 pixels e 24 bits. Que taxa ele precisa a 144 Hz, e até quanto o HDMI 1.4 aguentaria?
+
+**1. Taxa a 144 Hz.** $2560 \times 1440 \times 144 \times 24 \times 1{,}05 \approx 13{,}4\,\text{Gbit/s}$.
+
+**2. HDMI 1.4.** Com 8,16 Gbit/s úteis: $8{,}16 \times 10^9 / (2560 \times 1440 \times 24 \times 1{,}05) \approx 88\,\text{Hz}$. Muitos monitores nem oferecem mais que 60 Hz por essa entrada.
+
+**3. DisplayPort 1.4.** Com 25,92 Gbit/s, cabe com folga: daria até uns 279 Hz.
+
+**4. Conclusão.** Não era o cabo estar ruim; era a versão da ligação. A versão de HDMI vale para a porta do computador, a do monitor e o cabo: a menor das três manda.
+
+<RealCase title="O OLED do projeto que travava a leitura do sensor">
+
+Um estudante montou uma estação meteorológica com um microcontrolador, um sensor e um display OLED de 128 × 64 em I²C. Ao atualizar a tela 30 vezes por segundo para um gráfico animado, o sensor, no mesmo barramento I²C, passou a perder leituras. A conta explica: cada quadro inteiro são 8.192 bits, mais os endereços e confirmações do I²C; 30 quadros por segundo ocupam o barramento mais da metade do tempo. A solução foi redesenhar só a parte do gráfico que muda e atualizar a tela 5 vezes por segundo. Telas pequenas em SPI teriam folga dez vezes maior.
+
+</RealCase>
+
+## Erros comuns
+
+- **Culpar o cabo pela taxa baixa sem conferir as versões.** A porta do computador, o cabo e a entrada do monitor precisam suportar a taxa.
+- **Confundir tempo de resposta com atraso de entrada.** O tempo de resposta é o do cristal mudar; o atraso de entrada é o tempo do sinal ao pixel, somado ao processamento da TV (o "modo jogo" desliga parte do processamento).
+- **Atualizar um display pequeno inteiro a cada mudança.** Redesenhe só a parte que mudou.
+- **Comprar cabo HDMI pela cor ou pelo preço.** O que importa é a certificação da versão; cabos certificados para 48 Gbit/s trazem isso na embalagem.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quantos bytes ocupa um quadro de 1920 × 1080 com 24 bits por pixel no framebuffer, em megabytes (10⁶ bytes)?", answer: 6.22, tolerance: 0.05, unit: "MB", explanation: "1920 × 1080 × 3 bytes = 6.220.800 bytes, cerca de 6,22 MB." },
+    { type: 'numerica', prompt: "Qual a taxa de dados de 1920 × 1080 a 60 Hz com 24 bits, com 5 % de intervalos, em Gbit/s?", answer: 3.13, tolerance: 0.05, unit: "Gbit/s", explanation: "1920 × 1080 × 60 × 24 × 1,05 ≈ 3,13 Gbit/s." },
+    { type: 'multipla', prompt: "Por que as ligações rápidas de vídeo usam pares diferenciais?", options: [
+      { text: "Porque o ruído que entra igual nos dois fios se cancela na diferença", correct: true, feedback: "O receptor só olha a diferença entre os dois fios." },
+      { text: "Para mandar o dobro de bits", feedback: "Os dois fios levam o mesmo bit, um invertido." },
+      { text: "Para alimentar a tela", feedback: "A alimentação vai por outros fios." },
+    ] },
+    { type: 'multipla', prompt: "O que faz o overdrive do T-Con?", options: [
+      { text: "Aplica por um instante uma tensão além da final, para o cristal mudar mais depressa", correct: true, feedback: "Diminui os rastros; em excesso, cria contornos claros." },
+      { text: "Aumenta o brilho da luz de fundo", feedback: "Isso é outra função." },
+      { text: "Aumenta a taxa de atualização", feedback: "A taxa é a mesma; muda a velocidade da transição." },
+    ] },
+    { type: 'multipla', prompt: "Um jogo mostra um \"rasgo\" horizontal na imagem. O que resolve?", options: [
+      { text: "Taxa de atualização variável ou sincronismo vertical", correct: true, feedback: "Assim a tela só troca a imagem entre um quadro e outro." },
+      { text: "Diminuir o brilho", feedback: "O rasgo é de tempo, não de brilho." },
+      { text: "Um cabo mais curto", feedback: "O comprimento do cabo não causa o rasgo." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A imagem fica no **framebuffer** e é lida **linha por linha**, com intervalos de sincronismo.
+- A **taxa de dados** é largura × altura × quadros × bits, mais uns 5 %; 4K a 60 Hz pede uns 12,5 Gbit/s.
+- **I²C e SPI** servem displays pequenos; **MIPI DSI** e **eDP/LVDS** ligam a tela por dentro; **HDMI** e **DisplayPort**, entre aparelhos.
+- O **T-Con** comanda os drivers do painel e faz o **overdrive**.
+- O **tempo de resposta** e a imagem parada durante o quadro **borram** o movimento; a **taxa variável** evita travadas e rasgos.
+
+Para fechar, mãos na massa: <LinkAula id="m34-telas-e-displays/10-oficina-placar-com-display" />.

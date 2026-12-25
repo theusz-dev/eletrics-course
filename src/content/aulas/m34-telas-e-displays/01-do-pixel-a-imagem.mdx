@@ -1,0 +1,155 @@
+---
+titulo: Do pixel à imagem
+modulo: m34-telas-e-displays
+ordem: 1
+nivel: B
+duracaoMin: 25
+objetivos:
+  - Explicar o que são pixel, subpixel e resolução
+  - Mostrar como três luzes, vermelha, verde e azul, formam todas as cores de uma tela
+  - Calcular a densidade de pixels de uma tela e a distância em que o olho deixa de ver os pixels
+  - Diferenciar telas que emitem luz, que filtram luz e que refletem luz
+prerequisitos:
+  - m09-semicondutores/04-leds
+  - m11-digital/01-analogico-e-digital
+tags: [pixel, subpixel, resolução, ppi, cor, RGB, tela, display, taxa de atualização]
+seguranca: nenhum
+---
+
+import LupaDePixels from '../../../lessons/m34/LupaDePixels.tsx';
+
+Pingue uma gotinha de água na tela do celular, com ela acesa numa área branca, e olhe de perto. A gota funciona como lupa, e o branco desaparece: no lugar dele aparecem fileiras de tracinhos vermelhos, verdes e azuis. Não existe um ponto branco em lugar nenhum da tela. O branco que você vê é uma soma que acontece no seu olho.
+
+## A tela é uma grade de luzes
+
+Toda tela de hoje, do relógio digital à TV da sala, é uma grade de pontos que o circuito controla um por um. Cada ponto da grade é um <Term id="pixel">pixel</Term> (de *picture element*, elemento de imagem). A **resolução** é o tamanho da grade: uma TV Full HD tem 1920 pixels na horizontal e 1080 na vertical, pouco mais de 2 milhões de pixels; uma TV 4K tem 3840 × 2160, quatro vezes mais.
+
+Numa tela colorida, cada pixel é dividido em três <Term id="subpixel">subpixels</Term>: um vermelho, um verde e um azul. Cada subpixel tem o próprio brilho, controlado separadamente. Numa TV 4K são quase 25 milhões de subpixels, cada um com o seu fio, o seu transistor e o seu nível de luz, renovados dezenas de vezes por segundo. O resto deste módulo é sobre como se consegue isso.
+
+## Três luzes fazem todas as cores
+
+O olho humano tem três tipos de células sensíveis a cor, os cones. Um responde mais ao vermelho, outro ao verde e outro ao azul. Qualquer cor que você enxerga é a combinação de quanto cada tipo de cone foi estimulado. Por isso basta uma tela acender três cores, nas proporções certas, para "enganar" o olho com quase qualquer cor.
+
+Essa mistura é **aditiva**, de luz, e funciona diferente da mistura de tintas da escola:
+
+- vermelho + verde = amarelo;
+- verde + azul = ciano;
+- vermelho + azul = magenta;
+- as três juntas = branco;
+- todas apagadas = preto.
+
+O amarelo da tela não tem nada de amarelo: são subpixels vermelhos e verdes acesos lado a lado, pequenos demais para o olho separar.
+
+## Explore: um pixel na lupa
+
+<LupaDePixels client:visible />
+
+Comece com o amarelo. Depois apague o verde até a metade: que cor apareceu? Agora clique em **Branco** e baixe as três barras juntas, até uns 20 %. A cor mudou ou só ficou mais escura?
+
+**O que você deve ter visto.** Com o verde pela metade, o amarelo vira laranja: a proporção mudou, e a cor junto. Baixando as três barras juntas, o branco vira cinza, sem mudar de tom. Uma tela guarda cada cor como três números, um por subpixel; com 8 bits por cor (256 níveis), são 256³, mais de 16 milhões de combinações.
+
+## Quantos pixels cabem num centímetro
+
+A resolução sozinha não diz se a imagem vai parecer nítida. Um celular e uma TV de 55" podem ter o mesmo número de pixels, só que espalhados em áreas muito diferentes. O que importa é a <Term id="densidade-de-pixels">densidade de pixels</Term>, medida em pixels por polegada (ppi): quantos pixels há numa polegada (2,54 cm) ao longo da tela.
+
+Como as telas são vendidas pela diagonal, a conta usa o teorema de Pitágoras:
+
+$$
+\text{ppi} = \frac{\sqrt{L^2 + A^2}}{D}
+$$
+
+com $L$ e $A$ a largura e a altura em pixels, e $D$ a diagonal em polegadas. A distância entre os centros de dois pixels vizinhos, o **passo** (*pitch*), é o inverso:
+
+$$
+p = \frac{25{,}4\,\text{mm}}{\text{ppi}}
+$$
+
+## Quando o olho deixa de ver os pixels
+
+Um olho com boa visão separa dois pontos quando eles estão afastados por pelo menos um **minuto de arco**, 1/60 de grau, mais ou menos. Mais perto que isso, os dois viram um só. Daí sai a distância a partir da qual os pixels somem:
+
+$$
+d = \frac{p}{\tan(1/60^\circ)} \approx 3.438 \cdot p
+$$
+
+Para um celular de 6,1" com 2532 × 1170 pixels, a densidade dá cerca de 457 ppi e o passo, 0,056 mm. Os pixels somem a partir de uns 19 cm, mais perto do que quase todo mundo segura o celular. Por isso o celular parece uma folha impressa.
+
+<DeepDive title="E aquela tela de &quot;retina&quot;?">
+
+O nome é de marketing, mas a ideia é exatamente essa conta: uma tela em que, na distância normal de uso, um pixel fica abaixo de um minuto de arco. Pessoas com visão muito boa separam um pouco mais que isso, e o olho percebe serrilhados em linhas finas mesmo um pouco além do limite, por isso as telas costumam ir um pouco além. A conta também explica por que um projetor ou uma TV gigante não precisam de densidade alta: ninguém assiste a 30 cm deles.
+
+</DeepDive>
+
+## Quadros por segundo
+
+Uma tela não mostra uma imagem parada: ela reescreve a grade inteira dezenas de vezes por segundo. Cada imagem completa é um **quadro**, e o número de quadros por segundo é a <Term id="taxa-de-atualizacao">taxa de atualização</Term>, em hertz. Monitores e TVs comuns usam 60 Hz; telas para jogos vão a 120, 144 ou 240 Hz.
+
+O olho soma a luz que recebe em alguns centésimos de segundo. Se a tela piscar mais devagar que isso, você vê a cintilação. Se mudar a imagem aos poucos, você vê movimento. Toda a eletrônica de uma tela gira em torno de entregar os pixels certos a tempo.
+
+## Três jeitos de fazer uma tela
+
+| Tipo | Como faz a luz | Exemplos | Aula |
+| --- | --- | --- | --- |
+| Emite luz | Cada ponto é uma fonte de luz | Display de LED, painel de LED, OLED | 34.2 e 34.6 |
+| Filtra luz | Uma luz de fundo fica sempre acesa e cada ponto deixa passar mais ou menos | LCD de calculadora, TV e monitor LCD | 34.3 a 34.5 |
+| Reflete luz | Cada ponto muda de cor e usa a luz do ambiente | Papel eletrônico, LCD de relógio | 34.7 |
+
+Cada tipo tem um ponto forte. O que emite luz tem preto de verdade e cores vivas. O que filtra é barato e dura muito. O que reflete gasta quase nada e se lê no sol, mas é lento.
+
+## Exemplo resolvido: 4K ou Full HD no sofá
+
+Uma pessoa vai comprar uma TV de 55" para assistir do sofá, a 2,5 m. A 4K faz diferença?
+
+**1. Densidade da Full HD.** $\sqrt{1920^2 + 1080^2} = 2.203$ pixels na diagonal. Em 55", são $2.203 / 55 \approx 40$ ppi. Passo de $25{,}4 / 40 \approx 0{,}63$ mm.
+
+**2. Distância em que os pixels somem.** $3.438 \cdot 0{,}63\,\text{mm} \approx 2{,}2$ m.
+
+**3. Densidade da 4K.** Com o dobro de pixels em cada direção, 80 ppi e passo de 0,32 mm. Os pixels somem a partir de 1,1 m.
+
+**4. Conclusão.** A 2,5 m, os pixels da Full HD já estão no limite, e a 4K quase não melhora a nitidez. A diferença aparece sentando mais perto (a 1,5 m ela é clara) ou numa TV maior. Na prática, a 4K costuma vir com outras melhorias (cores, brilho, processamento), que pesam mais que os pixels a mais.
+
+<RealCase title="O monitor de 27&quot; com letras borradas">
+
+Uma escritora trocou um monitor de 24" Full HD por um de 27", também Full HD, achando que ia enxergar melhor. As letras ficaram maiores, mas mais borradas, e ela passou a notar os pixels. A conta explica: o de 24" tinha 92 ppi; o de 27", só 82 ppi, com passo de 0,31 mm, e os pixels somem a partir de uns 1,07 m, longe da distância de uns 60 cm em que ela trabalha. A solução foi um 27" com 2560 × 1440 (109 ppi, pixels somem a 80 cm) e a escala do sistema operacional em 125 %.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que o branco da tela é uma luz branca.** São três cores somadas no olho. Uma câmera de celular com macro mostra isso.
+- **Comparar telas só pela resolução.** A densidade e a distância de uso dizem mais que o número de pixels.
+- **Confundir taxa de atualização com quadros do vídeo.** Um filme tem 24 quadros por segundo; a TV continua reescrevendo a tela 60 vezes por segundo, repetindo quadros.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Quais subpixels estão acesos num pixel que aparece amarelo?", options: [
+      { text: "Vermelho e verde", correct: true, feedback: "Luz vermelha e verde somadas parecem amarelo." },
+      { text: "Só um subpixel amarelo", feedback: "Telas comuns não têm subpixel amarelo." },
+      { text: "Azul e verde", feedback: "Essa soma dá ciano." },
+    ] },
+    { type: 'numerica', prompt: "Quantos pixels tem uma tela de 1920 × 1080? Responda em milhões.", answer: 2.07, tolerance: 0.02, unit: "milhões", explanation: "1920 × 1080 = 2.073.600, cerca de 2,07 milhões." },
+    { type: 'numerica', prompt: "Um tablet de 10\" tem 2000 × 1500 pixels. Qual a densidade em ppi?", answer: 250, tolerance: 2, unit: "ppi", explanation: "√(2000² + 1500²) = 2500 pixels na diagonal; 2500 / 10 = 250 ppi." },
+    { type: 'multipla', prompt: "Uma TV de 55\" 4K e outra Full HD, vistas de 3 m. O que se espera?", options: [
+      { text: "Quase não se nota diferença de nitidez", correct: true, feedback: "Os pixels da Full HD já somem a uns 2,2 m." },
+      { text: "A Full HD parece muito serrilhada", feedback: "A 3 m os pixels da Full HD já não se separam." },
+      { text: "A 4K parece duas vezes mais nítida", feedback: "O olho não separa os pixels de nenhuma das duas a essa distância." },
+    ] },
+    { type: 'multipla', prompt: "Qual destas telas reflete a luz do ambiente em vez de produzir luz?", options: [
+      { text: "Papel eletrônico", correct: true, feedback: "Por isso ela se lê no sol e não cansa a vista." },
+      { text: "OLED", feedback: "No OLED cada subpixel emite luz." },
+      { text: "TV LCD", feedback: "A TV LCD filtra a luz de uma luz de fundo." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Uma tela é uma grade de **pixels**; cada pixel colorido tem três **subpixels**: vermelho, verde e azul.
+- As cores vêm da **mistura aditiva** das três luzes no olho.
+- A **densidade** (ppi) e a distância de uso dizem se os pixels aparecem: eles somem quando o passo fica abaixo de um minuto de arco.
+- A tela é reescrita dezenas de vezes por segundo: a **taxa de atualização**.
+- Há telas que **emitem**, que **filtram** e que **refletem** luz.
+
+A próxima aula começa pela tela mais simples de todas, feita de LEDs que você já conhece: <LinkAula id="m34-telas-e-displays/02-leds-sete-segmentos-e-multiplexacao" />.
