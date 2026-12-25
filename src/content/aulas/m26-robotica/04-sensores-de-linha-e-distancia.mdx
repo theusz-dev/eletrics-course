@@ -1,0 +1,194 @@
+---
+titulo: 'Sensores de linha e de distância'
+modulo: m26-robotica
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como um sensor infravermelho refletivo distingue o branco do preto
+  - Prever a tensão de saída do fototransistor e ajustar o limiar do comparador
+  - Reconhecer os três inimigos do sensor de linha, altura, cinza e sol, e como contorná-los
+  - Calcular a distância pelo eco do ultrassom e saber quando o eco não volta
+prerequisitos:
+  - m12-microcontroladores/03-sensores
+  - m23-audio/02-amplificador-operacional
+tags: [robótica, sensor de linha, infravermelho, fototransistor, comparador, limiar, ultrassom]
+seguranca: baixa-tensao
+---
+
+Você monta o robô na mesa da cozinha, testa os sensores e tudo funciona. Leva para a sala, perto da janela, e ele passa reto pela linha como se ela não existisse. Nada queimou e o programa é o mesmo. O que mudou foi a luz. Para entender por que, vamos olhar o sensor por dentro.
+
+## O sensor que acende a própria luz
+
+O <Term id="sensor-refletivo">sensor infravermelho refletivo</Term> tem duas peças lado a lado, olhando para o mesmo ponto do chão:
+
+- um **LED infravermelho**, que emite uma luz que o olho não vê (tipicamente perto de 940 nm);
+- um <Term id="fototransistor">fototransistor</Term>, um transistor sem base ligada em que a luz faz o papel da corrente de base: quanto mais luz infravermelha chega nele, mais corrente ele deixa passar.
+
+O papel branco devolve boa parte da luz do LED; a fita isolante preta absorve quase tudo. É por isso que o mesmo sensor serve para seguir linha e para detectar obstáculo perto: ele mede **quanto da própria luz volta**.
+
+<Model3D
+  part="line-sensor-module"
+  props={{ reflecting: true, beam: true }}
+  annotations
+  caption="Módulo sensor de linha de um canal, visto de costas para o chão. Ligue e desligue o chão branco e veja o LED D0 e o feixe. Use a vista explodida para separar o sensor, o trimpot e o comparador."
+/>
+
+## Da luz à tensão
+
+Sozinho, o fototransistor entrega corrente. Para o microcontrolador ler, ele precisa de uma tensão. A solução é a mesma do LDR num divisor: um resistor de <Term id="pull-up">pull-up</Term> do coletor até o positivo.
+
+$$
+V_\text{saída} = V_\text{CC} - I_C \cdot R_\text{pull-up}
+$$
+
+em que $V_\text{CC}$ é a alimentação (5 V), $I_C$ a corrente do fototransistor e $R_\text{pull-up}$ o resistor até o positivo. Com pouca luz, $I_C$ é pequena e a saída fica alta. Com muita luz, o transistor puxa tanta corrente que a saída cai até perto de 0 V e para ali: ele **satura**.
+
+Repare na lógica, que confunde muita gente: **branco dá tensão baixa, preto dá tensão alta**.
+
+A corrente de coletor é uma fração da corrente do LED. Essa fração depende de três coisas:
+
+1. **A superfície.** Papel branco reflete muito; madeira escura, pouco; fita preta, quase nada.
+2. **A altura.** Os dois componentes olham um pouco de lado. Colado no chão, o feixe do LED não cai onde o fototransistor enxerga; longe demais, a luz se espalha. A melhor altura costuma ficar entre 2 e 5 mm (típico).
+3. **A luz ambiente.** O sol e as lâmpadas incandescentes têm muito infravermelho. Para o fototransistor, essa luz é igual à do LED.
+
+Num módulo pronto, um <Term id="comparador">comparador</Term> olha a tensão do fototransistor e a de um trimpot, o <Term id="limiar">limiar</Term>, e entrega uma saída digital. O pino AO, quando existe, leva a tensão analógica direto ao conversor A/D do microcontrolador.
+
+## Explore: um canal do sensor de linha
+
+O circuito abaixo é um canal de um módulo típico: 220 Ω no LED, 10 kΩ de pull-up e um comparador com limiar no trimpot. O LED vermelho "Linha" acende quando o sensor está sobre a fita preta.
+
+<Simulation circuit="m26/sensor-de-linha" />
+
+1. Com o papel branco e 3 mm de altura, leia a saída do fototransistor. Troque para a fita preta.
+2. Ainda a 3 mm, experimente o cinza e a madeira escura. Algum deles é confundido com a linha?
+3. Volte ao cinza e suba o sensor para 10 mm. Compare de novo branco, cinza e preto.
+4. Volte a 3 mm, fita preta, e escolha "Sol direto no chão". Depois "Perto de uma janela".
+5. Ainda perto da janela, gire o trimpot do limiar até a fita voltar a ser vista.
+
+No passo 1 a saída vai de perto de 0 V a cerca de 4 V: contraste de sobra. No passo 2, o cinza satura como o branco, e a madeira escura dá cerca de 1,1 V, longe do limiar de 2,5 V. No passo 3 o contraste some: o branco sobe para uns 2,5 V, o cinza vai a 3,7 V e passa a ser lido como linha. No passo 4, o sol sozinho satura o fototransistor e a fita preta vira "branco". Perto da janela a fita cai para cerca de 1 V, e um limiar de 0,5 V (trimpot em 90 %) volta a separar os dois.
+
+## Exemplo resolvido
+
+O LED do sensor está em série com 220 Ω, em 5 V, e cai 1,2 V. Sobre a fita preta, o fototransistor conduz 0,1 mA. Qual a tensão de saída com 10 kΩ de pull-up?
+
+**Passo 1: a corrente do LED.** $I = (5 - 1{,}2) / 220 \approx 0{,}017\,\text{A} = 17\,\text{mA}$.
+
+**Passo 2: a queda no pull-up.** $0{,}1\,\text{mA} \times 10\,\text{k}\Omega = 1\,\text{V}$.
+
+**Passo 3: a saída.** $5 - 1 = 4\,\text{V}$. É o valor que o simulador mostra sobre a fita.
+
+**Passo 4: e sobre o branco?** O fototransistor pediria uns 1,7 mA, o que daria 17 V de queda. Não há 17 V: ele satura e a saída para perto de 0 V.
+
+## Três truques de quem constrói robôs
+
+**Calibrar cada sensor.** Numa barra de cinco sensores, nenhum é igual ao outro. Antes de largar, o programa passa a barra sobre o branco e sobre o preto, guarda o menor e o maior valor de cada um e converte toda leitura para uma escala de 0 a 1. Por isso a leitura analógica (AO) é melhor que a digital (DO) para seguir linha: ela diz **quanto** de linha cada sensor vê, e não só sim ou não.
+
+**Fixar a altura.** Um parafuso a mais ou um chassi que flexiona muda a altura e, com ela, todo o contraste. Robôs de competição prendem a barra rígida, a poucos milímetros do chão.
+
+**Descontar a luz ambiente.** Com o LED ligado por um transistor num pino do microcontrolador, o programa lê o sensor com o LED apagado (só luz ambiente), acende, lê de novo e subtrai. Sobra só a luz que o próprio LED produziu. É o mesmo princípio que deixa o receptor do controle remoto imune ao sol, com o LED piscando numa frequência conhecida.
+
+<DeepDive title="Por que não usar um LDR?">
+O LDR também mede luz, mas é lento: leva dezenas de milissegundos para mudar de resistência. A 0,7 m/s, o robô anda 2 cm nesse tempo, mais que a largura da fita. O fototransistor responde em microssegundos e enxerga justamente o infravermelho do LED, que o LDR quase não vê.
+</DeepDive>
+
+## Distância: o ultrassom no robô
+
+Para desviar de obstáculos, o sensor mais comum é o de ultrassom, que você conheceu na <LinkAula id="m12-microcontroladores/03-sensores">aula de sensores</LinkAula>. Ele emite uma rajada de 40 kHz e mede o tempo até o eco voltar:
+
+$$
+d = \frac{v \cdot t}{2}
+$$
+
+em que $d$ é a distância, $t$ o tempo de ida e volta e $v \approx 343\,\text{m/s}$, a velocidade do som no ar a 20 °C.
+
+<Model3D
+  part="ultrasonic-sensor"
+  props={{ pulse: true }}
+  annotations
+  caption="Sensor de distância por ultrassom: o transmissor (T) emite, o receptor (R) ouve o eco."
+/>
+
+Num robô em movimento, três detalhes fazem diferença:
+
+- **O feixe é um cone**, de uns 15° para cada lado (típico). Uma parede de frente devolve o eco; a mesma parede vista em ângulo raso desvia o som para longe, e o sensor não vê nada. Uma perna de cadeira fina pode passar entre duas medidas.
+- **Superfícies macias engolem o som.** Sofá, cortina e espuma devolvem pouco eco.
+- **Cada medida leva tempo.** O programa espera o eco por até uns 30 ms e deve dar uns 60 ms entre uma medida e outra, para o eco anterior morrer (típico). Um programa que fica parado esperando o eco deixa de olhar os sensores de linha nesse tempo.
+
+## Na prática
+
+<RealCase title="O robô que funcionava na mesa e não na sala">
+Na mesa, a luz era de LED e o sensor estava a 3 mm do tampo liso. Na sala, o piso tinha um degrau de 5 mm que levantava a frente do chassi, e o sol da janela batia na pista. As duas coisas juntas tiram quase todo o contraste. A solução foi prender a barra mais rígida, recalibrar no próprio piso e trocar a leitura digital pela analógica com a subtração da luz ambiente.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar o LED infravermelho sem resistor.** Ele queima como qualquer LED. Os módulos já trazem o resistor; o sensor avulso, não.
+- **Achar que o LED queimou porque não aparece aceso.** A luz é invisível. Aponte a câmera do celular: em muitos aparelhos ela mostra um brilho roxo.
+- **Inverter a lógica.** Branco é tensão baixa no coletor, e a saída DO de muitos módulos é ativa em nível baixo. Confira com o multímetro antes de escrever o programa.
+- **Calibrar uma vez e esquecer.** Outro piso, outra luz e outra altura pedem nova calibração.
+- **Confiar no ultrassom em ângulo.** Se o eco não volta, o sensor diz "nada à frente", e o robô bate.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'Com o pull-up de 10 kΩ, o sensor sai do papel branco e passa para a fita preta. O que acontece com a tensão no coletor?',
+      options: [
+        { text: 'Sobe de perto de 0 V para perto de 4 V', correct: true, feedback: 'Isso. Pouca luz volta, o fototransistor conduz pouco e o pull-up leva a saída para cima.' },
+        { text: 'Cai de 4 V para perto de 0 V', feedback: 'É o contrário: branco reflete mais, o transistor conduz mais e puxa a saída para baixo.' },
+        { text: 'Não muda, quem muda é a corrente do LED', feedback: 'A corrente do LED é fixa pelo resistor de 220 Ω. Quem muda é a do fototransistor.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Sobre a madeira escura, o fototransistor conduz 0,39 mA com pull-up de 10 kΩ em 5 V. Qual a tensão no coletor?',
+      answer: 1.1,
+      tolerance: 0.05,
+      unit: 'V',
+      explanation: '0,39 mA × 10 kΩ = 3,9 V de queda; 5 − 3,9 = 1,1 V.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O robô passou a confundir o piso cinza com a linha depois que trocaram as rodas por outras maiores. O que é mais provável?',
+      options: [
+        { text: 'A barra de sensores ficou mais alta e perdeu contraste', correct: true, feedback: 'Isso. Longe do chão, o branco e o cinza devolvem pouca luz e se aproximam do preto.' },
+        { text: 'O LED infravermelho queimou', feedback: 'Com o LED queimado, tudo seria lido como preto, inclusive o branco.' },
+        { text: 'O comparador está sem alimentação', feedback: 'Aí a saída digital não mudaria nunca.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Sol forte no chão pode fazer o sensor ver a fita preta como se fosse branca.',
+      answer: true,
+      explanation: 'O sol tem muito infravermelho. O fototransistor não diferencia essa luz da do LED e satura.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'O eco do ultrassom volta 1.750 µs depois da rajada, a 20 °C. A que distância está o obstáculo, em centímetros?',
+      answer: 30,
+      tolerance: 0.03,
+      unit: 'cm',
+      explanation: '343 m/s × 0,00175 s / 2 ≈ 0,30 m = 30 cm.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que ler o sensor com o LED apagado e depois aceso, e subtrair?',
+      options: [
+        { text: 'Para descontar a luz ambiente', correct: true, feedback: 'Isso. Com o LED apagado, só a luz ambiente chega; a diferença é a luz do próprio LED.' },
+        { text: 'Para economizar a bateria', feedback: 'Economiza um pouco, mas o objetivo é tirar o efeito do sol e das lâmpadas.' },
+        { text: 'Para o LED não queimar', feedback: 'O resistor já protege o LED aceso o tempo todo.' },
+      ],
+    },
+  ]}
+/>
+
+## Resumo
+
+- O sensor refletivo mede quanto da luz do próprio LED infravermelho volta do chão.
+- Com pull-up, branco dá tensão baixa e preto, tensão alta; muita luz satura o fototransistor.
+- Altura, superfícies cinzentas e luz ambiente reduzem o contraste: fixe a barra, calibre no piso e desconte a luz ambiente.
+- A leitura analógica de cada sensor, calibrada de 0 a 1, é a base do seguidor de linha da <LinkAula id="m26-robotica/06-robo-que-segue-linha">aula 26.6</LinkAula>.
+- O ultrassom mede pelo eco, $d = v \cdot t / 2$, mas não vê superfícies em ângulo ou macias e leva dezenas de milissegundos por medida.

@@ -1,0 +1,141 @@
+---
+titulo: 'Servos e braço robótico'
+modulo: m26-robotica
+ordem: 8
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar como o servo usa um potenciômetro e um controle interno para ficar no ângulo
+  - Comandar um servo pela largura do pulso
+  - Calcular os ângulos de um braço de duas juntas para alcançar um ponto
+  - Estimar o torque que cada servo precisa segurar e escolher o servo
+prerequisitos:
+  - m08-motores/05-passo-servo-e-brushless
+  - m26-robotica/05-controle-pid
+tags: [robótica, servomotor, braço robótico, torque, cinemática, PWM]
+seguranca: baixa-tensao
+---
+
+import RobotArm from '../../../lessons/m26/RobotArm.tsx';
+
+O braço robótico de kit, com quatro servos e uma garra, pega uma tampinha sem esforço. Pede para ele pegar uma pilha com o braço esticado e ele começa a tremer, desce devagar e o servo do ombro esquenta. Nada está quebrado: o servo chegou ao limite de torque. Esta aula mostra como o servo funciona, como o programa decide os ângulos e como saber, antes de montar, se o servo aguenta.
+
+## O servo por dentro
+
+O <Term id="servomotor">servomotor</Term> de hobby é um motor CC pequeno, uma redução de engrenagens, um potenciômetro preso ao eixo de saída e uma plaquinha de controle, tudo numa caixa. O potenciômetro diz em que ângulo o eixo está; a placa compara com o ângulo pedido e gira o motor para um lado ou para o outro até os dois baterem. É a malha fechada da <LinkAula id="m26-robotica/05-controle-pid">aula de PID</LinkAula>, pronta dentro da caixa.
+
+<Model3D
+  part="servo-motor"
+  annotations
+  caption="Servo de hobby: motor, engrenagens, potenciômetro e placa de controle. Três fios: alimentação, terra e sinal."
+/>
+
+## O pulso diz o ângulo
+
+O servo recebe um pulso a cada 20 ms (50 vezes por segundo). A **largura** do pulso é o ângulo pedido: cerca de 1 ms para um extremo, 1,5 ms para o meio e 2 ms para o outro extremo (típico; muitos servos aceitam de 0,5 a 2,5 ms e giram uns 180°). Enquanto os pulsos chegarem, o servo segura o ângulo e resiste a quem tenta tirá-lo de lá.
+
+No Arduino, a biblioteca `Servo` gera os pulsos: `servo.write(90)` manda o servo para o meio.
+
+## De onde o braço quer ir para os ângulos
+
+O programa não pensa "ombro a 63°, cotovelo a −84°"; ele quer **pôr a garra num ponto**. A conta que transforma o ponto em ângulos é a **cinemática inversa**. Num braço de duas juntas no plano, com braço $L_1$ e antebraço $L_2$, o ângulo do cotovelo sai da lei dos cossenos:
+
+$$
+\cos\theta_2 = \frac{x^2 + y^2 - L_1^2 - L_2^2}{2 \cdot L_1 \cdot L_2}
+$$
+
+em que $\theta_2$ é o ângulo do cotovelo, $x$ e $y$ as coordenadas do ponto a partir do ombro e $L_1$ e $L_2$ os comprimentos do braço e do antebraço. Se o resultado passar de 1 ou de −1, o ponto está fora do alcance. Com o cotovelo conhecido, o ângulo do ombro sai da geometria do triângulo.
+
+## Torque: o braço esticado pesa mais
+
+O peso na garra puxa para baixo, e o servo do ombro precisa segurar esse peso a uma certa distância **na horizontal**:
+
+$$
+T = m \cdot d
+$$
+
+em que $T$ é o torque em kg·cm (a unidade das etiquetas de servo), $m$ a massa em kg e $d$ a distância horizontal do eixo do servo até a massa, em cm. O próprio braço e o servo do cotovelo também pesam e entram na conta. Por isso o braço esticado é o pior caso: a mesma pilha, mais longe, pesa mais para o ombro.
+
+## Explore: o braço de dois servos
+
+<RobotArm client:visible />
+
+1. Com 50 g na garra e o servo pequeno, leve o ponto para 12 cm à frente e 6 cm de altura. Leia o torque no ombro.
+2. Leve o ponto para 17 cm à frente e 2 cm de altura, quase esticado.
+3. Ainda esticado, suba o peso para 100 g. Depois troque para o servo médio.
+4. Tente um ponto a 20 cm à frente e 5 cm de altura.
+
+No passo 1, o ombro segura uns 0,85 kg·cm, folgado para o servo de 1,5 kg·cm. Esticado, sobe para uns 1,3 kg·cm. Com 100 g esticado são uns 2,1 kg·cm: o servo pequeno cede, e só o médio segura. No passo 4, o ponto está fora do alcance: o braço tem 18 cm.
+
+## Exemplo resolvido
+
+Um braço precisa levar um sensor de 80 g a 15 cm na horizontal do ombro. O braço e o servo do cotovelo pesam juntos 30 g, com o centro a 8 cm do ombro. Que servo usar?
+
+**Passo 1: o torque do sensor.** $0{,}08 \times 15 = 1{,}2\,\text{kg·cm}$.
+
+**Passo 2: o torque do braço.** $0{,}03 \times 8 = 0{,}24\,\text{kg·cm}$.
+
+**Passo 3: o total.** $1{,}2 + 0{,}24 = 1{,}44\,\text{kg·cm}$, quase o limite do servo pequeno de 1,5 kg·cm.
+
+**Passo 4: a folga.** O movimento acelera o braço e pede mais torque que segurar parado, e a etiqueta costuma ser otimista. Com uma folga de duas vezes, escolha um servo de pelo menos 3 kg·cm.
+
+<DeepDive title="Por que o servo treme e esquenta">
+Quando o peso é maior que o torque, o servo não chega ao ângulo pedido. O controle interno vê o erro e manda força máxima o tempo todo: o motor fica travado, puxando a corrente de travamento (uns 0,7 A no servo pequeno, 2,5 A no médio, típicos). Ele treme porque o controle passa do ponto para um lado e para o outro, e esquenta porque essa corrente toda vira calor. Deixado assim, queima o motor ou espana a engrenagem de plástico.
+</DeepDive>
+
+<RealCase title="O braço que reiniciava o Arduino">
+Um braço de quatro servos alimentado pelo pino de 5 V do Arduino funcionava com um servo de cada vez. Quando dois se moviam juntos, a placa reiniciava. Cada servo pequeno puxa uns 0,7 A na partida, e o regulador da placa e a porta USB não dão isso. A solução foi uma fonte de 5 V e 3 A só para os servos, com o terra ligado ao do Arduino, como na <LinkAula id="m26-robotica/07-alimentacao-e-ruido">aula de alimentação</LinkAula>.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Alimentar servos pelo pino de 5 V da placa.** Use uma fonte própria, com o terra em comum.
+- **Mandar o servo além do batente.** Pedir um ângulo que a mecânica não deixa trava o servo; limite os ângulos no programa.
+- **Escolher o servo pelo braço recolhido.** O pior caso é o braço esticado com a carga máxima.
+- **Mover de uma vez.** Saltar de 0° a 180° sacode o braço; mova em passos pequenos.
+- **Dedos na garra.** Um servo médio aperta com força; desligue antes de ajustar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Um peso de 120 g está a 10 cm na horizontal do eixo do servo. Qual o torque, em kg·cm?',
+      answer: 1.2,
+      tolerance: 0.02,
+      unit: 'kg·cm',
+      explanation: '0,12 kg × 10 cm = 1,2 kg·cm.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Como o servo sabe em que ângulo está?',
+      options: [
+        { text: 'Por um potenciômetro preso ao eixo de saída', correct: true, feedback: 'Isso. A placa interna compara essa leitura com o pulso.' },
+        { text: 'Contando os pulsos que recebeu', feedback: 'Os pulsos dizem o ângulo pedido, não o real.' },
+        { text: 'Pelo tempo que o motor ficou ligado', feedback: 'Isso daria erro com qualquer carga; o servo mede o ângulo.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'O servo gira 180° com pulsos de 1 a 2 ms. Que largura de pulso deixa o eixo no meio, em ms?',
+      answer: 1.5,
+      tolerance: 0.02,
+      unit: 'ms',
+      explanation: 'O meio fica no meio da faixa: 1,5 ms.',
+    },
+    {
+      type: 'vf',
+      prompt: 'O mesmo peso exige mais torque do ombro com o braço esticado na horizontal do que com o braço apontado para cima.',
+      answer: true,
+      explanation: 'O torque depende da distância horizontal; esticado, ela é a maior.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O servo tem motor, redução, potenciômetro e controle internos: uma malha fechada pronta.
+- O pulso de 1 a 2 ms, a cada 20 ms, diz o ângulo.
+- A cinemática inversa transforma o ponto da garra nos ângulos das juntas.
+- Torque é massa vezes distância horizontal; dimensione pelo braço esticado, com folga.

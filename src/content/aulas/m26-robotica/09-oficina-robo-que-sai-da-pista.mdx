@@ -1,0 +1,119 @@
+---
+titulo: 'Oficina: o robô que sai da pista'
+modulo: m26-robotica
+ordem: 9
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Seguir um roteiro de diagnóstico para um robô que não segue a linha
+  - Separar defeitos de alimentação, de motor, de sensor e de programa
+  - Usar medidas simples de bancada para confirmar a causa antes de mexer
+  - Saber quando mexer nos ganhos e quando o problema está em outra parte
+prerequisitos:
+  - m26-robotica/06-robo-que-segue-linha
+  - m26-robotica/07-alimentacao-e-ruido
+tags: [robótica, oficina, diagnóstico, seguidor de linha, manutenção]
+seguranca: baixa-tensao
+---
+
+import Oficina from '../../../lessons/m26/Oficina.tsx';
+
+Quatro robôs chegam à bancada com a mesma queixa: "ele não segue a linha direito". Os quatro têm o mesmo programa, os mesmos ganhos que funcionam num robô bom (Kp 3, Kd 0,2, velocidade de 70 %) e o mesmo chassi. Cada um tem um defeito diferente. A tentação é abrir o programa e mexer nos ganhos até "dar certo"; quase sempre, isso esconde o defeito em vez de consertá-lo. Nesta oficina você vai observar, medir e só depois decidir.
+
+## O roteiro da bancada
+
+Um robô que sai da pista tem quatro suspeitos, as mesmas quatro partes da <LinkAula id="m26-robotica/01-o-robo-por-dentro">primeira aula</LinkAula>. Vá do mais simples ao mais trabalhoso:
+
+1. **Observe na pista.** Ele gira no lugar? Anda reto e sai na curva? Segue, mas devagar? Balança demais? Cada sintoma aponta um suspeito.
+2. **Alimentação.** Meça a bateria parado e com os motores girando. Uma queda grande com carga é bateria fraca ou mau contato.
+3. **Motores.** Com as rodas no ar, mande o mesmo PWM para as duas. Elas giram no mesmo sentido e na mesma velocidade?
+4. **Sensores.** Leia cada sensor sobre o branco e sobre a fita, um por um. Todos mudam bem?
+5. **Programa e ganhos.** Só depois que o resto passou. Se os ganhos funcionam num robô bom, provavelmente não são o problema.
+
+## O que cada sintoma sugere
+
+- **Gira em torno de si mesmo na largada:** um motor está ao contrário (fios trocados no borne ou sinal invertido no programa).
+- **Segue a linha, mas lento, e erra mais nas curvas:** a bateria não aguenta a carga. O PWM é uma porcentagem da tensão da bateria; com menos tensão, a mesma porcentagem anda menos.
+- **Segue, mas balança muito mais que o normal:** um sensor não lê. A posição da linha calculada pela média dos sensores dá um pulo quando a linha passa por ele.
+- **Anda reto e sai na primeira curva:** o programa acha que a linha está sempre no centro. Todos os sensores leem "linha" (barra alta demais, limiar errado ou luz forte) ou nenhum lê.
+
+## Explore: os quatro robôs
+
+Escolha um robô, largue-o na pista e observe. Depois faça as medidas de bancada e escolha o diagnóstico.
+
+<Oficina client:visible />
+
+Faça os quatro. Antes de medir, escreva o seu palpite pelo comportamento na pista; depois confira se as medidas confirmam.
+
+## Exemplo resolvido: o robô B
+
+**Passo 1: a pista.** O robô B segue a linha, mas a volta leva uns 20 s, contra 12 s de um robô bom, e ele abre mais nas curvas.
+
+**Passo 2: os suspeitos.** Seguir a linha mostra que sensores e sentido dos motores estão certos. Sobram a alimentação e os ganhos.
+
+**Passo 3: a medida.** A bateria de duas células de lítio dá 6,4 V parada e cai para 4,6 V com os motores girando. Uma bateria boa dá uns 8 V parada e 7,7 V com carga.
+
+**Passo 4: a conclusão.** Com 4,6 V, os mesmos 70 % de PWM entregam pouco mais da metade da tensão de antes. Subir os ganhos não resolveria: recarregue a bateria (e veja se ela ainda segura carga). Com a bateria nova, o robô volta aos 12 s sem mexer no programa.
+
+<DeepDive title="Por que não ajustar o PID para compensar">
+Dá para aumentar a velocidade base para o robô B voltar a andar rápido, ou reduzir o Kp para o robô C balançar menos. Ele melhora na bancada, mas fica ajustado para o defeito: quando a bateria for recarregada ou o sensor limpo, o robô passa a errar para o outro lado. Conserte a causa e mantenha os ganhos que funcionam num robô sem defeito. Para não depender da bateria, há programas que medem a tensão e corrigem o PWM, mas isso é uma melhoria, não um conserto.
+</DeepDive>
+
+<RealCase title="A equipe que trocou o programa três vezes">
+Uma equipe de escola passou uma tarde reescrevendo o PID porque o robô saía da pista só à tarde. De manhã ele funcionava. A professora pediu para lerem os sensores na pista: à tarde, o sol da janela batia no chão e os sensores perto dela liam "linha" no branco. A solução foi uma saia de papel preto em volta da barra de sensores, como na <LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia">aula de sensores</LinkAula>, e o programa da manhã voltou.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Mexer nos ganhos primeiro.** Meça antes; ganho só se todo o resto passar.
+- **Trocar várias coisas de uma vez.** Mude uma por vez, para saber qual resolveu.
+- **Testar só na bancada.** A pista tem a luz, o piso e a bateria reais.
+- **Medir a bateria só parada.** A queda com carga é o que importa.
+- **Descarregar a bateria de lítio demais.** Abaixo do limite da folha de dados, a célula se estraga e pode inchar. Pare de usar quando a tensão com carga cair.
+- **Robô ligado na bancada.** Rodas no ar ou chave desligada; um robô que arranca pode cair da mesa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O robô gira em torno de si mesmo logo que larga. Qual o primeiro teste?',
+      options: [
+        { text: 'Rodas no ar com o mesmo PWM nas duas, para ver o sentido de cada uma', correct: true, feedback: 'Isso. Um motor ao contrário aparece na hora.' },
+        { text: 'Aumentar o Kd', feedback: 'Ganhos não fazem o robô girar no lugar desde a largada.' },
+        { text: 'Trocar os sensores', feedback: 'Os sensores não fazem uma roda girar para trás.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Todos os sensores leem uns 33 % no branco e 66 % na fita, com limiar de 30 %. O que acontece?',
+      options: [
+        { text: 'Todos parecem estar sobre a linha, e o robô anda reto e sai na curva', correct: true, feedback: 'Isso. Com pouco contraste, o programa não vê para que lado a linha foi.' },
+        { text: 'O robô segue a linha normalmente', feedback: 'Todos passam do limiar o tempo todo; não há como saber onde está a linha.' },
+        { text: 'O robô gira no lugar', feedback: 'Isso seria um motor invertido.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'A bateria dá 7,7 V com carga num robô bom e 4,6 V no robô com defeito. Com o mesmo PWM de 70 %, que tensão média chega ao motor no robô com defeito, em volts?',
+      answer: 3.2,
+      tolerance: 0.03,
+      unit: 'V',
+      explanation: '70 % de 4,6 V ≈ 3,2 V, contra uns 5,4 V no robô bom.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Se o robô melhora depois de reduzir o Kp, o defeito estava nos ganhos.',
+      answer: false,
+      explanation: 'Reduzir o Kp pode só disfarçar outro defeito, como um sensor que não lê. Confira se os mesmos ganhos funcionam num robô bom.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Observe o sintoma na pista e vá do suspeito mais simples ao mais trabalhoso: alimentação, motores, sensores, programa.
+- Meça a bateria com carga, teste as rodas no ar e leia cada sensor no branco e na fita.
+- Se os ganhos funcionam num robô bom, o defeito está em outra parte.
+- Conserte a causa, uma mudança por vez, e teste na pista real.
