@@ -1,0 +1,136 @@
+---
+titulo: Carregador de carro elétrico em casa
+modulo: m25-mobilidade-eletrica
+ordem: 7
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar a conversa entre a estação e o carro pelo fio piloto
+  - Ler a corrente oferecida pela largura do pulso
+  - Descobrir quem limita a recarga, a estação, o cabo ou o carregador de bordo
+  - Calcular o tempo de recarga e reconhecer o que não se mexe no carro elétrico
+prerequisitos:
+  - m20-energia-solar/08-carregador-de-carro-eletrico
+  - m11-digital/06-conversao-ad-da-e-pwm
+  - m25-mobilidade-eletrica/04-carga-e-vida-util
+tags: [carro elétrico, wallbox, tipo 2, fio piloto, PWM, carregador de bordo, recarga]
+seguranca: rede
+---
+
+import PilotoDaEstacao from '../../../lessons/m25/PilotoDaEstacao.tsx';
+
+Uma estação de recarga de 7 kW na garagem, um carro que aceita 7 kW, e o aplicativo mostra só 3,5 kW. O instalador jura que está tudo certo, e está: o carro e a estação combinaram aquela corrente por um fio de que pouca gente ouviu falar. Saber ler essa conversa ajuda a descobrir onde está o limite.
+
+<Callout type="seguranca-rede">
+  A estação de recarga é ligada à rede e trabalha com correntes altas por horas. Esta aula ensina a entender e conferir, não a instalar. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## O que está de cada lado do cabo
+
+A <LinkAula id="m20-energia-solar/08-carregador-de-carro-eletrico">aula de carregador de carro elétrico</LinkAula> tratou da instalação da casa: modos de recarga, circuito exclusivo, DR e demanda. Esta aula olha o outro lado: o que acontece entre a estação e o carro.
+
+Na recarga em corrente alternada, que é a de casa, a estação (o *wallbox*) **não carrega a bateria**. Ela é, por dentro, um contator, proteções e um circuito de controle. Quem converte a corrente alternada em contínua para as células é o <Term id="carregador-de-bordo">carregador de bordo</Term>, dentro do carro. A estação só liga a rede ao cabo depois de conversar com ele.
+
+O conector tipo 2 tem sete pinos: três fases (L1, L2, L3), neutro, terra e dois pinos pequenos de sinal:
+
+- **CP**, o fio piloto, por onde a estação e o carro conversam;
+- **PP**, a proximidade, onde um resistor dentro do plugue diz quanta corrente aquele cabo aguenta.
+
+## A conversa pelo fio piloto
+
+A estação liga o <Term id="sinal-piloto">fio piloto</Term> a +12 V por um resistor de 1 kΩ. Dentro do carro, entre o fio piloto e o terra, há um diodo e um resistor de 2,74 kΩ, e uma chave que acrescenta 1,3 kΩ em paralelo. A tensão que a estação lê no fio diz em que pé está a ligação:
+
+| Estado | Tensão no fio piloto | O que significa |
+|---|---|---|
+| A | 12 V | cabo solto |
+| B | 9 V | carro ligado, ainda sem pedir carga |
+| C | 6 V | carro pedindo carga: a estação fecha o contator |
+
+Esses valores vêm da norma internacional IEC 61851-1, que as estações vendidas no Brasil seguem.
+
+<Simulation circuit="m25/sinal-piloto" />
+
+1. Com o cabo solto, leia a tensão do fio piloto.
+2. Ligue o **cabo no carro**. Para quanto ela cai?
+3. Ligue a chave **S2**, que o carro fecha quando quer carregar. E agora?
+
+O divisor de tensão que você viu na <LinkAula id="m02-circuitos-cc/06-divisores-de-tensao-e-corrente">aula de divisores</LinkAula> faz todo o trabalho. Com o carro ligado, $12 \times 2{,}74 \div (1 + 2{,}74)$ dá perto de 8,8 V; com o diodo, a estação lê cerca de 9 V, dentro da faixa do estado B. Com S2 fechada, os 2,74 kΩ e os 1,3 kΩ em paralelo dão 882 Ω e o fio cai para perto de 6 V.
+
+A estação só energiza o cabo no estado C, e o abre de novo se a tensão sair da faixa, por exemplo se alguém puxar o plugue. É por isso que um cabo de recarga solto no chão não dá choque.
+
+## A largura do pulso diz a corrente
+
+Com o carro ligado, a estação não deixa o fio piloto parado em 12 V: ela manda uma onda quadrada de 1.000 Hz, entre o nível alto do estado e −12 V. A **largura do pulso**, o <Term id="ciclo-de-trabalho">ciclo de trabalho</Term>, diz ao carro a corrente máxima que ele pode puxar. Entre 10 e 85 %:
+
+$$
+I_{\text{máx}} = D \times 0{,}6\,\text{A}
+$$
+
+Aqui $D$ é o ciclo de trabalho em porcentagem. Com 50 %, são 30 A; com 53 %, uns 32 A; com 10 %, 6 A, o mínimo. O diodo do carro explica o nível de −12 V: na parte negativa ele não conduz, e a estação confere se o −12 V está lá, para ter certeza de que há um carro de verdade, e não um curto no cabo.
+
+## Explore: quem limita a recarga
+
+<PilotoDaEstacao client:visible />
+
+1. No estado **C**, com 53 %, cabo de 32 A e carregador de bordo de **7,4 kW**, quem limita?
+2. Troque o carregador de bordo para **3,7 kW**. A estação continua oferecendo 32 A. Quanto o carro puxa?
+3. Volte para 7,4 kW e troque o cabo para **20 A**. E agora?
+4. Mude para o estado **B**. O que acontece com a corrente?
+
+A corrente real é a **menor** de três: a oferta da estação, o código do cabo e o limite do carregador de bordo. Um carro com carregador de bordo de 3,7 kW recebe 3,7 kW em qualquer estação, de 7 ou de 22 kW. É o caso do gancho: estação de 7 kW, carro de 7 kW, mas a estação foi configurada para 16 A porque o circuito da casa não aguentava mais, como a aula do M20 mostra. 16 A × 220 V são 3,5 kW.
+
+## Exemplo resolvido: o tempo de recarga
+
+Um carro com bateria de 50 kWh chega em casa com 30 % e o dono quer 80 %. O carregador de bordo é de 7,4 kW monofásico; a estação oferece 32 A em 220 V.
+
+1. **Energia que falta:** $50 \times (0{,}8 - 0{,}3) = 25$ kWh.
+2. **Potência:** $\min(32 \times 220,\ 7400) = 7040$ W, cerca de 7 kW.
+3. **Tempo, com 90 % de rendimento do carregador de bordo:** $25 \div (7{,}04 \times 0{,}9) \approx 3{,}9$ h.
+
+Como a carga para em 80 %, a fase lenta de tensão constante da aula 4 quase não aparece. Indo até 100 %, a última meia hora seria com potência menor.
+
+<DeepDive title="Recarga rápida em corrente contínua">
+  Nos postos de estrada, o carregador de bordo fica de fora. O carregador do posto é uma fonte enorme de corrente contínua, com dezenas ou centenas de quilowatts, ligada direto na bateria pelos pinos grossos do conector CCS2 (o tipo 2 com dois pinos a mais embaixo). A conversa também começa pelo fio piloto, mas depois passa para uma comunicação digital por cima dele: o BMS do carro diz a cada momento a tensão e a corrente que a bateria aceita, e o posto obedece.
+
+  Por isso a potência de um carregador rápido cai muito depois de uns 80 %, e também no frio: é o BMS pedindo menos, pelas razões da aula 4. Um posto de 150 kW num carro que aceita 50 kW entrega 50 kW.
+
+  Dentro do carro, a bateria trabalha com centenas de volts em corrente contínua. Os cabos dessa parte são laranja, e os componentes têm o símbolo de alta tensão. O curso ensina a reconhecer e manter distância: não se mede, não se desmonta e não se encosta. Manutenção nessa parte é para profissional treinado e com o veículo desenergizado pelo procedimento do fabricante.
+</DeepDive>
+
+<RealCase title="A estação que não liberava a carga">
+   Uma estação recém-instalada piscava em erro e não energizava o cabo com nenhum carro. O instalador
+   mediu o fio piloto com o carro ligado: o nível alto chegava a 9 V, mas o baixo ficava em 0 V em vez de
+   −12 V. A fonte negativa da placa de controle da estação estava com defeito, e a estação, sem ver o
+   −12 V, não reconhecia o carro. A troca foi feita na garantia. Medir o fio piloto separa em minutos um
+   defeito da estação de um defeito do carro.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Comprar estação de 22 kW** para um carro com carregador de bordo de 7 kW, ou para uma casa monofásica.
+- **Achar que a estação é o carregador.** Na recarga em CA, o carregador está no carro.
+- **Usar adaptador ou extensão** entre a estação e o carro.
+- **Mexer em cabos e componentes laranja** do carro.
+- **Instalar a estação por conta própria.** Entenda e confira; a execução é de profissional habilitado, com circuito exclusivo e DR adequado, como no M20.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'A estação manda o fio piloto com 40 % de ciclo de trabalho. Qual a corrente máxima oferecida?', answer: 24, tolerance: 0.01, unit: 'A', explanation: '40 × 0,6 = 24 A.' },
+    { type: 'numerica', prompt: 'Que ciclo de trabalho a estação usa para oferecer 16 A?', answer: 26.7, tolerance: 0.02, unit: '%', explanation: '16 ÷ 0,6 ≈ 26,7 %.' },
+    { type: 'numerica', prompt: 'Quantas horas para pôr 20 kWh com 7 kW e 90 % de rendimento?', answer: 3.17, tolerance: 0.03, unit: 'h', explanation: '20 ÷ (7 × 0,9) ≈ 3,17 h.' },
+    { type: 'multipla', prompt: 'A estação lê 9 V no fio piloto. O que isso significa?', options: [{ text: 'Carro ligado, ainda sem pedir carga', correct: true, feedback: 'Estado B.' }, { text: 'Cabo solto', feedback: 'Cabo solto é 12 V.' }, { text: 'Carregando', feedback: 'Carregando é 6 V.' }] },
+    { type: 'vf', prompt: 'Na recarga em corrente alternada, quem limita a potência pode ser o carregador de bordo do carro.', answer: true, explanation: 'A corrente é a menor entre a oferta da estação, o cabo e o carregador de bordo.' },
+  ]}
+/>
+
+## Resumo
+
+- A estação em CA **liga a rede ao cabo**; quem carrega a bateria é o **carregador de bordo**.
+- Pelo **fio piloto**: 12 V solto, 9 V ligado, 6 V carregando.
+- A **largura do pulso** diz a corrente: $I = D \times 0{,}6$ A.
+- A recarga segue o **menor limite**: estação, cabo ou carro.
+- Alta tensão do carro: **cabos laranja**, reconhecer e manter distância.

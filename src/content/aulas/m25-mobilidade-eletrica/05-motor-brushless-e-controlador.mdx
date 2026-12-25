@@ -1,0 +1,147 @@
+---
+titulo: Motor brushless e o controlador
+modulo: m25-mobilidade-eletrica
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como o controlador comuta as três fases a partir dos sensores Hall
+  - Relacionar tensão da bateria, constante kv e velocidade máxima
+  - Reconhecer os fios de fase, de Hall, de acelerador e de sensor de pedal
+  - Testar os sensores Hall e as fases de um motor de cubo com o multímetro
+prerequisitos:
+  - m08-motores/05-passo-servo-e-brushless
+  - m09-semicondutores/08-mosfet
+  - m25-mobilidade-eletrica/02-celulas-em-serie-e-em-paralelo
+tags: [motor brushless, BLDC, motor de cubo, controlador, sensor Hall, comutação, PWM, kv]
+seguranca: baixa-tensao
+---
+
+import SeisPassos from '../../../lessons/m25/SeisPassos.tsx';
+
+A bicicleta liga, o painel acende, mas ao acelerar o motor dá trancos, ronca e só arranca se você empurrar com o pé. Depois de alguns metros ele gira, sem força. A bateria está boa. O defeito está numa peça do tamanho de um grão de arroz dentro da roda.
+
+## A ideia
+
+A <LinkAula id="m08-motores/05-passo-servo-e-brushless">aula de motores brushless</LinkAula> mostrou o princípio: os ímãs giram, as bobinas ficam paradas, e um circuito eletrônico faz o papel do comutador, trocando qual bobina recebe corrente conforme o rotor anda. Numa bicicleta ou num patinete o motor costuma estar **dentro do cubo da roda**. O eixo fica preso no quadro e a carcaça, com os ímãs colados por dentro, gira com a roda. É um motor de rotor externo, como os de drone, só que grande e lento.
+
+Do motor saem dois grupos de fios:
+
+- **três fios grossos de fase**, em geral amarelo, verde e azul, que levam a corrente do motor;
+- **cinco fios finos dos sensores Hall**: vermelho (5 V), preto (terra) e três sinais, também amarelo, verde e azul.
+
+<Model3D part="bldc-motor" props={{ rpm: 300 }} cutaway annotations caption="Motor brushless em corte: bobinas paradas no estator, ímãs na carcaça que gira. No motor de cubo, a carcaça é a própria roda." />
+
+## Três sensores, seis passos
+
+Os <Term id="efeito-hall">sensores Hall</Term> ficam no estator, entre as bobinas, e dizem 1 ou 0 conforme o polo de ímã que passa em frente. Com três sensores defasados, o código muda a cada 60° elétricos, e há seis códigos válidos por volta elétrica. Para cada código, o controlador:
+
+- liga uma fase ao **positivo** da bateria;
+- liga outra ao **negativo**;
+- deixa a terceira **solta**.
+
+O campo resultante fica sempre um pouco à frente dos ímãs e puxa o rotor. Quando o rotor anda 60°, o código muda e o controlador gira o campo de novo. Os códigos 000 e 111 não existem num motor bom: se aparecem, algum sensor ou fio está com defeito.
+
+## Explore: a comutação
+
+<SeisPassos client:visible />
+
+1. Com os sensores bons, arraste a posição do rotor de 0° até 355°. Acompanhe na tabela qual fase vai ao positivo e qual ao negativo.
+2. Escolha **Sensor B preso em 0** e arraste de novo. Em que posições o código vira 000 ou aponta para o passo errado?
+3. Compare o **torque médio na volta** com o sensor bom e com o sensor ruim.
+
+Com um sensor preso, dois dos seis passos ficam errados: num o código é impossível e o controlador desliga as fases; no outro ele liga o par errado. O torque médio cai para uns dois terços, e mais importante, há posições sem torque nenhum. Se o motor parar numa delas, ele não arranca sozinho. É o "dá trancos e só sai empurrando" do gancho.
+
+## O controlador
+
+O controlador é uma caixa de alumínio com uma placa dentro. Os componentes principais:
+
+- **seis MOSFETs** (ou múltiplos de seis), em três meias pontes, parafusados na carcaça, que serve de dissipador;
+- **capacitores eletrolíticos** grandes na entrada, que seguram a tensão quando a corrente pulsa;
+- **um <Term id="shunt">shunt</Term>**, para medir a corrente e limitá-la;
+- **um microcontrolador**, que lê os Hall, o acelerador e o sensor de pedal, e gera o <Term id="pwm">PWM</Term>.
+
+O controlador não regula a velocidade ligando e desligando o motor de vez: ele faz o PWM nas fases ligadas. Com 50 % de ciclo de trabalho, o motor "vê" metade da tensão da bateria. Ele também **limita a corrente**: um controlador de 15 A, numa bateria de 36 V, entrega no máximo uns 540 W, qualquer que seja o motor.
+
+Os outros fios que chegam ao controlador:
+
+| Fio | O que faz |
+|---|---|
+| Acelerador | um sensor Hall no punho que dá de 0,8 a 4,2 V, típico |
+| Sensor de pedal (PAS) | um disco de ímãs no eixo do pedal; o controlador só ajuda enquanto você pedala |
+| Freio | um interruptor na manete que corta o motor (e, em alguns, liga a regeneração) |
+| Chave e painel | liga o controlador e mostra velocidade, nível de assistência e bateria |
+
+A Resolução 996/2023 do Contran define bicicleta elétrica como a que tem motor de até 1.000 W, que **só ajuda enquanto a pessoa pedala**, sem acelerador, e que deixa de ajudar acima de 32 km/h. Com acelerador ou mais velocidade, o veículo entra em outra categoria, com outras exigências (situação conferida em dezembro de 2026).
+
+## Velocidade máxima e a constante kv
+
+Girando, o motor gera uma tensão contrária, a <Term id="forca-contraeletromotriz">força contraeletromotriz</Term>, proporcional à rotação. A velocidade sem carga é aquela em que essa tensão iguala a da bateria:
+
+$$
+n_0 = k_v \times V
+$$
+
+Aqui $n_0$ é a rotação sem carga em rpm, $k_v$ a <Term id="constante-kv">constante kv</Term> do motor em rpm por volt e $V$ a tensão aplicada. Motores de cubo têm $k_v$ baixo, perto de 8 a 12 rpm/V, porque giram devagar com a roda.
+
+## Exemplo resolvido: a velocidade da roda
+
+Um motor de cubo com $k_v = 9$ rpm/V numa bateria de 36 V, roda de 26 polegadas (cerca de 0,66 m de diâmetro):
+
+1. **Rotação sem carga:** $9 \times 36 = 324$ rpm.
+2. **Perímetro da roda:** $\pi \times 0{,}66 \approx 2{,}07$ m.
+3. **Velocidade:** $324 \times 2{,}07 \times 60 \div 1000 \approx 40$ km/h.
+
+Com carga e vento, a rotação real fica abaixo disso. O controlador ainda corta a assistência nos 32 km/h da regra. Uma bateria 13S cheia (54,6 V) no mesmo motor daria uns 61 km/h sem carga, e é por isso que trocar a tensão "deixa mais rápida", e queima controladores, como na aula 2.
+
+<DeepDive title="Comutação senoidal e controle sem sensor">
+  A comutação em seis passos é simples e robusta, mas faz o motor roncar: a corrente muda de fase em degraus. Controladores melhores usam **comutação senoidal** ou **controle por campo orientado** (FOC): em vez de ligar duas fases e soltar a terceira, eles alimentam as três ao mesmo tempo com PWMs que formam três senos defasados, girando o campo suavemente. O motor fica silencioso e um pouco mais eficiente.
+
+  Alguns controladores dispensam os sensores Hall e estimam a posição pela tensão induzida na fase solta. Funcionam bem com o motor girando, mas na partida, parado, não há tensão induzida para ler. Em bicicleta isso aparece como uma saída hesitante. Muitos controladores modernos usam os Hall para arrancar e mudam para o modo sem sensor em velocidade, e alguns continuam andando, com menos força na saída, quando um Hall queima.
+
+  Carros elétricos usam motores síncronos de ímã permanente ou de indução, com sensores de posição de alta resolução (resolvers) e controle vetorial. A ideia é a mesma desta aula, com centenas de quilowatts e centenas de volts. A parte de alta tensão de um carro não é lugar para medir: o cabo laranja é sinal de manter distância.
+</DeepDive>
+
+<RealCase title="O motor que só saía empurrando">
+   Uma bicicleta dava trancos na saída e roncava. O técnico desligou a bateria, desconectou o motor e
+   alimentou só os sensores Hall pelo controlador, girando a roda devagar com a mão. Com o multímetro no fio
+   de sinal verde, a tensão ficou parada em 0 V a volta toda; o amarelo e o azul alternavam entre 0 e 5 V. O
+   sensor verde tinha queimado, provavelmente pela água que entrou pelo eixo. Trocar os três sensores (eles
+   são vendidos juntos e custam pouco) e vedar a saída do cabo resolveu.
+</RealCase>
+
+## Testes rápidos com o multímetro
+
+Com a bateria **desligada**, o motor solto do controlador:
+
+1. **Fases.** Meça a resistência entre amarelo e verde, verde e azul, azul e amarelo. As três devem ser iguais e baixas (décimos de ohm). Uma muito diferente, ou aberta, é enrolamento ou fio danificado. Entre qualquer fase e o eixo, a resistência deve ser infinita.
+2. **Roda livre.** Com as fases soltas, a roda gira livre. Encostando duas fases uma na outra, ela fica pesada, como se freasse: o motor virou gerador em curto. Isso é normal e mostra que as bobinas estão vivas.
+3. **Hall.** Religue só o conector dos Hall ao controlador e ligue a bateria, sem o motor das fases. Meça entre o preto e o vermelho: perto de 5 V. Depois, entre o preto e cada sinal, girando a roda devagar: cada um deve alternar entre perto de 0 V e perto de 5 V.
+
+## Erros comuns e segurança
+
+- **Trocar dois fios de fase "para ver se melhora".** O motor gira ao contrário ou ronca e puxa corrente alta. Se trocar, troque também os Hall na combinação certa, ou use o aprendizado automático que muitos controladores têm.
+- **Pôr uma bateria de tensão maior** no controlador original.
+- **Lavar a bicicleta com jato forte** no motor e no controlador. Água no conector dos Hall é a causa mais comum desse defeito.
+- **Desligar o conector das fases com a bicicleta ligada.** Os capacitores do controlador ficam carregados; desligue a bateria primeiro.
+- **Mexer no sistema de tração de um carro elétrico.** Reconheça e mantenha distância dos componentes e cabos laranja.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Qual a rotação sem carga de um motor com kv de 10 rpm/V numa bateria de 48 V?', answer: 480, tolerance: 0.01, unit: 'rpm', explanation: '10 × 48 = 480 rpm.' },
+    { type: 'numerica', prompt: 'Um controlador limita a corrente em 18 A numa bateria de 36 V. Qual a potência máxima de entrada?', answer: 648, tolerance: 0.01, unit: 'W', explanation: '36 × 18 = 648 W.' },
+    { type: 'multipla', prompt: 'O código dos sensores Hall lido é 000. O que isso indica?', options: [{ text: 'Um sensor ou fio de sinal com defeito', correct: true, feedback: 'Isso: 000 e 111 não existem num motor bom.' }, { text: 'O motor está parado', feedback: 'Parado, o código é um dos seis válidos.' }, { text: 'A bateria está vazia', feedback: 'Os Hall são alimentados com 5 V do controlador.' }] },
+    { type: 'multipla', prompt: 'Quantos MOSFETs, no mínimo, tem um controlador de motor brushless trifásico?', options: [{ text: 'Seis, em três meias pontes', correct: true, feedback: 'Isso.' }, { text: 'Três, um por fase', feedback: 'Cada fase precisa ir ao positivo e ao negativo: dois por fase.' }, { text: 'Dois', feedback: 'Isso seria uma meia ponte só.' }] },
+    { type: 'vf', prompt: 'Encostar duas fases de um motor de cubo solto deixa a roda pesada de girar, e isso é normal.', answer: true, explanation: 'O motor vira gerador em curto e freia.' },
+  ]}
+/>
+
+## Resumo
+
+- Motor de cubo: **ímãs na carcaça que gira**, bobinas no eixo parado.
+- Três **sensores Hall** dão seis códigos; para cada um, o controlador liga uma fase ao + e outra ao −.
+- Sensor Hall ruim: **trancos, ronco, saída só empurrando**.
+- Velocidade sem carga = **kv × tensão**; o controlador limita a corrente e, por lei, a assistência.
+- Teste fases pela resistência e os Hall girando a roda devagar com 5 V.

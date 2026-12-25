@@ -1,0 +1,139 @@
+---
+titulo: 'Segurança: por que uma bateria pega fogo'
+modulo: m25-mobilidade-eletrica
+ordem: 8
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar a fuga térmica como um desequilíbrio entre calor que entra e calor que sai
+  - Listar as quatro portas de entrada de um incêndio de bateria
+  - Reconhecer os sinais de uma bateria que não deve ser usada nem carregada
+  - Saber onde e como carregar, guardar e descartar, e o que fazer num incêndio
+prerequisitos:
+  - m25-mobilidade-eletrica/01-celulas-de-litio-por-dentro
+  - m25-mobilidade-eletrica/03-bms
+  - m25-mobilidade-eletrica/04-carga-e-vida-util
+tags: [fuga térmica, incêndio, segurança, bateria estufada, carregador, descarte]
+seguranca: rede
+---
+
+import FugaTermica from '../../../lessons/m25/FugaTermica.tsx';
+
+Os bombeiros de várias cidades contam a mesma história: madrugada, uma bicicleta ou um patinete elétrico carregando no corredor do apartamento, perto da porta, e um estalo seguido de um jato de fumaça branca. Em menos de um minuto, a fumaça toma o corredor, justamente a saída. Esses incêndios não são raros nem misteriosos. Eles têm causas conhecidas, e quase todas dão sinais antes.
+
+<Callout type="seguranca-rede">
+  O carregador fica na tomada, e um curto no lado da rede também pode causar incêndio. Para mexer em tomadas ou na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
+  um eletricista habilitado se não tiver segurança.
+</Callout>
+
+## A ideia: calor que entra, calor que sai
+
+Toda célula esquenta um pouco quando trabalha. O calor vem da resistência interna (a potência $R I^2$ da <Term id="efeito-joule">lei de Joule</Term>) e de reações químicas lentas lá dentro. Ao mesmo tempo, ela perde calor para o ar, tanto mais quanto mais quente estiver. Enquanto a perda alcança a geração, a temperatura sobe até um ponto e fica lá.
+
+O problema é que as reações internas **aceleram com a temperatura**, muito mais depressa do que a perda de calor. Abaixo de um certo ponto, um aumento de temperatura é corrigido pelo ar. Acima dele, cada grau a mais gera mais calor do que o ar consegue tirar, e a temperatura dispara. É a <Term id="fuga-termica">fuga térmica</Term>:
+
+1. o separador amolece e encolhe, e o cátodo encosta no ânodo: curto interno;
+2. o eletrólito se decompõe e vira gás inflamável; a pressão abre a válvula da tampa (o estalo e o jato);
+3. o cátodo libera oxigênio, e o fogo se alimenta sozinho, mesmo sem ar;
+4. o calor passa para as células vizinhas, que entram em fuga uma depois da outra.
+
+Por isso um incêndio de bateria não se apaga como um de papel: dentro de cada célula há combustível e oxigênio juntos.
+
+## Explore: onde fica o ponto sem volta
+
+<FugaTermica client:visible />
+
+1. Com 5 A, sem curto, a 25 °C, a que temperatura a célula estabiliza?
+2. Suba a corrente até 15 A e depois até 20 A. O que acontece entre os dois?
+3. Volte a 5 A e ponha um **curto interno** de 8 W. Depois de 10 W.
+4. Com o curto de 8 W, mude a carga para **30 %**. E o ar para **45 °C**?
+
+Com 15 A a célula esquenta bastante mas ainda estabiliza; com 20 A ela passa do ponto e dispara depois de uns 35 minutos. Um curto interno de 8 W estabiliza a uns 110 °C; com 10 W, dispara. A diferença entre "muito quente" e "incêndio" é pequena, e o mesmo curto numa célula com pouca carga, ou num dia mais fresco, pode não chegar lá. É por isso que muitos incêndios acontecem **no fim da carga**, com as células cheias, e em lugares quentes. O modelo é simplificado: o ponto real depende da química (a LFP aguenta bem mais que a NMC) e do formato da célula.
+
+## As quatro portas de entrada
+
+Quase todo incêndio de bateria começa por uma destas:
+
+| Porta | Como acontece | O que evita |
+|---|---|---|
+| **Dano mecânico** | queda, batida, célula amassada ou perfurada, água que entrou | não usar bateria que caiu ou molhou sem avaliação |
+| **Sobrecarga** | carregador errado, BMS com defeito ou ausente, célula fraca que passa do limite | carregador original, BMS bom |
+| **Curto** | fio pelado, conector derretido, plástico da célula rasgado, metal na caixa | inspeção, conectores firmes |
+| **Calor e defeito de fábrica** | sol, perto de fogão, partícula de metal na célula | lugar fresco, célula de procedência |
+
+Baterias de procedência duvidosa somam várias portas: células recusadas no controle de qualidade, BMS que só corta sobrecorrente, solda a ferro, caixa sem vedação. O preço baixo é cobrado depois.
+
+## Sinais de que a bateria não deve ser usada nem carregada
+
+- Caixa **estufada**, trincada ou amassada; células com o plástico rasgado.
+- **Cheiro** doce ou de solvente, ou de plástico queimado.
+- Esquenta **parada** ou durante a carga a ponto de não dar para segurar a mão.
+- **Chiado**, estalos ou fumaça.
+- Molhou, ou caiu de altura, e passou a desligar sozinha.
+- O carregador ficou mais quente que o normal ou mudou de comportamento.
+
+Qualquer um deles: pare de usar e de carregar. Ponha a bateria do lado de fora, sobre chão de cimento ou terra, longe de qualquer coisa que queime, e encaminhe para descarte ou avaliação por oficina especializada.
+
+## Onde e como carregar
+
+- Carregue **acordado e por perto**, não de madrugada sozinho.
+- Carregue **longe da saída** da casa: nunca no corredor, na escada ou atrás da porta. De preferência numa área aberta ou em cômodo com detector de fumaça.
+- Sobre **chão firme e não inflamável**, longe de sofá, cortina, colchão e papelão.
+- Só com o **carregador original** ou um equivalente da mesma tensão e corrente, ligado direto numa tomada em bom estado, sem benjamim nem extensão.
+- Espere a bateria **esfriar** antes de carregar, depois de um uso pesado, e não carregue gelada.
+- Em condomínio, siga a regra do prédio: muitos já definem locais de recarga.
+
+## Exemplo resolvido: o calor do curto
+
+Um parafuso entra pela caixa amassada e encosta entre dois grupos vizinhos de uma bateria 10S, num ponto onde a tensão entre eles é de 3,6 V. A resistência do contato e do parafuso é de uns 20 mΩ, e a resistência interna do grupo, 9 mΩ.
+
+$$
+I = \frac{3{,}6}{0{,}020 + 0{,}009} \approx 124\,\text{A} \qquad P_{\text{contato}} = 0{,}020 \times 124^2 \approx 310\,\text{W}
+$$
+
+São mais de 300 W concentrados num ponto do tamanho de uma cabeça de parafuso, e mais uns 140 W dentro das próprias células. O BMS **não vê** esse curto: ele está entre dois grupos, não na saída, e não passa pelos MOSFETs. Nenhuma proteção eletrônica age. É por isso que dano mecânico é a porta mais perigosa.
+
+<DeepDive title="Por que a água não apaga, e o que fazer num incêndio">
+  Uma célula em fuga térmica produz o próprio oxigênio, então abafar não resolve. O que segura a propagação é **resfriar**: muita água tira calor das células vizinhas e impede que elas disparem. Por isso os bombeiros usam grandes volumes de água, por muito tempo, e às vezes mergulham uma bateria de carro num contêiner com água. Um extintor pequeno apaga as chamas por fora, mas as células continuam reagindo e o fogo volta.
+
+  Para quem está em casa, a regra é outra: **saia**, feche a porta do cômodo atrás de você e ligue para os bombeiros (193). A fumaça de uma bateria de lítio é tóxica e inflamável; respirar dentro de um cômodo cheio dela é mais perigoso do que o fogo. Não tente carregar a bateria em chamas para fora. Se ela só esquentou ou começou a soltar fumaça leve antes de pegar fogo, e está perto da porta, afaste-se e chame ajuda do mesmo jeito: uma bateria que parou de soltar fumaça pode voltar a pegar fogo horas depois.
+</DeepDive>
+
+<RealCase title="O patinete do corredor">
+   Um patinete comprado usado tinha levado um tombo forte meses antes, e a caixa da bateria, embaixo da
+   plataforma, tinha uma trinca que o dono não via. Ele carregava o patinete todas as noites no corredor,
+   ao lado da porta. Numa dessas noites, a umidade que entrava pela trinca corroeu uma tira de níquel até
+   encostar em outra, e um grupo entrou em fuga térmica no fim da carga. O detector de fumaça acordou a
+   família, que saiu pela janela da cozinha. Ninguém se feriu, mas o apartamento ficou inteiro manchado
+   de fuligem. Carregar longe da saída e não usar bateria que caiu são as duas regras que mais salvam.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Carregar na saída da casa** ou dormindo.
+- **Usar carregador genérico** de tensão "parecida".
+- **Continuar usando bateria que caiu, molhou ou estufou.**
+- **Tentar consertar célula** com ferro de solda, ou abrir bateria estufada.
+- **Jogar bateria no lixo comum.** No caminhão de lixo, ela é amassada e pode pegar fogo; leve a um ponto de coleta de pilhas e baterias, ou devolva no comércio que vende.
+- **Apagar o fogo de perto** em vez de sair e chamar os bombeiros.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Uma célula com 25 mΩ de resistência interna entrega 20 A. Quanta potência vira calor dentro dela?', answer: 10, tolerance: 0.01, unit: 'W', explanation: '0,025 × 20² = 10 W.' },
+    { type: 'multipla', prompt: 'Por que um incêndio de bateria de lítio volta depois de as chamas apagarem?', options: [{ text: 'As células seguem reagindo por dentro e produzem o próprio oxigênio', correct: true, feedback: 'Isso: é preciso resfriar, não só abafar.' }, { text: 'O BMS religa a corrente', feedback: 'O BMS não tem nada a ver com isso depois da fuga.' }, { text: 'O carregador continua ligado', feedback: 'Mesmo desligado da tomada o fogo volta.' }] },
+    { type: 'multipla', prompt: 'Onde é o pior lugar para carregar um patinete em casa?', options: [{ text: 'No corredor, perto da porta de saída', correct: true, feedback: 'Um incêndio ali bloqueia a fuga.' }, { text: 'Na área de serviço, sobre o piso', feedback: 'Esse é um dos lugares mais indicados.' }, { text: 'Numa varanda aberta', feedback: 'Área aberta e longe da saída é uma boa escolha.' }] },
+    { type: 'vf', prompt: 'O BMS protege contra um curto entre dois grupos dentro da bateria.', answer: false, explanation: 'Esse curto não passa pela saída nem pelos MOSFETs do BMS.' },
+    { type: 'vf', prompt: 'Uma bateria estufada deve ser colocada do lado de fora, longe do que queima, e encaminhada para descarte.', answer: true, explanation: 'Não use, não carregue e não abra.' },
+  ]}
+/>
+
+## Resumo
+
+- **Fuga térmica**: o calor das reações cresce mais depressa do que o ar consegue tirar.
+- Entradas: **dano mecânico**, **sobrecarga**, **curto** e **calor ou defeito de fábrica**.
+- Estufada, com cheiro, quente parada, molhada ou que caiu: **não use nem carregue**.
+- Carregue **acordado**, **longe da saída**, com o **carregador original**.
+- No fogo: **saia, feche a porta, ligue 193**. Descarte em ponto de coleta.
