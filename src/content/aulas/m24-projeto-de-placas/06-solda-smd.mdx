@@ -1,0 +1,122 @@
+---
+titulo: "Solda SMD"
+modulo: m24-projeto-de-placas
+ordem: 6
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Soldar um componente SMD com ferro, passo a passo
+  - Entender as fases de um perfil de refluxo
+  - Reconhecer juntas boas e defeitos comuns
+  - Trabalhar com ventilação e proteção adequadas
+prerequisitos:
+  - m24-projeto-de-placas/03-encapsulamentos-e-footprints
+  - m14-placas/05-soldagem-e-dessoldagem
+tags: [solda SMD, refluxo, pasta de solda, "0805"]
+seguranca: baixa-tensao
+rascunho: false
+---
+
+import { getPoster } from '../../../three/catalog';
+import PerfilRefluxo from '../../../lessons/m24/PerfilRefluxo.tsx';
+
+Um resistor do tamanho de um grão de arroz assusta. Com pinça, fluxo e a ordem certa, ele é mais rápido de soldar do que um de pernas.
+
+<Callout type="atencao" title="Ventilação, olhos e calor">
+Solde em lugar ventilado, com óculos de proteção. A fumaça do fluxo irrita as vias respiratórias. Lave as mãos depois de manusear solda, principalmente com chumbo. Ferro, placa e forno queimam. Nunca use um forno de cozinha para refluxo e depois para alimentos.
+</Callout>
+
+## Com ferro: uma ponta de cada vez
+
+1. Estanhe **uma** das ilhas.
+2. Segure a peça com a pinça, derreta a solda da ilha e encaixe a peça. Retire o ferro e só então solte a pinça.
+3. Solde a outra ponta, aquecendo ilha e terminal juntos.
+4. Volte na primeira ponta e refaça a junta com um pouco de <Term id="fluxo-de-solda">fluxo</Term>.
+
+## No refluxo: tudo de uma vez
+
+A pasta de solda (bolinhas de solda em fluxo) é aplicada nas ilhas, as peças são postas em cima e a placa inteira segue uma curva de temperatura: **aquecimento**, **patamar** para igualar a temperatura, **pico** acima da fusão e **resfriamento**.
+
+<PerfilRefluxo client:visible />
+
+Os limites usados na simulação são típicos. O que vale é a folha de dados da pasta e das peças.
+
+## O resultado de perto
+
+<Model3D part="smd-joint" props={{ result: 'boa' }} />
+
+Uma junta boa é lisa e côncava. Bolinhas sem fundir indicam calor insuficiente (<Term id="solda-fria">solda fria</Term>). Pasta demais forma <Term id="ponte-de-solda">ponte</Term>. Se um lado funde antes do outro, a tensão da solda levanta a peça: é o efeito **lápide**.
+
+## Exemplo resolvido: corrigindo uma lápide
+
+Um capacitor 0805 ficou em pé. Aqueça a ponta soldada com o ferro enquanto a pinça deita a peça, depois solde a outra ponta. Se acontece em várias placas, a causa está no processo: patamar curto, ilhas de tamanhos diferentes ou uma delas ligada a um plano grande, que esquenta mais devagar.
+
+<RealCase title="A trinca que aparece semanas depois">
+
+Capacitores cerâmicos soldados com o ferro encostado direto no corpo, frio, podem trincar por dentro. A placa passa no teste e falha semanas depois, às vezes em curto. Aqueça a ilha, não a peça, e evite choque térmico.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Soltar a pinça com a solda líquida.** A peça sai do lugar.
+- **Ficar muito tempo com o ferro.** A ilha descola da placa.
+- **Pouco fluxo** na correção de pontes.
+- **Aquecer baterias ou placas energizadas.** Desligue tudo e retire a bateria antes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      "type": "ordenar",
+      "prompt": "Ordene as fases do refluxo.",
+      "items": [
+        "Aquecimento",
+        "Patamar",
+        "Pico acima da fusão",
+        "Resfriamento"
+      ]
+    },
+    {
+      "type": "multipla",
+      "prompt": "Uma peça ficou em pé numa ponta. O que costuma causar isso?",
+      "options": [
+        {
+          "text": "Um lado da solda fundiu antes do outro",
+          "correct": true,
+          "feedback": "A tensão superficial puxa a peça."
+        },
+        {
+          "text": "Excesso de fluxo",
+          "feedback": "O fluxo não levanta a peça desse jeito."
+        },
+        {
+          "text": "Trilha larga demais no esquema",
+          "feedback": "O esquema não tem largura de trilha."
+        }
+      ]
+    },
+    {
+      "type": "numerica",
+      "prompt": "A liga SAC305 funde a cerca de 217 °C. Com pico 25 °C acima, qual a temperatura de pico?",
+      "answer": 242,
+      "tolerance": 0.01,
+      "unit": "°C",
+      "explanation": "217 + 25 = 242 °C."
+    },
+    {
+      "type": "vf",
+      "prompt": "Na solda com ferro, o certo é aquecer o corpo do componente.",
+      "answer": false,
+      "explanation": "Aqueça a ilha e o terminal juntos; o corpo pode trincar."
+    }
+  ]}
+/>
+
+## Resumo
+
+- Com ferro: estanhe uma ilha, posicione, solde a outra.
+- Refluxo: aquecimento, patamar, pico e resfriamento.
+- Junta boa é lisa e côncava; bolinhas, pontes e lápides são defeitos.
+- Ventilação, óculos e nada de forno de cozinha.

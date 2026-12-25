@@ -2,6 +2,16 @@ import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoHorizontalOverflow, watchErrors } from './helpers';
 
 const MODULE = 'm24-projeto-de-placas/';
+const SLUGS = [
+  '01-da-protoboard-ao-projeto',
+  '02-esquema-no-kicad',
+  '03-encapsulamentos-e-footprints',
+  '04-posicionamento-e-trilhas',
+  '05-conferir-e-fabricar',
+  '06-solda-smd',
+  '07-primeira-energizacao',
+  '08-oficina-modulo-de-rele',
+];
 
 async function widget(page: Page, selector: string) {
   const island = page.locator(`astro-island:has(${selector})`).first();
@@ -11,21 +21,23 @@ async function widget(page: Page, selector: string) {
 }
 
 test.describe('módulo 24: projeto de placas', () => {
-  test('the module page lists the two pilot lessons', async ({ page }) => {
+  test('the module page lists its eight lessons', async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto(MODULE);
-    for (const slug of ['04-posicionamento-e-trilhas', '05-conferir-e-fabricar'])
+    for (const slug of SLUGS)
       await expect(page.locator(`a[href$="/${MODULE}${slug}/"]`).first()).toBeVisible();
     errors.expectClean();
   });
 
-  for (const slug of ['04-posicionamento-e-trilhas', '05-conferir-e-fabricar']) {
+  for (const slug of SLUGS) {
     test(`lesson ${slug} loads without errors and fits the screen`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = watchErrors(page);
       await page.goto(`${MODULE}${slug}/`);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       for (const island of await page.locator('astro-island').all()) {
+        // Workshop steps that are not open yet hold hidden islands.
+        if (!(await island.locator(':scope > *').first().isVisible())) continue;
         await island.scrollIntoViewIfNeeded();
         await expect(island).not.toHaveAttribute('ssr', { timeout: 30_000 });
       }
@@ -69,5 +81,45 @@ test.describe('módulo 24: projeto de placas', () => {
     await viewer.getByRole('button', { name: /Baixar o pacote certo/ }).click();
     expect((await download).suggestedFilename()).toBe('modulo-rele-gerber.zip');
     errors.expectClean();
+  });
+
+  test('the schematic review finds the four errors', async ({ page }) => {
+    await page.goto(`${MODULE}02-esquema-no-kicad/`);
+    const review = await widget(page, 'section:has(.esquema__grade)');
+    for (const ref of ['C1', 'R1', 'Q1', 'D1'])
+      await review.getByRole('checkbox', { name: new RegExp(`^${ref} `) }).check();
+    await review.getByRole('button', { name: 'Conferir' }).click();
+    await expect(review).toContainText('Todos os erros encontrados');
+  });
+
+  test('the footprint game and the reflow profile answer', async ({ page }) => {
+    await page.goto(`${MODULE}03-encapsulamentos-e-footprints/`);
+    const game = await widget(page, 'section:has(.encaixes__grade)');
+    await game.getByRole('combobox', { name: /DIP-8/ }).selectOption('D');
+    await expect(game).toContainText('1 de 5 encaixes certos');
+
+    await page.goto(`${MODULE}06-solda-smd/`);
+    const oven = await widget(page, 'section:has(.refluxo__grafico)');
+    await oven.getByRole('slider', { name: /Rampa/ }).fill('1.5');
+    await oven.getByRole('slider', { name: /patamar/ }).fill('90');
+    await oven.getByRole('slider', { name: /pico/ }).fill('245');
+    await oven.getByRole('slider', { name: /acima da fusão/ }).fill('60');
+    await expect(oven).toContainText('Perfil dentro dos limites típicos');
+  });
+
+  test('the power-up bench diagnoses a board', async ({ page }) => {
+    await page.goto(`${MODULE}07-primeira-energizacao/`);
+    const bench = await widget(page, 'section:has(.energia__passos)');
+    await bench.getByRole('button', { name: /Inspeção visual/ }).click();
+    await bench.getByRole('button', { name: /Resistência entre/ }).click();
+    await expect(bench).toContainText('70 Ω');
+    await bench.getByRole('radio', { name: /Q1 em curto/ }).check();
+    await expect(bench).toContainText('Isso.');
+  });
+
+  test('the KiCad project of the workshop is served', async ({ page }) => {
+    await page.goto(`${MODULE}08-oficina-modulo-de-rele/`);
+    const href = await page.locator('a[href$="modulo-rele.zip"]').first().getAttribute('href');
+    expect((await page.request.get(href!)).ok()).toBe(true);
   });
 });

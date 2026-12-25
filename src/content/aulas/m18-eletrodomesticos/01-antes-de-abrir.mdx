@@ -1,0 +1,233 @@
+---
+titulo: Antes de abrir o aparelho
+modulo: m18-eletrodomesticos
+ordem: 1
+nivel: B
+duracaoMin: 35
+objetivos:
+  - Decidir quando não abrir um aparelho
+  - Descarregar um capacitor com um resistor e conferir o resultado
+  - Medir a isolação entre a rede e a carcaça
+  - Usar a lâmpada em série para ligar um aparelho suspeito pela primeira vez
+prerequisitos:
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+  - m04-passivos/03-capacitores
+  - m07-instalacoes/03-disjuntores-dr-e-dps
+  - m15-diagnostico/01-metodo-de-diagnostico
+tags: [segurança, conserto, lâmpada em série, isolação, capacitor, bancada]
+seguranca: rede
+---
+
+Você trocou uma peça de um ferro antigo, conferiu tudo e vai ligá-lo pela primeira vez. Se sobrou um fio encostado onde não devia, o disjuntor vai cair com um estalo. Quem conserta aparelhos todo dia não liga direto: põe uma lâmpada no caminho e deixa que ela conte se há um curto.
+
+Esta aula é sobre os minutos antes e depois do conserto: o que desligar, o que descarregar, o que medir e quais aparelhos é melhor não abrir.
+
+<Callout type="seguranca-rede">
+  Abra aparelhos só com o plugue fora da tomada e à sua vista. Se for mexer na tomada ou no fio dela,
+  desligue o disjuntor, sinalize o quadro e confira a ausência de tensão com um instrumento que você
+  acabou de testar numa tomada energizada. Nunca trabalhe sozinho em rede energizada. Se não tiver
+  segurança em algum passo, pare e chame um profissional habilitado.
+</Callout>
+
+## Quando não abrir
+
+Há aparelhos em que o risco não compensa, mesmo para quem tem prática:
+
+- **Forno de micro-ondas:** o capacitor de alta tensão trabalha com milhares de volts e pode matar com o aparelho fora da tomada. Os testes por fora estão na <LinkAula id="m18-eletrodomesticos/08-micro-ondas" />.
+- **TV de tubo:** o tubo guarda alta tensão por muito tempo.
+- **Circuito de gás de geladeira e ar-condicionado:** exige ferramenta e formação em refrigeração.
+- **Aparelho molhado, queimado por dentro ou com cheiro de gás:** primeiro descubra o que aconteceu.
+- **Aparelho na garantia:** abrir pode fazer o dono perder o direito ao conserto gratuito.
+
+Os demais aparelhos deste módulo podem ser abertos com método. O primeiro passo é sempre o mesmo: **plugue fora da tomada**. Desligar no botão não basta, porque a chave costuma cortar só um dos fios, e o outro continua ligado à rede.
+
+## O que continua carregado depois de desligar
+
+Um <Term id="capacitor">capacitor</Term> guarda energia sem precisar da tomada. Três lugares merecem atenção:
+
+- o capacitor grande das fontes chaveadas, em TVs, computadores e carregadores;
+- o capacitor do motor de ventiladores, bombas e máquinas de lavar;
+- o de alta tensão do micro-ondas, que você **não** vai descarregar nesta oficina.
+
+Numa rede de 127 V, a fonte chaveada carrega o capacitor até a tensão de pico:
+
+$$
+V_p = \sqrt{2} \cdot V_{ef} = 1{,}414 \times 127 \approx 180\,\text{V}
+$$
+
+em que $V_{ef}$ é a tensão eficaz da rede. Em 220 V, o mesmo capacitor chega a cerca de 311 V.
+
+### Como descarregar
+
+Usa-se um <Term id="resistor-de-descarga">resistor de descarga</Term>, nunca uma chave de fenda. O curto com a chave solta metal derretido, estraga o capacitor e assusta quem está com a mão perto de outras peças.
+
+<Steps>
+  <Step>
+    **Prepare a ferramenta.** Um resistor de 2,2 kΩ e 5 W com duas pontas de prova isoladas para rede.
+  </Step>
+  <Step>
+    **Meça primeiro.** Multímetro em tensão contínua, na escala de 600 V ou mais, nos terminais do
+    capacitor. Uma das mãos fica fora do aparelho.
+  </Step>
+  <Step>
+    **Encoste o resistor nos dois terminais por cinco segundos,** segurando só na parte isolada.
+  </Step>
+  <Step>
+    **Meça outra vez.** Continue só com menos de alguns volts. Se a tensão voltar a subir, descarregue de
+    novo.
+  </Step>
+</Steps>
+
+O tempo sai da <Term id="constante-de-tempo">constante de tempo</Term>. Com um capacitor de 100 µF:
+
+$$
+\tau = R \cdot C = 2200 \times 100 \times 10^{-6} = 0{,}22\,\text{s}
+$$
+
+Depois de cinco constantes, 1,1 s, sobra menos de 1 % da tensão. Os cinco segundos dão folga para capacitores maiores.
+
+## A carcaça pode dar choque?
+
+Entre os fios da rede e o metal que você toca existe só a isolação. Umidade, fio descascado e resistência furada criam um caminho, a <Term id="falha-de-isolacao">falha de isolação</Term>. Meça isso antes e depois de qualquer conserto, com o aparelho **fora da tomada** e a chave **ligada**:
+
+1. Multímetro na maior escala de resistência.
+2. Uma ponta num dos dois pinos de fora do plugue, a outra numa parte metálica sem tinta.
+3. Repita com o outro pino.
+
+O esperado é **OL**. Um valor de quilo-ohms é defeito. Com 3 kΩ, por exemplo:
+
+$$
+I = \frac{V}{R} = \frac{127}{3000} \approx 42\,\text{mA}
+$$
+
+Isso passa dos 30 mA em que um <Term id="dr">DR</Term> de uso residencial já precisa ter desarmado, e é corrente suficiente para matar.
+
+O multímetro mede com poucos volts, então ele encontra a falha franca, mas pode não ver a que só aparece com tensão alta. As oficinas usam um **megôhmetro**, que testa com centenas de volts. Se o DR desarma e o multímetro diz OL, acredite no DR.
+
+Olhe também o plugue. Com três pinos, o do meio deve ter continuidade com a carcaça, em torno de um ohm ou menos. Se o aparelho tem dois pinos e o símbolo de dois quadrados, um dentro do outro, ele tem isolação dupla e dispensa o terra.
+
+## A lâmpada em série
+
+A <Term id="lampada-em-serie">lâmpada em série</Term> é uma lâmpada **de filamento** ligada no caminho de um dos fios da tomada de teste. Ela limita a corrente:
+
+- aparelho em **curto**: a lâmpada recebe quase toda a tensão e acende com brilho total;
+- aparelho que consome **pouco**: quase toda a tensão fica nele, e a lâmpada nem acende;
+- aparelho **aberto**: não passa corrente, e a lâmpada fica apagada.
+
+Com uma lâmpada de 100 W em 127 V, a maior corrente possível é a dela mesma:
+
+$$
+I = \frac{P}{V} = \frac{100}{127} = 0{,}79\,\text{A}
+$$
+
+As lâmpadas incandescentes comuns saíram do mercado brasileiro. Servem as halógenas de filamento, ou uma antiga guardada. Lâmpada de LED não serve: a eletrônica dela tenta manter a potência e não funciona como resistor.
+
+<Callout type="atencao">
+  A lâmpada em série protege o aparelho e o disjuntor. Ela **não protege você**: 0,79 A é muitas vezes a
+  corrente que mata. Com o plugue na tomada, ninguém encosta no aparelho aberto. A tomada de teste deve
+  ter DR, e a montagem precisa ficar em caixa fechada, feita por quem sabe fazer uma instalação.
+</Callout>
+
+## Explore: a bancada de teste
+
+<Simulation circuit="m18/lampada-em-serie" />
+
+1. Comece com o aparelho em curto e a lâmpada no caminho. Anote a corrente e o brilho.
+2. Troque pelos outros três aparelhos e compare os brilhos.
+3. Volte ao aparelho em curto e ligue direto, sem a lâmpada.
+4. Rearme o disjuntor, escolha o ferro bom e ligue direto.
+
+**O que você deve ter visto.**
+
+| Aparelho em teste      | Corrente | Tensão no aparelho | Lâmpada        |
+| ---------------------- | -------- | ------------------ | -------------- |
+| Em curto               | 0,79 A   | 0,1 V              | brilho total   |
+| Ferro bom, de 1.200 W  | 0,75 A   | 10 V               | brilho forte   |
+| Rádio bom, de 20 W     | 0,15 A   | 125 V              | parece apagada |
+| Aberto                 | 0 A      | 127 V              | apagada        |
+
+Duas pegadinhas aparecem aí. O **ferro bom** acende a lâmpada quase como um curto, porque a resistência dele é bem menor que a da lâmpada. E o rádio bom e o aparelho aberto deixam a lâmpada igualmente apagada. Por isso a lâmpada não substitui o ohmímetro. **Meça primeiro, calcule o que espera e só então ligue.**
+
+Sem a lâmpada, o curto desarma o disjuntor na hora. O ferro bom puxa 9,2 A e trabalha normalmente.
+
+## O roteiro completo
+
+<Steps>
+  <Step>**Ouça o dono.** O que fazia, o que parou, se caiu, molhou ou cheirou a queimado.</Step>
+  <Step>**Confira a tomada** com outro aparelho que você sabe que funciona.</Step>
+  <Step>
+    **Meça entre os pinos do plugue,** com a chave ligada. Compare com o valor esperado, que você
+    calcula pela potência da etiqueta.
+  </Step>
+  <Step>**Meça dos pinos para a carcaça.** Tem que dar OL.</Step>
+  <Step>
+    **Abra, fotografe e descarregue.** Fotos de cada etapa valem mais que a memória. Separe os
+    parafusos na ordem.
+  </Step>
+  <Step>**Ache a causa,** e não só a peça que queimou.</Step>
+  <Step>
+    **Feche, repita as medidas** entre os pinos e para a carcaça, e só depois ligue, com a lâmpada em
+    série no primeiro teste.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: uma sanduicheira que derrubou o disjuntor
+
+A etiqueta diz 127 V e 750 W. O dono conta que o disjuntor caiu ao ligar.
+
+**1. O valor esperado.** $R = V^2/P = 127^2/750 = 21{,}5\,\Omega$.
+
+**2. A medida nos pinos.** O multímetro mostra 0,4 Ω. É um curto, e ligar na tomada só repetiria o estalo.
+
+**3. Onde está.** Soltando o cabo por dentro, a resistência mede 21 Ω. Está boa. O cabo solto continua mostrando 0,4 Ω: o curto é nele.
+
+**4. A causa.** O cabo ficava dobrado sempre no mesmo ponto, na saída da carcaça, e os dois condutores se encostaram.
+
+**5. O teste final.** Com o cabo novo, da mesma bitola e para a mesma temperatura, a medida nos pinos dá 21,5 Ω e, para a carcaça, OL. Com a lâmpada em série, ela acende forte, como se espera de uma carga de 750 W. Ligada direto, a sanduicheira aquece.
+
+<RealCase title="O conserto que durou até a primeira faxina">
+
+Um liquidificador volta à oficina porque a dona levou um choque. O motor tinha sido trocado e funcionava bem. Na montagem, um fio ficou prensado entre a carcaça de metal e a tampa, e a isolação cedeu aos poucos. Uma medida do plugue para a carcaça, depois de fechar, teria mostrado o problema antes da entrega. Por isso ela é a última etapa de qualquer conserto, e não a primeira a ser esquecida.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Confiar no botão de desligar.** Só o plugue fora da tomada garante os dois fios desligados.
+- **Descarregar capacitor com chave de fenda.** Use o resistor e confira com o multímetro.
+- **Achar que a lâmpada em série evita choque.** Ela deixa passar corrente mais que suficiente para matar.
+- **Ligar de novo um disjuntor que acabou de cair.** Meça antes. O segundo curto pode ser pior que o primeiro.
+- **Trabalhar com anel, relógio de metal ou piso molhado.**
+- **Entregar sem medir a isolação** depois de fechar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Você vai abrir um ventilador. O que garante que os dois fios da rede estão desligados?", options: [
+      { text: "Desligar pela tecla do aparelho", feedback: "A tecla costuma cortar só um fio. O outro continua ligado à rede." },
+      { text: "Tirar o plugue da tomada", correct: true, feedback: "Fora da tomada, nenhum dos dois fios tem ligação com a rede. Ainda falta descarregar o capacitor." },
+      { text: "Esperar cinco minutos", feedback: "O tempo não desliga nada, e um capacitor bom pode guardar carga por mais que isso." },
+    ] },
+    { type: 'numerica', prompt: "Numa bancada de 127 V, a lâmpada em série é de 60 W. Qual é a maior corrente que ela deixa passar num curto?", answer: 0.47, tolerance: 0.02, unit: "A", explanation: "I = P/V = 60/127 = 0,47 A, a corrente nominal da própria lâmpada." },
+    { type: 'multipla', prompt: "Com a lâmpada em série, um ferro de 1.200 W acende a lâmpada com força. O que isso prova?", options: [
+      { text: "Que o ferro está em curto", feedback: "Um ferro bom faz quase o mesmo, porque a resistência dele é bem menor que a da lâmpada." },
+      { text: "Que o ferro está bom", feedback: "Um curto também acenderia a lâmpada com força." },
+      { text: "Sozinho, nada: é preciso medir a resistência", correct: true, feedback: "Em curto ou bom, a lâmpada acende forte. O ohmímetro separa os 13 Ω de um ferro bom de um curto." },
+    ] },
+    { type: 'numerica', prompt: "Do pino do plugue até a carcaça você mede 2,5 kΩ. Em 127 V, quantos miliampères passariam por uma falha dessas?", answer: 51, tolerance: 2, unit: "mA", explanation: "I = 127/2.500 = 0,051 A, ou 51 mA. É mais que os 30 mA do DR, e o aparelho não pode ser usado." },
+    { type: 'numerica', prompt: "Com um resistor de 2,2 kΩ e um capacitor de 220 µF, quanto tempo levam cinco constantes de tempo?", answer: 2.4, tolerance: 0.1, unit: "s", explanation: "τ = 2.200 × 0,00022 = 0,484 s. Cinco vezes isso dá 2,4 s." },
+    { type: 'vf', prompt: "Se o multímetro mostra OL entre a rede e a carcaça, mas o DR desarma, o DR está com defeito.", answer: false, explanation: "O multímetro testa com poucos volts. Uma falha pequena na isolação pode só aparecer com a tensão da rede. Desconfie do aparelho." },
+  ]}
+/>
+
+## Resumo
+
+- Antes de tudo, **plugue fora da tomada**. O botão não basta.
+- Capacitores guardam carga: **meça, descarregue com resistor e meça outra vez**.
+- Da rede para a carcaça o multímetro deve mostrar **OL**, antes e depois do conserto.
+- A **lâmpada em série** limita a corrente de um curto, mas não protege pessoas.
+- Um aparelho de aquecimento bom também acende a lâmpada: calcule e meça antes de ligar.
+- Micro-ondas, TV de tubo e circuito de gás ficam **fechados**.
+
+Com a bancada pronta, comece pelos aparelhos mais simples: <LinkAula id="m18-eletrodomesticos/02-ferro-sanduicheira-e-cafeteira" />.

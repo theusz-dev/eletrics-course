@@ -1,0 +1,118 @@
+---
+titulo: "Encapsulamentos e footprints"
+modulo: m24-projeto-de-placas
+ordem: 3
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Distinguir o componente do desenho das suas ilhas
+  - Reconhecer encapsulamentos comuns e suas medidas
+  - Escolher o footprint certo no KiCad
+  - Conferir o encaixe antes de fabricar
+prerequisitos:
+  - m24-projeto-de-placas/02-esquema-no-kicad
+  - m14-placas/03-identificando-componentes
+tags: [footprint, encapsulamento, SMD, THT]
+seguranca: baixa-tensao
+rascunho: false
+---
+
+import { getPoster } from '../../../three/catalog';
+import Encaixes from '../../../lessons/m24/Encaixes.tsx';
+
+Dois resistores de 1 kΩ são eletricamente iguais. Um é um cilindro com duas pernas, o outro é um retângulo de 2 mm. Para a placa, são peças completamente diferentes.
+
+## A ideia: cada peça tem um “pé”
+
+O <Term id="encapsulamento">encapsulamento</Term> é o corpo físico do componente. O **footprint** é o desenho na placa que recebe esse corpo: ilhas, furos, contorno na serigrafia e a área que nenhuma outra peça pode invadir.
+
+Há duas famílias: **THT**, com pernas que atravessam furos, e <Term id="smd">SMD</Term>, soldada sobre ilhas na superfície.
+
+<Model3D part="resistor" props={{ package: 'smd-0805' }} />
+
+## As medidas que importam
+
+| Medida | Onde aparece |
+|---|---|
+| Passo | Distância entre centros de pinos vizinhos (2,54 mm, 1,27 mm) |
+| Diâmetro do furo | Perna + cerca de 0,3 mm de folga |
+| Ilha | Maior que o furo, para a solda ter onde molhar |
+| Contorno | Espaço que o corpo ocupa |
+
+No KiCad, abra as propriedades do símbolo e escolha o footprint da biblioteca. Antes de aceitar, compare com o **desenho mecânico** da folha de dados, principalmente em relés e bornes, que variam muito de um fabricante para outro.
+
+## Explore: ligue a peça ao desenho
+
+<Encaixes client:visible />
+
+## Exemplo resolvido: o furo do resistor
+
+A perna de um resistor de 1/4 W tem cerca de 0,6 mm. Somando 0,3 mm de folga, o furo fica com 0,9 mm; arredonde para 1,0 mm. Com 0,5 mm de anel de cobre de cada lado, a ilha fica com 2,0 mm.
+
+<RealCase title="O borne 0,08 mm diferente">
+
+Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias, a peça ainda entrou forçada. Na versão de seis vias, o erro somado passou de 0,4 mm e o borne não entrou em nenhuma placa do lote. Imprimir em escala 1:1 teria mostrado.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Escolher o footprint pelo nome parecido** sem olhar as medidas.
+- **Trocar a ordem dos pinos:** o TO-92 de um fabricante pode não ter a mesma pinagem de outro.
+- **Confundir 0805 imperial com 0805 métrico**, que é muito menor.
+- **Segurança:** não force uma peça na placa. Terminal dobrado sob tensão mecânica trinca a solda e o corpo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      "type": "multipla",
+      "prompt": "O que é o footprint?",
+      "options": [
+        {
+          "text": "O desenho das ilhas e do contorno na placa",
+          "correct": true,
+          "feedback": "É o lugar que recebe a peça."
+        },
+        {
+          "text": "O corpo do componente",
+          "feedback": "Isso é o encapsulamento."
+        },
+        {
+          "text": "O símbolo no esquema",
+          "feedback": "O símbolo não tem medidas."
+        }
+      ]
+    },
+    {
+      "type": "numerica",
+      "prompt": "Um resistor 0805 tem cerca de quantos milímetros de comprimento?",
+      "answer": 2.0,
+      "tolerance": 0.05,
+      "unit": "mm",
+      "explanation": "0,08 polegada × 25,4 ≈ 2,0 mm."
+    },
+    {
+      "type": "numerica",
+      "prompt": "Perna de 0,8 mm com 0,3 mm de folga pede um furo de quantos milímetros?",
+      "answer": 1.1,
+      "tolerance": 0.05,
+      "unit": "mm",
+      "explanation": "0,8 + 0,3 = 1,1 mm."
+    },
+    {
+      "type": "vf",
+      "prompt": "Dois relés de 5 V sempre têm o mesmo footprint.",
+      "answer": false,
+      "explanation": "Cada modelo tem sua posição de pinos. Confira o desenho mecânico."
+    }
+  ]}
+/>
+
+## Resumo
+
+- Encapsulamento é o corpo; footprint é o desenho que o recebe.
+- THT atravessa a placa; SMD fica na superfície.
+- Confira passo, furo, ilha e contorno na folha de dados.
+- Imprima em 1:1 e ponha as peças por cima.

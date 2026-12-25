@@ -1,0 +1,205 @@
+---
+titulo: Scanner OBD-II
+modulo: m22-automotiva
+ordem: 8
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Achar o conector OBD-II e reconhecer os pinos principais
+  - Decifrar um código de falha como o P0171
+  - Usar os dados ao vivo para comparar o motor em situações diferentes
+  - Confirmar um defeito com um teste antes de trocar peça
+prerequisitos:
+  - m22-automotiva/05-sensores-do-motor
+  - m22-automotiva/07-rede-can
+tags: [OBD-II, scanner, DTC, código de falha, dados ao vivo, correção de combustível]
+seguranca: baixa-tensao
+---
+
+import ObdConnector from '../../../components/m22/ObdConnector.astro';
+import ObdScanner from '../../../components/m22/ObdScanner';
+
+A luz da injeção acende, o leitor de R$ pouco mostra "P0171" e uma busca na internet responde: "troque a sonda lambda". A peça é trocada, a luz volta dois dias depois. O código estava certo. A conclusão é que estava errada.
+
+## A ideia: o carro anota o que percebeu
+
+A central do motor confere o tempo todo se os sinais dos sensores fazem sentido. Quando algo sai do esperado por tempo suficiente, ela grava um <Term id="codigo-de-falha">código de falha</Term> e, se o problema afeta emissões ou o motor, acende a luz de injeção no painel. O <Term id="obd-ii">OBD-II</Term> padroniza como um aparelho externo, o **scanner**, lê essas anotações.
+
+No Brasil, a resolução CONAMA 354/2004 implantou o sistema em etapas nos veículos leves com motor de ciclo Otto (gasolina e etanol): o chamado OBDBr-2 passou a valer para 60% da produção em 2010 e para toda ela a partir de 2011. Carros anteriores podem ter diagnóstico próprio da marca.
+
+Uma luz de injeção **piscando** costuma indicar falha de combustão forte, que pode danificar o catalisador: reduza o esforço e procure a oficina. Siga o que o manual do seu carro diz.
+
+## O conector
+
+Em geral ele fica embaixo do painel, do lado do motorista, ao alcance da mão.
+
+<ObdConnector />
+
+| Pino | Função |
+| --- | --- |
+| 4 | Massa do chassi |
+| 5 | Massa de sinal |
+| 6 | CANH (aula <LinkAula id="m22-automotiva/07-rede-can" />) |
+| 14 | CANL |
+| 7 e 15 | Linhas K e L, usadas em carros mais antigos |
+| 2 e 10 | Barramento J1850, de outro padrão |
+| 16 | Positivo direto da bateria |
+
+O pino 16 alimenta o scanner e tem tensão mesmo com a chave desligada. Um curto ali queima fusível ou pior, então nunca enfie fios ou clipes no conector. E um adaptador esquecido ligado consome bateria com o carro parado.
+
+## Como ler um código
+
+Um código tem cinco caracteres. Veja o **P0171**:
+
+| Parte | No P0171 | Significado |
+| --- | --- | --- |
+| Letra | P | Sistema: **P** motor e câmbio, **B** carroceria, **C** chassi, **U** rede de comunicação |
+| 1º dígito | 0 | **0** genérico, igual em qualquer marca; **1** do fabricante; 2 e 3 variam conforme a faixa |
+| 2º dígito | 1 | Nos códigos P0, a área: 1 e 2 combustível e ar, 3 ignição, 4 emissões, 5 velocidade e marcha lenta, 6 central, 7 transmissão |
+| Dois últimos | 71 | A falha específica |
+
+P0171 quer dizer "mistura pobre demais, banco 1": há ar demais ou combustível de menos. ("Banco" é a fileira de cilindros; um motor em linha tem só o banco 1.)
+
+## Além do código
+
+Um scanner costuma mostrar também:
+
+- **Dados congelados** (*freeze frame*): como o motor estava quando o código foi gravado (rotação, temperatura, carga). Anote **antes** de apagar.
+- **Dados ao vivo**: o que a central está lendo agora. É onde o diagnóstico acontece.
+- **Monitores de prontidão**: autotestes que a central completa depois de um tempo rodando. Apagar os códigos zera esses testes.
+
+Dois dados merecem atenção na mistura. A <Term id="sonda-lambda">sonda lambda</Term> mostra se sobrou oxigênio no escape, e a <Term id="correcao-de-combustivel">correção de combustível</Term> mostra quanto a central está compensando. A de curto prazo reage na hora, e a de longo prazo é o que ela aprendeu. **+19 %** quer dizer que a central precisa injetar bem mais que o calculado. Perto de zero é o normal; como referência típica, mais de uns 10 % para um lado merece investigação.
+
+## Um código não é um diagnóstico
+
+A central vê o **sintoma no sinal**, não a peça quebrada. No P0171, a sonda pode estar apenas relatando a verdade: a mistura está mesmo pobre. A causa pode ser uma mangueira rachada, pouca pressão de combustível, um bico entupido, um sensor de ar medindo errado ou um vazamento no escape antes da sonda.
+
+O método é: ler, pensar em quais causas produzem aquele sinal, comparar os dados em situações diferentes, **testar** e só então trocar.
+
+Para a mistura pobre há uma pista forte:
+
+- **Entrada de ar falsa** (ar que a central não mediu) pesa mais em marcha lenta, quando o motor aspira pouco ar. Acelerando, o mesmo furo vira uma parcela pequena do total.
+- **Falta de combustível** (bomba fraca, filtro entupido) piora quando o motor pede muito, como numa subida.
+
+## Explore: três carros na oficina
+
+<ObdScanner client:visible />
+
+**Tarefa:** resolva os três carros trocando **uma peça só** em cada um. Para cada um:
+
+1. Leia o código.
+2. Anote a correção de longo prazo nas três situações (e a temperatura, no carro C).
+3. Faça um teste que confirme sua suspeita.
+4. Repare, apague o código e rode com o carro. Ele voltou?
+
+Antes de acertar, experimente no carro A apenas **apagar o código** e rodar.
+
+## Exemplo resolvido: os carros A e B
+
+Os dois têm o mesmo código, P0171. A correção de longo prazo conta histórias opostas:
+
+| Situação | Carro A | Carro B |
+| --- | --- | --- |
+| Marcha lenta | +19 % | +5 % |
+| 2.500 rpm, parado | +7 % | +11 % |
+| Subida | +4 % | +22 % |
+
+No carro A o excesso está na marcha lenta: procure ar entrando. A pressão no coletor confirma, com 41 kPa onde o esperado neste motor ilustrativo é perto de 32 kPa. A inspeção acha a mangueira rachada. No carro B a falta cresce com o esforço: meça a pressão de combustível, que cai justamente sob carga.
+
+Quanto combustível a mais são +19 %? Se a central calculava um pulso de 2,5 ms:
+
+$$
+2{,}5 \cdot (1 + 0{,}19) \approx 2{,}98\,\text{ms}
+$$
+
+(Na central real, a correção de curto prazo também entra na conta.)
+
+## Na prática
+
+<RealCase title="O sensor que marcava −40 °C">
+
+O carro C chega com a ventoinha ligada direto. O scanner mostra o líquido de arrefecimento a **−40 °C** com o motor quente. Ninguém está no polo: −40 °C é o menor valor que esse dado consegue representar no OBD-II, e aqui ele denuncia **circuito aberto** no sensor. Sem informação confiável, a central liga a ventoinha por segurança. O defeito era um fio partido no conector. Trocar o sensor não resolveria.
+
+</RealCase>
+
+Para usar um leitor simples no seu carro: ligue-o com a chave desligada, depois gire a chave até o painel acender, sem dar partida. Anote os códigos e os dados congelados. Para ver dados ao vivo, ligue o motor **em local ventilado**, com o freio de estacionamento puxado e o câmbio em ponto morto ou P. Nunca mexa no scanner enquanto dirige.
+
+## Erros comuns e segurança
+
+- **Trocar a peça citada no código** sem testar.
+- **Apagar o código antes de anotar** os dados congelados, ou apagar para "resolver". Ele volta, e os monitores de prontidão ficam zerados.
+- **Achar que sem código não há defeito.** Uma falha pode estar fora do que a central monitora.
+- **Esperar que um leitor barato leia tudo.** Airbag, ABS e carroceria costumam exigir scanner com acesso às centrais de cada marca.
+- **Trabalhar com o motor ligado sem cuidado:** correia e ventoinha podem puxar mãos e roupas, o escape queima, e monóxido de carbono mata em garagem fechada.
+- **Medir pressão de combustível sem preparo.** A linha é pressurizada e inflamável: é serviço de oficina.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'multipla',
+      prompt: 'O que o código U0100 indica, pela primeira letra?',
+      options: [
+        { text: 'Um problema na rede de comunicação', correct: true, feedback: 'U é a família da rede.' },
+        { text: 'Um problema no motor', feedback: 'Motor e câmbio começam com P.' },
+        { text: 'Um problema na carroceria', feedback: 'Carroceria começa com B.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O scanner mostra P0171. Qual é o próximo passo?',
+      options: [
+        {
+          text: 'Comparar os dados ao vivo em várias situações e testar',
+          correct: true,
+          feedback: 'O código indica a mistura pobre, não a causa.',
+        },
+        { text: 'Trocar a sonda lambda', feedback: 'Ela pode estar só relatando uma mistura que é mesmo pobre.' },
+        { text: 'Apagar o código e esperar', feedback: 'Se a causa continua, ele volta.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Correção de longo prazo de +20 % em marcha lenta e +3 % acelerando. O que é mais provável?',
+      options: [
+        { text: 'Entrada de ar falsa', correct: true, feedback: 'O furo pesa mais quando o motor aspira pouco.' },
+        { text: 'Bomba de combustível fraca', feedback: 'Ela pioraria sob carga.' },
+        { text: 'Excesso de combustível', feedback: 'Correção positiva significa que falta combustível ou sobra ar.' },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Qual pino do conector OBD-II tem o positivo da bateria?',
+      answer: 16,
+      tolerance: 0,
+      explanation: 'O pino 16, energizado mesmo com a chave desligada.',
+    },
+    {
+      type: 'vf',
+      prompt: 'Temperatura do líquido de −40 °C num motor quente sugere problema no circuito do sensor.',
+      answer: true,
+      explanation: 'É o valor extremo, típico de circuito aberto. Meça o fio e o conector antes de trocar o sensor.',
+    },
+    {
+      type: 'ordenar',
+      prompt: 'Ponha o diagnóstico em ordem.',
+      items: [
+        'Ler e anotar códigos e dados congelados',
+        'Analisar os dados ao vivo',
+        'Testar a causa suspeita',
+        'Reparar',
+        'Apagar o código, rodar e conferir',
+      ],
+      explanation: 'Primeiro se registra, depois se investiga, e o reparo só termina quando o código não volta.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- O scanner OBD-II lê o que a central percebeu pelo conector de 16 pinos.
+- O código tem letra do sistema, um dígito de genérico ou fabricante, a área e o número da falha.
+- Dados ao vivo em situações diferentes separam causas com o mesmo código.
+- **Código não é diagnóstico:** teste antes de trocar.
+- Apagar o código não conserta; o reparo termina quando ele não volta.

@@ -1,0 +1,125 @@
+---
+titulo: "Da protoboard ao projeto"
+modulo: m24-projeto-de-placas
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Transformar uma montagem que funciona em requisitos escritos
+  - Desenhar o diagrama de blocos do módulo de relé
+  - Conferir na folha de dados os valores que decidem o projeto
+  - Calcular a corrente de base e da bobina antes de desenhar a placa
+prerequisitos:
+  - m03-medicoes/06-protoboard-e-fonte-de-bancada
+tags: [requisitos, protoboard, folha de dados, módulo de relé]
+seguranca: baixa-tensao
+rascunho: false
+---
+
+O circuito funciona na <Term id="protoboard">protoboard</Term>. Um mês depois, um fio solta e ninguém lembra para onde ele ia. Passar para uma placa resolve isso, mas uma placa não se rearranja com os dedos: antes de desenhar, é preciso saber o que ela tem que fazer.
+
+## A ideia: decidir no papel o que custa caro mudar depois
+
+Projetar é responder três perguntas, nesta ordem: **o que entra, o que sai e em quais limites**. Para o módulo de relé que vamos construir neste módulo:
+
+| Requisito | Valor |
+|---|---|
+| Alimentação | 5 V, corrente disponível de pelo menos 200 mA |
+| Sinal de comando | 3,3 V (ESP32) ou 5 V, até 5 mA |
+| Saída | Contatos NA, NF e comum de um relé, para cargas de baixa tensão |
+| Indicação | LED que acende com o sinal |
+| Fixação | Quatro furos de 3,2 mm |
+
+O diagrama de blocos tem quatro caixas: **entrada** (borne), **acionamento** (resistor de base e transistor), **atuador** (relé com diodo) e **indicação** (LED).
+
+## Os números que decidem
+
+Três valores saem da folha de dados antes de qualquer desenho:
+
+| Peça | O que procurar | Valor típico |
+|---|---|---|
+| Relé 5 V | Resistência da bobina | 70 Ω |
+| Transistor BC337 | Corrente máxima de coletor | 800 mA |
+| Diodo 1N4148 | Corrente direta | 200 mA ou mais |
+
+A bobina pede 5 V ÷ 70 Ω ≈ **71 mA**. Com 3,3 V no sinal e resistor de base de 1 kΩ, a corrente de base é (3,3 − 0,7) ÷ 1000 = **2,6 mA**. A razão 71 ÷ 2,6 ≈ 27 fica bem abaixo do ganho do transistor, então ele satura.
+
+## Explore: o circuito antes da placa
+
+<Simulation circuit="m24/modulo-de-rele" />
+
+1. Feche e abra a chave do sinal. Quando o relé puxa, o que acontece com a lâmpada?
+2. Leia a corrente de base e a da bobina. Confira com as contas acima.
+3. Aumente o resistor de base para 100 kΩ. O relé ainda puxa? Por quê?
+
+## Exemplo resolvido: o resistor de base máximo
+
+Para saturar com folga, use uma corrente de base de um décimo da corrente de coletor: 7,1 mA seria o ideal de livro, mas o sinal do ESP32 deve ficar em poucos miliampères. Com ganho mínimo de 100, bastam 0,71 mA; multiplicando por 3 de margem, 2,1 mA. Então R ≤ (3,3 − 0,7) ÷ 0,0021 ≈ 1,2 kΩ. O valor comercial de 1 kΩ atende.
+
+<RealCase title="Funcionava na bancada">
+
+Um acionador montado na protoboard era alimentado pelo USB do computador. Instalado com uma fonte de celular velha e um cabo longo, o microcontrolador reiniciava a cada vez que o relé ligava. A alimentação nunca tinha virado requisito: ninguém escreveu quanta corrente a fonte precisava entregar, nem previu o capacitor junto à entrada.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Desenhar sem requisitos.** Vira uma placa que precisa de remendo.
+- **Usar o valor “que estava na gaveta”** sem conferir a folha de dados.
+- **Esquecer os furos e o tamanho da caixa** até a placa chegar.
+- **Segurança:** esta placa de estudo é para cargas de baixa tensão. Não ligue 127 V ou 220 V nela: isso pede isolação conferida, caixa fechada e um eletricista.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      "type": "multipla",
+      "prompt": "O que vem primeiro num projeto de placa?",
+      "options": [
+        {
+          "text": "Escrever o que entra, o que sai e os limites",
+          "correct": true,
+          "feedback": "É o que permite conferir o resultado."
+        },
+        {
+          "text": "Posicionar os componentes",
+          "feedback": "Posicionar vem depois do esquema."
+        },
+        {
+          "text": "Escolher a cor da máscara",
+          "feedback": "Não muda o funcionamento."
+        }
+      ]
+    },
+    {
+      "type": "numerica",
+      "prompt": "Uma bobina de 70 Ω em 5 V consome quantos miliampères?",
+      "answer": 71.4,
+      "tolerance": 0.05,
+      "unit": "mA",
+      "explanation": "5 ÷ 70 = 0,0714 A."
+    },
+    {
+      "type": "numerica",
+      "prompt": "Sinal de 3,3 V, resistor de base de 1 kΩ e 0,7 V entre base e emissor: qual a corrente de base em mA?",
+      "answer": 2.6,
+      "tolerance": 0.05,
+      "unit": "mA",
+      "explanation": "(3,3 − 0,7) ÷ 1000 = 2,6 mA."
+    },
+    {
+      "type": "vf",
+      "prompt": "Um circuito que funciona na protoboard já tem todos os requisitos definidos.",
+      "answer": false,
+      "explanation": "A bancada costuma esconder limites de alimentação, temperatura, fixação e tamanho."
+    }
+  ]}
+/>
+
+## Resumo
+
+- Requisitos antes do desenho: entradas, saídas, limites e fixação.
+- O diagrama de blocos separa entrada, acionamento, atuador e indicação.
+- A folha de dados dá a resistência da bobina e os limites das peças.
+- No nosso módulo: bobina ≈ 71 mA e base ≈ 2,6 mA com 3,3 V.

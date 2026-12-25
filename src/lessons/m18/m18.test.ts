@@ -3,7 +3,10 @@ import type { CircuitDoc, ParamValue, SimFrame } from '../../engine/contract';
 import { checkGoal } from '../../engine/analysis/goals';
 import { Simulator } from '../../engine/analysis/simulator';
 import { validateCircuit } from '../../engine/format/validate';
+import compressor from './compressor.circuit';
 import ferro from './ferro.circuit';
+import lampada from './lampada-em-serie.circuit';
+import liquidificador from './liquidificador.circuit';
 import { speedKey } from '../../scenes/ventilador-mesa/speed-key';
 import ventilador from './ventilador-de-mesa.circuit';
 
@@ -22,7 +25,7 @@ function run(doc: CircuitDoc, settings: Record<string, ParamValue>, seconds: num
   return sim.frame({ samples: false });
 }
 
-for (const doc of [ferro, ventilador] as CircuitDoc[]) {
+for (const doc of [lampada, ferro, ventilador, liquidificador, compressor] as CircuitDoc[]) {
   describe(doc.id, () => {
     it('is valid', () => expect(validateCircuit(doc).errors).toEqual([]));
     for (const goal of doc.goals ?? []) {
@@ -41,6 +44,9 @@ for (const doc of [ferro, ventilador] as CircuitDoc[]) {
 it.each([
   [ferro as CircuitDoc, 120, ['corrente', 'algodao']],
   [ventilador as CircuitDoc, 20, ['velocidade-3']],
+  [lampada as CircuitDoc, 5, ['curto-limitado']],
+  [liquidificador as CircuitDoc, 30, ['suco']],
+  [compressor as CircuitDoc, 60, ['marcha']],
 ])('does not tick a challenge the student has not done: $id', (doc, seconds, expected) => {
   const sim = new Simulator(doc);
   sim.refresh();
@@ -124,5 +130,60 @@ describe('table fan (18.3)', () => {
   it('blows the thermal fuse in less than a minute with the rotor locked', () => {
     const r = run(ventilador, { 'M1.load': 2 }, 45).readouts;
     expect(r['FT.blown']).toBe(true);
+  });
+});
+
+describe('series lamp (18.1)', () => {
+  it.each([
+    [0.1, 0.95, 1.01],
+    [13.44, 0.6, 0.85],
+    [806, 0, 0.01],
+    [1e8, 0, 0.001],
+  ])('lights according to the appliance (%f Ω)', (resistance, min, max) => {
+    const r = run(lampada, { 'AP.resistance': resistance }, 3).readouts;
+    expect(r['LS.brightness']).toBeGreaterThanOrEqual(min);
+    expect(r['LS.brightness']).toBeLessThan(max);
+  });
+});
+
+describe('blender (18.4)', () => {
+  it('slows down with more field turns and with worn brushes', () => {
+    const rpm = (s: Record<string, ParamValue>) =>
+      Number(run(liquidificador, s, 10).readouts['M1.rpm']);
+    const full = rpm({});
+    expect(rpm({ 'M1.field': 1.3 })).toBeLessThan(full * 0.93);
+    expect(rpm({ 'M1.field': 1.6 })).toBeLessThan(full * 0.85);
+    expect(rpm({ 'M1.brushes': 'worn' })).toBeLessThan(full * 0.8);
+    expect(rpm({ 'M1.brushes': 'gone' })).toBeLessThan(1);
+  });
+});
+
+describe('refrigerator compressor (18.5)', () => {
+  it('starts through the PTC, which then takes the start winding out', () => {
+    expect(run(compressor, {}, 0.2).readouts['I']).toBeGreaterThan(4);
+    const r = run(compressor, {}, 15).readouts;
+    expect(r['M1.rpm']).toBeGreaterThan(3400);
+    expect(r['IP']).toBeLessThan(0.1);
+    expect(r['PT.trips']).toBe(0);
+  });
+
+  it('gives up against high pressure: hums and trips the protector', () => {
+    const r = run(compressor, { 'M1.load': 0.6 }, 30).readouts;
+    expect(r['M1.rpm']).toBeLessThan(1);
+    expect(r['PT.trips']).toBeGreaterThanOrEqual(1);
+  });
+
+  it('needs a pause to restart: the PTC must cool first', () => {
+    const restart = (pause: number) => {
+      const sim = new Simulator(compressor);
+      while (sim.t < 20) sim.step();
+      sim.setParam('S1', 'closed', false);
+      while (sim.t < 20 + pause) sim.step();
+      sim.setParam('S1', 'closed', true);
+      while (sim.t < 24 + pause) sim.step();
+      return Number(sim.frame({ samples: false }).readouts['M1.rpm']);
+    };
+    expect(restart(6)).toBeLessThan(200);
+    expect(restart(120)).toBeGreaterThan(3000);
   });
 });

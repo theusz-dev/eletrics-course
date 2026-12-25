@@ -1,0 +1,158 @@
+---
+titulo: 'Oficina: três aparelhos na bancada'
+modulo: m18-eletrodomesticos
+ordem: 10
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Aplicar o mesmo roteiro de diagnóstico a aparelhos diferentes
+  - Decidir entre consertar, encaminhar e descartar com base em custo e risco
+  - Escrever um laudo curto que o dono entenda
+prerequisitos:
+  - m18-eletrodomesticos/04-liquidificador-e-furadeira
+  - m18-eletrodomesticos/05-geladeira-e-ar-condicionado
+  - m18-eletrodomesticos/09-fontes-chaveadas-e-tv-led
+tags: [oficina, diagnóstico, orçamento, laudo, liquidificador, geladeira, TV]
+seguranca: rede
+---
+
+import Oficina from '../../../lessons/m18/Oficina';
+
+Segunda-feira, oito da manhã. Na sua bancada há um liquidificador, uma geladeira e uma TV, cada um com um bilhete do dono. Ninguém vai dizer qual é a peça. E achar a peça é só metade do trabalho: depois você precisa dizer se vale a pena.
+
+Esta é a prova prática do módulo.
+
+<Callout type="seguranca-rede">
+  Na oficina de verdade, cada aparelho é aberto fora da tomada, com o plugue à vista e os capacitores
+  descarregados. O primeiro teste é com a lâmpada em série, numa tomada com DR. Se for mexer na
+  instalação, desligue o disjuntor, sinalize o quadro e confira a ausência de tensão. Nunca trabalhe
+  sozinho em rede energizada, e chame um profissional habilitado para o que passar do seu preparo.
+</Callout>
+
+## O roteiro, em sete perguntas
+
+Todo aparelho deste módulo cede às mesmas perguntas:
+
+1. **O que o dono viu, ouviu e cheirou?** Zumbido, faísca, demora e "parou depois da chuva" são medidas grátis.
+2. **Qual foi a última coisa que funcionou?** O defeito está entre ela e a seguinte.
+3. **É elétrico ou mecânico?** Gire, sacuda, olhe.
+4. **O caminho está inteiro?** Ohmímetro, da tomada para dentro, dividindo ao meio.
+5. **A isolação está boa?** Dos pinos para a carcaça, OL.
+6. **Por que a peça falhou?** Fusível térmico e fusível de vidro são quase sempre consequência.
+7. **Vale a pena, e é serviço meu?**
+
+## Consertar, encaminhar ou descartar
+
+Uma regra simples, usada por muita gente do ramo: **até metade do preço de um aparelho novo parecido, o conserto costuma compensar**.
+
+$$
+\text{razão} = \frac{\text{peça} + \text{mão de obra}}{\text{preço do novo}} \leq 0{,}5
+$$
+
+A conta é o ponto de partida. Outras coisas pesam:
+
+- **Idade.** Se a próxima peça já está no fim, o conserto compra pouco tempo.
+- **Consumo.** Uma geladeira muito antiga pode gastar o dobro de uma nova.
+- **Segurança.** Isolação ruim, plástico derretido e porta de micro-ondas danificada encerram a conversa.
+- **Lixo.** Consertar evita jogar fora metais, plástico e gás. Quando não der, o destino é a coleta de eletroeletrônicos, nunca a calçada.
+
+E há a terceira saída. Se o conserto compensa, mas exige gás refrigerante, alta tensão ou desmontar uma tela, o certo é **encaminhar**. Saber parar faz parte do ofício.
+
+## Os três aparelhos
+
+Os preços são inventados para o exercício. Para cada aparelho, meça, aponte o defeito e faça a recomendação.
+
+<Oficina client:visible />
+
+1. Leia o bilhete e escreva dois suspeitos **antes** da primeira medida.
+2. Faça só as medidas que separam um suspeito do outro.
+3. Depois do defeito, calcule a razão e recomende.
+4. Receba outros três aparelhos e tente gastar menos medidas.
+
+**O que você deve ter visto.** Com o roteiro, duas ou três medidas bastam na maioria dos casos. Quem mede tudo também acerta, mas demora mais e tem mais chance de se confundir. Repare também que a mesma peça barata, como um relé ou um par de escovas, pode deixar mudo um aparelho caro.
+
+## O laudo
+
+O dono não precisa de um esquema. Precisa saber o que houve, por que e o que fazer. Quatro linhas resolvem:
+
+| Linha          | Exemplo                                                                         |
+| -------------- | ------------------------------------------------------------------------------- |
+| O que ele tem  | O relé de partida do compressor quebrou.                                        |
+| Como eu sei    | Medi circuito aberto no relé. Os enrolamentos e a isolação estão bons.          |
+| O que proponho | Trocar o relé por R\$ 120. Uma geladeira igual custa R\$ 2.600.                   |
+| Como evitar    | Depois de uma queda de energia, espere cinco minutos antes de religar.          |
+
+A segunda linha é a que gera confiança. Ela mostra que houve medida, e não palpite.
+
+## Exemplo resolvido: a decisão que muda no caminho
+
+Um ventilador de R\$ 160 chega mudo.
+
+**1. A medida.** Com a chave ligada, OL nos pinos. Depois do fusível térmico, os enrolamentos medem o normal. O fusível está aberto.
+
+**2. O orçamento inicial.** Peça e mão de obra, R\$ 35. A razão é $35/160 = 0{,}22$. Vale a pena.
+
+**3. A pergunta 6: por quê?** Girando o eixo com a mão, ele está duro. As buchas estão gastas, e o eixo tem folga lateral.
+
+**4. O orçamento de verdade.** Com buchas e mais uma hora de serviço, R\$ 95. A razão passa a $95/160 = 0{,}59$.
+
+**5. A recomendação.** Trocar o ventilador. Se só o fusível fosse trocado, o ventilador voltaria em poucas semanas, e o dono teria gasto R\$ 35 à toa.
+
+Orçar antes de achar a **causa** é a maneira mais comum de errar o preço.
+
+<RealCase title="O conserto recusado que trouxe três clientes">
+
+Uma senhora leva um micro-ondas com a porta empenada, que "só não esquenta direito". O técnico mostra a folga na vedação, explica por que aquilo não pode ser usado e não aceita o serviço. Ele não ganhou nada naquela visita. Na semana seguinte apareceram a irmã, a vizinha e a dona da padaria. Quem ouve um "não vale a pena" honesto acredita no próximo "vale".
+
+</RealCase>
+
+## Monte a sua bancada
+
+- Multímetro com capacímetro e teste de continuidade, com pontas isoladas para rede.
+- Resistor de descarga montado com cabo isolado.
+- Tomada de teste com DR e lâmpada em série, em caixa fechada.
+- Ferro de solda, sugador e estanho.
+- Chaves com isolação para 1.000 V e potinhos para parafusos.
+- Celular para fotografar cada etapa e caderno para anotar as medidas **boas** de cada aparelho. Elas viram a sua tabela de referência.
+
+## Erros comuns e segurança
+
+- **Trocar peças até funcionar.** Sai caro e não ensina nada.
+- **Esquecer a última medida.** Isolação para a carcaça, com o aparelho fechado, antes de entregar.
+- **Prometer preço por telefone.** Primeiro o diagnóstico.
+- **Devolver sem testar o bastante.** Defeito de temperatura só aparece depois de meia hora.
+- **Aceitar o que está além do seu preparo.** Gás, alta tensão e quadro de distribuição têm profissional próprio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "O conserto de um aspirador custa R$ 130, e um novo parecido, R$ 400. Qual é a razão, em porcentagem?", answer: 32.5, tolerance: 0.6, unit: "%", explanation: "130/400 = 0,325, ou 32,5 %. Pela regra da metade, compensa." },
+    { type: 'multipla', prompt: "Você achou o fusível térmico de um secador aberto. Qual é a próxima pergunta?", options: [
+      { text: "Quanto custa o fusível?", feedback: "O preço vem depois. Sem a causa, o novo também vai abrir." },
+      { text: "Por que ele abriu?", correct: true, feedback: "Entrada de ar entupida e motor lento são as causas mais comuns." },
+      { text: "Dá para ligar sem ele?", feedback: "Nunca. É ele que evita o incêndio." },
+    ] },
+    { type: 'multipla', prompt: "O compressor de uma geladeira de três anos está com o enrolamento aberto, e o conserto custa 40 % de uma nova. Você não trabalha com gás. O que recomendar?", options: [
+      { text: "Descartar a geladeira", feedback: "A conta mostra que o conserto ainda compensa." },
+      { text: "Trocar o compressor você mesmo", feedback: "Exige recolher, soldar e carregar gás inflamável, com ferramenta e formação." },
+      { text: "Encaminhar a um técnico em refrigeração", correct: true, feedback: "Compensa, mas pede quem tenha formação para isso." },
+    ] },
+    { type: 'multipla', prompt: "Qual frase de um laudo dá mais confiança ao dono?", options: [
+      { text: "\"Deve ser a placa.\"", feedback: "É um palpite, sem nenhuma medida que o sustente." },
+      { text: "\"Medi circuito aberto no relé, e o motor está normal.\"", correct: true, feedback: "Diz o que foi medido e o que já foi descartado." },
+      { text: "\"Troquei várias peças e voltou a funcionar.\"", feedback: "Mostra que a causa não foi encontrada." },
+    ] },
+    { type: 'vf', prompt: "Se o aparelho voltou a funcionar, a medida da isolação para a carcaça é dispensável.", answer: false, explanation: "Um fio prensado na montagem pode não impedir o funcionamento e dar choque em quem usa." },
+  ]}
+/>
+
+## Resumo
+
+- O roteiro é o mesmo para qualquer aparelho: **ouvir, dividir, medir e perguntar por quê**.
+- A regra da **metade do preço** decide a maioria dos casos. A segurança decide os outros.
+- Há três saídas: **consertar, encaminhar ou descartar** no lugar certo.
+- Um bom laudo diz o que é, **como você sabe**, o que propõe e como evitar.
+- A última medida antes da entrega é sempre a **isolação para a carcaça**.
+
+Você terminou o módulo de eletrodomésticos. Para levar o mesmo método a motores e painéis de máquinas, siga para <LinkAula id="m19-comandos-eletricos/01-componentes-do-painel" />.

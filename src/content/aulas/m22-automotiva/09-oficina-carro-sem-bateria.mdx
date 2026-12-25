@@ -1,0 +1,205 @@
+---
+titulo: 'Oficina: o carro que amanhece sem bateria'
+modulo: m22-automotiva
+ordem: 9
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Separar bateria ruim, falta de carga e consumo parasita
+  - Medir o consumo de um carro parado sem desligar as centrais
+  - Achar o circuito culpado pela queda de tensão nos fusíveis
+  - Calcular em quanto tempo um consumo descarrega a bateria
+  - Registrar o diagnóstico num relatório curto
+prerequisitos:
+  - m22-automotiva/02-bateria-e-partida
+  - m22-automotiva/03-alternador
+  - m22-automotiva/04-iluminacao-e-acessorios
+tags: [consumo parasita, consumo em repouso, bateria, fusível, diagnóstico, relatório]
+seguranca: baixa-tensao
+---
+
+O carro pega bem à tarde. Depois de duas noites na garagem, a chave só produz um estalo. Você carrega a bateria, ela volta, e dois dias depois acontece de novo. Alguma coisa está bebendo energia com o carro desligado, e nesta oficina você vai achar o quê.
+
+## A ideia: quem pode esvaziar a bateria
+
+Três causas dão o mesmo sintoma, e a ordem de teste importa:
+
+1. **A bateria não segura carga.** Velha ou com um elemento ruim, ela se esvazia sozinha.
+2. **O alternador não repõe.** Trajetos curtos ou defeito na carga deixam a bateria sempre pela metade.
+3. **Há <Term id="consumo-parasita">consumo parasita</Term>.** Algum circuito continua puxando corrente com o carro trancado.
+
+Nenhum carro consome zero parado: relógio, alarme e memórias das centrais ficam ligados. Como valor **típico**, até cerca de **50 mA** é normal. O limite do seu carro está no manual de serviço.
+
+## Quanto tempo a bateria aguenta
+
+$$
+t = \frac{C}{I}
+$$
+
+- $t$: tempo, em horas (h);
+- $C$: carga que você pode gastar, em ampères-hora (Ah);
+- $I$: corrente consumida, em ampères (A).
+
+Numa bateria de 60 Ah cheia, gastar metade (30 Ah) já costuma comprometer a partida. É uma regra aproximada: frio e bateria velha encurtam o prazo.
+
+| Consumo | Tempo para gastar 30 Ah |
+| --- | --- |
+| 30 mA | 1.000 h, cerca de 41 dias |
+| 450 mA | cerca de 67 h, menos de 3 dias |
+| 630 mA | cerca de 48 h, 2 dias |
+
+## Onde você mede
+
+<Model3D
+  part="scene-car-front"
+  props={{ left: 0, right: 0, relayOn: false }}
+  annotations
+  caption="Carro desligado e sem o capô. O amperímetro entra em série no cabo negativo da bateria; os fusíveis são conferidos um a um."
+/>
+
+Toda corrente que sai da bateria volta pelo cabo negativo. Um amperímetro em série ali mede o consumo total. Depois, cada fusível funciona como uma pequena resistência: se passa corrente, há uma **queda de poucos milivolts** entre seus dois terminais. Medir essa queda mostra por onde a corrente está saindo sem acordar o carro.
+
+## Explore: três carros na bancada
+
+Os três carros têm o mesmo desenho e defeitos diferentes. Em cada um:
+
+1. Anote o consumo total no cabo negativo. Ele está acima de 50 mA?
+2. Compare a queda em F1, F2 e F3. Qual chama atenção?
+3. Tire o fusível suspeito. Quanto o consumo caiu?
+4. Decida a causa antes de olhar a resposta no fim da página.
+
+### Carro A: fica dois ou três dias parado e não pega
+
+<Simulation circuit="m22/consumo-carro-a" instruments={['multimetro']} />
+
+### Carro B: o defeito começou depois da troca do som
+
+<Simulation circuit="m22/consumo-carro-b" instruments={['multimetro']} />
+
+### Carro C: os fusíveis parecem todos normais
+
+<Simulation circuit="m22/consumo-carro-c" instruments={['multimetro']} />
+
+## Exemplo resolvido
+
+No carro A, o cabo negativo marca cerca de **450 mA**. As quedas são:
+
+| Fusível | Queda | Corrente aproximada |
+| --- | --- | --- |
+| F1 | 0,15 mV | 15 mA |
+| F2 | 0,15 mV | 15 mA |
+| F3 | cerca de 4,2 mV | 420 mA |
+
+Neste simulador, cada fusível de 10 A tem 10 mΩ, então:
+
+$$
+I = \frac{V}{R} = \frac{4{,}2\,\text{mV}}{10\,\text{m}\Omega} = 420\,\text{mA}
+$$
+
+Ao tirar o F3, o total cai para cerca de 30 mA. Uma corrente de 420 mA em 12,6 V são cerca de 5 W: o tamanho de uma lampadinha que ninguém vê, porque a tampa está fechada.
+
+Num carro de verdade, a resistência do fusível muda com o tipo e a corrente nominal. Use a queda para saber **por onde** passa corrente, e o amperímetro para saber **quanto**.
+
+## Na prática: o roteiro
+
+<Workshop id="diagnosticar-consumo-parasita" />
+
+## O relatório
+
+Um relatório curto evita refazer o serviço e mostra ao dono do carro o que foi medido:
+
+| Campo | Exemplo (carro A) |
+| --- | --- |
+| Queixa | Não pega depois de 2 ou 3 dias parado |
+| Bateria | Carregada, aprovada no teste de carga |
+| Carga com motor ligado | Dentro da faixa do fabricante |
+| Consumo antes | 450 mA após as centrais dormirem |
+| Circuito | F3, luz do porta-malas |
+| Causa | Interruptor da tampa travado, lâmpada sempre acesa |
+| Serviço | Interruptor trocado |
+| Consumo depois | 30 mA |
+
+## Erros comuns e segurança
+
+- **Medir logo depois de trancar.** As centrais ainda estão acordadas e o número assusta sem motivo.
+- **Abrir a porta durante a medida.** O carro acorda e a espera recomeça.
+- **Dar partida com o amperímetro em série.** A corrente de partida destrói o instrumento e pode ferir você.
+- **Trocar a bateria sem medir.** A nova vai embora do mesmo jeito.
+- **Deixar o fusível fora e entregar o carro.** A função sumiu e o defeito continua lá.
+- **Mexer em conector de airbag** (amarelo, na maioria dos carros) ou em cabos **laranja** de alta tensão. Reconheça e não toque.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'numerica',
+      prompt: 'Um carro consome 250 mA parado. Em quantas horas ele gasta 30 Ah?',
+      answer: 120,
+      tolerance: 2,
+      unit: 'h',
+      explanation: 't = C / I = 30 / 0,25 = 120 h, ou 5 dias.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'O consumo está em 600 mA e nenhum fusível da caixa mostra queda. Qual o próximo passo?',
+      options: [
+        {
+          text: 'Testar o que liga direto na bateria, como o alternador',
+          correct: true,
+          feedback: 'Foi o caso do carro C: a corrente não passa por nenhum fusível da caixa.',
+        },
+        { text: 'Trocar todos os fusíveis', feedback: 'Fusível bom ou novo não muda o consumo.' },
+        { text: 'Trocar a bateria', feedback: 'A bateria fornece a corrente; quem a puxa é outra coisa.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Por que esperar antes de anotar o consumo?',
+      options: [
+        {
+          text: 'Porque as centrais continuam acordadas por um tempo depois de trancar',
+          correct: true,
+          feedback: 'Só depois que dormem a corrente mostra o repouso de verdade.',
+        },
+        { text: 'Para o multímetro esquentar', feedback: 'O multímetro não precisa disso.' },
+        { text: 'Para a bateria esfriar', feedback: 'A temperatura da bateria não é o motivo.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'O que a queda de tensão num fusível mostra?',
+      options: [
+        {
+          text: 'Que passa corrente por aquele circuito',
+          correct: true,
+          feedback: 'O fusível tem uma resistência pequena: com corrente, aparece uma queda.',
+        },
+        { text: 'Que o fusível está queimado', feedback: 'Queimado, ele não conduz e mostraria a tensão inteira se houver consumo pedindo.' },
+        { text: 'A tensão da bateria', feedback: 'A queda é de milivolts, muito menor que a tensão da bateria.' },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'Qualquer corrente com o carro desligado indica defeito.',
+      answer: false,
+      explanation: 'Alarme, relógio e memórias consomem sempre. O problema é passar do limite do fabricante.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- Primeiro bateria e alternador, depois consumo parasita.
+- Meça em série no cabo negativo, com as centrais dormindo.
+- A queda em milivolts aponta o circuito; tirar o fusível confirma.
+- Consumo que não passa por fusível também existe.
+- Conserto só termina com a segunda medida e o relatório.
+
+<DeepDive title="Respostas dos três carros">
+
+- **Carro A:** luz do porta-malas sempre acesa (F3), cerca de 450 mA no total.
+- **Carro B:** aparelho de som ligado errado, consumindo pelo circuito do rádio (F2), cerca de 630 mA.
+- **Carro C:** diodo do alternador com fuga, cerca de 450 mA que não passam por nenhum dos três fusíveis.
+
+</DeepDive>

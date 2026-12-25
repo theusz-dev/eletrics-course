@@ -1,0 +1,244 @@
+---
+titulo: Ler o esquema elétrico do carro
+modulo: m22-automotiva
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Reconhecer as linhas 30, 15 e 31 e os terminais de um relé num esquema
+  - Interpretar códigos de cor, conectores e pontos de massa
+  - Seguir um circuito do esquema até as peças no carro, medindo em cada ponto
+  - Achar um pino de conector aberto e uma massa ruim com o voltímetro
+  - Saber onde parar quando o circuito é do airbag ou de alta tensão
+prerequisitos:
+  - m03-medicoes/02-medindo-tensao
+  - m04-passivos/07-chaves-botoes-e-reles
+  - m17-projetos/05-sistema-eletrico-do-carro
+tags: [carro, esquema elétrico, linha 30, linha 15, linha 31, relé, conector, massa, airbag]
+seguranca: baixa-tensao
+---
+
+O farol não acende. A lâmpada está boa, o fusível também, e debaixo do capô há dezenas de fios sumindo dentro de capas pretas. Sem o desenho, o jeito é puxar fio e adivinhar. Com o <Term id="esquema-eletrico">esquema elétrico</Term> na mão, você sabe por onde a corrente deveria passar e em quais pontos medir.
+
+## A ideia: um carro inteiro em três linhas
+
+A maior parte dos circuitos do carro é uma variação do mesmo caminho: sai do positivo, passa por um fusível, por um comando (chave, relé ou módulo), chega à carga e volta ao negativo pela lataria. Muitos esquemas, principalmente de carros de projeto europeu, dão números a essas linhas, seguindo a marcação de terminais DIN 72552:
+
+| Número | O que é | Quando tem tensão |
+| --- | --- | --- |
+| <Term id="linha-30">30</Term> | Positivo direto da bateria | Sempre |
+| <Term id="linha-15">15</Term> | Positivo pela chave de ignição | Com a ignição ligada |
+| <Term id="linha-31">31</Term> | Volta ao negativo (a <Term id="massa">massa</Term>) | Deve ficar em 0 V |
+| 50 | Comando do motor de partida | Só durante a partida |
+| 56a e 56b | Farol alto e farol baixo | Com o farol correspondente ligado |
+
+No <Term id="rele">relé</Term> automotivo, os terminais também são numerados: **85 e 86** são a bobina; **30** é o contato comum; **87** é o normalmente aberto; e **87a**, quando existe, o normalmente fechado.
+
+<Model3D
+  part="relay"
+  props={{ transparentCover: true }}
+  annotations
+  caption="Relé por dentro. Este é um modelo de placa, menor que o automotivo, mas o princípio é o mesmo: a bobina (85 e 86) puxa a armadura, e o comum (30) encosta no contato normalmente aberto (87)."
+/>
+
+Nem todo fabricante usa esses números. Alguns escrevem +B, ACC ou IG no lugar de 30 e 15. A primeira página a ler é sempre a **legenda** do esquema daquele carro, naquele ano.
+
+## Como o desenho é organizado
+
+Num esquema automotivo, a alimentação costuma ficar no alto e a massa embaixo, e a corrente "desce" pela folha. Você vai encontrar:
+
+- **fusíveis**, com número e corrente (F1 15 A);
+- **relés**, sempre desenhados em repouso, com a bobina separada do contato;
+- <Term id="conector-multivias">**conectores**</Term>, com nome e número da via (X1, via 3);
+- **emendas** internas do chicote, um ponto onde vários fios se unem;
+- **pontos de massa**, com nome (G1, G101) e, no manual, a localização na carroceria.
+
+O esquema mostra **ligações**, não distâncias. Dois símbolos vizinhos no papel podem estar um no porta-malas e outro no motor. Para achar a peça, use o desenho de localização de componentes que acompanha o manual.
+
+## As cores dos fios
+
+Cada fio tem uma cor de fundo e, às vezes, uma listra. Uma anotação como `RD/WH` ou `VM/BR` quer dizer "vermelho com listra branca": a primeira sigla é o fundo. As siglas mudam conforme o idioma do manual:
+
+| Cor | Inglês (IEC 60757) | Alemão | Português (usual) |
+| --- | --- | --- | --- |
+| Preto | BK | sw | PR |
+| Vermelho | RD | rt | VM |
+| Marrom | BN | br | MR |
+| Amarelo | YE | ge | AM |
+| Branco | WH | ws | BR |
+
+Cuidado com `br`: em alemão é marrom (*braun*), e em siglas em português `BR` costuma ser branco. Algumas fábricas usam letras próprias.
+
+**Não há uma tabela de cores que valha para todos os carros.** Em muitos projetos alemães, por exemplo, vermelho indica a linha 30 e marrom a massa, mas num carro de outra origem isso pode ser falso. A cor serve para reconhecer, nas duas pontas, o fio que o esquema nomeou. Quem diz o que ele faz é o esquema, confirmado pelo multímetro.
+
+A etiqueta costuma trazer também a seção do fio, em mm². Um `0,5` é um fio de sinal ou de bobina; um `2,5` ou maior leva potência.
+
+## Seguir um circuito, passo a passo
+
+1. Escreva o sintoma: "o farol não acende".
+2. Ache a **carga** no esquema (o farol).
+3. Suba até o positivo: que fio, conector, relé e fusível vêm antes?
+4. Desça até a massa: qual ponto de massa?
+5. Se houver relé, faça o mesmo com o circuito da bobina.
+6. Meça com o circuito **ligado**, do mais fácil para o mais difícil, até achar onde a tensão some (ou sobra).
+
+A medida com o multímetro é a tensão em relação ao negativo da bateria (aula <LinkAula id="m03-medicoes/02-medindo-tensao" />).
+
+## Explore: o farol no esquema
+
+O circuito abaixo está desenhado como num manual: a linha 30 sai da bateria, a ignição cria a linha 15 e tudo volta pela linha 31. A cena 3D mostra os faróis, o relé e o fusível reagindo ao que você faz no esquema.
+
+<Simulation circuit="m22/esquema-do-farol" layout="esquema+3d" instruments={['multimetro']} />
+
+1. Com tudo desligado, leia a tensão nos terminais 30 e 86 do relé. Qual deles já tem tensão?
+2. Ligue só a chave de luz. O farol acende? Por quê?
+3. Ligue também a ignição. Siga o caminho com o dedo: F2, chave de luz, 86, bobina, 85, massa. Depois F1, 30, 87, X1, faróis, G1.
+4. No conector X1, escolha **pino recuado**. Meça o terminal 87 e depois os terminais do farol. Entre quais dois pontos a tensão sumiu?
+5. Volte o X1 e escolha a massa G1 **oxidada**. Os dois faróis mudam juntos? Quanto há entre o ponto de massa e o negativo da bateria?
+
+Com tudo desligado, o 30 mostra 12,6 V e o 86 mostra 0 V. A chave de luz sozinha não faz nada, porque o fusível F2 é alimentado pela linha 15. Com as duas ligadas, o fusível F1 conduz cerca de 9,3 A e chegam uns 12,2 V aos faróis. Com o pino recuado, há 12,6 V no 87 e 0 V no farol: o defeito está entre eles. Com a massa oxidada, ficam uns **3,8 V** em G1, os faróis recebem só 8,5 V e os dois ficam fracos ao mesmo tempo.
+
+## Exemplo resolvido: quanto passa em cada linha
+
+Dois faróis de 55 W em 12 V, e a bobina do relé tem 80 Ω. Quanto passa por F1 e por F2?
+
+Os faróis, em paralelo, somam 110 W:
+
+$$
+I_\text{F1} = \frac{P}{V} = \frac{110\,\text{W}}{12\,\text{V}} \approx 9{,}2\,\text{A}
+$$
+
+- $P$: potência das cargas, em watts (W);
+- $V$: tensão nominal, em volts (V).
+
+A bobina, pela lei de Ohm:
+
+$$
+I_\text{F2} = \frac{V}{R} = \frac{12\,\text{V}}{80\,\Omega} = 0{,}15\,\text{A}
+$$
+
+O simulador mostra um pouco mais que 9,2 A em F1 (cerca de 9,3 A) porque a bateria está com 12,6 V, acima dos 12 V nominais das lâmpadas. Repare na diferença: a chave do painel, na linha 15, leva cerca de sessenta vezes menos corrente que o contato do relé.
+
+E o ponto de massa oxidado? Com 3,8 V sobre 0,5 Ω passam 7,6 A, e ali se transformam em calor:
+
+$$
+P = V \cdot I = 3{,}8\,\text{V} \cdot 7{,}6\,\text{A} \approx 29\,\text{W}
+$$
+
+É como um ferro de solda pequeno ligado no parafuso de massa.
+
+## Airbag e alta tensão: onde parar
+
+<Callout type="atencao" title="Conector amarelo: não mexa">
+O <Term id="airbag">airbag</Term> e os pré-tensionadores dos cintos são disparados por um pulso elétrico. Os fios e conectores desse sistema (SRS) costumam ser **amarelos**. Não desmonte, não desconecte, não meça com multímetro nem lâmpada de teste e não faça emendas ali. Há carga guardada que mantém o sistema ativo mesmo depois de desligar a bateria, por um tempo que o manual de cada carro define. Se a luz do airbag acender, o caminho é uma oficina capacitada.
+</Callout>
+
+Volante, painel, bancos e colunas das portas podem esconder peças desse sistema. Antes de tirar um acabamento nesses lugares, leia o manual de reparo.
+
+Em carros híbridos e elétricos, os **cabos laranja** são de alta tensão. Neste curso você aprende a reconhecê-los e a manter distância: não se desmonta nem se mede.
+
+## Na prática
+
+<RealCase title="As lanternas que acendem juntas e fracas">
+
+Um motorista reclama que, ao frear, várias luzes da traseira acendem fracas, em combinações estranhas. Trocou as lâmpadas e nada mudou. No esquema, todas as lâmpadas daquele lado terminam no **mesmo ponto de massa**. Com o freio acionado, o voltímetro entre esse ponto e o negativo da bateria marcou vários volts, quando deveria marcar quase zero. A corrente, sem a volta, procurava caminho por dentro das outras lâmpadas. Limpar o parafuso e o terminal resolveu.
+
+Sem o esquema, o ponto em comum ficaria escondido.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Confiar só na cor.** Ela varia entre fabricantes, anos e até versões. Confirme no esquema e no multímetro.
+- **Furar o fio para medir.** A umidade entra pelo furo e oxida o cobre. Meça por trás do conector.
+- **Forçar a ponta dentro do terminal.** O terminal alarga e vira um <Term id="mau-contato">mau contato</Term> novo.
+- **Usar lâmpada de teste em fio de módulo eletrônico ou sensor.** Ela puxa corrente e pode danificar a central. Use o multímetro.
+- **Desligar conectores com a ignição ligada.** Desligue antes, e siga o manual sobre a bateria.
+- **Dar curto na linha 30.** Ela está viva com o carro desligado. Antes de mexer nela, solte o cabo **negativo** da bateria.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    {
+      type: 'associar',
+      prompt: 'Associe cada número ao que ele indica.',
+      pairs: [
+        ['30', 'Positivo direto da bateria'],
+        ['15', 'Positivo com a ignição ligada'],
+        ['31', 'Volta ao negativo (massa)'],
+        ['87', 'Contato normalmente aberto do relé'],
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'Há 12,6 V no terminal 87 do relé e 0 V no farol, que tem a lâmpada boa. Onde procurar?',
+      options: [
+        {
+          text: 'No trecho entre o 87 e o farol: fio ou conector aberto',
+          correct: true,
+          feedback: 'A tensão sai do relé e não chega. O defeito está no caminho entre os dois pontos.',
+        },
+        {
+          text: 'Na bobina do relé',
+          feedback: 'Se há tensão no 87, o contato fechou: a bobina está funcionando.',
+        },
+        {
+          text: 'No fusível F1',
+          feedback: 'Fusível rompido deixaria o 30 e o 87 sem tensão.',
+        },
+      ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma massa ruim de 0,4 Ω conduz 5 A. Quantos volts ficam nela?',
+      answer: 2,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: 'V = R · I = 0,4 × 5 = 2 V. Esses volts faltam na carga.',
+    },
+    {
+      type: 'numerica',
+      prompt: 'Uma lanterna com duas lâmpadas de 21 W, em paralelo, em 12 V. Quantos ampères passam pelo fusível?',
+      answer: 3.5,
+      tolerance: 0.03,
+      unit: 'A',
+      explanation: 'P = 2 × 21 = 42 W; I = P / V = 42 / 12 = 3,5 A.',
+    },
+    {
+      type: 'multipla',
+      prompt: 'Um conector amarelo está debaixo do banco, no caminho do fio que você quer medir. O que fazer?',
+      options: [
+        {
+          text: 'Não mexer: é do sistema de airbag',
+          correct: true,
+          feedback: 'Esse sistema fica com uma oficina capacitada, seguindo o manual do carro.',
+        },
+        {
+          text: 'Desligar a bateria e medir em seguida',
+          feedback: 'Há carga guardada no sistema, e a medida em si pode acioná-lo. Não é um circuito para medir.',
+        },
+        {
+          text: 'Medir só a resistência, que não tem perigo',
+          feedback: 'O ohmímetro injeta corrente no circuito. No airbag, isso é exatamente o que não se faz.',
+        },
+      ],
+    },
+    {
+      type: 'vf',
+      prompt: 'A cor de um fio indica a mesma função em qualquer carro.',
+      answer: false,
+      explanation: 'As cores variam entre fabricantes e anos. Só o esquema daquele carro diz o que o fio faz.',
+    },
+  ]}
+/>
+
+## Resumo
+
+- **30** tem tensão sempre, **15** só com a ignição, **31** é a volta pela massa.
+- Relé: **85/86** bobina; **30** comum; **87** normalmente aberto; **87a** normalmente fechado.
+- Cor de fio não é padrão universal: vale a legenda do esquema.
+- Siga da carga para o fusível e da carga para a massa; ache onde a tensão some ou sobra.
+- Conector amarelo (airbag) e cabo laranja (alta tensão): não toque.
+
+Na próxima aula, o circuito que puxa mais corrente no carro: <LinkAula id="m22-automotiva/02-bateria-e-partida" />. O relé, o fusível e o fio voltam em <LinkAula id="m22-automotiva/04-iluminacao-e-acessorios" />.
