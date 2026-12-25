@@ -1,0 +1,166 @@
+---
+titulo: 'Sinais analógicos: 4 a 20 mA e 0 a 10 V'
+modulo: m29-automacao-industrial
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar como um transmissor de 4 a 20 mA leva uma medida pelo cabo
+  - Calcular a tensão no resistor de entrada e a folga de tensão do laço
+  - Escalonar as contagens do cartão analógico para a grandeza real
+  - Reconhecer um fio rompido no 4 a 20 mA e entender por que o 0 a 10 V esconde esse defeito
+prerequisitos:
+  - m29-automacao-industrial/01-a-fabrica-automatizada
+  - m11-digital/06-conversao-ad-da-e-pwm
+  - m02-circuitos-cc/02-associacao-em-serie
+tags: [4-20 mA, 0-10 V, entrada analógica, transmissor, escalonamento, CLP]
+seguranca: baixa-tensao
+---
+
+import EntradaAnalogica from '../../../lessons/m29/EntradaAnalogica.tsx';
+
+A caixa d’água da fábrica tem 4 m de altura e uma bomba que a enche. Na <LinkAula id="m19-comandos-eletricos/10-oficina-caixa-dagua-e-esteira">oficina do módulo 19</LinkAula>, duas boias diziam "cheia" e "vazia". Agora o gerente quer ver o nível em metros na tela, e a bomba deve ligar em 1,5 m e desligar em 3,5 m. Uma boia não diz quanto: precisa de um **transmissor de nível**, e de um jeito de levar esse número até o CLP.
+
+## O sinal de corrente
+
+O transmissor mede o nível (por pressão no fundo da caixa, por ultrassom ou por radar) e transforma a medida numa corrente entre 4 e 20 mA:
+
+- **4 mA** é o início da faixa: caixa vazia, 0 m;
+- **20 mA** é o fim da faixa: caixa cheia, 4 m;
+- no meio, é uma reta: 12 mA é 2 m.
+
+$$
+I = 4\,\text{mA} + 16\,\text{mA} \cdot \frac{h}{4\,\text{m}}
+$$
+
+onde $I$ é a corrente no laço e $h$ é o nível da água. O <Term id="sinal-4-20-ma">sinal de 4 a 20 mA</Term> é o padrão da indústria por três motivos.
+
+**1. A corrente é a mesma em todo o laço.** Num circuito em série, a corrente que sai é a que volta, como você viu no <LinkAula id="m02-circuitos-cc/02-associacao-em-serie">circuito série</LinkAula>. O cabo pode ter 300 m e alguma resistência: o transmissor ajusta a própria tensão para manter a corrente certa. Um sinal de tensão perderia um pedaço no cabo.
+
+**2. O zero é vivo.** A medida começa em 4 mA, não em 0. Se o fio rompe, a corrente vai a 0 mA, um valor que nunca aparece com o transmissor funcionando. O programa sabe que é defeito. Uma recomendação muito usada na indústria (a NAMUR NE 43) trata abaixo de 3,6 mA ou acima de 21 mA como falha.
+
+**3. Os mesmos dois fios alimentam o transmissor.** No transmissor **de dois fios**, os 4 mA do zero são suficientes para a eletrônica dele funcionar. A fonte de 24 V do painel, o transmissor, o cabo e a entrada do CLP ficam todos em série.
+
+## Da corrente para a tensão: o resistor de 250 Ω
+
+A entrada do CLP precisa de uma tensão para converter. Dentro do cartão de corrente (ou por fora, num cartão de tensão) há um resistor de **250 Ω**. Pela lei de Ohm:
+
+$$
+U = R \cdot I = 250\,\Omega \cdot 0{,}020\,\text{A} = 5\,\text{V}
+$$
+
+Assim, 4 a 20 mA viram 1 a 5 V. Esse valor de 250 Ω é tradicional porque dá números redondos.
+
+## Explore: o laço de corrente
+
+<Simulation circuit="m29/laco-4-20-ma" />
+
+Comece com 12 mA e 20 Ω de cabo. Depois:
+
+1. Leve a corrente a 4 mA e a 20 mA. O que a entrada do CLP lê em cada ponta?
+2. Com 20 mA, aumente a resistência do cabo. A tensão na entrada do CLP muda? E a tensão nos terminais do transmissor?
+3. Com que resistência de cabo sobram só 12 V para o transmissor?
+
+**O que você deve ter visto.** A entrada lê 1 V, 3 V e 5 V, e **não muda com o cabo**: a corrente é a mesma. O que o cabo come é a tensão do transmissor: com 20 mA, sobram $24 - 0{,}02 \cdot (250 + R_\text{cabo})$ volts. Com 350 Ω de cabo, sobram 12 V.
+
+### A folga do laço
+
+Todo transmissor de dois fios precisa de uma tensão mínima nos seus terminais para funcionar. O valor está na folha de dados; muitos ficam na faixa de 10 a 12 V (típico). Se o laço não deixar essa tensão com 20 mA, o transmissor "trava" antes do fim da faixa: a caixa está cheia e a leitura para em 3,6 m. A conta, com 12 V de mínimo:
+
+$$
+R_\text{máx} = \frac{24\,\text{V} - 12\,\text{V}}{0{,}020\,\text{A}} = 600\,\Omega
+$$
+
+Esses 600 Ω incluem os 250 Ω da entrada. Sobram 350 Ω para o cabo e para qualquer outro aparelho no laço, como um indicador no campo.
+
+## O cartão converte em contagens
+
+O conversor analógico-digital do cartão (o mesmo princípio da <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm" />) transforma a tensão num número inteiro, as **contagens**. Cada fabricante escolhe a faixa: alguns usam 0 a 4.095 (12 bits), outros 0 a 32.767 ou um valor próprio. O manual do cartão diz quantas contagens correspondem ao início e ao fim do sinal.
+
+O programa faz a conta de volta. Esse passo se chama <Term id="escalonamento">escalonamento</Term>. Com um cartão em que 0 a 20 mA vira 0 a 32.767:
+
+$$
+I = \frac{\text{contagens}}{32.767} \cdot 20\,\text{mA}
+\qquad
+h = \frac{I - 4\,\text{mA}}{16\,\text{mA}} \cdot 4\,\text{m}
+$$
+
+### Exemplo resolvido: 19.660 contagens
+
+O CLP lê 19.660 contagens nesse cartão.
+
+1. Corrente: $19.660 \div 32.767 \cdot 20 = 12{,}0\,\text{mA}$.
+2. Fora da faixa de falha? 12 mA está entre 3,6 e 21 mA: é medida válida.
+3. Nível: $(12 - 4) \div 16 \cdot 4 = 2{,}0\,\text{m}$.
+
+### A resolução
+
+Um cartão de 12 bits tem 4.095 passos para 0 a 20 mA. Como só 16 dos 20 mA carregam a medida, sobram $0{,}8 \cdot 4.095 \approx 3.276$ passos para os 4 m: cada contagem vale cerca de **1,2 mm**. Para uma caixa d’água, sobra precisão. Para uma balança de precisão, talvez não.
+
+## Explore: do nível ao número, e o fio rompido
+
+<EntradaAnalogica client:visible />
+
+1. Ponha o nível em 2 m com 4 a 20 mA e o cartão de 15 bits. Confira os 12 mA e as 19.660 contagens do exemplo.
+2. Marque "romper o fio". O que o programa lê?
+3. Mude para 0 a 10 V e rompa o fio de novo. O que o programa lê agora, e o que uma bomba comandada por esse nível faria?
+
+**O que você deve ter visto.** No 4 a 20 mA, o fio rompido dá 0 mA, abaixo de 3,6 mA: o programa mostra FALHA e pode desligar a bomba e alarmar. No 0 a 10 V, o fio rompido dá 0 V, que é exatamente "caixa vazia". O programa liga a bomba, e a caixa transborda.
+
+## E o 0 a 10 V?
+
+O sinal de tensão continua muito comum, principalmente em distâncias curtas dentro do painel: a referência de velocidade de um inversor, um potenciômetro na porta, um sensor de umidade de sala. Ele é simples e barato. Os cuidados:
+
+- **O cabo tira tensão quando há corrente.** A entrada do CLP puxa pouco, mas o ruído que entra no cabo soma direto no sinal.
+- **O zero é morto.** Fio rompido e início da faixa são iguais. Se o 0 V tem significado perigoso, prefira 4 a 20 mA ou trate no programa (por exemplo, exigindo que o valor não caia de repente).
+- **Não confunda os bornes.** Ligar um laço de corrente numa entrada configurada para tensão, sem o resistor, pode danificar a entrada ou dar leitura sem sentido. A configuração fica em chaves, jumpers ou no software do cartão.
+
+## Cabo e blindagem
+
+Para os dois tipos de sinal, use cabo de par trançado e blindado, longe dos cabos de motor e de inversor. A blindagem costuma ser aterrada só num lado, no painel; siga o manual do instrumento. Um sinal analógico passando no mesmo eletroduto que a saída de um inversor é a receita de uma leitura que "pula" sozinha.
+
+<RealCase title="A caixa que esvaziava na tela">
+
+Numa estação de bombeamento, a leitura do nível caía para zero algumas vezes por semana, e as bombas ligavam com a caixa cheia. O transmissor era de 0 a 10 V, a 80 m do painel, num cabo comum. Quando chovia, a caixa de passagem enchia de água e o fio de sinal fazia mau contato. Trocaram o transmissor por um de 4 a 20 mA, passaram cabo blindado e acrescentaram no programa: abaixo de 3,6 mA, alarme e bombas desligadas. O mau contato voltou a acontecer, mas agora aparecia como falha, e não como caixa vazia.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Escalonar com os limites errados.** O início da faixa é 4 mA, não 0. Escalonar 0 a 20 mA como 0 a 4 m dá 0,8 m com a caixa vazia.
+- **Ignorar a folga do laço.** Laço com resistência demais trava a leitura antes do fim da faixa. Some cabo, entrada e indicadores e confira com a tensão mínima do transmissor.
+- **Tratar 0 mA como zero.** Abaixo de 3,6 mA é defeito: alarme e leve a máquina para o lado seguro.
+- **Misturar o 0 V de sinal com o terra de motor.** Ruído e leituras instáveis. Siga o esquema do cartão.
+- **Trabalhar no painel energizado.** As entradas são de 24 V, mas o painel tem rede elétrica a centímetros. Desligue e bloqueie antes de mexer nos bornes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um transmissor de pressão de 0 a 10 bar manda 4 a 20 mA. Que corrente ele manda com 2,5 bar?", answer: 8, tolerance: 0.01, unit: "mA", explanation: "I = 4 + 16 × 2,5/10 = 4 + 4 = 8 mA." },
+    { type: 'numerica', prompt: "Que tensão aparece num resistor de 250 Ω com 16 mA?", answer: 4, tolerance: 0.01, unit: "V", explanation: "U = 250 × 0,016 = 4 V." },
+    { type: 'multipla', prompt: "O programa lê 0,2 mA num transmissor de nível de 4 a 20 mA. O que fazer?", options: [
+      { text: "Mostrar caixa vazia e ligar a bomba", feedback: "Abaixo de 3,6 mA não é medida: é defeito." },
+      { text: "Alarmar falha do instrumento e levar a bomba para o estado seguro", correct: true, feedback: "É a grande vantagem do zero vivo." },
+      { text: "Ignorar, porque é ruído", feedback: "0,2 mA parado é fio rompido ou transmissor sem alimentação." },
+    ] },
+    { type: 'numerica', prompt: "Fonte de 24 V, transmissor que precisa de 11 V, entrada de 250 Ω. Qual a maior resistência de cabo para chegar a 20 mA?", answer: 400, tolerance: 1, unit: "Ω", explanation: "R total = (24 − 11) ÷ 0,02 = 650 Ω. Tirando 250 Ω da entrada, sobram 400 Ω." },
+    { type: 'vf', prompt: "No laço de 4 a 20 mA, aumentar a resistência do cabo diminui a tensão lida na entrada do CLP.", answer: false, explanation: "A corrente continua a mesma; quem perde tensão é o transmissor." },
+    { type: 'multipla', prompt: "Por que um sinal de 0 a 10 V esconde o fio rompido?", options: [
+      { text: "Porque 0 V também é o início da faixa", correct: true, feedback: "Fio rompido e medida zero ficam iguais." },
+      { text: "Porque a tensão não passa por fios longos", feedback: "Passa, mas perde mais com o ruído." },
+      { text: "Porque o cartão não lê 0 V", feedback: "Lê, e esse é justamente o problema." },
+    ] },
+    { type: 'numerica', prompt: "Num cartão em que 0 a 20 mA dá 0 a 32.767 contagens, quantas contagens dá a caixa cheia (20 mA)?", answer: 32767, tolerance: 1, unit: "contagens", explanation: "20 mA é o fim da faixa do cartão: 32.767 contagens." },
+  ]}
+/>
+
+## Resumo
+
+- **4 a 20 mA**: a corrente é a mesma no laço inteiro, o cabo não muda a leitura e o **zero vivo** denuncia o fio rompido.
+- O resistor de **250 Ω** transforma 4 a 20 mA em **1 a 5 V**.
+- A **folga do laço** é $(24 - U_\text{mín}) \div 20\,\text{mA}$: some entrada, cabo e indicadores.
+- O programa **escalona**: contagens → corrente → grandeza, com o início em 4 mA.
+- **0 a 10 V** é simples para distâncias curtas, mas fio rompido parece zero.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/03-pneumatica-e-eletrovalvulas" />.

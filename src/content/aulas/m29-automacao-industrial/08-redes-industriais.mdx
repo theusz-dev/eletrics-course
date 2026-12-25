@@ -1,0 +1,153 @@
+---
+titulo: Redes industriais e Modbus
+modulo: m29-automacao-industrial
+ordem: 8
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Montar uma linha RS-485 com terminação e ligação em fila
+  - Ler e montar uma mensagem Modbus RTU com endereço, função, dados e CRC
+  - Interpretar a falta de resposta e as respostas de exceção
+  - Saber onde entram Modbus TCP, as redes Ethernet industriais e o IO-Link
+prerequisitos:
+  - m29-automacao-industrial/07-inversor-comandado-pelo-clp
+  - m22-automotiva/07-rede-can
+tags: [Modbus, RS-485, rede industrial, CRC, Modbus TCP, IO-Link, inversor]
+seguranca: baixa-tensao
+---
+
+import QuadroModbus from '../../../lessons/m29/QuadroModbus.tsx';
+
+Uma linha tem seis inversores. O supervisório quer ver a corrente de cada motor, e o CLP precisa mandar a velocidade de cada um. Com fios, seriam uma saída analógica, uma entrada analógica e várias digitais por inversor: dezenas de fios, e só para levar números. Com uma rede, é **um par de fios** passando de inversor em inversor. Nesta aula você vai montar e ler as mensagens que andam nesse par de fios.
+
+## O par de fios: RS-485
+
+O <Term id="rs-485">RS-485</Term> é o padrão elétrico mais usado para isso. Ele manda cada bit como a **diferença** de tensão entre dois fios, A e B, num par trançado. O ruído de um motor ao lado entra igual nos dois fios e some na diferença, a mesma ideia da <LinkAula id="m22-automotiva/07-rede-can">rede CAN do carro</LinkAula>.
+
+As regras de montagem:
+
+- **Em fila**, de aparelho em aparelho (o CLP, inversor 1, inversor 2…), sem derivações longas em estrela.
+- **Terminação nas duas pontas**: um resistor, tipicamente de 120 Ω, no primeiro e no último aparelho da linha. Sem ele, o sinal reflete na ponta e embaralha os bits em velocidades mais altas. Muitos aparelhos têm uma chave para ligar a terminação interna; só os das pontas ficam ligados.
+- **Cabo de par trançado blindado**, com o 0 V de referência quando o manual pedir, e longe dos cabos de motor.
+- Distâncias de centenas de metros e várias dezenas de aparelhos são possíveis; os limites exatos dependem da velocidade e dos aparelhos (veja os manuais).
+
+## A conversa: Modbus RTU
+
+Por cima do RS-485 vai um protocolo, as regras de quem fala e o que cada byte quer dizer. O mais simples e aberto é o <Term id="modbus">Modbus</Term>. Ele funciona por pergunta e resposta:
+
+- Um **cliente** (o CLP; nos manuais antigos, "mestre") pergunta.
+- Cada **servidor** ("escravo") tem um **endereço** de 1 a 247 e só responde quando a pergunta é para ele.
+- Os dados ficam em **registradores** numerados, de 16 bits cada. O que cada registrador significa está no **manual do aparelho**: "registrador 2: frequência de saída em décimos de hertz".
+
+Uma mensagem de leitura tem oito bytes:
+
+| Byte | Exemplo | O que é |
+| --- | --- | --- |
+| 1 | `03` | Endereço do servidor (o inversor 3) |
+| 2 | `03` | Função 03: ler registradores |
+| 3 e 4 | `00 02` | Primeiro registrador: 2 |
+| 5 e 6 | `00 01` | Quantos registradores: 1 |
+| 7 e 8 | `24 28` | <Term id="crc">CRC</Term>, o byte menos significativo primeiro |
+
+### O CRC
+
+O CRC é um número de 16 bits calculado com todos os bytes anteriores. O inversor refaz a conta com o que chegou; se não bater, **descarta a mensagem sem responder**. Ele não diz "chegou errado": fica quieto. O CLP espera o tempo de resposta configurado e acusa falha de comunicação.
+
+### Exemplo resolvido: ler a frequência do inversor 3
+
+O CLP manda `03 03 00 02 00 01 24 28`. O inversor responde:
+
+```
+03 03 02 01 C2 41 85
+```
+
+1. `03`: sou o inversor 3.
+2. `03`: respondendo à função 03.
+3. `02`: seguem 2 bytes de dados.
+4. `01 C2`: o valor, em hexadecimal, é $1 \cdot 256 + 194 = 450$.
+5. `41 85`: CRC da resposta.
+
+O manual diz que o registrador 2 está em décimos de hertz: **45,0 Hz**.
+
+A 9.600 bit/s, cada byte ocupa 11 bits na linha (início, 8 de dados, paridade ou segundo bit de parada, parada). A pergunta leva cerca de 9,2 ms e a resposta, 8,0 ms. Com seis inversores, ler e escrever em todos leva bem mais que uma varredura do CLP. Por isso a rede serve para velocidade de referência e leituras, não para o sensor que manda parar a caixa.
+
+### Escrever e as exceções
+
+A função 06 escreve um registrador: `03 06 00 01 01 2C D9 A5` grava 300 (30,0 Hz) na referência do inversor 3. Se der certo, o inversor **repete a mensagem** como resposta.
+
+Se a pergunta chegou inteira mas não pode ser atendida, o servidor responde com uma **exceção**: a função com 128 somado (`86` em vez de `06`) e um código. Código 2 é "endereço de registrador inválido" (o registrador não existe ou só pode ser lido); código 3, "valor inválido".
+
+## Explore: o CLP pergunta, o inversor responde
+
+<QuadroModbus client:visible />
+
+1. Mande uma leitura de 1 registrador a partir do registrador 2 para o endereço 1. O que acontece?
+2. Mude para o endereço 3 e repita. Confira os bytes com o exemplo resolvido.
+3. Escreva 300 no registrador 1. O que o visor do inversor mostra depois?
+4. Tente escrever no registrador 2. Que resposta vem?
+5. Ligue o "ruído na linha" e repita a leitura. Por que o inversor não responde?
+
+**O que você deve ter visto.** No endereço 1 ninguém responde: não há ninguém com esse endereço. No 3, a resposta traz 450 = 45,0 Hz. Escrevendo 300 na referência, o visor vai a 30,0 Hz. O registrador 2 só pode ser lido, e vem a exceção 2. Com ruído, um bit muda no caminho, o CRC não bate e o inversor fica calado.
+
+<Callout type="dica" title="Registrador 2 ou 40003?">
+  Manuais antigos numeram os registradores a partir de 40001; outros começam do 0. O registrador
+  "40003" de um manual é o endereço 2 na mensagem. Quando a leitura vem com o valor do registrador ao
+  lado, quase sempre é essa diferença de um.
+</Callout>
+
+## Além do Modbus RTU
+
+- **Modbus TCP.** As mesmas mensagens, sem o CRC, dentro de pacotes Ethernet. Usa cabo e switch de rede, é mais rápido e permite vários clientes.
+- **Redes Ethernet industriais em tempo real.** PROFINET, EtherNet/IP e EtherCAT trocam dados em ciclos fixos de milissegundos, com diagnóstico de cada aparelho. Cada uma tem ferramentas e regras de projeto próprias; o CLP e os aparelhos precisam falar a mesma.
+- **<Term id="io-link">IO-Link</Term>.** Não é uma rede, é uma ligação ponto a ponto entre um sensor e um módulo mestre, no mesmo cabo de três fios do sensor. O sensor continua ligando e desligando a saída, e ainda manda o valor medido e o diagnóstico.
+
+Para escolher, a pergunta é sempre a mesma: o que os aparelhos da máquina falam, e com que rapidez o dado precisa chegar.
+
+<RealCase title="A rede que caía quando o motor grande partia">
+
+Numa estação de tratamento de água, quatro inversores em Modbus RTU perdiam a comunicação sempre que a bomba maior partia. O par de fios passava no mesmo leito dos cabos de motor, sem blindagem, e o último inversor da linha não tinha terminação: a chave estava desligada. Com cabo blindado, outro caminho e a terminação ligada nas duas pontas, a falha sumiu. O programa não mudou. A pista estava no próprio sintoma: falha só com o motor grande, e só nos aparelhos do fim da linha.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Terminação em todos os aparelhos, ou em nenhum.** Só nas duas pontas.
+- **A e B trocados.** Cada fabricante chama os fios de um jeito (A/B, D+/D−, até invertidos). Se ninguém responde, troque A e B num aparelho e teste de novo.
+- **Endereços repetidos.** Dois aparelhos com o mesmo endereço respondem juntos e as respostas se embaralham.
+- **Velocidade e paridade diferentes.** Todos na linha precisam usar a mesma (9.600, 8 bits, paridade par, por exemplo).
+- **Rede no lugar de segurança.** Parada de emergência e intertravamentos de segurança não passam pela rede comum.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Onde vão os resistores de terminação numa linha RS-485?", options: [
+      { text: "Em todos os aparelhos", feedback: "A linha fica carregada demais." },
+      { text: "Nos dois aparelhos das pontas da linha", correct: true, feedback: "Uma terminação em cada ponta." },
+      { text: "Só no CLP", feedback: "A outra ponta fica sem terminação e reflete o sinal." },
+    ] },
+    { type: 'multipla', prompt: "O inversor recebe uma mensagem com o CRC errado. O que ele faz?", options: [
+      { text: "Responde com uma exceção", feedback: "Exceção é para mensagens que chegaram inteiras." },
+      { text: "Descarta e não responde", correct: true, feedback: "O CLP percebe pela falta de resposta." },
+      { text: "Corrige o erro e responde", feedback: "O CRC do Modbus só detecta, não corrige." },
+    ] },
+    { type: 'numerica', prompt: "A resposta traz os bytes de dados 02 58. O registrador está em décimos de hertz. Qual a frequência?", answer: 60, tolerance: 0.05, unit: "Hz", explanation: "02 58 em hexadecimal = 2 × 256 + 88 = 600 → 60,0 Hz." },
+    { type: 'multipla', prompt: "Na mensagem 05 06 00 01 01 F4 …, o que o CLP pede?", options: [
+      { text: "Ler o registrador 1 do aparelho 5", feedback: "A função 06 escreve." },
+      { text: "Escrever 500 no registrador 1 do aparelho 5", correct: true, feedback: "01 F4 = 500." },
+      { text: "Escrever 1 no registrador 500", feedback: "O registrador vem antes do valor." },
+    ] },
+    { type: 'numerica', prompt: "A 19.200 bit/s, com 11 bits por byte, quanto tempo leva uma mensagem de 8 bytes?", answer: 4.6, tolerance: 0.1, unit: "ms", explanation: "8 × 11 ÷ 19.200 ≈ 0,0046 s = 4,6 ms." },
+    { type: 'vf', prompt: "O IO-Link permite que um sensor mande o valor medido e o diagnóstico pelo mesmo cabo de três fios.", answer: true, explanation: "É uma ligação ponto a ponto com um módulo mestre." },
+  ]}
+/>
+
+## Resumo
+
+- **RS-485**: par trançado, sinal diferencial, aparelhos **em fila**, **terminação nas duas pontas**.
+- **Modbus RTU**: endereço, função, registrador, dados e **CRC**; o significado dos registradores está no **manual** de cada aparelho.
+- **CRC errado: silêncio.** Pergunta impossível: **exceção** (função + 128 e um código).
+- A rede é para **números e leituras**, não para o sensor rápido nem para a segurança.
+- **Modbus TCP** e as **redes Ethernet industriais** levam a mesma ideia ao cabo de rede; o **IO-Link** traz dados do sensor no cabo comum.
+
+Próxima aula: <LinkAula id="m29-automacao-industrial/09-ihm-alarmes-e-oee" />.
