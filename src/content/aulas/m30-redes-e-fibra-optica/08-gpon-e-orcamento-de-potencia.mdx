@@ -18,7 +18,7 @@ seguranca: baixa-tensao
 
 import OrcamentoOptico from '../../../lessons/m30/OrcamentoOptico.tsx';
 
-Na rua, uma única fibra sai da central e, alguns quilômetros depois, atende 64 casas. Ninguém liga nada na tomada pelo caminho. A luz é simplesmente dividida: uma vez no armário da rua, outra vez na caixa do poste. A cada divisão sobra menos, e a pergunta que todo projetista e todo técnico faz é a mesma: no fim, quanta luz chega na ONU?
+Na rua, uma única fibra sai da central e, alguns quilômetros depois, atende 64 casas. Ninguém liga nada na tomada pelo caminho. A luz só é dividida: uma vez no armário da rua, outra vez na caixa do poste. A cada divisão sobra menos, e a pergunta que todo projetista e todo técnico faz é a mesma: no fim, quanta luz chega na ONU?
 
 ## Como a GPON funciona
 
@@ -91,14 +91,14 @@ Com −8 dBm, a saída fica em 1,43 V; com −18 dBm, em 0,14 V; com −28 dBm, 
 
 ## Exemplo resolvido: a casa no fim da linha
 
-Uma casa fica a 9 km da central. O caminho tem um divisor 1:4 no armário, um 1:16 na caixa do poste, 6 conexões e 8 emendas. A OLT transmite +3 dBm.
+**Dados.** Uma casa fica a 9 km da central. O caminho tem um divisor 1:4 no armário, um 1:16 na caixa do poste, 6 conexões de 0,5 dB e 8 emendas de 0,1 dB. A OLT transmite +3 dBm.
 
 **1. Perdas.**
 
 | Item | Conta | Perda |
 | --- | --- | --- |
-| Divisor 1:4 | | 7,3 dB |
-| Divisor 1:16 | | 13,7 dB |
+| Divisor 1:4 | tabela | 7,3 dB |
+| Divisor 1:16 | tabela | 13,7 dB |
 | Fibra | 9 × 0,3 | 2,7 dB |
 | Conexões | 6 × 0,5 | 3,0 dB |
 | Emendas | 8 × 0,1 | 0,8 dB |
@@ -111,6 +111,8 @@ P_\text{ONU} = 3 - 27{,}5 = -24{,}5\,\text{dBm}
 $$
 
 **3. Margem.** $-24{,}5 - (-28) = 3{,}5\,\text{dB}$. Funciona, mas um conector sujo de 3 dB deixa essa casa no limite. É a casa que vai ligar reclamando primeiro.
+
+**4. Conferência.** −24,5 dBm está dentro da faixa de trabalho da ONU (−28 a −8 dBm) e da faixa que as operadoras gostam de ver (−15 a −25 dBm), mas colado no limite de baixo: sobra só meio decibel.
 
 <RealCase title="Por que o técnico mede a potência antes de ir embora">
 
@@ -135,8 +137,8 @@ Numa instalação nova, a ONU ligou, a luz PON acendeu e o cliente navegou. O t�
       { text: "Porque o laser da ONU esquenta", feedback: "Não é o motivo." },
       { text: "Porque a subida usa outra fibra", feedback: "É a mesma fibra, com outra cor de luz." },
     ] },
-    { type: 'numerica', prompt: "Quantos decibéis perde, idealmente, um divisor 1:32? (10·log₁₀ 32)", answer: 15.05, tolerance: 0.1, unit: "dB", explanation: "10 × log₁₀ 32 = 15,05 dB. O real perde cerca de 2 dB a mais." },
-    { type: 'numerica', prompt: "A OLT manda +3 dBm e o caminho perde 26 dB. Quanto chega na ONU?", answer: -23, tolerance: 0.05, unit: "dBm", explanation: "3 − 26 = −23 dBm." },
+    { type: 'numerica', prompt: "Quantos decibéis perde, idealmente, um divisor 1:32? (10·log₁₀ 32)", answer: 15.05, tolerance: 0.01, unit: "dB", explanation: "10 × log₁₀ 32 = 15,05 dB. O real perde cerca de 2 dB a mais." },
+    { type: 'numerica', prompt: "A OLT manda +3 dBm e o caminho perde 26 dB. Quanto chega na ONU?", answer: -23, tolerance: 0.02, unit: "dBm", explanation: "3 − 26 = −23 dBm." },
     { type: 'numerica', prompt: "Com −23 dBm na ONU e sensibilidade de −28 dBm, qual a margem?", answer: 5, tolerance: 0.05, unit: "dB", explanation: "−23 − (−28) = 5 dB." },
     { type: 'multipla', prompt: "A ONU mostra −6 dBm e não funciona. O que está acontecendo?", options: [
       { text: "Pouca luz", feedback: "−6 dBm é muita luz." },

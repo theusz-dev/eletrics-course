@@ -38,7 +38,7 @@ $$
 V_\text{AB} = (V_\text{n} + V_\text{s}) - (V_\text{n} - V_\text{s}) = 2\,V_\text{s}
 $$
 
-O $V_\text{n}$ some na subtração. Esse ruído igual nos dois fios se chama **ruído de modo comum**, e a capacidade de ignorá-lo é o que permite mandar sinais rápidos por cabos longos.
+O $V_\text{n}$ some na subtração. Esse ruído igual nos dois fios se chama <Term id="ruido-de-modo-comum">ruído de modo comum</Term>, e a capacidade de ignorá-lo é o que permite mandar sinais rápidos por cabos longos.
 
 ### Por que trançar
 
@@ -67,7 +67,7 @@ O mesmo transmissor manda um bit pelo fio único, em cima, e pelo par, embaixo. 
 
 ## Impedância e terminação
 
-Em sinais lentos, um fio é só um fio. Quando o bit dura poucos nanossegundos, o sinal leva mais tempo para ir até o fim do cabo do que para mudar, e o cabo passa a se comportar como uma **linha de transmissão**: tem uma impedância característica, que no cabo de rede é de 100 Ω, definida pela bitola dos fios, pela distância entre eles e pelo isolante.
+Em sinais lentos, um fio é só um fio. Quando o bit dura poucos nanossegundos, o sinal muda antes de chegar ao fim do cabo. Aí o cabo passa a se comportar como uma linha de transmissão de sinal: o que importa é a sua <Term id="impedancia-caracteristica">impedância característica</Term>. No cabo de rede ela vale 100 Ω, e é definida pela bitola dos fios, pela distância entre eles e pelo isolante, não pelo comprimento.
 
 Se a ponta do cabo não terminar com 100 Ω, parte do sinal volta como um eco e atrapalha os bits seguintes. Por isso cada porta de rede termina os pares com a impedância certa, e o resistor de 100 Ω da simulação está lá. É o mesmo motivo dos resistores de 120 Ω nas pontas da rede CAN do carro (aula <LinkAula id="m22-automotiva/07-rede-can" />).
 
@@ -87,17 +87,19 @@ A categoria do cabo diz até que frequência ele mantém a impedância e o tran�
 
 ## Exemplo resolvido: o bit "0" com ruído
 
-Um transmissor manda o bit "0". No fio único, isso é 0 V; no par, −1 V no fio A e +1 V no fio B, em relação ao terra do transmissor. O terra do transmissor está 0,8 V acima do terra do receptor.
+**Dados.** O transmissor manda o bit "0". No fio único, isso é 0 V. No par, é −1 V no fio A e +1 V no fio B, medidos contra o terra do transmissor. Esse terra está 0,8 V acima do terra do receptor. O limite de decisão do fio único é 0,5 V.
 
-**Fio único.** O receptor vê 0 + 0,8 = 0,8 V. Com limite em 0,5 V, ele lê "1". Erro.
+**1. Fio único.** O receptor vê 0 V + 0,8 V = 0,8 V. Como 0,8 V passa do limite de 0,5 V, ele lê "1". Erro.
 
-**Par.** O fio A chega com 0,8 − 1 = −0,2 V e o B com 0,8 + 1 = 1,8 V contra o terra do receptor. A diferença:
+**2. Par, fio a fio.** Contra o terra do receptor, o fio A chega com 0,8 V − 1 V = −0,2 V e o B com 0,8 V + 1 V = 1,8 V.
+
+**3. Par, a diferença.**
 
 $$
-V_\text{AB} = -0{,}2 - 1{,}8 = -2\,\text{V}
+V_\text{AB} = -0{,}2\,\text{V} - 1{,}8\,\text{V} = -2\,\text{V}
 $$
 
-O receptor lê "0", certo, e com a mesma folga de sempre.
+**4. Conferência.** −2 V é exatamente o que o par dá sem ruído no bit "0": o receptor lê "0", com a mesma folga de sempre. Na simulação, ponha o bit do par em "0" e o ruído em +0,8 V e confira as mesmas leituras.
 
 <RealCase title="O cabo de rede no eletroduto da energia">
 

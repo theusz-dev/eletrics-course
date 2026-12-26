@@ -53,30 +53,44 @@ Os endereços `192.168.x.x` são privados: existem iguais em milhões de casas. 
 
 ## Do perto para o longe
 
-O diagnóstico segue a mesma ideia do caminho da aula 1:
+O diagnóstico segue a mesma ideia do caminho da aula 1: comece pelo aparelho e vá se afastando. Pare no primeiro passo que falhar.
 
-1. **Configuração.** O aparelho tem endereço desta rede? Um `169.254` já diz que o DHCP não respondeu.
-2. **O roteador responde?** Um comando `ping 192.168.0.1` (no Windows, no Prompt de Comando; no celular, num aplicativo de rede) mede se o pacote vai e volta.
-3. **Um endereço da internet responde?** `ping 8.8.8.8`, um servidor público conhecido, testa a saída sem depender de nomes.
-4. **Um nome abre?** Se o 8.8.8.8 responde e o site não abre, é DNS.
+<Steps>
+  <Step title="Confira a configuração">
+    O aparelho tem endereço desta rede? Um `169.254` já diz que o DHCP não respondeu.
+  </Step>
+  <Step title="Teste o roteador">
+    O comando `ping 192.168.0.1` mede se um pacote vai até o roteador e volta. No Windows, rode no Prompt de Comando; no celular, use um aplicativo de rede.
+  </Step>
+  <Step title="Teste um endereço da internet">
+    `ping 8.8.8.8`, um servidor público conhecido, testa a saída para a internet sem depender de nomes.
+  </Step>
+  <Step title="Teste um nome">
+    Abra um site. Se o 8.8.8.8 responde e o site não abre, o problema é o DNS.
+  </Step>
+</Steps>
 
 ## Explore: seis aparelhos
 
 <RedeDeCasa client:visible />
 
-Resolva os seis aparelhos. Para cada um, tente usar no máximo três verificações. Depois responda: em quais deles trocar o cabo ou reiniciar o roteador resolveria?
+Resolva os seis aparelhos. Para cada um, tente usar no máximo três verificações, seguindo a ordem acima. Depois responda: em quais deles trocar o cabo ou reiniciar o roteador resolveria?
+
+**O que você deve ter visto.** Quase sempre, "Ver a configuração" já entrega a pista: um `169.254`, um gateway que não é o 192.168.0.1, um endereço de outra rede ou um DNS estranho. Só o aparelho com `169.254` pode ser resolvido com cabo ou roteador, porque ali o pedido de DHCP não chegou ou não foi respondido. Nos outros, o erro está na configuração do aparelho: reiniciar não muda um endereço digitado à mão. E um deles não tem defeito de rede nenhum: a lentidão é do Wi-Fi, assunto da próxima aula.
 
 ## Exemplo resolvido: a câmera que sumiu depois da troca do roteador
 
-A operadora trocou o roteador. Os celulares e a TV funcionam, mas a câmera com IP fixo sumiu do aplicativo.
+**Dados.** A operadora trocou o roteador. Os celulares e a TV funcionam, mas a câmera com IP fixo sumiu do aplicativo.
 
 **1. Configuração do roteador novo.** Endereço `192.168.0.1`, máscara `255.255.255.0`, DHCP de `.100` a `.199`.
 
-**2. Configuração da câmera**, lida no aplicativo de configuração do fabricante, ligado direto nela: IP `192.168.1.50`, gateway `192.168.1.1`.
+**2. Configuração da câmera**, lida com o programa de configuração do fabricante: IP `192.168.1.50`, gateway `192.168.1.1`.
 
 **3. Comparação.** Com a máscara `255.255.255.0`, a rede da câmera é `192.168.1` e a do roteador, `192.168.0`. Redes diferentes: a câmera não fala com ninguém, embora o cabo esteja perfeito e a luz da porta acesa.
 
-**4. Conserto.** Pôr a câmera em `192.168.0.50`, gateway `192.168.0.1`, fora da faixa do DHCP. A câmera volta ao aplicativo.
+**4. Conserto.** Pôr a câmera em `192.168.0.50`, gateway `192.168.0.1`, fora da faixa do DHCP.
+
+**5. Conferência.** `ping 192.168.0.50` a partir de um celular da casa responde, e a câmera volta ao aplicativo.
 
 <RealCase title="O escritório com dois roteadores">
 

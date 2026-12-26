@@ -84,7 +84,7 @@ export const CASES: NetCase[] = [
     symptom: 'A internet do PC do escritório cai e volta, e a impressora some de vez em quando.',
     config: { mode: 'manual', ip: '192.168.0.105', mask: MASK, gateway: ROUTER, dns: ROUTER },
     explanation:
-      'Alguém pôs no PC, à mão, o mesmo endereço da impressora. Os dois brigam pelo 192.168.0.105 e cada um funciona por vez. Use DHCP ou um endereço livre fora da faixa do DHCP.',
+      'Alguém pôs no PC, à mão, o 192.168.0.105, que fica dentro da faixa do DHCP. O roteador já tinha entregado esse número a outro aparelho, e os dois brigam por ele: cada um funciona por vez. Use DHCP ou um endereço livre fora da faixa do DHCP.',
   },
   {
     id: 'ok',
