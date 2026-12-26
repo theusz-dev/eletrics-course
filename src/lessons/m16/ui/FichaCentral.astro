@@ -1,0 +1,124 @@
+---
+/**
+ * Collapsible card for one real gate central in lesson 16.10. The reader
+ * opens only the central they have, so the long reference tables do not
+ * bury the rest of the lesson on a phone. The type badge (capacitor or
+ * inverter) shows on the closed card, because it is the first thing to check.
+ */
+interface Props {
+  /** Central name as the manual writes it, e.g. "Intelbras CP-1000 e CP-1001". */
+  nome: string;
+  tipo: 'capacitor' | 'inversora';
+}
+
+const { nome, tipo } = Astro.props;
+const rotulo = tipo === 'inversora' ? 'Inversora' : 'Motor com capacitor';
+---
+
+<details class="ficha-central" data-tipo={tipo}>
+  <summary>
+    <span class="ficha-central__nome">{nome}</span>
+    <span class="ficha-central__tipo">{rotulo}</span>
+    <svg
+      class="ficha-central__seta"
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        d="M9 6l6 6-6 6"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      ></path>
+    </svg>
+  </summary>
+  <div class="ficha-central__corpo">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .ficha-central {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+
+  .ficha-central + :global(.ficha-central) {
+    margin-top: 0.6rem;
+  }
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    padding: 0.8rem 1rem;
+    cursor: pointer;
+    list-style: none;
+    color: var(--fg);
+    border-radius: var(--radius);
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .ficha-central__nome {
+    flex: 1 1 12rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .ficha-central__tipo {
+    font-size: 0.8em;
+    font-weight: 600;
+    padding: 0.1em 0.6em;
+    border-radius: 999px;
+    border: 1px solid var(--success-border);
+    background: var(--success-soft);
+    color: var(--success);
+    white-space: nowrap;
+  }
+
+  .ficha-central[data-tipo='inversora'] .ficha-central__tipo {
+    border-color: var(--warning-border);
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .ficha-central__seta {
+    flex: none;
+    margin-left: auto;
+    color: var(--fg-muted);
+    transition: transform 150ms;
+  }
+
+  .ficha-central[open] .ficha-central__seta {
+    transform: rotate(90deg);
+  }
+
+  .ficha-central__corpo {
+    padding: 0.25rem 1rem 1rem;
+  }
+
+  .ficha-central__corpo > :global(* + *) {
+    margin-top: 1em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ficha-central__seta {
+      transition: none;
+    }
+  }
+</style>

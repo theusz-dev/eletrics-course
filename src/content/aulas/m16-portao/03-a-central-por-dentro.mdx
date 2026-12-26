@@ -71,7 +71,7 @@ As entradas digitais (fim de curso, botoeira, fotocélula, botão PROG, <Term id
 
 As entradas analógicas medem tensão: os <Term id="trimpot">trimpots</Term> `PAUSA` e `FORÇA` (de 0 a 5 V) e o **sensor de corrente** do motor, que entrega 0,5 V para cada ampère. Os LEDs `FCA`, `FCF` e `FOTO` ficam no próprio circuito das entradas e mostram o estado do contato, o que ajuda muito no diagnóstico. As aulas <a href={lessonUrl('m16-portao/04-fim-de-curso-e-sensores')}>16.4</a> e <a href={lessonUrl('m16-portao/05-seguranca-e-acessorios')}>16.5</a> detalham essas entradas.
 
-O **receptor** de 433,92 MHz recebe o sinal do controle e entrega ao microcontrolador o código de cada aperto. A antena é um fio de cerca de 17 cm. Não corte, não enrole e não encoste esse fio em metal. Cadastro de controles, code learning e rolling code ficam para a aula <a href={lessonUrl('m16-portao/06-controle-remoto-e-receptor')}>16.6</a>.
+O **receptor** de 433,92 MHz recebe o sinal do controle e entrega ao microcontrolador o código de cada aperto. A antena é um fio de cerca de 17 cm, um quarto do <Term id="comprimento-de-onda">comprimento de onda</Term> do sinal ($\lambda = c/f$). Não corte, não enrole e não encoste esse fio em metal. Cadastro de controles, code learning e rolling code ficam para a aula <a href={lessonUrl('m16-portao/06-controle-remoto-e-receptor')}>16.6</a>.
 
 ## Relés e TRIAC: quem escolhe o sentido e quem dá a força
 
@@ -91,7 +91,7 @@ Cada peça tem uma tarefa:
 
 Com os dois relés fechados, a fase chegaria a `ABRE` e a `FECHA` ao mesmo tempo. Os dois terminais do capacitor ficariam ligados no mesmo ponto: o capacitor entraria em curto pelos contatos, com faísca. E os dois enrolamentos receberiam a mesma corrente, sem defasagem: o campo não giraria, e o motor só zumbiria e esquentaria. O programa da CD-1 nunca liga os dois.
 
-Para inverter o sentido, a central desliga um relé e espera **300 ms** com os dois desligados antes de ligar o outro. Esse **tempo morto** garante que o contato do primeiro abriu de vez e dá ao motor um instante para perder velocidade antes do comando contrário.
+Para inverter o sentido, a central desliga um relé e espera **300 ms** com os dois desligados antes de ligar o outro. Esse <Term id="tempo-morto">tempo morto</Term> garante que o contato do primeiro abriu de vez e dá ao motor um instante para perder velocidade antes do comando contrário.
 
 ### Os relés não cortam corrente
 
@@ -101,7 +101,7 @@ A CD-1 tem mais um cuidado: os relés só mudam de posição sem corrente. Para 
 
 O TRIAC é uma chave eletrônica para corrente alternada. Um pulso no terminal de disparo (o gate) faz ele conduzir, e ele continua conduzindo até a corrente passar por zero, no fim de cada meio ciclo. Então ele desliga sozinho e espera o próximo pulso.
 
-Se o pulso vem logo no começo de cada meio ciclo, o motor recebe quase toda a tensão. Se vem mais tarde, o motor recebe só o pedaço final. Isso é o **controle de fase**, o mesmo princípio do dimmer de lâmpada (<LinkAula id="m09-semicondutores/09-tiristores-e-isolamento">aula 9.9</LinkAula>).
+Se o pulso vem logo no começo de cada meio ciclo, o motor recebe quase toda a tensão. Se vem mais tarde, o motor recebe só o pedaço final. Isso é o <Term id="controle-de-fase">controle de fase</Term>, o mesmo princípio do dimmer de lâmpada (<LinkAula id="m09-semicondutores/09-tiristores-e-isolamento">aula 9.9</LinkAula>).
 
 <ControleDeFase caption="Figura 5. Controle de fase. À esquerda, o começo da partida suave: o TRIAC conduz só os 30 % finais de cada meio ciclo. À direita, com o trimpot FORÇA no meio: 70 %." />
 
@@ -120,7 +120,7 @@ Há centrais com dois TRIACs, um por sentido, e centrais só com relés, sem con
 />
 
 - **Trava** (`TRAVA+` e `TRAVA−`): 12 V para uma fechadura eletromagnética, num pulso de 1 s no começo da abertura, quando o portão sai de fechado.
-- **Luz auxiliar** (`AUX NA` e `AUX C`): um contato seco de relé, ou seja, um contato que só fecha o circuito, sem tensão própria. A luz de garagem tem a alimentação dela, e o contato faz o papel do interruptor. Fecha durante o movimento e, com a DIP LUZ ligada, por mais 60 s. Com uma lâmpada de 127 V ou 220 V, esses dois bornes passam a ter tensão da rede, mesmo estando na borda de baixa tensão.
+- **Luz auxiliar** (`AUX NA` e `AUX C`): um <Term id="contato-seco">contato seco</Term> de relé, ou seja, um contato que só fecha o circuito, sem tensão própria. A luz de garagem tem a alimentação dela, e o contato faz o papel do interruptor. Fecha durante o movimento e, com a DIP LUZ ligada, por mais 60 s. Com uma lâmpada de 127 V ou 220 V, esses dois bornes passam a ter tensão da rede, mesmo estando na borda de baixa tensão.
 - **LEDs**: `REDE` (placa energizada), `FCA`, `FCF` e `FOTO` (estado dos contatos) e `PROG` (cadastro e erros).
 - **Buzzer**: apita para avisar erro e para confirmar que os controles foram apagados.
 
@@ -156,7 +156,13 @@ Com o J1 colocado, a central lê a fotocélula sempre como "feixe livre" e fecha
 
 ## O programa: uma máquina de estados
 
-O programa da central não é uma lista de passos que roda do começo ao fim. É uma **máquina de estados** (<LinkAula id="m12-microcontroladores/02-maquinas-de-estado">aula 12.2</LinkAula>): a central está sempre em um de seis estados e, a cada evento, decide para qual estado vai e o que faz. "Comando" quer dizer um toque na botoeira ou um aperto de controle cadastrado.
+O programa da central não é uma lista de passos que roda do começo ao fim. É uma <Term id="maquina-de-estados">máquina de estados</Term> (<LinkAula id="m12-microcontroladores/02-maquinas-de-estado">aula 12.2</LinkAula>): a central está sempre em um de seis estados e, a cada evento, decide para qual estado vai e o que faz. "Comando" quer dizer um toque na botoeira ou um aperto de controle cadastrado.
+
+O ciclo normal: fechado, um comando abre. Abrindo, o FCA para o motor. Aberto, um comando fecha; com o J2, o portão fecha sozinho ao fim da pausa, mas só com o feixe livre (alguém parado no feixe faz a contagem recomeçar). Fechando, o FCF para o motor.
+
+As exceções contam a história da segurança. Um comando durante a abertura **para** o portão; o seguinte vai no sentido oposto. Durante o fechamento, qualquer sinal de problema (comando, feixe cortado, força alta) faz o portão **voltar a abrir**. Se a central é ligada com o portão no meio do caminho, ela não sabe onde ele está, e o primeiro comando abre. Depois de um erro, também.
+
+A tabela completa, para consultar:
 
 | Estado | Evento | Próximo estado | Ação |
 |--------|--------|----------------|------|
@@ -173,11 +179,6 @@ O programa da central não é uma lista de passos que roda do começo ao fim. É
 | qualquer movimento | 40 s sem fim de curso | ERRO | desliga o motor, LED PROG pisca, buzzer |
 | ligada sem saber a posição | primeiro comando | ABRINDO | |
 
-Em palavras: fechado, um comando abre. Abrindo, o FCA para o motor. Aberto, um comando fecha; com o J2, o portão fecha sozinho ao fim da pausa, mas só com o feixe livre (alguém parado no feixe faz a contagem recomeçar). Fechando, o FCF para o motor.
-
-As exceções contam a história da segurança. Um comando durante a abertura **para** o portão; o seguinte vai no sentido oposto. Durante o fechamento, qualquer sinal de problema (comando, feixe cortado, força alta) faz o portão **voltar a abrir**. Se a central é ligada com o portão no meio do caminho, ela não sabe onde ele está, e o primeiro comando abre. Depois de um erro, também.
-
-O programa da CD-1 é uma função: recebe o estado, as entradas e o tempo, e devolve o próximo estado e as saídas. Assim ele é testado sem placa, e os testes do curso conferem a cada passo que K1 e K2 nunca ficam ligados juntos.
 
 ## Como a central percebe um obstáculo
 
@@ -211,7 +212,7 @@ No passo 5 aparece a troca da seção anterior: mais força, limite mais alto, b
 
 ## O circuito completo no simulador
 
-A central virtual acima resume a placa em linhas de texto. Aqui está o circuito inteiro, peça por peça, com o mesmo programa rodando no microcontrolador: os trimpots, o receptor, a fotocélula, o jumper J2, os botões, os reed switches, os transistores e os relés, o TRIAC, o fusível, o motor com o capacitor e o sensor de corrente. A simulação já começa rodando, com o portão fechado. Acompanhe as setas de corrente no esquema e o multímetro **Corrente do motor** embaixo. Um percurso completo leva uns 17 s; se quiser ir mais rápido, troque a velocidade de 1× para 2× ou 5×.
+A central virtual resume a placa em linhas de texto. Aqui está o circuito inteiro, peça por peça, com o mesmo programa no microcontrolador. A simulação já começa rodando, com o portão fechado. Acompanhe as setas de corrente no esquema e o multímetro **Corrente do motor**. Um percurso leva uns 17 s; para ir mais rápido, troque a velocidade para 2× ou 5×.
 
 <Simulation circuit="m16/portao-completo" height={460} autoplay />
 
@@ -248,18 +249,13 @@ Ou seja, 2,5 ms depois de cada passagem por zero, o que equivale a um ângulo de
 **Passo 4: o limite de obstáculo.** O fator vai de 1,25 a 2,25:
 
 $$
-k = 1{,}25 + (2{,}25 - 1{,}25) \times 0{,}5 = 1{,}75 \qquad I_\text{lim} = k \times I_\text{normal} = 1{,}75 \times 1{,}43\,\text{A} \approx 2{,}5\,\text{A}
+\begin{aligned}
+k &= 1{,}25 + (2{,}25 - 1{,}25) \times 0{,}5 = 1{,}75 \\
+I_\text{lim} &= k \times I_\text{normal} = 1{,}75 \times 1{,}43\,\text{A} \approx 2{,}5\,\text{A}
+\end{aligned}
 $$
 
 em que $k$ é o fator e $I_\text{normal}$ a corrente que a central mediu depois da partida. Na central virtual, com o portão andando a 1,43 A, acima de 2,5 A por 0,25 s é obstáculo.
-
-**Um bônus: o tamanho da antena.** O comprimento de onda é a velocidade da luz dividida pela frequência:
-
-$$
-\lambda = \frac{c}{f} = \frac{300.000.000\,\text{m/s}}{433.920.000\,\text{Hz}} \approx 0{,}691\,\text{m}
-$$
-
-Um quarto disso dá 17,3 cm. É por isso que a antena de fio da central tem uns 17 cm, e os manuais consultados indicam de 16 a 17 cm.
 
 <RealCase title="Da CD-1 para uma central de verdade">
 Os blocos da CD-1 aparecem em quase toda central de motor com capacitor, mas nomes e ajustes mudam. Exemplos dos manuais lidos para o curso:

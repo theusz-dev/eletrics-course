@@ -56,10 +56,12 @@ A eletrônica é parecida em todos os automatizadores. O que muda é o jeito de 
 
 O **deslizante** é o mais comum em casas e é o foco deste módulo. Muitas centrais servem para os três tipos (o manual de cada uma diz quais), e as ligações elétricas que você vai aprender valem para todos. O que muda na instalação do basculante e do pivotante é a fixação, o braço e o ajuste dos pontos de parada.
 
+Na cena abaixo, aperte o controle remoto e siga o caminho do movimento: o motor gira o pinhão, o pinhão leva a cremalheira e, no fim do curso, o ímã chega ao sensor e o motor para. Depois ligue as anotações e procure cada peça da lista acima.
+
 <Scene3D
   scene="portao-deslizante"
   hotspots
-  caption="Figura 2. Um portão deslizante automatizado. Aperte o controle remoto e veja o motor girar o pinhão, a cremalheira levar a folha e o ímã chegar ao sensor no fim do curso. Ligue as anotações para ver o nome de cada parte."
+  caption="Figura 2. Um portão deslizante automatizado, com as anotações das partes."
 />
 
 ## O motor e o redutor
@@ -72,7 +74,7 @@ Sozinho, esse motor não serve para empurrar um portão: ele gira rápido demais
 
 O redutor de portão costuma ser de **rosca sem-fim e coroa**. No eixo do motor há um parafuso, a rosca sem-fim. Ele engrena numa roda dentada maior, a coroa. No sem-fim mais simples (de uma entrada), cada volta completa do parafuso empurra a coroa em um dente só.
 
-Pense numa coroa de 30 dentes, um exemplo para fazer a conta. O motor precisa dar 30 voltas para a coroa dar uma. A rotação cai 30 vezes. Em troca, a força de giro (o **torque**) na coroa fica perto de 30 vezes maior, um pouco menos por causa do atrito entre o parafuso e os dentes. É a mesma troca da marcha leve da bicicleta: você pedala muito, anda pouco e sobe a ladeira. A analogia para por aí: na bicicleta você troca de marcha, e no redutor a relação é fixa.
+Pense numa coroa de 30 dentes, um exemplo para fazer a conta. O motor precisa dar 30 voltas para a coroa dar uma. A rotação cai 30 vezes. Em troca, a força de giro (o <Term id="torque">torque</Term>) na coroa fica perto de 30 vezes maior, um pouco menos por causa do atrito entre o parafuso e os dentes. É a mesma troca da marcha leve da bicicleta: você pedala muito, anda pouco e sobe a ladeira. A analogia para por aí: na bicicleta você troca de marcha, e no redutor a relação é fixa.
 
 O redutor de sem-fim tem uma propriedade a mais, muito útil no portão. O parafuso consegue girar a coroa, mas a coroa não consegue girar o parafuso: o ângulo da rosca e o atrito travam o movimento ao contrário. Na prática, empurrar o portão com o motor parado não adianta. O redutor segura o portão no lugar, como uma tranca, sem gastar energia. A <LinkAula id="m08-motores/06-redutores-torque-e-potencia">aula 8.6</LinkAula> explica torque e redução com mais calma.
 
@@ -94,9 +96,9 @@ Cada ímã aciona uma entrada da central: FCA (fim de curso de abertura) e FCF (
 
 Existem outros tipos de fim de curso:
 
-- **Microchave**: um interruptor de alavanca que uma peça do portão aperta no fim do curso.
+- **<Term id="microchave">Microchave</Term>**: um interruptor de alavanca que uma peça do portão aperta no fim do curso.
 - **Sensor Hall**: um sensor magnético eletrônico, sem contato que se mexe.
-- **Encoder**: conta as voltas do motor. A central aprende o tamanho do percurso e sabe onde o portão está a cada momento, não só nas pontas.
+- **<Term id="encoder-incremental">Encoder</Term>**: conta as voltas do motor. A central aprende o tamanho do percurso e sabe onde o portão está a cada momento, não só nas pontas.
 
 ## A central
 
@@ -131,9 +133,9 @@ Depois de usar, trave de novo. Com o desbloqueio aberto, o motor gira, mas o por
 
 ## Motores rápidos e centrais inversoras
 
-Até aqui você viu o conjunto mais comum: motor de indução com capacitor e uma central com relés. Existe outra família. Muitos automatizadores vendidos como "rápidos" usam uma **central inversora**. Em vez de ligar o motor direto na rede, ela fabrica uma tensão alternada com a frequência que quiser e controla a velocidade em hertz: acelera no começo, corre no meio e desacelera perto do fim. O motor dessas centrais tem três fios e não usa capacitor. Há também automatizadores com motor de corrente contínua de baixa tensão, com outra central.
+Até aqui você viu o conjunto mais comum: motor de indução com capacitor e uma central com relés. Existe outra família. Muitos automatizadores vendidos como "rápidos" usam uma **central inversora**. Ela funciona como um <Term id="inversor-de-frequencia">inversor de frequência</Term>: em vez de ligar o motor direto na rede, fabrica uma tensão alternada com a frequência que quiser e controla a velocidade em hertz. Assim o portão acelera no começo, corre no meio e desacelera perto do fim. O motor dessas centrais tem três fios e não usa capacitor. Há também automatizadores com motor de corrente contínua de baixa tensão, com outra central.
 
-Isso importa na hora de comprar. Uma central de motor com capacitor não aciona o motor de uma central inversora, e o contrário também não funciona direito. Um motor trocado sem conferir o tipo de central pode não girar, girar mal ou queimar. O nome dos fios não basta para saber o tipo (veja o caso abaixo): quem diz é o manual da central e o do motor.
+Isso importa na hora de comprar. Uma central de motor com capacitor não aciona o motor de uma central inversora, e o contrário também não funciona direito. Um motor trocado sem conferir o tipo de central pode não girar, girar mal ou queimar. Quem diz o tipo é o manual da central e o do motor (o caso no fim da aula mostra por que o nome dos fios não basta).
 
 ## Explore: comandos na central virtual
 
