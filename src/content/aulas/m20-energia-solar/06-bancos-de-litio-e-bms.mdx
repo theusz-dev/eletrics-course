@@ -20,48 +20,55 @@ import CellBalance from '../../../lessons/m20/CellBalance.tsx';
 
 Duas baterias anunciadas com 100 Ah e 12 V podem custar o dobro uma da outra e, depois de três anos de uso diário, a barata estar morta e a cara quase nova. A diferença está na química, no quanto se descarrega e em quem toma conta das células.
 
-<Callout type="seguranca-rede">
-  Um banco de baterias não tem como ser desligado por dentro e entrega correntes enormes num curto. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
-  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
-  um eletricista habilitado se não tiver segurança.
+<Callout type="perigo">
+  Um banco de baterias não tem como ser desligado por dentro e entrega correntes enormes num curto: uma
+  ferramenta encostada nos dois polos vira solda e pode explodir em faíscas. Desligar o disjuntor do quadro
+  não desliga a bateria.
 </Callout>
 
 ## Lítio ferro-fosfato e chumbo-ácido
 
-| | LiFePO4 | Chumbo-ácido estacionária |
+| | LiFePO4 | Chumbo-ácido |
 |---|---|---|
 | Tensão por célula | 3,2 V | 2,0 V |
 | Descarga recomendada | 80 a 90 % | até 50 % |
 | Ciclos típicos | 3.000 a 6.000 | 500 a 1.500 |
-| Peso para a mesma energia útil | menor | várias vezes maior |
+| Peso (mesma energia útil) | menor | várias vezes maior |
 | Carga abaixo de 0 °C | não pode | pode, mais devagar |
 
-São valores típicos; vale o que está na folha de dados. Um **ciclo** é uma descarga e uma recarga completas, e o número anunciado só vale na profundidade e na temperatura em que foi medido. Outros tipos de lítio, como o NMC, guardam mais energia por quilo, mas toleram menos abuso e são mais sujeitos a incêndio. Para instalação fixa em casa, o LiFePO4 é a escolha usual.
+A coluna de chumbo-ácido é a da bateria estacionária, feita para descargas diárias. São valores típicos; vale o que está na folha de dados. Um **ciclo** é uma descarga e uma recarga completas, e o número anunciado só vale na profundidade e na temperatura em que foi medido. Outros tipos de lítio, como o NMC, guardam mais energia por quilo, mas toleram menos abuso e são mais sujeitos a incêndio. Para instalação fixa em casa, o LiFePO4 é a escolha usual.
 
 ## O BMS
 
-Quatro células de 3,2 V em série fazem um banco de 12,8 V. O carregador mede só o conjunto. Se uma célula está mais cheia que as outras, ela chega ao limite antes, e o carregador não percebe. O <Term id="bms">BMS</Term> mede cada uma e abre o circuito em caso de:
+Quatro células de 3,2 V em série fazem um banco de 12,8 V. O carregador mede só o conjunto. Se uma célula está mais cheia que as outras, ela chega ao limite antes, e o carregador não percebe: a soma parece normal. Quem vigia célula por célula é o <Term id="bms">BMS</Term> (do inglês *battery management system*, sistema de gestão da bateria). Ele abre o circuito em caso de:
 
 - tensão de célula alta (perto de 3,65 V) ou baixa (perto de 2,5 V);
 - corrente alta ou curto-circuito;
 - temperatura fora da faixa.
 
-Ele também **balanceia**: tira um pouco de carga das células adiantadas, por um resistor ou transferindo energia, até todas ficarem iguais. A corrente de balanceamento é pequena, então um banco muito desequilibrado leva dias.
+Ele também faz o <Term id="balanceamento">balanceamento</Term>: tira um pouco de carga das células adiantadas, por um resistor ou transferindo energia, até todas ficarem iguais. A corrente de balanceamento é pequena, então um banco muito desequilibrado leva dias.
 
 ## Explore: a célula adiantada
 
 <CellBalance client:visible />
 
-1. Com BMS, clique em **Carregar**. O BMS corta quando a célula 3 chega a 3,65 V, e as outras ficam sem encher.
-2. Clique em **Balancear** e carregue de novo.
-3. Recomece, desligue o **Com BMS** e carregue. O banco para em 14,4 V, que parece certo, mas a célula 3 foi muito além do limite.
-4. Sem BMS, descarregue e olhe cada célula.
+1. Com BMS, clique em **Carregar**. O BMS corta quando a célula 3 chega a 3,65 V. As outras param em cerca de 3,36 V, sem encher.
+2. Clique em **Balancear** e carregue de novo. Agora as quatro chegam juntas a cerca de 3,60 V, e o carregador para nos 14,4 V do banco sem nenhum corte do BMS.
+3. Desmarque **Com BMS** (o banco volta ao começo) e carregue. O banco para em 14,4 V, que parece certo, mas a célula 3 chegou a 4 V, muito além do limite.
+4. Sem BMS, recomece e descarregue. Três células descem a cerca de 2,53 V, na beira do limite, enquanto a célula 3 ainda tem 3,20 V. A carga que sobrou nela não pode ser usada.
 
-A curva do LiFePO4 é muito plana no meio e íngreme nas pontas. Por isso a tensão diz pouco sobre a carga no dia a dia, e os bons sistemas **contam os ampères-hora** que entram e saem.
+A curva do LiFePO4 é muito plana no meio e íngreme nas pontas: de 30 % a 70 % de carga, a célula só muda de 3,26 V para 3,32 V. Por isso a tensão diz pouco sobre o <Term id="estado-de-carga">estado de carga</Term> no dia a dia, e os bons sistemas **contam os <Term id="ampere-hora">ampères-hora</Term>** que entram e saem.
 
 ## Exemplo resolvido: quanto dura o banco
 
-Um banco de 48 V e 100 Ah guarda $48 \times 100 = 4800$ Wh, na prática 51,2 V e 5,12 kWh. Usando 80 % por dia, são cerca de 4,1 kWh diários. Com 4.000 ciclos, são 4.000 dias, perto de 11 anos, se a temperatura ajudar. O calor é o que mais encurta a vida: instale em local fresco e ventilado, longe do sol.
+**Dados:** banco de "48 V" e 100 Ah, com 16 células LiFePO4 em série, usado a 80 % por dia, com 4.000 ciclos na folha de dados.
+
+1. **Tensão real:** $16 \times 3{,}2 = 51{,}2$ V. O "48 V" é o nome da classe.
+2. **Energia guardada:** $51{,}2 \times 100 = 5.120$ Wh, ou 5,12 kWh.
+3. **Energia usada por dia:** $5{,}12 \times 0{,}8 \approx 4{,}1$ kWh.
+4. **Vida:** um ciclo por dia, 4.000 ciclos, são 4.000 dias, perto de 11 anos, se a temperatura ajudar.
+
+**Conferência:** ao longo da vida, o banco entrega cerca de $4{,}1 \times 4.000 \approx 16.400$ kWh. Dividir o preço por esse número dá o custo de cada kWh guardado, a melhor forma de comparar duas baterias. O calor é o que mais encurta a vida: instale em local fresco e ventilado, longe do sol.
 
 Para ligar bancos em paralelo, use baterias iguais, da mesma idade e com cabos do mesmo comprimento. Veja se o fabricante permite e quantas.
 
@@ -96,7 +103,9 @@ Para ligar bancos em paralelo, use baterias iguais, da mesma idade e com cabos d
     { type: 'numerica', prompt: 'Quantas células LiFePO4 de 3,2 V em série formam um banco de 51,2 V?', answer: 16, tolerance: 0.001, unit: 'células', explanation: '51,2 ÷ 3,2 = 16.' },
     { type: 'numerica', prompt: 'Um banco de 5 kWh usado a 80 % entrega quanta energia por ciclo?', answer: 4, tolerance: 0.02, unit: 'kWh', explanation: '5 × 0,8 = 4 kWh.' },
     { type: 'vf', prompt: 'Se a tensão do banco está normal, todas as células estão dentro dos limites.', answer: false, explanation: 'Uma pode estar alta e outra baixa, e a soma parecer certa.' },
-    { type: 'multipla', prompt: 'O que é balancear um banco?', options: [{ text: 'Igualar a carga das células', correct: true, feedback: 'Isso.' }, { text: 'Pesar as baterias', feedback: 'É a carga que se iguala.' }, { text: 'Ligar mais células em paralelo', feedback: 'Isso aumenta a capacidade.' }] },
+    { type: 'multipla', prompt: 'O que é balancear um banco?', options: [{ text: 'Igualar a carga das células', correct: true, feedback: 'Isso: o BMS tira a sobra das adiantadas ou passa para as atrasadas.' }, { text: 'Pesar as baterias', feedback: 'Não tem a ver com peso: é a carga das células em série que se iguala.' }, { text: 'Ligar mais células em paralelo', feedback: 'Isso aumenta a capacidade, mas não corrige a diferença entre as células em série.' }] },
+    { type: 'multipla', prompt: 'Numa manhã de geada, a −3 °C, o banco de lítio está vazio e o sol aparece. O que o BMS deve fazer?', options: [{ text: 'Bloquear a carga até a célula esquentar acima de 0 °C', correct: true, feedback: 'Isso: carregar lítio abaixo de 0 °C deposita lítio metálico dentro das células e estraga o banco.' }, { text: 'Carregar com a corrente máxima para aquecer', feedback: 'É exatamente a carga que danifica o lítio no frio.' }, { text: 'Nada: temperatura não importa para o lítio', feedback: 'Importa: o frio impede a recarga e o calor encurta a vida.' }] },
+    { type: 'numerica', prompt: 'Um banco anuncia 6.000 ciclos e faz um ciclo por dia. Quantos anos dura, aproximadamente?', answer: 16.4, tolerance: 0.05, unit: 'anos', explanation: '6.000 ÷ 365 ≈ 16,4 anos, se a temperatura e a profundidade forem as da folha de dados.' },
   ]}
 />
 
@@ -104,6 +113,6 @@ Para ligar bancos em paralelo, use baterias iguais, da mesma idade e com cabos d
 
 - LiFePO4 aceita descarga mais funda e muito mais ciclos que o chumbo-ácido.
 - O **BMS** protege célula por célula e balanceia.
-- A tensão do banco esconde a célula fora da faixa.
+- A tensão do banco esconde a célula fora da faixa; o banco vale o que vale a pior célula.
 - Calor encurta a vida; frio impede a recarga do lítio.
 - Fusível, terminais cobertos e ferramenta isolada sempre.
