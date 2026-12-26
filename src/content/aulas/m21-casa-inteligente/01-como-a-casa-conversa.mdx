@@ -17,7 +17,7 @@ seguranca: baixa-tensao
 
 import CasaSemInternet from '../../../lessons/m21/CasaSemInternet';
 
-A internet caiu no fim da tarde e, de repente, a lâmpada da sala não obedece mais. O interruptor da parede está ali, o Wi-Fi continua ligado, mas o aplicativo mostra "dispositivo indisponível". A lâmpada está a dois metros de você e o pedido para acendê-la dava a volta por um servidor em outro país.
+A internet caiu no fim da tarde e, de repente, a lâmpada inteligente da sala não obedece mais. O Wi-Fi de casa continua ligado, mas o aplicativo mostra "dispositivo indisponível". A lâmpada está a dois metros de você, e o pedido para acendê-la dava a volta por um servidor em outro país.
 
 Antes de comprar qualquer aparelho, vale saber por onde a mensagem anda. É isso que separa uma casa que continua útil quando algo falha de uma que só funciona com tudo perfeito.
 
@@ -29,17 +29,19 @@ Uma automação tem três partes:
 - **O caminho**: o rádio ou o cabo que leva a mensagem.
 - **O cérebro**: quem decide o que fazer. Pode ser um servidor na internet, um computador pequeno em casa (a central) ou o próprio aparelho.
 
-Os três são independentes. Um sensor pode usar um rádio local e, mesmo assim, ter o cérebro na nuvem: aí, sem internet, nada acontece.
+As três partes podem estar em lugares diferentes. Um sensor pode usar um rádio local e, mesmo assim, ter o cérebro na nuvem: aí, sem internet, nada acontece.
 
 ## Os três caminhos mais comuns
 
 ### Wi-Fi
 
-É a rede que você já tem. O aparelho se liga direto ao roteador, sem peça extra, e tem banda de sobra. Em troca, gasta mais energia (raramente serve para sensor a pilha) e cada aparelho é mais um na rede do roteador. Roteadores domésticos simples começam a sofrer com dezenas deles. Muitos produtos Wi-Fi baratos só funcionam pela nuvem do fabricante.
+O <Term id="wi-fi">Wi-Fi</Term> é a rede que você já tem. O aparelho se liga direto ao roteador, sem peça extra, e tem banda de sobra. Em troca, gasta mais energia (raramente serve para sensor a pilha) e cada aparelho é mais um na rede do roteador. Roteadores domésticos simples começam a sofrer com dezenas deles. Muitos produtos Wi-Fi baratos só funcionam pela nuvem do fabricante.
 
 ### Zigbee
 
-É um rádio de baixo consumo, feito para muitos aparelhos pequenos. Ele forma uma **malha**: aparelhos ligados na tomada ou na rede repetem as mensagens dos outros, e o alcance cresce junto com a casa. Sensores a pilha duram muito tempo. Precisa de um **coordenador** (um adaptador USB ou um hub), que faz a ponte entre o Zigbee e a sua rede. Trabalha na faixa de 2,4 GHz, a mesma do Wi-Fi, então vale afastar o coordenador do roteador e escolher canais que não se sobreponham.
+É um rádio de baixo consumo, feito para muitos aparelhos pequenos. Ele forma uma <Term id="rede-mesh">malha</Term>: aparelhos ligados na tomada ou na rede repetem as mensagens dos outros, e o alcance cresce junto com a casa. Sensores a pilha duram muito tempo. Precisa de um **coordenador** (um adaptador USB ou um hub), que faz a ponte entre o Zigbee e a sua rede.
+
+O Zigbee trabalha na faixa de 2,4 GHz, a mesma do Wi-Fi, então vale afastar o coordenador do roteador e escolher canais que não se sobreponham.
 
 ### Thread
 
@@ -65,7 +67,9 @@ Pergunte para cada função: **o pedido precisa sair de casa?**
 - **Local**: o celular ou o sensor fala com a central dentro da rede. Responde rápido e funciona sem internet.
 - **Nuvem**: o pedido vai ao servidor do fabricante e volta. É fácil de instalar e funciona de qualquer lugar, mas para sem internet e depende de a empresa continuar oferecendo o serviço.
 
-A regra de ouro da casa inteligente é: **o comando básico não depende de nada disso.** O interruptor da parede continua acendendo a luz e a chave continua abrindo a porta.
+<Callout type="dica" title="Regra de ouro">
+O comando básico não depende de internet, central nem aplicativo. O interruptor da parede continua acendendo a luz e a chave continua abrindo a porta.
+</Callout>
 
 ## Explore: derrube a internet
 
@@ -76,7 +80,12 @@ A regra de ouro da casa inteligente é: **o comando básico não depende de nada
 3. Religue a internet e pare a **central**. O interruptor ainda funciona?
 4. Desligue a **energia da rua** e observe o aviso do alarme. Depois ligue o **nobreak**.
 
-Sem internet sobram o interruptor, o celular pela central, o sensor Zigbee e a sirene. Sem energia, a lâmpada não acende de jeito nenhum: o <Term id="nobreak">nobreak</Term> deste exemplo mantém só o roteador e a central, o suficiente para o aviso do alarme sair, se o provedor continuar funcionando.
+O que você deve ver:
+
+- **Tudo ligado:** 7 funções.
+- **Sem internet:** sobram 4, o interruptor, o celular pela central, o sensor Zigbee e a sirene. O aplicativo do fabricante para, porque o pedido dele sai de casa; o celular pela central continua, porque fala com ela dentro da rede.
+- **Sem central:** o interruptor continua acendendo a luz. Ele não passa pela automação.
+- **Sem energia:** a lâmpada não acende de jeito nenhum. O <Term id="nobreak">nobreak</Term> deste exemplo mantém só o roteador e a central, o suficiente para o aviso do alarme sair, se o provedor continuar funcionando.
 
 ## Exemplo resolvido: quanto um nobreak segura o roteador?
 
@@ -84,7 +93,7 @@ Um roteador consome 10 W e uma central, 5 W. Você tem uma bateria de 12 V e 7 A
 
 **1. Energia utilizável:** $12\,\text{V} \times 7\,\text{Ah} \times 0{,}6 = 50{,}4\,\text{Wh}$.
 
-**2. Consumo:** $10 + 5 = 15\,\text{W}$.
+**2. Consumo:** $10\,\text{W} + 5\,\text{W} = 15\,\text{W}$.
 
 **3. Tempo:**
 
@@ -92,7 +101,7 @@ $$
 t = \frac{50{,}4\,\text{Wh}}{15\,\text{W}} \approx 3{,}4\,\text{h}
 $$
 
-Pouco mais de três horas. A conta completa está na aula <LinkAula id="m17-projetos/06-backup-de-energia" />.
+**4. Conferência:** em 3,4 h, 15 W consomem $15 \times 3{,}4 \approx 51\,\text{Wh}$, praticamente a energia utilizável. São pouco mais de três horas. A conta completa está na aula <LinkAula id="m17-projetos/06-backup-de-energia" />.
 
 <RealCase title="A casa que ficou muda num sábado">
 

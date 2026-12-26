@@ -51,10 +51,8 @@ Repare no par `set` e `estado`, um costume que evita confusão. Em `set` vai o *
 
 Maiúsculas contam (`Sala` e `sala` são tópicos diferentes). Para assinar muitos tópicos de uma vez, há dois curingas, usados só na assinatura:
 
-| Curinga | Vale por | Exemplo | Pega | Não pega |
-| --- | --- | --- | --- | --- |
-| `+` | exatamente um nível | `casa/+/presenca` | `casa/sala/presenca` | `casa/sala/lampada/estado` |
-| `#` | todos os níveis que sobram, no fim | `casa/sala/#` | `casa/sala/lampada/estado` | `casa/quarto/presenca` |
+- **`+` vale por exatamente um nível.** O filtro `casa/+/presenca` pega `casa/sala/presenca` e `casa/quarto/presenca`, mas não pega `casa/sala/lampada/estado`.
+- **`#` vale por todos os níveis que sobram**, e só pode ir no fim. O filtro `casa/sala/#` pega `casa/sala/presenca` e `casa/sala/lampada/estado`, mas não pega `casa/quarto/presenca`.
 
 ## Explore: a casa no broker
 
@@ -68,7 +66,13 @@ A sala abaixo tem quatro clientes: o sensor, a automação (que manda acender qu
 4. Tire o **sensor** da tomada. O que aparece na tela do celular?
 5. Mude o filtro do celular para `casa/+/presenca` e passe na frente do sensor. O que ele deixa de receber?
 
-No passo 1, são três mensagens: o sensor publica a presença, a automação publica o pedido em `set` e a lâmpada publica o `estado`. No passo 2, com o estado retido o celular descobre na hora que a lâmpada está acesa; sem isso, ele fica em branco até a próxima mudança. No passo 3, o primeiro comando se perde; com QoS 1 e sessão persistente, o broker o guarda e a lâmpada acende ao voltar. No passo 4, aparece `offline`, sem que o sensor tenha mandado nada. No passo 5, o celular só recebe a presença.
+O que você deve ver:
+
+1. **Três mensagens:** o sensor publica a presença, a automação publica o pedido em `set` e a lâmpada publica o `estado`.
+2. Com o estado retido, o celular descobre na hora que a lâmpada está acesa. Sem isso, ele fica em branco até a próxima mudança.
+3. Sem QoS 1, o comando se perde. Com QoS 1 e sessão persistente, o broker guarda o comando e a lâmpada acende ao voltar.
+4. Aparece `offline` no celular, sem que o sensor tenha mandado nada. Quem publicou foi o broker (veja "Última vontade", abaixo).
+5. O celular passa a receber só a presença e deixa de saber se a lâmpada acendeu.
 
 ## Os quatro recursos que evitam surpresas
 
@@ -90,7 +94,7 @@ A entrega usa o **menor** entre o QoS de quem publicou e o da assinatura. Como o
 
 ### Sessão persistente
 
-Normalmente o broker esquece o cliente que sai. Com a sessão persistente, ele lembra as assinaturas e guarda as mensagens de QoS 1 e 2 para entregar na volta. Pense antes de usar em comandos: um "ligue a bomba" entregue horas depois pode ser pior do que um comando perdido.
+Normalmente o broker esquece o cliente que sai. Com a sessão persistente, ele se lembra das assinaturas e guarda as mensagens de QoS 1 e 2 para entregar na volta. Pense antes de usar em comandos: um "ligue a bomba" entregue horas depois pode ser pior do que um comando perdido.
 
 ### Última vontade
 
@@ -113,6 +117,8 @@ $$
 $$
 8.640 \times 29\,\text{B} = 250.560\,\text{B} \approx 250\,\text{kB}
 $$
+
+**4. Conferência:** $250.560\,\text{B} \div 8.640 = 29\,\text{B}$ por mensagem, o tamanho do passo 2.
 
 Os pacotes da rede somam algumas dezenas de bytes a cada mensagem, e mesmo assim o total fica abaixo de 1 MB por dia, muito menos que um único minuto de vídeo de câmera. Por isso o MQTT cabe em microcontroladores pequenos e em redes fracas.
 

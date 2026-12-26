@@ -21,8 +21,8 @@ Um ladrão corta o fio do sensor da janela e a sirene toca. O mesmo ladrão, mai
 
 Do lado de fora, a cerca elétrica faz o mesmo tipo de vigilância: além do choque, ela percebe quando o fio é cortado ou encostado no muro. Nesta aula você vai sabotar os dois sistemas num simulador, onde sabotar não faz mal a ninguém.
 
-<Callout type="seguranca-rede">
-A central de alarme e o eletrificador são ligados na rede e têm bateria. Desligue o disjuntor **e** desconecte a bateria antes de mexer nos bornes. Os fios da cerca ficam em alta tensão enquanto o eletrificador estiver ligado.
+<Callout type="perigo" title="Disjuntor desligado não basta">
+A central de alarme e o eletrificador têm bateria. Desligue o disjuntor **e** desconecte a bateria antes de mexer nos bornes. Os fios da cerca ficam em alta tensão enquanto o eletrificador estiver ligado.
 </Callout>
 
 ## A central e suas zonas
@@ -32,10 +32,12 @@ A <Term id="central-de-alarme">central de alarme</Term> vigia os sensores por **
 <Model3D
   part="reed-switch"
   annotations
-  caption="Reed switch: duas lâminas dentro de uma ampola de vidro, que se tocam perto de um ímã."
+  caption="Reed switch: duas lâminas numa ampola de vidro, que se tocam perto de um ímã."
 />
 
-A central não enxerga a porta. Ela só enxerga **a resistência do cabo** entre os dois bornes. Para medi-la, liga a zona a uma fonte interna por um resistor e lê a tensão que sobra, um <Term id="divisor-de-tensao">divisor de tensão</Term>:
+Gire o modelo e ache as duas lâminas. Elas quase se tocam, separadas por uma fresta. O ímã da folha da porta magnetiza as lâminas, que se atraem e fecham o contato. Porta aberta, ímã longe: as lâminas se afastam e o contato abre.
+
+A central não enxerga a porta. Ela só enxerga **a resistência do cabo** entre os dois bornes. Para medi-la, ela liga a zona a uma fonte interna por um resistor e lê a tensão que sobra. É um <Term id="divisor-de-tensao">divisor de tensão</Term>:
 
 $$
 V_{zona} = V_{fonte} \cdot \frac{R_{cabo}}{R_{cabo} + R_{interno}}
@@ -45,7 +47,7 @@ Aqui usamos valores de exemplo, $V_{fonte} = 5\,\text{V}$ e $R_{interno} = 2.200
 
 ## Zona sem resistor: NF e NA
 
-Numa zona **NF** (normalmente fechada), o contato fica fechado com a porta fechada. A central lê quase 0 Ω quando está tudo bem e circuito aberto quando a porta abre. Numa zona **NA**, é o contrário. A NF é a preferida para intrusão, porque um fio cortado aparece como porta aberta.
+Numa zona **<Term id="contato-na-nf">NF</Term>** (normalmente fechada), o contato fica fechado com a porta fechada. A central lê quase 0 Ω quando está tudo bem e circuito aberto quando a porta abre. Numa zona **NA**, é o contrário. A NF é a preferida para intrusão, porque um fio cortado aparece como porta aberta.
 
 <Simulation circuit="m21/zona-nf" />
 
@@ -54,7 +56,12 @@ Numa zona **NF** (normalmente fechada), o contato fica fechado com a porta fecha
 3. Recomece, ponha os **fios em curto** e só então abra a porta.
 4. Com o alarme desativado, corte o cabo. Alguém fica sabendo?
 
-Porta aberta e cabo cortado dão a mesma leitura, cerca de 5 V, e disparam a sirene, que puxa uns 0,29 A. Com os fios em curto, a zona fica em 0 V, igual à porta fechada: você abre a porta e nada acontece. E com o alarme desativado, o corte passa em silêncio e pode ser preparado de dia.
+O que você deve ver:
+
+1. A sirene toca, puxando uns 0,29 A. A zona marca cerca de 5 V.
+2. Sim: cabo cortado dá a mesma leitura da porta aberta, cerca de 5 V, e a sirene toca.
+3. Com os fios em curto, a zona fica em 0 V, igual à porta fechada. Você abre a porta e nada acontece.
+4. Ninguém. Com o alarme desativado, o corte passa em silêncio e pode ser preparado de dia.
 
 ## Com dois resistores de fim de linha
 
@@ -69,23 +76,27 @@ A solução é fazer o "tudo bem" ter um valor que um pedaço de fio não imita.
 
 <Simulation circuit="m21/zona-dupla" />
 
-1. Confira os 2,5 V da porta fechada e abra a porta.
+1. Confira os 2,5 V da porta fechada e abra a porta. Quanto marca agora?
 2. Feche a porta, **desative** o alarme e ponha os fios em curto. E agora?
 3. Religue o alarme para silenciar, desative e corte o cabo.
 
-Os quatro estados agora são diferentes. Abrir a porta só dispara com o alarme ativado, mas curto e corte disparam sempre. É comum chamar essa proteção do cabo de *tamper*.
+A porta aberta leva a zona a 3,33 V, e a sirene toca. O curto e o corte disparam mesmo com o alarme desativado: os quatro estados agora são diferentes. Abrir a porta só dispara com o alarme ativado; curto e corte disparam sempre. Essa proteção do cabo costuma ser chamada de *tamper* (em inglês, "mexer indevidamente").
 
 Há um limite: quem souber os valores e tiver acesso ao cabo pode colocar um resistor igual no lugar certo. Os resistores dificultam muito, mas cabo escondido e sensor bem montado continuam importantes. Outra armadilha comum do instalador é pôr os resistores **nos bornes da central**: a leitura fica certa, mas o cabo fica sem proteção nenhuma.
 
 ### Exemplo resolvido: a tensão com a porta aberta
 
-Com a porta aberta, o contato não desvia mais o segundo resistor, e os dois ficam em série: $R_{cabo} = 2.200 + 2.200 = 4.400\,\Omega$.
+**Dados:** fonte de 5 V, resistor interno de 2.200 Ω, dois resistores de fim de linha de 2.200 Ω.
+
+**1. Resistência do cabo:** com a porta aberta, o contato não desvia mais o segundo resistor, e os dois ficam em série: $R_{cabo} = 2.200\,\Omega + 2.200\,\Omega = 4.400\,\Omega$.
+
+**2. Tensão na zona:**
 
 $$
 V_{zona} = 5\,\text{V} \cdot \frac{4.400}{4.400 + 2.200} = 3{,}33\,\text{V}
 $$
 
-É o valor do multímetro na simulação.
+**3. Conferência:** é o valor da tabela e do multímetro na simulação. Ele fica entre os 2,5 V do normal e os 5 V do corte, então a central distingue os três.
 
 ## A cerca elétrica
 
@@ -200,3 +211,5 @@ A cerca dispara quase sempre de madrugada, sem ninguém por perto. O técnico de
 - O eletrificador manda **pulsos curtos** e confere o **retorno**; galho e umidade enfraquecem a cerca, às vezes sem alarme.
 - O choque se fecha pelo solo e pela **haste própria**; sem ela, a cerca não protege e não avisa.
 - A lei pede pulsos, placas nos dois lados e altura mínima na cidade; nunca se abre ou modifica o eletrificador.
+
+Na próxima aula, <LinkAula id="m21-casa-inteligente/08-interfone-e-controle-de-acesso" />, você escolhe a fechadura pensando no que ela faz quando a energia acaba.

@@ -18,15 +18,18 @@ seguranca: rede
 
 import MedidorDeQuadro from '../../../lessons/m21/MedidorDeQuadro';
 
-<Callout type="seguranca-rede">
-O quadro de distribuição tem pontos energizados mesmo com o disjuntor geral desligado (os fios que chegam da rua). Instalar um medidor no quadro é trabalho para eletricista habilitado. Desligue, teste a ausência de tensão, sinalize o quadro e não trabalhe sozinho.
-</Callout>
-
 A conta veio 40 % mais alta e ninguém sabe o que mudou. A geladeira velha? O chuveiro? Um aparelho esquecido? Com um medidor no quadro, a pergunta deixa de ser adivinhação.
+
+<Callout type="perigo" title="O quadro nunca fica todo desligado">
+Os fios que chegam da rua continuam energizados mesmo com o disjuntor geral desligado. Instalar um medidor no quadro é trabalho para eletricista habilitado.
+</Callout>
 
 ## A ideia: um transformador ao contrário
 
-A corrente num fio cria um <Term id="campo-magnetico">campo magnético</Term> em volta dele. O <Term id="transformador-de-corrente">transformador de corrente</Term> (TC) é um núcleo que se abre, abraça o fio e tem um enrolamento de muitas voltas. O fio é o primário, com uma volta só; o enrolamento é o secundário.
+A corrente num fio cria um <Term id="campo-magnetico">campo magnético</Term> em volta dele. O <Term id="transformador-de-corrente">transformador de corrente</Term> (TC) aproveita esse campo. É um núcleo que se abre como um alicate, abraça o fio e tem um enrolamento de muitas voltas:
+
+- o fio da casa é o <Term id="primario">primário</Term>, com uma volta só;
+- o enrolamento do TC é o <Term id="secundario">secundário</Term>.
 
 Com 2.000 voltas, a corrente no secundário é 2.000 vezes menor: 100 A no fio viram 50 mA. Não se corta fio nenhum e o circuito de medição fica isolado da rede.
 
@@ -44,15 +47,22 @@ Dois cuidados decidem se a leitura presta:
 3. Volte para a fase e ache o limite de alerta que dispara com chuveiro e forno juntos, mas não com a casa em repouso.
 4. Compare as barras: qual circuito gasta mais energia por mês? É o de maior potência?
 
-O chuveiro tem, de longe, a maior potência, mas o que manda na conta é **potência vezes tempo**. O ar-condicionado, com potência bem menor, chega perto porque fica horas ligado.
+O que você deve ver:
+
+1. O chuveiro de 5.500 W em 220 V puxa 25 A (somados aos 400 W da geladeira e da iluminação, que já começam ligados, o TC lê cerca de 26,8 A).
+2. Quase zero: a corrente que vai pela fase volta pelo neutro, e os campos se cancelam.
+3. Qualquer limite entre uns 1.000 W e 7.500 W separa a casa em repouso (cerca de 400 W) do chuveiro com o forno (cerca de 7.650 W, com o que já estava ligado). O padrão, 7.000 W, já serve.
+4. O ar-condicionado gasta mais por mês que o chuveiro, embora tenha um quinto da potência.
+
+O que manda na conta é **potência vezes tempo**. O chuveiro fica ligado uns 40 minutos por dia; o ar-condicionado, 6 horas.
 
 ## Do TC ao ESP32
 
-O conversor AD do microcontrolador lê **tensão**, não corrente. Um **resistor de carga** nos terminais do TC transforma a corrente em tensão: $V = I_s \cdot R$. Como o sinal é alternado, soma-se um deslocamento de metade da alimentação (1,65 V num ESP32 de 3,3 V) para não passar do zero.
+O <Term id="conversor-ad">conversor AD</Term> do microcontrolador lê **tensão**, não corrente. Um **resistor de carga** nos terminais do TC transforma a corrente em tensão: $V = I_s \cdot R$. Como o sinal é alternado, soma-se um deslocamento de metade da alimentação (1,65 V num ESP32 de 3,3 V) para não passar do zero.
 
 ### Exemplo resolvido: escolher o resistor
 
-TC de 100 A para 50 mA, medição até 100 A eficazes.
+**Dados:** TC de 100 A para 50 mA, medição até 100 A eficazes, ESP32 alimentado em 3,3 V e deslocamento de 1,65 V.
 
 **1. Pico no secundário:**
 
