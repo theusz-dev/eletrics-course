@@ -1,0 +1,254 @@
+/* Module 30: networks and fiber optics. */
+
+.m30__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m30__card h4 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.m30__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.m30__passos {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m30__dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 0.75rem;
+}
+
+.m30__dl dt {
+  color: var(--fg-muted);
+}
+
+.m30__caminho {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.35rem;
+}
+
+.m30__hop {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-left-width: 5px;
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 0.8125rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.m30__hop[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.m30__hop[data-sinal='radio'] {
+  border-left-color: #8a6cf0;
+}
+
+.m30__hop[data-sinal='eletrico'] {
+  border-left-color: #e0902b;
+}
+
+.m30__hop[data-sinal='luz'] {
+  border-left-color: #e2453b;
+}
+
+.m30__pontas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.m30__pinos {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.m30__pino {
+  display: grid;
+  grid-template-columns: 1.5rem 1rem 1fr;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+}
+
+.m30__pino select {
+  min-width: 0;
+  width: 100%;
+}
+
+.m30__cor {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+}
+
+.m30__testador {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.m30__led {
+  display: grid;
+  gap: 0.15rem;
+  justify-items: center;
+}
+
+.m30__led::before {
+  content: '';
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: #3b4148;
+}
+
+.m30__led[data-aceso='ok']::before {
+  background: #3ad06b;
+  box-shadow: 0 0 6px #3ad06b;
+}
+
+.m30__led[data-aceso='errado']::before {
+  background: #ffb84a;
+  box-shadow: 0 0 6px #ffb84a;
+}
+
+.m30__planta {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.m30__planta text {
+  font-size: 0.42px;
+  fill: #10161c;
+  font-weight: 600;
+}
+
+.m30__planta .m30__parede {
+  stroke: #2f3740;
+  stroke-width: 0.12;
+}
+
+.m30__planta .m30__parede[data-tipo='azulejo'] {
+  stroke: #6b7f99;
+  stroke-width: 0.22;
+}
+
+.m30__grafico {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+}
+
+.m30__grafico .m30__nucleo {
+  fill: #1c3a55;
+  stroke: #6fa8dc;
+  stroke-width: 1.5;
+}
+
+.m30__grafico .m30__raio {
+  fill: none;
+  stroke: #ff4d3a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m30__grafico .m30__fuga {
+  fill: #ffcf4a;
+}
+
+.m30__onu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.6rem;
+  background: #eceef0;
+  color: #1b1f24;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.m30__onu-led {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.m30__onu-led::before {
+  content: '';
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: #b9bec4;
+}
+
+.m30__onu-led[data-cor='verde']::before {
+  background: #1fb34f;
+  box-shadow: 0 0 5px #1fb34f;
+}
+
+.m30__onu-led[data-cor='vermelho']::before {
+  background: #e0302a;
+  box-shadow: 0 0 5px #e0302a;
+}
+
+.m30__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.m30__tabela td,
+.m30__tabela th {
+  padding: 0.25rem 0.4rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.m30__tabela td:last-child,
+.m30__tabela th:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.m30__rota {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m30__visor {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
