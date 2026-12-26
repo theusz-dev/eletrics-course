@@ -41,19 +41,22 @@ Essa ordem é o mapa do diagnóstico. A pergunta é sempre: **qual foi a última
 O processador trabalha com menos de 1 V e pode puxar vários ampères em picos. Se o PMIC usasse um regulador linear, que desperdiça a diferença de tensão como calor, a conta seria esta, para 3 A:
 
 $$
-P = (V_{entrada} - V_{saída}) \cdot I = (3{,}85 - 0{,}8) \cdot 3 \approx 9{,}2\,\text{W}
+\begin{aligned}
+P &= (V_{\text{entrada}} - V_{\text{saída}}) \cdot I \\
+  &= (3{,}85 - 0{,}8) \cdot 3 \approx 9{,}2\,\text{W}
+\end{aligned}
 $$
 
-Mais de 9 W dentro de um chip do tamanho de uma unha. Impossível. Por isso as linhas de corrente alta saem de <Term id="fonte-chaveada">conversores chaveados</Term> do tipo buck, como na <LinkAula id="m10-fontes/02-fontes-chaveadas" />: um transistor dentro do PMIC liga e desliga milhões de vezes por segundo, a bobina e o capacitor alisam os pulsos, e a tensão de saída fica perto de
+Mais de 9 W dentro de um chip do tamanho de uma unha: ele cozinharia. Para comparar, o celular inteiro gasta poucos watts com a tela acesa. Por isso as linhas de corrente alta saem de <Term id="fonte-chaveada">conversores chaveados</Term> do tipo buck, como na <LinkAula id="m10-fontes/02-fontes-chaveadas" />: um transistor dentro do PMIC liga e desliga milhões de vezes por segundo, a bobina e o capacitor alisam os pulsos, e a tensão de saída fica perto de
 
 $$
-V_{saída} \approx D \cdot V_{entrada}
+V_{\text{saída}} \approx D \cdot V_{\text{entrada}}
 $$
 
 onde $D$ é o <Term id="ciclo-de-trabalho">ciclo de trabalho</Term>, a fração do tempo em que o transistor conduz. Para 0,8 V a partir de 3,85 V, $D \approx 0{,}21$. Com uma eficiência típica de 90 %, os mesmos 2,4 W de saída pedem da bateria
 
 $$
-I_{bateria} = \frac{0{,}8 \cdot 3}{3{,}85 \cdot 0{,}9} \approx 0{,}69\,\text{A}
+I_{\text{bateria}} = \frac{0{,}8 \cdot 3}{3{,}85 \cdot 0{,}9} \approx 0{,}69\,\text{A}
 $$
 
 e o PMIC dissipa só uns 0,27 W. É por isso que cada linha forte tem **a sua bobina** ao lado do PMIC: L1 para a CPU, L2 para a memória, L4 para 1,8 V. Uma bobina aberta derruba só a linha dela.
@@ -64,7 +67,7 @@ As linhas de corrente pequena, como a dos sensores, usam reguladores lineares de
 
 <SequenciaDeLigacao client:visible />
 
-Comece pela **placa boa**: meça as linhas nos quatro momentos e anote a ordem em que elas aparecem. Depois resolva as placas 1 a 5. Em cada uma:
+Comece pela **placa boa**: meça as linhas nos quatro momentos e anote a ordem em que elas aparecem. Depois resolva as placas 1 a 5. Em cada uma, faça as mesmas quatro perguntas:
 
 1. Meça antes de apertar o botão: a bateria chega ao PMIC? A linha sempre ligada existe?
 2. Meça com o botão apertado: o `PWR_KEY` vai a 0 V?
@@ -129,7 +132,7 @@ Um celular chega "morto" depois de cair na água e secar. A loja anterior conden
       { text: "PP1V8_AON", correct: true, feedback: "É a linha sempre ligada, que espera o botão." },
       { text: "BL_OUT em 20 V", feedback: "A luz de fundo é a última a ligar." },
     ] },
-    { type: 'numerica', prompt: "Um buck entrega 1,1 V a partir de 3,85 V. Qual é, aproximadamente, o ciclo de trabalho? (responda como fração)", answer: 0.286, tolerance: 0.01, explanation: "D ≈ Vsaída / Ventrada = 1,1 / 3,85 ≈ 0,29." },
+    { type: 'numerica', prompt: "Um buck entrega 1,1 V a partir de 3,85 V. Qual é, aproximadamente, o ciclo de trabalho? (responda como fração)", answer: 0.286, tolerance: 0.03, explanation: "D ≈ Vsaída / Ventrada = 1,1 / 3,85 ≈ 0,29." },
     { type: 'numerica', prompt: "Um regulador linear tiraria 1,8 V de 3,85 V com 0,5 A. Quanto ele dissiparia?", answer: 1.025, tolerance: 0.02, unit: "W", explanation: "P = (3,85 − 1,8) × 0,5 = 1,025 W." },
     { type: 'multipla', prompt: "O PWR_KEY continua em 1,8 V com o botão apertado. Onde está o defeito?", options: [
       { text: "No processador", feedback: "Ele nem foi chamado ainda." },
@@ -148,7 +151,7 @@ Um celular chega "morto" depois de cair na água e secar. A loja anterior conden
 ## Resumo
 
 - A energia segue uma ordem: **bateria, VDD_MAIN, linha sempre ligada, botão, sequência do PMIC, reset, confirmação, tela**.
-- Linhas de corrente alta saem de **conversores buck**, cada um com a **sua bobina**: $V_{saída} \approx D \cdot V_{entrada}$.
+- Linhas de corrente alta saem de **conversores buck**, cada um com a **sua bobina**: $V_{\text{saída}} \approx D \cdot V_{\text{entrada}}$.
 - **Ache a última etapa que aconteceu** e procure entre ela e a seguinte.
 - Linha em **0 V sem curto**: procure a peça em série ou o conversor. Linha **em curto**: próxima aula.
 - O padrão da corrente na fonte diz **até onde a sequência chegou**.

@@ -38,7 +38,7 @@ Três coisas pioram tudo:
 
 ## Onde a corrosão aparece
 
-A corrosão se concentra onde há tensão e onde a água fica presa: em volta dos conectores (bateria, botões, tela, USB-C), embaixo das blindagens e embaixo dos chips grandes.
+A corrosão se concentra onde há tensão e onde a água fica presa: em volta dos conectores (bateria, botões, tela, USB-C), embaixo das blindagens e embaixo dos chips grandes. Gire a placa abaixo e ache as duas manchas de corrosão. Perto de que peças elas estão, e o que cada uma pode desligar?
 
 <Model3D
   part="phone-logic-board"
@@ -49,13 +49,15 @@ A corrosão se concentra onde há tensão e onde a água fica presa: em volta do
 
 ## O que a corrosão faz no circuito
 
+Nas duas manchas, a corrosão encosta em conectores: o da bateria, que leva a linha principal, e o dos botões, que leva sinais. Os dois casos dão defeitos diferentes.
+
 A crosta molhada ou úmida é um resistor indesejado entre dois pontos. Se esses pontos forem uma linha de alimentação e o terra, a bateria descarrega com o celular desligado.
 
 <Simulation circuit="m27/consumo-com-corrosao" instruments={['multimetro']} />
 
 Comece com a placa limpa: 50 µA, o consumo típico de um celular desligado. Agora troque o estado da placa para cada nível de corrosão e anote a corrente. Com a ponte de corrosão, quanto tempo uma bateria de 4.000 mAh aguenta?
 
-**O que você deve ter visto.** Com a ponte de 50 Ω, a corrente vai a 77 mA, mais de mil vezes o normal. A bateria acaba em
+**O que você deve ter visto.** Com umidade, a corrente sobe para 0,19 mA; com corrosão leve, para 3,9 mA. Com a ponte de 50 Ω, vai a 77 mA, mais de mil vezes o normal. A bateria acaba em
 
 $$
 t = \frac{4{.}000\,\text{mAh}}{77\,\text{mA}} \approx 52\,\text{h}
@@ -74,14 +76,14 @@ Aperte o botão uma vez para ver a entrada ir a 0 V. Depois solte e aumente a co
 ## A limpeza
 
 <Steps>
-  <Step>**Desconecte a bateria** e desmonte até a placa ficar livre. Retire as blindagens que saírem sem solda.</Step>
-  <Step>**Fotografe** a placa no microscópio antes de limpar. As fotos mostram onde estava a corrosão, para conferir depois.</Step>
-  <Step>**Banho de álcool isopropílico** de alta pureza (99 % ou mais), com pincel macio antiestático, nos dois lados da placa.</Step>
-  <Step>**Lavadora ultrassônica**, se houver: placa mergulhada em álcool isopropílico ou num líquido próprio para placas, por alguns minutos. As bolhas do ultrassom soltam a sujeira de baixo dos chips. Retire antes a bateria, a tela, os alto-falantes, os microfones e as câmeras, que podem se danificar com o ultrassom.</Step>
-  <Step>**Secagem** em lugar ventilado ou com ar morno, longe do ar quente da estação.</Step>
-  <Step>**Inspeção** no microscópio: corrosão restante, peças com terminais comidos, ilhas escurecidas.</Step>
-  <Step>**Medição** das linhas em modo diodo, comparando com a placa boa, antes de ligar.</Step>
-  <Step>**Primeira ligação na fonte de bancada**, com limite de corrente baixo, nunca com a bateria.</Step>
+  <Step title="Desconecte a bateria e solte a placa">Desmonte até a placa ficar livre. Retire as blindagens que saírem sem solda.</Step>
+  <Step title="Fotografe antes de limpar">Fotos no microscópio mostram onde estava a corrosão, para conferir depois.</Step>
+  <Step title="Lave com álcool isopropílico">De alta pureza (99 % ou mais), com pincel macio antiestático, nos dois lados da placa.</Step>
+  <Step title="Use a lavadora ultrassônica, se houver">Antes, retire a bateria, a tela, os alto-falantes, os microfones e as câmeras, que o ultrassom pode danificar. Mergulhe só a placa em álcool isopropílico ou num líquido próprio para placas, por alguns minutos. As bolhas do ultrassom soltam a sujeira de baixo dos chips.</Step>
+  <Step title="Seque">Em lugar ventilado ou com ar morno, longe do ar quente da estação.</Step>
+  <Step title="Inspecione no microscópio">Procure corrosão restante, peças com terminais comidos e ilhas escurecidas.</Step>
+  <Step title="Meça as linhas antes de ligar">Modo diodo, comparando com a placa boa.</Step>
+  <Step title="Faça a primeira ligação na fonte de bancada">Com limite de corrente baixo. Nunca com a bateria.</Step>
 </Steps>
 
 Peças com terminais corroídos não voltam a ser confiáveis: troque-as. Filtros e resistores pequenos perto dos conectores costumam abrir por corrosão, e o modo diodo mostra `OL` na linha deles.
@@ -112,7 +114,7 @@ Depois de cair na água, um celular descarrega em dois dias, mesmo desligado.
 
 **5. De novo.** Modo diodo: `0,379`. Fonte: 0,000 A antes do botão. O celular liga e o consumo desligado volta ao normal.
 
-**6. A conta.** $3{,}85\,\text{V} / 0{,}080\,\text{A} \approx 48\,\Omega$ era a resistência da fuga. Com uma bateria de 4.000 mAh, $4{.}000/80 = 50\,\text{h}$: os dois dias que o cliente via.
+**6. A conta.** $4{,}0\,\text{V} / 0{,}080\,\text{A} = 50\,\Omega$ era a resistência da fuga. Com uma bateria de 4.000 mAh, $4{.}000/80 = 50\,\text{h}$: os dois dias que o cliente via.
 
 <RealCase title="A janela de ouro">
 
@@ -138,8 +140,8 @@ As lojas que mais recuperam celulares molhados ensinam o mesmo ao cliente: desli
       { text: "Desligar e desconectar a bateria", correct: true, feedback: "Sem tensão, a corrosão quase para." },
       { text: "Carregar para não descarregar", feedback: "A tensão do carregador acelera a corrosão." },
     ] },
-    { type: 'numerica', prompt: "Uma fuga faz um celular desligado puxar 20 mA. Quantas horas dura uma bateria de 5.000 mAh?", answer: 250, tolerance: 2, unit: "h", explanation: "5.000 mAh / 20 mA = 250 h." },
-    { type: 'numerica', prompt: "Um botão tem pull-up de 100 kΩ para 1,8 V e corrosão de 50 kΩ para o terra. Qual é a tensão na entrada?", answer: 0.6, tolerance: 0.01, unit: "V", explanation: "1,8 × 50 / (100 + 50) = 0,6 V: abaixo de 0,63 V, o botão parece apertado." },
+    { type: 'numerica', prompt: "Uma fuga faz um celular desligado puxar 20 mA. Quantas horas dura uma bateria de 5.000 mAh?", answer: 250, tolerance: 0.02, unit: "h", explanation: "5.000 mAh / 20 mA = 250 h." },
+    { type: 'numerica', prompt: "Um botão tem pull-up de 100 kΩ para 1,8 V e corrosão de 50 kΩ para o terra. Qual é a tensão na entrada?", answer: 0.6, tolerance: 0.02, unit: "V", explanation: "1,8 × 50 / (100 + 50) = 0,6 V: abaixo de 0,63 V, o botão parece apertado." },
     { type: 'vf', prompt: "Álcool isopropílico de 99 % é melhor que álcool comum para limpar placas.", answer: true, explanation: "O álcool comum tem água e deixa resíduos." },
     { type: 'multipla', prompt: "O que não deve ir à lavadora ultrassônica?", options: [
       { text: "A placa sem blindagens", feedback: "É exatamente o que vai." },
