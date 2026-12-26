@@ -19,47 +19,92 @@ rascunho: false
 
 import AcharErros from '../../../lessons/m24/AcharErros.tsx';
 
-A placa é uma cópia fiel do esquema, inclusive dos erros. Um diodo invertido no desenho vira um diodo invertido em dez placas.
+A placa é uma cópia fiel do esquema, inclusive dos erros. Um diodo invertido no desenho vira um diodo invertido em dez placas. Nesta aula você desenha o esquema do módulo de relé e aprende a conferi-lo antes de passar para a placa.
 
 ## A ideia: o esquema é uma lista de ligações
 
-O <Term id="esquema-eletrico">esquema elétrico</Term> não diz onde as peças ficam. Ele diz **quem está ligado a quem**. O programa transforma o desenho numa lista de redes (*netlist*): VCC liga J1.1, C1 positivo, o catodo de D1 e um lado da bobina; e assim por diante.
+O <Term id="esquema-eletrico">esquema elétrico</Term> não diz onde as peças ficam na placa. Ele diz só **quem está ligado a quem**.
+
+Cada grupo de pinos ligados entre si forma uma **rede**, e cada rede tem um nome. No módulo de relé, a rede VCC junta o pino 1 do borne J1, o positivo de C1, o catodo de D1 e um lado da bobina. O programa transforma o desenho numa <Term id="netlist">netlist</Term>, a lista de todas as redes, e é essa lista que vai para o editor de placa.
+
+Há duas formas de pôr pinos na mesma rede:
+
+- **Fio desenhado** entre os pinos.
+- **Rótulo** com o mesmo nome nos dois pinos, sem fio entre eles. É o que deixa o desenho limpo.
+
+O rótulo é poderoso e perigoso: para o programa, `GND` e `GMD` são duas redes diferentes, mesmo que você leia as duas como "terra".
 
 ## No KiCad, passo a passo
 
-O KiCad é gratuito e de código aberto. Os nomes de menu mudam entre versões.
+O KiCad é gratuito e de código aberto. Os nomes de menu mudam um pouco entre versões.
 
-1. Crie um projeto novo e abra o editor de esquemas.
-2. Adicione os símbolos (tecla **A**): resistor, capacitor polarizado, LED, diodo, transistor NPN, relé SPDT e dois bornes de 3 vias.
-3. Ligue os pinos com fios (**W**) ou com **rótulos** de mesmo nome. VCC e GND merecem os símbolos de alimentação.
-4. Dê referência (R1, R2…) e valor a cada símbolo.
-5. Associe a cada símbolo um <Term id="encapsulamento">encapsulamento</Term> (assunto da próxima aula).
-6. Rode o **verificador de regras elétricas** (ERC). Ele aponta pinos soltos e saídas em conflito.
+<Steps>
+  <Step title="Crie o projeto">
+    Crie um projeto novo e abra o editor de esquemas.
+  </Step>
+  <Step title="Adicione os símbolos">
+    Tecla **A**: resistor, capacitor polarizado, LED, diodo, transistor NPN, relé SPDT e dois bornes de 3 vias.
+  </Step>
+  <Step title="Ligue os pinos">
+    Use fios (tecla **W**) ou rótulos de mesmo nome. VCC e GND merecem os símbolos de alimentação.
+  </Step>
+  <Step title="Dê referência e valor">
+    Cada símbolo recebe uma <Term id="designador-de-referencia">referência</Term> (R1, R2, C1…) e um valor (1 kΩ, 100 µF…).
+  </Step>
+  <Step title="Associe os encapsulamentos">
+    Cada símbolo ganha o seu <Term id="encapsulamento">encapsulamento</Term> na placa. É o assunto da próxima aula.
+  </Step>
+  <Step title="Rode o ERC">
+    O **verificador de regras elétricas** aponta pinos soltos e saídas ligadas umas nas outras. Leia cada aviso antes de seguir.
+  </Step>
+</Steps>
 
-Baixe o <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/kicad/modulo-rele.zip`} download>projeto pronto</a> para comparar: o esquema é o arquivo `modulo-rele.kicad_sch`.
+Baixe o <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/kicad/modulo-rele.zip`} download>projeto pronto</a> para comparar com o seu: o esquema é o arquivo `modulo-rele.kicad_sch`.
+
+## O que o ERC pega e o que não pega
+
+O ERC conhece o **tipo** de cada pino (entrada, saída, alimentação, passivo), mas não sabe o que o circuito deveria fazer.
+
+| O ERC pega | O ERC não pega |
+|---|---|
+| Pino sem ligação nenhuma | Diodo ou capacitor invertido |
+| Rede com um pino só (rótulo digitado errado) | Valor errado (1 MΩ no lugar de 1 kΩ) |
+| Duas saídas ligadas juntas | Pinagem do transistor trocada |
+
+Para a coluna da direita, só a sua revisão resolve.
 
 ## Explore: ache os quatro erros
 
+O exercício abaixo mostra cada peça do esquema como um cartão, com o rótulo de rede de cada pino. Leia rede por rede, marque os cartões que têm erro e clique em **Conferir**.
+
 <AcharErros client:visible />
 
-O ERC pegaria o rótulo digitado errado, mas não perceberia o diodo invertido nem o resistor de 1 MΩ: para ele, o desenho está correto.
+Depois de conferir, compare com a tabela acima: dos quatro erros, só o rótulo digitado errado apareceria no ERC, como uma rede com um pino só. O capacitor invertido, o valor errado e o diodo invertido estão "certos" para o programa. Quem pega esses é você.
 
 ## Exemplo resolvido: conferir uma rede
 
-Para conferir a rede COL, liste quem deveria estar nela: coletor de Q1, anodo de D1 e um terminal da bobina. No KiCad, clique no rótulo e use *Destacar rede*: se só dois pinos acendem, falta uma ligação.
+**Rede a conferir:** COL, que liga o transistor à bobina.
+
+1. **Liste quem deveria estar nela:** coletor de Q1, anodo de D1 e um terminal da bobina de K1. São três pinos.
+2. **Destaque a rede no KiCad:** clique no rótulo ou no fio e use *Destacar rede*. Os pinos ligados acendem.
+3. **Compare:** se só dois pinos acendem, falta uma ligação; se acende um quarto pino, há uma ligação a mais.
+
+**Conferência:** repita para VCC, GND, SIN e BASE. Cinco redes levam poucos minutos e evitam o remendo na placa.
 
 <RealCase title="Um rótulo, duas redes">
 
-Numa placa de sensor, um lado do esquema dizia `3V3` e o outro `3.3V`. O programa criou duas redes, o DRC passou e a placa chegou com o sensor sem alimentação. O conserto foi um fio soldado por cima, em cada uma das placas.
+Numa placa de sensor, um lado do esquema dizia `3V3` e o outro `3.3V`. O programa criou duas redes. O verificador da placa passou, porque cada rede estava ligada direitinho, e a placa chegou com o sensor sem alimentação.
+
+O conserto foi um fio soldado por cima, em cada uma das placas do lote.
 
 </RealCase>
 
 ## Erros comuns e segurança
 
 - **Cruzar fios achando que se ligam.** Só há ligação onde há o ponto de junção.
-- **Trocar o pino do transistor.** A ordem coletor, base e emissor muda de um modelo para outro; confira a folha de dados.
+- **Trocar o pino do transistor.** A ordem coletor, base e emissor muda de um modelo para outro: confira a folha de dados.
 - **Ignorar os avisos do ERC** sem entender cada um.
-- **Segurança:** polaridade errada em capacitor eletrolítico pode fazê-lo estourar. Confira antes de energizar.
+- **Capacitor eletrolítico invertido** no esquema vira capacitor invertido na placa. Invertido e energizado, ele esquenta e pode estourar. Confira a polaridade antes de passar para a placa.
 
 ## Exercícios
 
@@ -72,15 +117,15 @@ Numa placa de sensor, um lado do esquema dizia `3V3` e o outro `3.3V`. O program
         {
           "text": "ligados, mesmo sem fio desenhado",
           "correct": true,
-          "feedback": "O rótulo é a ligação."
+          "feedback": "Isso. O rótulo é a ligação: os dois pinos entram na mesma rede da netlist."
         },
         {
           "text": "separados até desenhar o fio",
-          "feedback": "O rótulo já liga."
+          "feedback": "O rótulo já liga. O fio desenhado é só outra forma de dizer a mesma coisa."
         },
         {
           "text": "ligados só na placa, não no esquema",
-          "feedback": "A netlist sai do esquema."
+          "feedback": "A netlist sai do esquema: o que está ligado lá aparece ligado na placa."
         }
       ]
     },
@@ -88,7 +133,7 @@ Numa placa de sensor, um lado do esquema dizia `3V3` e o outro `3.3V`. O program
       "type": "vf",
       "prompt": "O ERC garante que o diodo de roda livre está na orientação certa.",
       "answer": false,
-      "explanation": "Os dois terminais são passivos para o programa. A orientação é conferência sua."
+      "explanation": "Para o ERC, os dois terminais do diodo são passivos e qualquer orientação serve. A orientação é conferência sua."
     },
     {
       "type": "associar",
@@ -131,3 +176,5 @@ Numa placa de sensor, um lado do esquema dizia `3V3` e o outro `3.3V`. O program
 - Rótulos iguais formam uma rede; um erro de digitação cria outra.
 - O ERC acha pinos soltos, não decisões erradas.
 - Releia o esquema rede por rede antes da placa.
+
+Na próxima aula, cada símbolo ganha o seu desenho na placa: <LinkAula id="m24-projeto-de-placas/03-encapsulamentos-e-footprints" />.

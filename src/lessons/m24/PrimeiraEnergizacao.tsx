@@ -37,6 +37,10 @@ export default function PrimeiraEnergizacao() {
         <h3 className="lw__title" id={titleId}>
           Quatro placas para ligar pela primeira vez
         </h3>
+        <p className="lw__lead">
+          Escolha uma placa e faça os passos do roteiro na ordem. Quando uma leitura fugir do
+          esperado, diga qual é o problema.
+        </p>
       </div>
       <div className="lw__body">
         <div className="lw__row" role="group" aria-label="Placa">

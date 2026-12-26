@@ -20,17 +20,23 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import CamadasGerber from '../../../lessons/m24/CamadasGerber.tsx';
 
-Você desenhou a placa, a tela mostra tudo verde e a vontade é clicar em "fazer pedido". Placas erradas quase nunca vêm de um erro visível no editor: vêm de um arquivo que faltou, de uma fenda que não foi exportada ou de um furo do tamanho errado. A fábrica produz o que está no pacote, não o que você quis dizer.
+Você desenhou a placa, a tela mostra tudo verde e a vontade é clicar em "fazer pedido". Só que placas erradas quase nunca vêm de um erro visível no editor. Vêm de um arquivo que faltou, de uma fenda que não foi exportada ou de um furo do tamanho errado. A fábrica produz o que está no pacote, não o que você quis dizer.
 
 ## Duas conferências antes de enviar
 
-**1. Regras de projeto (DRC).** O programa confere as <Term id="regra-de-projeto">regras de projeto</Term>: largura mínima de trilha, distância mínima entre cobres, cobre perto da borda, furo mínimo. No KiCad, ele fica em *Inspecionar → Verificador de regras de design*. Antes de rodar, ajuste as regras aos limites da fábrica que vai usar. O verificador não sabe se o circuito está certo, se a corrente cabe na trilha (a menos que você tenha criado regras para isso) nem se uma peça existe com aquele encaixe.
+### Regras de projeto (DRC)
 
-**2. Comparação com o esquema.** Confira que não sobra ligação sem rotear e que o desenho ainda bate com o esquema. Imprima a placa em escala 1:1 e ponha as peças reais por cima do papel: é a forma mais barata de pegar um encaixe errado.
+O programa confere as <Term id="regra-de-projeto">regras de projeto</Term>: largura mínima de trilha, distância mínima entre cobres, cobre perto da borda e furo mínimo. No KiCad, ele fica em *Inspecionar → Verificador de regras de design*.
+
+Antes de rodar, ajuste as regras aos limites da fábrica que você vai usar. E lembre do que ele **não** sabe: se o circuito está certo, se a corrente cabe na trilha (a menos que você tenha criado regras para isso) e se a peça real cabe no encaixe.
+
+### Comparação com o esquema e com as peças
+
+Confira que não sobra ligação sem rotear e que a placa ainda bate com o esquema. Depois, imprima a placa em escala 1:1 e ponha as peças reais por cima do papel: é a forma mais barata de pegar um encaixe errado.
 
 ## O que vai no pacote
 
-A fábrica recebe um arquivo <Term id="gerber">Gerber</Term> por camada, mais um arquivo de furação:
+A fábrica não recebe o projeto do KiCad. Ela recebe um conjunto de arquivos, um para cada "folha" da placa, como os fotolitos de uma gráfica: um arquivo <Term id="gerber">Gerber</Term> por camada, mais um arquivo de furação.
 
 | Arquivo | O que descreve |
 |---|---|
@@ -40,7 +46,9 @@ A fábrica recebe um arquivo <Term id="gerber">Gerber</Term> por camada, mais um
 | Contorno (*Edge.Cuts*) | O formato da placa, incluindo recortes e fendas |
 | Furação (*.drl*) | Posição e diâmetro de cada furo |
 
-Repare na máscara: o arquivo lista **onde não vai tinta**. Se ele sair vazio, a placa vem coberta de tinta, inclusive as ilhas.
+<Callout type="dica" title="A máscara é ao contrário">
+O arquivo da <Term id="mascara-de-solda">máscara de solda</Term> lista **onde não vai tinta**. Se ele sair vazio, a placa vem toda coberta de tinta, inclusive as ilhas, e nada pode ser soldado.
+</Callout>
 
 No KiCad, o caminho é *Arquivo → Fabricação → Gerbers* e, dentro dessa janela, *Gerar arquivos de furação*. Junte tudo num `.zip`. A documentação e os nomes de menu mudam entre versões, então confira a versão que você usa.
 
@@ -48,14 +56,26 @@ No KiCad, o caminho é *Arquivo → Fabricação → Gerbers* e, dentro dessa ja
 
 <CamadasGerber client:visible poster={getPoster('relay-driver-board')} />
 
-1. No pacote que você está olhando, deixe só **Cobre de baixo** ligado. Onde está o plano de terra? O que são os círculos escuros em volta de algumas ilhas?
-2. Ligue só o **Contorno** e compare entre os pacotes.
-3. Ligue o **Cobre de cima** e a **Furação**. Cada ilha tem um furo no meio?
-4. Só então responda o que há de errado em cada pacote.
+São quatro pacotes da mesma placa. Um está certo; cada um dos outros tem **um** defeito. Para cada pacote:
+
+<Steps>
+  <Step title="Olhe o cobre de baixo">
+    Deixe só **Cobre de baixo** ligado. A grande área de cobre é o plano de terra. Os círculos escuros em volta de algumas ilhas são folgas: ilhas que não são do GND ficam separadas do plano.
+  </Step>
+  <Step title="Compare o contorno">
+    Ligue só **Contorno e fendas** e passe pelos quatro pacotes. Procure as duas fendas ao lado do pino comum do relé.
+  </Step>
+  <Step title="Confira furos e máscara">
+    Ligue **Cobre de cima** e **Furação**: toda ilha de peça com pernas precisa de um furo, e os quatro cantos precisam dos furos de fixação. Depois ligue a **Máscara de cima**: ela deve ter uma abertura em cada ilha.
+  </Step>
+  <Step title="Responda">
+    Só então escolha o que há de errado no pacote. O exercício diz se acertou e explica o defeito.
+  </Step>
+</Steps>
 
 ## Exemplo resolvido: um arquivo por dentro
 
-Um Gerber é texto. No cobre de cima do pacote certo aparecem linhas como estas:
+Um Gerber é um arquivo de texto com coordenadas, como instruções para uma caneta: "vá até aqui", "desenhe até ali". No cobre de cima do pacote certo aparecem linhas como estas:
 
 ```text
 %FSLAX46Y46*%
@@ -66,7 +86,7 @@ X6050000Y25080000D02*
 X6050000Y32000000D01*
 ```
 
-- `%MOMM*%` diz que a unidade é milímetro, e `%FSLAX46Y46*%`, que os números têm 6 casas decimais. Então `X6050000` é 6,05 mm.
+- `%MOMM*%` diz que a unidade é milímetro, e `%FSLAX46Y46*%`, que os números têm 6 casas decimais. Então `X6050000` é 6.050.000 ÷ 1.000.000 = 6,05 mm.
 - `%ADD10C,0.800*%` cria a "ferramenta" D10: um círculo de 0,8 mm. A trilha que usa D10 tem essa largura.
 - `D02` leva a ponta até o ponto sem desenhar; `D01` desenha até o ponto.
 - No Gerber, o eixo Y aponta para cima, ao contrário da tela.
@@ -100,7 +120,7 @@ Uma fonte pequena tinha uma fenda desenhada na camada de serigrafia, para lembra
 - **Exportar só as camadas que aparecem na tela.** Camadas escondidas também precisam ser marcadas na exportação.
 - **Confundir furo com ilha.** A ilha precisa ser maior que o furo, com folga para a perna e para a solda.
 - **Achar que DRC sem erros é projeto certo.** Ele confere regras, não o circuito.
-- **Placa para a rede.** Uma placa que comuta 127 V ou 220 V precisa de isolação conferida e caixa fechada antes de ligar. A primeira energização é assunto da aula 24.7.
+- **Placa para a rede.** Uma placa que comuta 127 V ou 220 V precisa de isolação conferida e caixa fechada antes de ligar. A nossa placa de estudo só trabalha em baixa tensão, e o primeiro teste dela é assunto de <LinkAula id="m24-projeto-de-placas/07-primeira-energizacao" />.
 
 ## Exercícios
 
@@ -179,3 +199,5 @@ Uma fonte pequena tinha uma fenda desenhada na camada de serigrafia, para lembra
 - A máscara lista **aberturas**, não a tinta.
 - Abra o pacote num visualizador de Gerber antes do pedido.
 - Cor e acabamento mudam preço e solda; a espessura do cobre muda a corrente que a placa aguenta.
+
+Com as placas na mão, a próxima aula trata da solda das peças pequenas: <LinkAula id="m24-projeto-de-placas/06-solda-smd" />.

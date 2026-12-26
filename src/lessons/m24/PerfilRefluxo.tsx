@@ -40,6 +40,9 @@ export default function PerfilRefluxo() {
         <h3 className="lw__title" id={titleId}>
           Ajuste o forno até a junta sair boa
         </h3>
+        <p className="lw__lead">
+          Mexa nos quatro controles e leia, abaixo do gráfico, o que daria errado com as juntas.
+        </p>
       </div>
       <div className="lw__body">
         <label className="lw__group">
