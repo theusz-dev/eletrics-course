@@ -597,4 +597,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-microcentral', 'Oficina: a microcentral do sítio'],
     ],
   ),
+  mod(
+    'm35-fabricacao-de-chips',
+    5,
+    'Como se faz um chip',
+    'Do silício ao processador: o transistor MOS por dentro, o cristal e o wafer, a fotolitografia, a dopagem e as camadas, os fios de cobre, FinFET e lei de Moore, sala limpa, teste e encapsulamento, e portas CMOS montadas na protoboard.',
+    'chip',
+    [
+      ['01-do-transistor-ao-chip', 'Do transistor ao chip'],
+      ['02-o-transistor-do-chip', 'O transistor MOS do chip'],
+      ['03-da-areia-ao-wafer', 'Da areia ao wafer'],
+      ['04-fotolitografia', 'Fotolitografia: desenhar com luz'],
+      ['05-dopar-depositar-e-gravar', 'Dopar, depositar e gravar'],
+      ['06-passo-a-passo-de-um-cmos', 'Passo a passo de um inversor CMOS'],
+      ['07-os-fios-do-chip', 'Os fios do chip'],
+      ['08-finfet-e-lei-de-moore', 'Lei de Moore, FinFET e o limite do encolhimento', 'A'],
+      ['09-teste-rendimento-e-encapsulamento', 'Sala limpa, teste e encapsulamento'],
+      ['10-oficina-portas-cmos', 'Oficina: portas CMOS na protoboard'],
+    ],
+  ),
 ];

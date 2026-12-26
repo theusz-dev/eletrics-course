@@ -1,0 +1,144 @@
+---
+titulo: Dopar, depositar e gravar
+modulo: m35-fabricacao-de-chips
+ordem: 5
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como se faz óxido no silício e como se depositam camadas de outros materiais
+  - Calcular a profundidade e a concentração de um implante iônico
+  - Explicar por que o recozimento é necessário depois do implante
+  - Comparar a gravação úmida com a gravação por plasma
+prerequisitos:
+  - m09-semicondutores/01-juncao-pn
+  - m35-fabricacao-de-chips/04-fotolitografia
+tags: [oxidação, deposição, CVD, ALD, implantação iônica, recozimento, gravação por plasma]
+seguranca: nenhum
+---
+
+import Implantacao from '../../../lessons/m35/Implantacao.tsx';
+
+A fotolitografia deixa sobre o wafer uma resina com buracos no lugar certo. Agora entram as ferramentas que de fato constroem o chip, e são só quatro tipos: fazer crescer óxido, depositar uma camada nova, pôr átomos dopantes dentro do silício e tirar material. Toda a complexidade de um processador vem de repetir essas quatro operações centenas de vezes, em camadas, cada uma com o desenho da sua máscara.
+
+## Crescer óxido
+
+O silício tem uma qualidade rara: o óxido dele, o $\text{SiO}_2$, é um isolante excelente, firme e que gruda perfeitamente no cristal. Basta aquecer o wafer num forno com oxigênio, a 800 °C a 1.200 °C, e o oxigênio atravessa o óxido já formado e reage com o silício embaixo. A camada cresce **para dentro** do wafer, consumindo uns 44 % da sua espessura em silício.
+
+Com oxigênio seco, o crescimento é lento e o óxido sai muito denso, bom para camadas finas e caprichadas; a 1.000 °C, em uma hora, cresce algumas dezenas de nanômetros. Com vapor de água, é umas dez vezes mais rápido, para camadas grossas de isolamento. Foi essa facilidade de fazer um isolante perfeito que deu ao silício a vitória sobre o germânio, cujo óxido se dissolve em água.
+
+## Depositar camadas
+
+Muitas camadas não podem ser crescidas a partir do silício: metais, nitreto de silício, isolantes especiais. Elas são **depositadas** por cima, e a <Term id="deposicao-de-filmes">deposição de filmes</Term> tem três famílias:
+
+- **CVD, deposição química a partir do vapor.** Gases que contêm o elemento desejado reagem na superfície quente do wafer e deixam uma camada sólida. É assim que se fazem o silício policristalino da porta, o nitreto e os óxidos grossos entre os fios.
+- **PVD, deposição física.** Um alvo do metal é bombardeado por íons de argônio num plasma, e os átomos arrancados voam e grudam no wafer, como uma pintura atômica. Serve para camadas finas de metal, como as barreiras sob o cobre.
+- **ALD, deposição por camadas atômicas.** Dois gases entram alternadamente. O primeiro cobre a superfície com uma camada de moléculas e para sozinho; o segundo reage com ela e completa uma camada do material. Cada ciclo deposita uma fração de nanômetro, sempre igual, até no fundo de buracos estreitos. É a única forma de fazer os isolantes de porta de 1 nm a 2 nm dos chips atuais, de óxido de háfnio.
+
+## Pôr os dopantes
+
+Na aula da <LinkAula id="m09-semicondutores/01-juncao-pn" />, a dopagem apareceu como uma mistura pronta: silício com fósforo vira tipo N, com boro vira tipo P. Na fábrica, a dopagem precisa ir só para as áreas que a máscara abriu, na profundidade certa e na quantidade certa. O jeito de fazer isso é a <Term id="implantacao-ionica">implantação iônica</Term>.
+
+O implantador é um acelerador de partículas em miniatura. Átomos do dopante são ionizados, separados por massa por um ímã (para só o íon certo seguir) e acelerados por uma tensão de alguns quilovolts a centenas de quilovolts. O feixe varre o wafer, e os íons entram no silício, batendo nos átomos do cristal até parar. Onde há resina, eles param na resina.
+
+A **energia** decide até onde os íons chegam: em média eles param numa profundidade $R_p$, espalhados em volta dela por uma distância $\Delta R_p$. A **dose** $\Phi$, em íons por cm² de superfície, decide quantos. A concentração em cada profundidade $x$ fica perto de uma curva em forma de sino:
+
+$$
+N(x) = \frac{\Phi}{\sqrt{2\pi}\,\Delta R_p} \, e^{-\frac{(x - R_p)^2}{2\,\Delta R_p^2}}
+$$
+
+A <Term id="juncao-pn">junção</Term> se forma na profundidade em que a concentração do dopante novo empata com a do dopante de tipo oposto que já estava ali.
+
+## Explore: o implantador
+
+<Implantacao client:visible />
+
+Comece com arsênio, 30 keV e $5 \times 10^{15}$ íons/cm², sobre silício com $10^{17}$ por cm³: é o implante da fonte e do dreno de um transistor N. Anote a profundidade da junção. Depois troque para boro com a mesma energia, e então baixe a dose para $10^{11}$ íons/cm².
+
+**O que você deve ter visto.** O arsênio, pesado, fica raso: pico a 23 nm, com $2{,}5 \times 10^{21}$ átomos por cm³, e junção perto de 60 nm. O boro, leve, entra quatro vezes mais fundo com a mesma energia, e a curva fica mais larga. Com dose de $10^{11}$, o pico não chega à dopagem de fundo e não há junção: implantes fracos assim servem para ajustar o limiar dos transistores, não para fazer fonte e dreno.
+
+## Recozer
+
+Cada íon que entra desloca centenas de átomos do cristal. Depois de um implante forte, a camada de cima fica praticamente amorfa, e os átomos dopantes estão em lugares que não contribuem com elétrons nem lacunas. O wafer passa por um **recozimento**: é aquecido até perto de 1.000 °C, o cristal se reconstrói e os dopantes ocupam o lugar de átomos de silício na rede, onde passam a funcionar.
+
+O problema é que, quente, o dopante também **se espalha**, e a junção afunda. Nos transistores de hoje, que precisam de junções de poucos nanômetros, o recozimento dura um ou dois segundos (com lâmpadas potentes) ou milissegundos (com laser ou lâmpadas de flash): tempo de consertar o cristal sem dar tempo de o dopante andar.
+
+## Gravar
+
+Gravar é tirar material onde a resina deixou aberto. Há dois jeitos:
+
+- **Gravação úmida.** Um banho químico, como ácido fluorídrico diluído para o óxido, dissolve o material. Ele ataca em todas as direções igualmente: além de descer, come por baixo da borda da resina. Para detalhes de 10 nm, isso é desastroso.
+- **Gravação por plasma.** O wafer fica numa câmara de gás a baixa pressão, ionizado por um campo de radiofrequência. Os íons são acelerados para baixo, perpendiculares ao wafer, e somam a reação química dos radicais com o impacto vertical. O material sai só para baixo, e as paredes ficam verticais. A <Term id="gravacao-por-plasma">gravação por plasma</Term> faz as valas de isolamento, as portas e os furos de contato.
+
+Uma propriedade importante de toda gravação é a **seletividade**: o quanto ela ataca o material que deve sair em relação ao que deve ficar, como a resina ou a camada de baixo. Uma gravação com seletividade de 50 para 1 remove 50 nm de óxido enquanto come 1 nm do silício embaixo.
+
+## Exemplo resolvido: o implante da fonte e do dreno
+
+Um transistor N precisa de fonte e dreno com junção rasa num poço de $10^{17}$ por cm³. Usa-se arsênio a 30 keV, com $R_p = 23$ nm e $\Delta R_p = 8$ nm, e dose de $5 \times 10^{15}$ íons/cm². Quais são o pico, a junção e o tempo do implante num wafer de 300 mm com um feixe de 1 mA?
+
+**1. Pico.** Com $\Delta R_p = 8 \times 10^{-7}$ cm:
+
+$$
+N_{pico} = \frac{5 \times 10^{15}}{2{,}507 \cdot 8 \times 10^{-7}} \approx 2{,}5 \times 10^{21}\,\text{cm}^{-3}
+$$
+
+Cerca de um átomo de arsênio para cada 20 de silício: o silício ali conduz quase como um metal.
+
+**2. Junção.** Igualando $N(x)$ a $10^{17}$:
+
+$$
+x_j = R_p + \Delta R_p \sqrt{2 \ln \frac{N_{pico}}{10^{17}}} = 23 + 8 \sqrt{2 \ln 25.000} \approx 23 + 8 \cdot 4{,}5 = 59\,\text{nm}
+$$
+
+**3. Tempo.** Cada íon leva uma carga elementar, $1{,}6 \times 10^{-19}$ C, e o wafer tem 707 cm². A carga total é $5 \times 10^{15} \cdot 707 \cdot 1{,}6 \times 10^{-19} \approx 0{,}57$ C. Com 1 mA, são 570 s, quase dez minutos. Por isso os implantes de dose alta usam implantadores de corrente alta, de dezenas de miliampères, e levam menos de um minuto por wafer.
+
+<RealCase title="O gás que exige alarme na fábrica">
+
+O arsênio e o fósforo chegam ao implantador e aos reatores de CVD como gases: arsina ($\text{AsH}_3$) e fosfina ($\text{PH}_3$), extremamente tóxicos em concentrações muito baixas. Por isso as fábricas guardam esses gases em armários exaustores, usam cilindros em que o gás fica preso num material adsorvente a pressão abaixo da atmosférica (se a válvula quebrar, o gás não sai sozinho) e espalham sensores pela sala, ligados a alarmes e ao corte automático do gás. Quem trabalha ali faz treinamento de evacuação. A segurança química de uma fábrica de chips é tão séria quanto a de uma indústria química.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que o óxido é depositado por cima.** O óxido térmico cresce consumindo o silício; o depositado por CVD fica por cima.
+- **Esquecer o recozimento.** Sem ele, os dopantes implantados não funcionam e o cristal fica danificado.
+- **Achar que energia maior dá mais dopagem.** A energia muda a profundidade; quem muda a quantidade é a dose.
+- **Ácido fluorídrico.** Ele é usado na gravação úmida de óxido e é um dos ácidos mais perigosos: atravessa a pele sem doer na hora e ataca os ossos e o coração. Não tente gravar vidro ou silício em casa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que decide a profundidade de um implante?", options: [
+      { text: "A energia dos íons", correct: true, feedback: "Mais energia, mais fundo." },
+      { text: "A dose", feedback: "A dose decide quantos íons, não até onde vão." },
+      { text: "O tempo de implante", feedback: "O tempo só acumula dose." },
+    ] },
+    { type: 'numerica', prompt: "Uma dose de 2 × 10¹⁵ íons/cm² tem ΔRp = 20 nm. Qual é o pico, em unidades de 10²⁰ por cm³?", answer: 4, tolerance: 0.1, unit: "× 10²⁰ cm⁻³", explanation: "2 × 10¹⁵ / (2,507 × 2 × 10⁻⁶) ≈ 4,0 × 10²⁰ por cm³." },
+    { type: 'multipla', prompt: "Por que a gravação por plasma substituiu a úmida nos detalhes finos?", options: [
+      { text: "Porque os íons descem na vertical e as paredes saem retas", correct: true, feedback: "A úmida ataca para os lados e come por baixo da resina." },
+      { text: "Porque é mais barata", feedback: "Os reatores de plasma são caros; o motivo é a forma das paredes." },
+      { text: "Porque não usa química", feedback: "O plasma combina química e impacto dos íons." },
+    ] },
+    { type: 'multipla', prompt: "Por que o recozimento de hoje dura só um ou dois segundos?", options: [
+      { text: "Para consertar o cristal sem deixar o dopante se espalhar e afundar a junção", correct: true, feedback: "Tempo demais, a junção rasa se perde." },
+      { text: "Para economizar energia do forno", feedback: "O motivo é físico, não de custo." },
+      { text: "Porque mais tempo derrete o wafer", feedback: "A temperatura fica abaixo da fusão; o problema é a difusão." },
+    ] },
+    { type: 'multipla', prompt: "Qual técnica faz os isolantes de porta de 1 nm a 2 nm?", options: [
+      { text: "ALD, uma camada atômica por ciclo", correct: true, feedback: "Só ela controla a espessura átomo a átomo." },
+      { text: "Oxidação com vapor de água", feedback: "Rápida demais para camadas de 1 nm." },
+      { text: "PVD", feedback: "Não tem esse controle nem cobre bem as paredes." },
+    ] },
+    { type: 'numerica', prompt: "Um implante de 1 × 10¹⁵ íons/cm² num wafer de 707 cm² com feixe de 10 mA. Quantos segundos leva?", answer: 11.3, tolerance: 0.3, unit: "s", explanation: "1 × 10¹⁵ × 707 × 1,6 × 10⁻¹⁹ = 0,113 C. 0,113 C / 0,01 A ≈ 11,3 s." },
+  ]}
+/>
+
+## Resumo
+
+- **Oxidação térmica** cresce $\text{SiO}_2$ consumindo o silício; **CVD**, **PVD** e **ALD** depositam camadas por cima.
+- A **implantação iônica** põe dopantes só onde a máscara abriu: a **energia** decide a profundidade, a **dose**, a quantidade.
+- O perfil é um sino em volta de $R_p$; a **junção** fica onde ele empata com a dopagem de fundo.
+- O **recozimento** conserta o cristal e ativa os dopantes, curto o bastante para não espalhá-los.
+- A **gravação por plasma** tira material com paredes verticais; a **seletividade** protege o que deve ficar.
+
+Com as ferramentas na mão, falta a receita: <LinkAula id="m35-fabricacao-de-chips/06-passo-a-passo-de-um-cmos" />.
