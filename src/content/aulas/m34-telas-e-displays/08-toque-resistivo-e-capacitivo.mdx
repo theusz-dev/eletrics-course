@@ -1,0 +1,141 @@
+---
+titulo: Toque resistivo e capacitivo
+modulo: m34-telas-e-displays
+ordem: 8
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar a tela resistiva de quatro fios como um divisor de tensão lido por um conversor
+  - Calcular a posição do toque a partir da leitura do conversor
+  - Diferenciar a medição de capacitância própria e mútua, e por que a mútua aceita vários dedos
+  - Explicar por que luvas, água e canetas comuns atrapalham o toque capacitivo
+prerequisitos:
+  - m02-circuitos-cc/06-divisores-de-tensao-e-corrente
+  - m11-digital/06-conversao-ad-da-e-pwm
+  - m27-conserto-de-celulares/07-tela-toque-e-cabos-flat
+tags: [toque, touchscreen, resistivo, capacitivo, capacitância mútua, multitoque, divisor de tensão, conversor AD]
+seguranca: nenhum
+---
+
+import GradeDeToque from '../../../lessons/m34/GradeDeToque.tsx';
+
+A tela do GPS de um caminhão antigo responde à unha, à ponta de uma caneta e ao dedo de luva, mas só a um toque por vez e com um aperto firme. A tela do celular responde ao mais leve encostar de dedo, a dois e a dez dedos ao mesmo tempo, mas não responde à luva nem à caneta comum. São duas famílias de toque, com física bem diferente.
+
+## O toque resistivo: dois divisores de tensão
+
+A <Term id="toque-resistivo">tela resistiva</Term> tem duas películas transparentes, cada uma com uma camada resistiva de óxido de índio e estanho, separadas por pontinhos isolantes. A de cima é flexível. Apertando, ela encosta na de baixo naquele ponto.
+
+Na versão de quatro fios, cada película tem duas barras condutoras em lados opostos: a película X tem barras na esquerda e na direita; a Y, em cima e embaixo. Para ler a posição horizontal, o controlador:
+
+<Steps>
+  <Step title="Alimenta a película X">Põe 5 V numa barra e 0 V na outra: a tensão cai uniformemente da direita para a esquerda, como num potenciômetro.</Step>
+  <Step title="Usa a película Y como ponta de prova">Solta as barras da película Y e liga uma delas à entrada do conversor analógico-digital.</Step>
+  <Step title="Lê">No ponto apertado, a película Y encosta na X e pega a tensão daquele ponto: é um <Term id="divisor-de-tensao">divisor de tensão</Term>, e a tensão lida é proporcional à posição.</Step>
+  <Step title="Troca">Repete com os papéis trocados para ler a posição vertical.</Step>
+</Steps>
+
+Sem toque, a entrada fica solta. Um resistor de valor alto para o negativo garante que ela leia 0 V, e o controlador sabe que não há dedo.
+
+## Explore: lendo a posição X
+
+<Simulation circuit="m34/toque-resistivo" />
+
+Ponha o dedo a um quarto da largura (posição 0,25). Que tensão o conversor lê? Mova o dedo para o meio e para a ponta direita. Por fim, desmarque **Dedo apertando a tela**.
+
+**O que você deve ter visto.** A um quarto da largura, o conversor lê cerca de 1,24 V; no meio, uns 2,49 V. A tensão segue a posição em linha reta, com uma pequena perda: a película Y e a película X têm algumas centenas de ohms, e a entrada do conversor, com o resistor de 100 kΩ, puxa um pouquinho de corrente. Sem o dedo, a leitura cai a 0 V.
+
+Um conversor de 10 bits, com referência de 5 V, transforma a tensão num número de 0 a 1023:
+
+$$
+N = 1023 \cdot \frac{V}{V_{ref}}
+$$
+
+Com 1,24 V, $N \approx 254$. Numa tela de 4,3" com uns 95 mm de largura útil, isso é $254/1023 \times 95 \approx 23{,}6$ mm da borda esquerda.
+
+As telas resistivas funcionam com qualquer coisa que aperte, inclusive luva e caneta, e são baratas. Em compensação, só leem um toque por vez (com dois, a película encosta em dois pontos e a leitura vira uma média), precisam de força, e as películas se desgastam e saem de calibração com o tempo. Elas ainda aparecem em máquinas industriais, em equipamentos médicos e em GPS de veículos.
+
+## O toque capacitivo
+
+As telas de celular são capacitivas. Debaixo do vidro há uma grade de eletrodos transparentes: colunas numa camada, linhas na outra. O dedo é condutor e está ligado ao corpo, que funciona como uma placa grande ligada ao terra. Encostar perto de um eletrodo muda a capacitância dele, e o controlador percebe.
+
+Há dois jeitos de medir:
+
+- **Capacitância própria.** O controlador mede cada eletrodo sozinho, carregando-o por um resistor e medindo o tempo de subida, como na <LinkAula id="m27-conserto-de-celulares/07-tela-toque-e-cabos-flat" />. O dedo **soma** capacitância. São poucas medidas (uma por linha e uma por coluna), rápidas e sensíveis, mas elas dizem **quais colunas** e **quais linhas** têm um dedo, não quais combinações.
+- **<Term id="capacitancia-mutua">Capacitância mútua</Term>.** O controlador manda pulsos por uma linha e mede quanto deles chega a cada coluna, pela capacitância do cruzamento. O dedo **rouba** parte do campo entre os dois eletrodos, e o sinal daquele cruzamento cai. Cada cruzamento é medido separadamente.
+
+## Explore: onde estão os dedos
+
+<GradeDeToque client:visible />
+
+Com dois dedos na diagonal, compare a capacitância própria e a mútua: quantos toques o controlador relata em cada caso? Depois ponha os dois dedos na mesma linha. Por fim, toque em outros pontos da grade.
+
+**O que você deve ter visto.** Na capacitância própria, dois dedos na diagonal acendem duas colunas e duas linhas, e o controlador não sabe se os dedos estão nos cruzamentos de uma diagonal ou da outra: relata quatro pontos, dois deles **fantasmas**. Com os dois dedos na mesma linha, não há ambiguidade. Na mútua, cada cruzamento é uma medida, e os dois dedos aparecem exatamente onde estão, ao preço de 96 medidas por varredura em vez de 20. É por isso que todo celular multitoque usa capacitância mútua, e muitos usam também a própria, que ajuda com água e luvas finas.
+
+## Luvas, água e canetas
+
+- **Luva** de tecido grosso afasta o dedo e não conduz: a mudança de capacitância fica pequena demais. As luvas "para tela" têm fios condutores nas pontas dos dedos.
+- **Água** sobre o vidro também acopla os eletrodos e pode parecer um dedo, ou espalhar o sinal de um dedo de verdade. Os controladores comparam as medidas própria e mútua para separar a água do dedo, mas com a tela muito molhada ninguém acerta.
+- **Caneta comum** de plástico não faz nada. As canetas passivas têm ponta de borracha condutora e larga, para imitar um dedo; as ativas têm um circuito que transmite um sinal próprio, que a grade escuta com precisão de décimos de milímetro.
+
+## Onde fica o sensor
+
+Nos primeiros celulares, a grade de toque era uma película colada entre o vidro e a tela. Hoje, ela costuma ficar em cima do próprio painel (**on-cell**) ou até dentro dele (**in-cell**): no LCD in-cell, o eletrodo comum do cristal é recortado em quadrados que, nos intervalos entre as linhas escritas, viram os eletrodos de toque. Tudo isso deixa a tela mais fina e mais clara, mas o toque passa a fazer parte do painel: numa troca de tela, a camada de toque vai junto.
+
+## Exemplo resolvido: quantas vezes por segundo
+
+Um controlador mede cada cruzamento de uma grade de 30 colunas × 16 linhas em 20 µs. Quantas varreduras completas ele consegue por segundo, medindo um cruzamento por vez?
+
+**1. Cruzamentos.** $30 \times 16 = 480$.
+
+**2. Tempo de uma varredura.** $480 \times 20\,\mu\text{s} = 9{,}6\,\text{ms}$.
+
+**3. Varreduras por segundo.** $1 / 9{,}6\,\text{ms} \approx 104$.
+
+**4. Na prática.** Celulares leem o toque 120 a 240 vezes por segundo, e as telas para jogos até mais. Os controladores conseguem isso medindo **todas as colunas ao mesmo tempo**, com um conversor por coluna: a varredura passa a levar 16 × 20 µs = 0,32 ms.
+
+<RealCase title="O GPS do caminhão que tocava ao lado">
+
+Um motorista reclamou que o GPS do caminhão, de tela resistiva, abria o botão de baixo quando ele tocava num botão. Não era defeito eletrônico: depois de anos de sol e de toques no mesmo lugar, as películas tinham mudado um pouco de resistência, e a conta de tensão para posição estava desatualizada. A **calibração** do menu, que pede para tocar em cruzes nos cantos e no centro, recalculou a relação, e a tela voltou a acertar. Quando a calibração não resolve, a película está gasta ou trincada e precisa ser trocada.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que a tela capacitiva sente pressão.** Ela sente a proximidade de um condutor; apertar mais forte só aumenta a área do dedo.
+- **Usar película grossa ou de vidro mal colada.** Ela afasta o dedo dos eletrodos e o toque fica falho, principalmente nas bordas.
+- **Confundir fantasma de capacitância própria com toque fantasma por ruído.** O primeiro é limite da medição com dois dedos; o segundo é ruído ou umidade, como na aula de conserto.
+- **Calibrar uma tela capacitiva.** Elas não têm calibração de usuário; toque errado nelas é defeito ou ruído.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Numa tela resistiva com referência de 5 V e conversor de 10 bits, o dedo está a 60 % da largura. Qual o número lido, aproximadamente?", answer: 614, tolerance: 3, explanation: "1023 × 0,6 ≈ 614." },
+    { type: 'numerica', prompt: "O conversor de 10 bits leu 512 numa tela resistiva de 120 mm de largura útil. A quantos milímetros da borda esquerda está o toque?", answer: 60, tolerance: 0.5, unit: "mm", explanation: "512 / 1023 × 120 ≈ 60 mm, o meio da tela." },
+    { type: 'multipla', prompt: "Por que a capacitância própria gera pontos fantasmas com dois dedos?", options: [
+      { text: "Ela sabe quais colunas e quais linhas têm dedo, mas não qual coluna combina com qual linha", correct: true, feedback: "Dois dedos na diagonal dão quatro combinações possíveis." },
+      { text: "Porque os dois dedos somam capacitância demais", feedback: "O problema é a ambiguidade, não a quantidade." },
+      { text: "Porque ela só funciona com caneta", feedback: "Ela funciona com dedo." },
+    ] },
+    { type: 'multipla', prompt: "Na capacitância mútua, o que o dedo faz com o sinal de um cruzamento?", options: [
+      { text: "Diminui, porque rouba parte do campo entre a linha e a coluna", correct: true, feedback: "O controlador procura os cruzamentos com sinal menor." },
+      { text: "Aumenta, porque soma capacitância", feedback: "Isso acontece na capacitância própria." },
+      { text: "Não muda", feedback: "Se não mudasse, não haveria como achar o dedo." },
+    ] },
+    { type: 'multipla', prompt: "Qual destas telas funciona com uma luva grossa de trabalho?", options: [
+      { text: "Resistiva", correct: true, feedback: "Ela só precisa de pressão." },
+      { text: "Capacitiva mútua", feedback: "A luva grossa afasta e isola o dedo." },
+      { text: "Capacitiva própria", feedback: "Também depende de um condutor perto do vidro." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A tela **resistiva** é um **divisor de tensão**: a película apertada pega a tensão do ponto, e o **conversor** a transforma em posição.
+- A resistiva aceita qualquer coisa que aperte, mas lê **um toque por vez** e precisa de **calibração**.
+- A **capacitiva** sente a capacitância do dedo numa grade de eletrodos.
+- A **capacitância própria** é rápida, mas gera **fantasmas** com dois dedos; a **mútua** mede cada cruzamento e permite **multitoque**.
+- Luvas, água e canetas comuns atrapalham o toque capacitivo.
+
+Falta entender como a imagem chega a tudo isso, vinda do processador: <LinkAula id="m34-telas-e-displays/09-sinais-de-video" />.

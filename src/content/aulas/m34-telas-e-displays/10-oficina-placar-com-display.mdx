@@ -1,0 +1,133 @@
+---
+titulo: 'Oficina: um placar com display'
+modulo: m34-telas-e-displays
+ordem: 10
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Montar um placar com display de LED de quatro dígitos multiplexado e um LCD de caracteres
+  - Dimensionar os resistores de segmento e os transistores de dígito
+  - Ajustar o contraste do LCD e achar o endereço I²C dele
+  - Diagnosticar defeitos comuns de displays em projetos com microcontrolador
+prerequisitos:
+  - m34-telas-e-displays/02-leds-sete-segmentos-e-multiplexacao
+  - m34-telas-e-displays/04-matriz-ativa
+  - m12-microcontroladores/05-programando-um-microcontrolador
+tags: [oficina, placar, sete segmentos, multiplexação, LCD 16x2, I2C, contraste, diagnóstico, microcontrolador]
+seguranca: baixa-tensao
+---
+
+import PlacarComDefeito from '../../../lessons/m34/PlacarComDefeito.tsx';
+
+Um time de futebol de salão do bairro quer um placar para a quadra: dois números grandes, um para cada time, e os nomes dos times num visor menor. Os botões ficam com o mesário. Esta oficina monta esse placar na protoboard com as duas telas mais comuns em projetos: o display de LED de sete segmentos, da <LinkAula id="m34-telas-e-displays/02-leds-sete-segmentos-e-multiplexacao" />, e o LCD de caracteres de 16 × 2, uma matriz passiva como a da <LinkAula id="m34-telas-e-displays/04-matriz-ativa" />.
+
+## O projeto
+
+- Uma placa de microcontrolador de 5 V, alimentada pelo USB.
+- Um display de LED de **4 dígitos**, cátodo comum: os dois da esquerda para um time, os dois da direita para o outro.
+- **Oito resistores** de 220 Ω, um por linha de segmento, e **quatro transistores** NPN, um por dígito.
+- Dois **botões**, um para cada time.
+- Um **LCD de 16 × 2** com adaptador I²C, para os nomes dos times.
+
+Tudo em 5 V, sem nenhuma ligação com a rede elétrica.
+
+## O display de LED, em números
+
+Cada segmento recebe 5 V menos os 2 V do LED vermelho e uns 0,2 V do transistor saturado, sobre 220 Ω:
+
+$$
+I_{pico} = \frac{5 - 2 - 0{,}2}{220} \approx 12{,}7\,\text{mA}
+$$
+
+Com quatro dígitos em rodízio, cada segmento fica aceso 1/4 do tempo: a corrente média é de uns 3,2 mA, um brilho bom para ambiente interno. Mostrando 8., o comum do dígito puxa 8 × 12,7 ≈ 102 mA: por isso o transistor. A varredura troca de dígito a cada 2,5 ms, numa interrupção de temporizador: cada dígito volta 100 vezes por segundo.
+
+## O LCD de caracteres
+
+O LCD de 16 × 2 tem 32 posições de caractere, cada uma uma matriz de 5 × 8 pontos, e um controlador próprio que guarda o texto e desenha as letras: o microcontrolador só manda os códigos dos caracteres. Ele é uma **matriz passiva** com 16 linhas de pontos, e por isso tem pouco contraste e depende do ajuste certo da tensão nos cristais: é o trimpot de contraste. Sem o ajuste, a tela fica em branco ou cheia de retângulos escuros.
+
+O adaptador I²C soldado atrás dele é um expansor de 8 saídas: transforma os dois fios do I²C nos fios do LCD e da luz de fundo. Cada adaptador tem um endereço no barramento, e os mais comuns saem de fábrica com 0x27 ou 0x3F. O programa precisa usar o endereço certo.
+
+<Callout type="atencao" title="Antes de ligar">
+
+Monte e desmonte com o USB desligado. Confira duas vezes que nenhum comum de dígito vai direto a um pino do microcontrolador e que cada linha de segmento tem o seu resistor. Um segmento ligado direto em 5 V, sem resistor, queima na hora.
+
+</Callout>
+
+## A montagem passo a passo
+
+<Workshop id="placar-com-display" />
+
+## O que medir
+
+| Medida | Valor esperado (típico) |
+| --- | --- |
+| Modo diodo num segmento | Cerca de 1,8 V, e o segmento acende fraquinho |
+| Tensão média sobre um resistor, mostrando 8888 | Cerca de 0,7 V (2,8 V durante 1/4 do tempo) |
+| 5 V na protoboard com 8888 aceso | 4,9 V ou mais |
+| Base de um transistor, no osciloscópio | Pulsos de 2,5 ms a cada 10 ms |
+| Endereço do LCD | 0x27 ou 0x3F |
+
+## Diagnóstico: sete placares com defeito
+
+Na bancada, os defeitos de display se separam em três grupos: alimentação (a tensão cai quando muita coisa acende), ligações (um fio, um resistor, um segmento) e programa (endereço, ordem da varredura, tempo). O primeiro passo é sempre ver qual parte falha: o display de LED, o LCD ou os dois.
+
+<PlacarComDefeito client:visible />
+
+## Exemplo resolvido: a corrente do placar
+
+Quanto o placar puxa do USB, no pior caso? A placa consome uns 50 mA, a luz de fundo do LCD uns 20 mA e o controlador do LCD uns 2 mA, valores típicos.
+
+**1. Display de LED.** O pior caso é 8888 com os pontos: em cada instante, um dígito com oito segmentos acesos, 8 × 12,7 mA ≈ 102 mA. Como só um dígito acende por vez, esse é também o pico do display todo.
+
+**2. Total.** $102 + 50 + 20 + 2 = 174\,\text{mA}$, bem abaixo dos 500 mA de uma porta USB comum.
+
+**3. Pinos do microcontrolador.** Cada pino de segmento entrega 12,7 mA, abaixo dos uns 20 mA que um pino aguenta. Os oito juntos somam 102 mA saindo do microcontrolador, dentro do limite total típico das placas de 5 V (perto de 200 mA). Se o display fosse maior, com mais corrente por segmento, as linhas de segmento também precisariam de transistores ou de um chip de acionamento.
+
+<RealCase title="O placar da quadra que apagava no gol">
+
+Na primeira partida, o placar montado na protoboard funcionava bem até um time chegar a 18 e o outro a 8: o LCD apagava e voltava sem os nomes. Com o multímetro, a tensão na protoboard caía para 4,3 V com 8888 aceso. O microcontrolador estava ligado a uma extensão USB de 3 m, fina, com um carregador velho. O pico de 100 mA do display derrubava a tensão, e o controlador do LCD reiniciava abaixo de uns 4,5 V. Com um carregador de 5 V e 1 A e um cabo curto, a tensão ficou em 4,95 V e o problema sumiu. É a sétima falha do diagnóstico acima.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Esquecer o resistor de um segmento** ou pôr um só no comum: segmento queimado ou brilho desigual.
+- **Ligar o comum direto ao pino**: o pino passa do limite com 8. aceso.
+- **Não ajustar o contraste** e concluir que o LCD está ruim.
+- **Usar o endereço I²C do exemplo** sem conferir o do seu adaptador.
+- **Fazer a varredura no laço principal**, junto com a escrita no LCD: o display cintila.
+- **Alimentar por cabo fino e comprido**: a tensão cai nos picos. Para um placar fixo na quadra, use uma fonte de 5 V própria, com a parte ligada à rede fechada numa caixa e instalada por quem conhece a instalação elétrica.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Com 5 V, LED de 2 V, transistor de 0,2 V e resistor de 220 Ω, qual a corrente de pico do segmento, em mA?", answer: 12.7, tolerance: 0.2, unit: "mA", explanation: "(5 − 2 − 0,2) / 220 = 0,0127 A." },
+    { type: 'numerica', prompt: "A varredura troca de dígito a cada 2,5 ms com 4 dígitos. Quantas vezes por segundo cada dígito acende?", answer: 100, tolerance: 0, explanation: "Uma volta completa leva 4 × 2,5 = 10 ms: 100 voltas por segundo." },
+    { type: 'multipla', prompt: "O LCD acende a luz de fundo e mostra uma fileira de blocos escuros, gire o contraste como girar. O que conferir primeiro?", options: [
+      { text: "O endereço I²C do programa e os fios SDA e SCL", correct: true, feedback: "Os blocos indicam LCD ligado mas nunca iniciado." },
+      { text: "Os resistores dos segmentos do display de LED", feedback: "O display de LED não tem relação com o LCD." },
+      { text: "A tensão da rede", feedback: "O placar é todo em 5 V pelo USB." },
+    ] },
+    { type: 'multipla', prompt: "Por que o LCD de 16 × 2 tem um trimpot de contraste?", options: [
+      { text: "Porque é uma matriz passiva com pouca margem entre ligado e desligado", correct: true, feedback: "A tensão nos cristais precisa ficar no ponto certo do limiar." },
+      { text: "Para ajustar o brilho da luz de fundo", feedback: "A luz de fundo é outra coisa." },
+      { text: "Para escolher o endereço I²C", feedback: "O endereço é escolhido por pontes de solda no adaptador." },
+    ] },
+    { type: 'multipla', prompt: "Cada dígito mostra uma sombra fraca do número do vizinho. Qual a correção?", options: [
+      { text: "Apagar todos os dígitos antes de trocar os segmentos, e só então acender o próximo", correct: true, feedback: "Assim o dígito novo nunca mostra os segmentos velhos." },
+      { text: "Trocar os resistores por valores maiores", feedback: "O brilho cai, mas a sombra continua." },
+      { text: "Aumentar a tensão do USB", feedback: "Não tem relação com a sombra." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O display de LED de 4 dígitos usa **8 resistores de segmento**, **4 transistores de dígito** e **varredura numa interrupção**.
+- O **LCD de caracteres** é uma matriz passiva: precisa do **ajuste de contraste** e do **endereço I²C** certo.
+- Meça a **tensão de 5 V com tudo aceso**: picos de corrente derrubam cabos fracos.
+- Diagnostique separando **alimentação**, **ligações** e **programa**.
+- Guarde as medidas de referência para comparar quando algo falhar.
+
+Fim do módulo. Para ir além, a <LinkAula id="m27-conserto-de-celulares/07-tela-toque-e-cabos-flat" /> mostra como trocar e diagnosticar telas de celular, e a <LinkAula id="m18-eletrodomesticos/09-fontes-chaveadas-e-tv-led" /> mostra a fonte e a luz de fundo de uma TV.

@@ -1,0 +1,127 @@
+---
+titulo: Papel eletrônico
+modulo: m34-telas-e-displays
+ordem: 7
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Explicar como as microcápsulas do papel eletrônico formam preto, branco e cinza
+  - Relacionar a polaridade e a duração dos pulsos com o movimento das partículas
+  - Explicar por que o papel eletrônico guarda a imagem sem energia
+  - Explicar o fantasma, a atualização completa e o efeito do frio
+prerequisitos:
+  - m34-telas-e-displays/04-matriz-ativa
+  - m01-eletricidade-do-zero/01-atomos-eletrons-e-carga
+tags: [papel eletrônico, e-ink, eletroforese, microcápsula, leitor de livros, etiqueta eletrônica, fantasma, biestável]
+seguranca: nenhum
+---
+
+import PapelEletronico from '../../../lessons/m34/PapelEletronico.tsx';
+
+No supermercado, as etiquetas de preço de algumas prateleiras são telinhas cinza, sem pilha à vista, que mudam o preço sozinhas de madrugada. Um leitor de livros digitais dura semanas com uma carga e se lê no sol como papel. E, se você tirar a bateria de um deles, a última página continua lá, parada, por meses. Essa tela não tem luz, não tem cristal líquido e não gasta nada para mostrar a imagem.
+
+## Tinta que se move
+
+O <Term id="papel-eletronico">papel eletrônico</Term> mais comum é uma camada de **microcápsulas**, cada uma com uns 40 µm (menos que a espessura de um fio de cabelo), presas numa cola transparente entre duas folhas com eletrodos. Dentro de cada cápsula há um fluido transparente com dois tipos de partículas:
+
+- **brancas**, de dióxido de titânio (o pigmento da tinta branca), com carga **positiva**;
+- **pretas**, de pigmento de carbono, com carga **negativa**.
+
+O eletrodo de cima é transparente e comum a toda a tela. Embaixo, cada pixel tem o seu eletrodo, ligado a um TFT de matriz ativa como o da <LinkAula id="m34-telas-e-displays/04-matriz-ativa" />.
+
+Quando o eletrodo do pixel fica **positivo** em relação ao de cima, ele empurra as partículas brancas, positivas, para cima, e puxa as pretas, negativas, para baixo: o pixel fica **branco** visto da frente. Com o eletrodo **negativo**, o contrário: preto. É a <Term id="eletroforese">eletroforese</Term>, o movimento de partículas carregadas num fluido por causa de um campo elétrico, como as cargas da <LinkAula id="m01-eletricidade-do-zero/01-atomos-eletrons-e-carga" />, que se atraem e se repelem.
+
+<Model3D
+  part="e-paper"
+  annotations
+  caption="Papel eletrônico ampliado umas mil vezes, com três pixels: um branco, um preto e um cinza. Em cada microcápsula, as partículas brancas e pretas ficam do lado para onde o campo elétrico as empurrou."
+/>
+
+## A imagem fica sem energia
+
+Quando a tensão acaba, as partículas param onde estão. O fluido é viscoso e elas grudam levemente nas paredes da cápsula: a imagem fica. Por isso o papel eletrônico é **biestável**: ele só gasta energia para **mudar** a imagem, nunca para mantê-la.
+
+Isso muda a conta de consumo. Um leitor de livros gasta energia a cada virada de página, uma vez a cada um ou dois minutos de leitura, e mais nada. Uma etiqueta de prateleira que muda de preço uma vez por dia funciona anos com uma bateria de botão. E como a tela reflete a luz do ambiente, como uma folha de papel, quanto mais sol, melhor ela fica.
+
+## Os tons de cinza e o tempo
+
+Para fazer cinza, a tela não deixa as partículas no meio da cápsula por mágica: ela aplica um pulso **mais curto**, que move as partículas só uma parte do caminho. O tom final depende da polaridade, da tensão (tipicamente ±15 V) e da **duração** do pulso. Atravessar a cápsula inteira leva algumas centenas de milissegundos, por isso o papel eletrônico é lento: não serve para vídeo.
+
+As partículas também têm "memória". Quando estão paradas num dos lados da cápsula há algum tempo, demoram a desgrudar; no meio do caminho, andam mais solto. O mesmo pulso, aplicado a pixels que começaram em lugares diferentes, leva cada um a um tom diferente.
+
+## Explore: três cápsulas, um pulso
+
+<PapelEletronico client:visible />
+
+As três cápsulas começam branca, cinza e preta. Com a atualização **rápida**, clique em **Pintar de branco**. Recomece e faça o mesmo com a atualização **completa**. Depois baixe a temperatura para 5 °C e repita com a rápida.
+
+**O que você deve ter visto.** A atualização rápida leva 0,2 s, e a cápsula que era branca continua branca, mas a que era preta só chega a uns 72 % do caminho: fica cinza-clara. Onde havia uma letra preta, sobra uma sombra dela: o **fantasma**. A atualização completa leva a cápsula para o branco, para o preto e de volta, e só então para a cor final. Todas terminam iguais, mas a tela pisca e a troca leva cerca de 1,1 s. No frio, a 5 °C, as partículas ficam umas quatro vezes mais lentas e o pulso rápido quase não move a cápsula preta.
+
+É por isso que o leitor de livros pisca preto de tempos em tempos: a cada algumas páginas, ele faz uma atualização completa para apagar os fantasmas acumulados. E é por isso que o controlador da tela mede a temperatura e escolhe a forma de onda certa para cada situação.
+
+## Cores e outros usos
+
+Existem papéis eletrônicos coloridos de dois tipos: com um filtro de cores por cima de cápsulas preto e brancas (as cores ficam pálidas), ou com partículas de três ou quatro cores na mesma cápsula, cada uma com carga e velocidade diferentes (as cores ficam boas, mas a troca leva segundos). Fora dos leitores, o papel eletrônico aparece em etiquetas de prateleira, crachás, placas de sala de reunião, painéis de ponto de ônibus alimentados por energia solar e relógios de pulso.
+
+## Exemplo resolvido: a etiqueta de prateleira
+
+Uma etiqueta de prateleira gasta 2 mJ por atualização da tela, mais 0,5 mJ para receber o preço pelo rádio, e muda 4 vezes por dia. Fora isso, o circuito dorme e consome 1 µA a 3 V. Quanto dura uma bateria de botão de 220 mAh a 3 V? Os valores são típicos.
+
+**1. Energia da bateria.** $0{,}22\,\text{Ah} \times 3\,\text{V} = 0{,}66\,\text{Wh} = 2.376\,\text{J}$.
+
+**2. Atualizações por dia.** $4 \times (2 + 0{,}5)\,\text{mJ} = 10\,\text{mJ}$.
+
+**3. Sono por dia.** $1\,\mu\text{A} \times 3\,\text{V} = 3\,\mu\text{W}$; em 86.400 s, $0{,}26\,\text{J}$.
+
+**4. Duração.** $2.376 / (0{,}01 + 0{,}26) \approx 8.800$ dias, mais de 20 anos em teoria. Na prática, a bateria perde carga sozinha antes disso, e o rádio acorda para escutar com mais frequência: as etiquetas costumam ser anunciadas para 5 a 10 anos. Repare que quem domina o gasto é o circuito dormindo, não a tela.
+
+<RealCase title="O leitor de livros que ficou com a página marcada">
+
+Uma leitora reclamou que o leitor de livros mostrava, por cima de cada página, o desenho fraquinho da capa do livro anterior. Nas configurações, a atualização completa estava marcada para "nunca", para a tela não piscar. Com a opção de atualizar a cada 6 páginas, o fantasma sumiu. O leitor também tinha passado a noite no carro, no frio: abaixo de uns 0 °C, a tela fica lenta e os fantasmas aumentam até ela esquentar de novo.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que a tela está travada porque a imagem continua sem bateria.** É o normal do papel eletrônico: a última imagem fica.
+- **Desligar a atualização completa para sempre.** Os fantasmas se acumulam; deixe a tela piscar de vez em quando.
+- **Usar no frio intenso esperando a mesma velocidade.** As partículas ficam lentas; a tela volta ao normal ao esquentar.
+- **Pressionar com força ou dobrar além do permitido.** As cápsulas estouram e aparecem pontos que não mudam mais.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Com o eletrodo do pixel positivo em relação ao de cima, o pixel fica:", options: [
+      { text: "Branco, porque as partículas brancas positivas são empurradas para cima", correct: true, feedback: "Cargas iguais se repelem." },
+      { text: "Preto, porque as partículas pretas sobem", feedback: "As pretas, negativas, são puxadas para baixo." },
+      { text: "Cinza, sempre", feedback: "O cinza depende de um pulso curto." },
+    ] },
+    { type: 'multipla', prompt: "Por que o papel eletrônico não gasta energia para manter a imagem?", options: [
+      { text: "Porque as partículas ficam paradas onde estão quando a tensão acaba", correct: true, feedback: "Ele é biestável." },
+      { text: "Porque tem uma bateria interna em cada cápsula", feedback: "Não há bateria nas cápsulas." },
+      { text: "Porque usa luz de fundo de baixo consumo", feedback: "Ele não tem luz de fundo; reflete a luz do ambiente." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve a atualização completa, que faz a tela piscar?", options: [
+      { text: "Para levar todos os pixels ao mesmo ponto de partida e apagar os fantasmas", correct: true, feedback: "Depois do preto e do branco, todos chegam iguais à cor final." },
+      { text: "Para recarregar as partículas", feedback: "As partículas não descarregam." },
+      { text: "Para testar a tela", feedback: "Ela faz parte do uso normal." },
+    ] },
+    { type: 'numerica', prompt: "Um leitor gasta 3 mJ por página e a pessoa vira 300 páginas por dia. Quanta energia a tela gasta por dia, em joules?", answer: 0.9, tolerance: 0.01, unit: "J", explanation: "300 × 3 mJ = 900 mJ = 0,9 J." },
+    { type: 'multipla', prompt: "No frio, o que acontece com a tela de papel eletrônico?", options: [
+      { text: "Fica mais lenta e com mais fantasmas, até esquentar", correct: true, feedback: "O fluido fica mais viscoso e as partículas andam menos com o mesmo pulso." },
+      { text: "Fica preta, como o LCD no calor", feedback: "Isso é do cristal líquido aquecido." },
+      { text: "Nada muda", feedback: "O movimento das partículas depende da temperatura." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O **papel eletrônico** tem **microcápsulas** com partículas **brancas positivas** e **pretas negativas**.
+- A **polaridade** do eletrodo do pixel escolhe a cor; a **duração** do pulso, o tom de cinza.
+- A imagem **fica sem energia**: a tela só gasta para mudar.
+- O mesmo pulso leva pixels com histórias diferentes a tons diferentes: o **fantasma**, apagado pela **atualização completa**.
+- É **lento** e fica mais lento no **frio**.
+
+E para a tela saber onde está o dedo: <LinkAula id="m34-telas-e-displays/08-toque-resistivo-e-capacitivo" />.

@@ -1,0 +1,162 @@
+---
+titulo: 'A matriz ativa: um transistor por subpixel'
+modulo: m34-telas-e-displays
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como linhas e colunas endereçam milhões de subpixels com poucos fios
+  - Mostrar por que a matriz passiva perde contraste quando as linhas aumentam
+  - Descrever o subpixel de matriz ativa, com transistor de filme fino e capacitor de armazenamento
+  - Comparar os painéis TN, IPS e VA
+prerequisitos:
+  - m34-telas-e-displays/03-cristal-liquido
+  - m09-semicondutores/08-mosfet
+  - m04-passivos/04-circuito-rc
+tags: [LCD, matriz ativa, matriz passiva, TFT, transistor de filme fino, IPS, VA, TN, varredura, pixel morto]
+seguranca: nenhum
+---
+
+import MatrizPassiva from '../../../lessons/m34/MatrizPassiva.tsx';
+
+Uma TV 4K tem quase 25 milhões de subpixels. Se cada um tivesse o próprio fio até a placa, a TV precisaria de um cabo mais grosso que ela. O monitor da sua mesa resolve isso com uns poucos milhares de fios, alguns chips colados nas bordas do vidro e um transistor microscópico atrás de cada subpixel.
+
+## Linhas e colunas
+
+A ideia é a mesma da matriz de LEDs da aula anterior: os eletrodos de um vidro são faixas horizontais (as **linhas**) e os do outro, faixas verticais (as **colunas**). Cada subpixel fica num cruzamento. A tela escreve uma linha de cada vez: seleciona a linha e, ao mesmo tempo, põe em cada coluna a tensão que o subpixel daquela coluna deve receber. Depois passa à linha seguinte. Uma tela Full HD tem 1080 linhas e 1920 × 3 = 5760 colunas: são 6840 fios no lugar de mais de 6 milhões.
+
+Com 1080 linhas a 60 quadros por segundo, cada linha tem pouco tempo para ser escrita:
+
+$$
+t_{linha} = \frac{1}{N \cdot f} = \frac{1}{1080 \cdot 60} \approx 15{,}4\,\mu\text{s}
+$$
+
+## A matriz passiva
+
+No jeito mais simples, a <Term id="matriz-passiva">matriz passiva</Term>, não há nada além dos eletrodos. O cristal de cada cruzamento recebe a tensão da sua coluna o tempo todo, mas a tensão certa só durante 1/N do quadro, enquanto a sua linha está selecionada. No resto do tempo ele recebe as tensões pensadas para os outros subpixels da mesma coluna.
+
+Como o cristal responde à tensão **eficaz** do quadro inteiro, isso tem um limite matemático. O melhor que se consegue, com N linhas, é esta razão entre a tensão eficaz de um subpixel que deve ficar escuro e a de um que deve ficar claro:
+
+$$
+\frac{V_{lig}}{V_{desl}} = \sqrt{\frac{\sqrt{N} + 1}{\sqrt{N} - 1}}
+$$
+
+Com 16 linhas, a razão é 1,29; com 240, só 1,07. Se o subpixel desligado fica logo abaixo do limiar do cristal, o ligado mal passa dele.
+
+## Explore: quantas linhas cabem
+
+<MatrizPassiva client:visible />
+
+Na matriz passiva, comece com 8 linhas e vá aumentando até 1080. Anote o contraste em cada passo. Depois troque para matriz ativa.
+
+**O que você deve ter visto.** Com 8 linhas, o contraste é de uns 5:1; com 16, cerca de 2:1, como num display de caracteres de 16 × 2 (por isso eles têm o trimpot de contraste); com 64, 1,3:1; com 240, praticamente não há imagem. Com a matriz ativa, o contraste não depende mais do número de linhas e chega aos 1.000:1 típicos de um LCD. Os celulares e notebooks dos anos 1990 usavam matrizes passivas com um cristal de curva mais íngreme (o STN) para ir até umas 480 linhas, com imagem lavada, cores pobres e rastros no movimento.
+
+## A matriz ativa
+
+A <Term id="matriz-ativa">matriz ativa</Term> põe uma chave em cada subpixel: um <Term id="tft">transistor de filme fino</Term> (TFT), um MOSFET feito de camadas de silício de poucos décimos de micrômetro depositadas direto no vidro. Junto dele há um pequeno **capacitor de armazenamento**.
+
+- O **gate** de todos os TFTs de uma linha vai à mesma **linha de varredura** (*gate line*).
+- O **dreno** de todos os TFTs de uma coluna vai à mesma **linha de dados** (*data line* ou *source line*).
+- A **fonte** de cada TFT vai ao eletrodo do seu subpixel e ao capacitor.
+
+Quando a linha é selecionada, o gate sobe e todos os TFTs dela conduzem: cada subpixel se carrega com a tensão da sua coluna. Quando a linha é desselecionada, o gate desce bem abaixo de zero, os TFTs cortam e o capacitor **guarda** a tensão até o próximo quadro. Cada subpixel recebe a tensão certa o quadro inteiro, e não só 1/N dele.
+
+<Model3D
+  part="lcd-pixel"
+  props={{ red: 0.2, green: 1, blue: 0.6 }}
+  explode
+  annotations
+  caption="O mesmo pixel ampliado, com as camadas separadas. No vidro de baixo ficam o TFT de cada subpixel, no canto, o eletrodo transparente e as linhas de varredura e de dados, de metal."
+/>
+
+## Explore: um subpixel na bancada
+
+<Simulation circuit="m34/subpixel-tft" instruments={['osciloscopio']} />
+
+A simulação roda 20 vezes mais devagar que o tempo real, e a linha fica selecionada 1/10 do quadro para dar para ver (numa tela de verdade, 1/1.080). No osciloscópio, compare a linha de varredura com a tensão no pixel. Mude a tensão de dados: quando a tensão do pixel acompanha? Depois troque a isolação do pixel para "vazando".
+
+**O que você deve ter visto.** O pixel só muda durante o pulso da linha de varredura; no resto do quadro fica parado, mesmo que você mexa na linha de dados. Com isolação boa, ele guarda os 4 V até o pulso seguinte. Vazando, cai para cerca da metade antes do próximo pulso: o subpixel clareia e escurece 60 vezes por segundo, e a tela cintila naquele ponto. É por isso que o capacitor de armazenamento existe: a capacitância do cristal sozinha é pequena demais para segurar a tensão contra os vazamentos.
+
+Repare também nos níveis da linha de varredura: +15 V para ligar e −5 V para desligar. O TFT é um MOSFET de canal N; para passar até 5 V para o pixel, o gate precisa ficar bem acima disso, e para cortar com o pixel em qualquer tensão, bem abaixo.
+
+<DeepDive title="E a tensão alternada?">
+
+Como na aula anterior, o cristal não pode ficar com tensão contínua. A tela inverte a polaridade de cada subpixel em relação ao eletrodo comum a cada quadro: num quadro o pixel vai a +4 V, no seguinte a −4 V, com o mesmo tom de cinza. Para que a tela não pisque com isso, os vizinhos são invertidos em fases opostas, como um tabuleiro de xadrez (inversão por ponto) ou por linhas alternadas. Um eletrodo comum desajustado faz os quadros positivos e negativos ficarem diferentes, e a tela cintila de leve em cinzas médios, um defeito que os técnicos chamam de *flicker*.
+
+</DeepDive>
+
+## Os chips nas bordas
+
+Os TFTs ficam no vidro, mas alguém precisa gerar os pulsos das linhas e as tensões das colunas. Nas bordas da tela há:
+
+- **Drivers de gate**: geram os pulsos de cada linha em sequência. Em muitas telas modernas, são circuitos feitos de TFTs no próprio vidro.
+- **Drivers de fonte** (de coluna): conversores digital-analógicos, um por coluna, que transformam o número de cada subpixel na tensão certa. Ficam em chips soldados em filmes flexíveis (COF) colados na borda do vidro.
+- **Controlador de tempo** (T-Con): recebe a imagem e distribui os dados para os drivers, no tempo certo. O assunto volta na <LinkAula id="m34-telas-e-displays/09-sinais-de-video" />.
+
+## TN, IPS e VA
+
+A célula torcida da aula anterior foi a primeira matriz ativa, mas tem um defeito: vista de lado, de cima ou de baixo, as cores mudam e até se invertem. Duas outras arrumações de cristal resolveram isso:
+
+| Painel | Como as moléculas se movem | Ponto forte | Ponto fraco |
+| --- | --- | --- | --- |
+| TN (torcido) | Ficam em pé com a tensão | Rápido e barato | Cores mudam com o ângulo |
+| <Term id="ips">IPS</Term> | Giram deitadas, num plano paralelo ao vidro | Cores iguais de qualquer ângulo | Preto acinzentado, uns 1.000:1 |
+| VA (vertical) | Começam em pé e deitam com a tensão | Preto profundo, 3.000:1 a 5.000:1 | Mais lento nas transições escuras |
+
+Celulares com LCD, monitores para foto e notebooks usam IPS; TVs usam muito VA; monitores baratos para jogo ainda usam TN.
+
+## Exemplo resolvido: quanto tempo para carregar um subpixel
+
+Um monitor Full HD a 60 Hz tem 15,4 µs por linha. Um TFT ligado se comporta como um resistor de uns 1 MΩ (típico de silício amorfo), e o subpixel, com o capacitor de armazenamento, tem uns 0,5 pF. Dá tempo?
+
+**1. Constante de tempo.** $\tau = R \cdot C = 10^6 \cdot 0{,}5 \times 10^{-12} = 0{,}5\,\mu\text{s}$.
+
+**2. Carga em 15,4 µs.** São mais de 30 constantes de tempo: o capacitor chega à tensão da coluna com sobra, como você viu no <LinkAula id="m04-passivos/04-circuito-rc" />.
+
+**3. A 240 Hz em 4K.** São 2160 linhas a 240 Hz: $1/(2160 \cdot 240) \approx 1{,}9\,\mu\text{s}$ por linha, menos de 4 constantes de tempo. Por isso telas muito rápidas usam TFTs de silício policristalino ou de óxido, que conduzem dezenas de vezes melhor.
+
+<RealCase title="O pixel aceso no monitor novo">
+
+Um designer recebeu um monitor novo com um ponto verde aceso perto do centro, que não sumia com nenhuma imagem. É um **pixel preso**: o TFT daquele subpixel verde está em curto ou o subpixel perdeu a isolação, e ele fica com a tensão que o deixa claro (numa tela normalmente branca, sem tensão). O contrário, um ponto sempre preto, é um **pixel morto**. Não há conserto na bancada: o TFT está dentro do vidro. Os fabricantes definem quantos pixels defeituosos aceitam por tela; acima disso, é troca na garantia. Os aplicativos que piscam cores rapidamente às vezes destravam um subpixel lento, mas não um TFT defeituoso.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que a imagem é mantida pela corrente.** Ela é mantida pela carga guardada em cada capacitor; o cristal quase não consome.
+- **Confundir pixel morto com sujeira ou com a película.** Um pixel morto acompanha a tela; a sujeira muda de lugar quando você move a cabeça ou limpa.
+- **Pressionar uma tela LCD para testar.** O vidro do TFT é fino e as linhas de metal são microscópicas: uma pressão pode romper uma linha e criar uma faixa permanente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Uma tela de 720 linhas a 60 Hz. Quanto tempo tem cada linha para ser escrita, em microssegundos?", answer: 23.1, tolerance: 0.2, unit: "µs", explanation: "1 / (720 × 60) = 23,1 µs." },
+    { type: 'numerica', prompt: "Quantos fios de linha e de coluna tem uma tela colorida de 1280 × 720?", answer: 4560, tolerance: 0, explanation: "1280 × 3 = 3840 colunas, mais 720 linhas: 4560 fios." },
+    { type: 'multipla', prompt: "Por que a matriz passiva perde contraste com muitas linhas?", options: [
+      { text: "Cada subpixel só recebe a tensão certa 1/N do tempo, e o cristal responde à tensão eficaz do quadro todo", correct: true, feedback: "A diferença entre ligado e desligado encolhe com N." },
+      { text: "Porque os fios ficam compridos demais", feedback: "A resistência dos fios não é o limite principal." },
+      { text: "Porque a luz de fundo fica fraca", feedback: "A luz de fundo não depende do número de linhas." },
+    ] },
+    { type: 'multipla', prompt: "Na matriz ativa, o que guarda a tensão do subpixel entre um quadro e outro?", options: [
+      { text: "O capacitor de armazenamento, com o TFT cortado", correct: true, feedback: "O TFT isola o capacitor da linha de dados." },
+      { text: "A linha de dados, que fica ligada o quadro inteiro", feedback: "A linha de dados muda a cada linha escrita." },
+      { text: "A luz de fundo", feedback: "A luz de fundo não guarda nada." },
+    ] },
+    { type: 'multipla', prompt: "Qual painel mantém as cores iguais quando visto de lado?", options: [
+      { text: "IPS", correct: true, feedback: "As moléculas giram deitadas, num plano paralelo ao vidro." },
+      { text: "TN", feedback: "O TN é o que mais muda com o ângulo." },
+      { text: "Matriz passiva STN", feedback: "Esse muda ainda mais." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Linhas e colunas endereçam milhões de subpixels com milhares de fios; a tela escreve **uma linha de cada vez**.
+- Na **matriz passiva**, o contraste cai com o número de linhas: o limite é a razão $\sqrt{(\sqrt{N}+1)/(\sqrt{N}-1)}$.
+- Na **matriz ativa**, um **TFT** e um **capacitor de armazenamento** em cada subpixel guardam a tensão até o próximo quadro.
+- A linha de varredura liga o TFT com tensão bem positiva e corta com tensão negativa; a polaridade do pixel é **invertida** a cada quadro.
+- **TN**, **IPS** e **VA** trocam velocidade, ângulo de visão e contraste.
+
+O LCD só filtra. A luz vem de trás: <LinkAula id="m34-telas-e-displays/05-luz-de-fundo-e-escurecimento-local" />.

@@ -1,0 +1,117 @@
+/* Module 34: screens and displays widgets. */
+
+.m34__tela {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+  font-family: var(--font-sans);
+}
+.m34__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m34__numero {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m34__numero span {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m34__numero strong {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m34__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m34__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.m34__passos {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+}
+
+.m34__passos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.m34__passos li span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m34__registro {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m34__tela text {
+  fill: #9aa5ad;
+  font-size: 11px;
+}
+
+.m34__tela .m34__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m34__tela .m34__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m34__tela .m34__marca {
+  stroke: #ff6a4a;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+.m34__amostra {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 1rem;
+  align-items: center;
+}
+
+.m34__cor {
+  aspect-ratio: 1;
+  max-width: 10rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+
+.m34__grade-toque button {
+  cursor: pointer;
+}
