@@ -1,0 +1,133 @@
+---
+titulo: 'GPS: a posição pelos satélites'
+modulo: m31-eletronica-de-satelites
+ordem: 8
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como um receptor calcula a posição pelo tempo que o sinal leva de cada satélite
+  - Explicar por que são necessários quatro satélites, e não três
+  - Explicar como um sinal abaixo do ruído é recebido
+  - Ligar um módulo GNSS a um microcontrolador e reconhecer os problemas comuns
+prerequisitos:
+  - m12-microcontroladores/03-sensores
+  - m31-eletronica-de-satelites/05-comunicacao-com-a-terra
+tags: [GPS, GNSS, pseudodistância, relógio atômico, espalhamento espectral, NMEA, antena ativa, multipercurso]
+seguranca: baixa-tensao
+---
+
+import Trilateracao from '../../../lessons/m31/Trilateracao.tsx';
+
+O módulo de GPS de R$ 30 que você liga num microcontrolador diz onde está, com erro de poucos metros, ouvindo satélites a 20.000 km que transmitem com a potência de uma lâmpada de geladeira. Ele não manda nada para os satélites; só escuta. E o que ele escuta não é a posição, é a hora.
+
+## A posição a partir da hora
+
+Cada satélite de navegação tem relógios atômicos a bordo e transmite, sem parar, "sou o satélite tal, estou neste ponto da órbita, e agora são tantas horas, minutos, segundos e nanossegundos". O receptor anota quando o sinal chegou. Como o sinal anda à velocidade da luz, o atraso vira distância:
+
+$$
+d = c \cdot (t_{chegada} - t_{envio})
+$$
+
+com $c$ = 299.792 km/s. Um microssegundo de atraso são 300 m; um nanossegundo, 30 cm.
+
+Com a distância a um satélite, você sabe que está em algum ponto de uma esfera em volta dele. Com dois, no círculo onde as esferas se cruzam. Com três, em dois pontos, e um deles fica no espaço. Isso é a **trilateração**.
+
+## O relógio do receptor
+
+Há um problema: o relógio do módulo de R$ 30 é um cristal de quartzo, não um relógio atômico. Um erro de um milésimo de segundo vira 300 km. Então o receptor não mede distâncias de verdade, e sim <Term id="pseudodistancia">pseudodistâncias</Term>: a distância verdadeira mais um mesmo erro, $c \cdot \Delta t$, igual para todos os satélites, porque o erro está no relógio do receptor.
+
+$$
+\rho_i = d_i + c\,\Delta t
+$$
+
+O erro do relógio vira mais uma incógnita. Em três dimensões, são quatro incógnitas (as três coordenadas e $\Delta t$), e por isso o receptor precisa de **quatro satélites**. De brinde, ele sai com a hora certa, com precisão de dezenas de nanossegundos: muitas redes de celular e de energia usam o GPS como relógio.
+
+## Explore: acerte o relógio
+
+<Trilateracao client:visible />
+
+Este é um corte plano da Terra: com duas coordenadas e o relógio, três satélites bastam, como quatro bastam no espaço. A vista mostra 180 km de largura em volta do receptor, e os três arcos são as distâncias medidas.
+
+Comece sem descontar nada do relógio. Leve o desconto devagar até 50 µs e depois procure o ponto em que os arcos se encontram. Por fim, aperte **Resolver como o receptor**.
+
+**O que você deve ter visto.** Sem desconto, os três arcos formam um triângulo de uns 24 km, e a posição calculada (o centro dele) fica a uns 31 km da verdadeira. Com 50 µs, o triângulo encolhe para uns 10 km. Em 87 µs, os três arcos passam pelo mesmo ponto: era o adiantamento do relógio. O receptor faz exatamente isso, com contas em vez de tentativas, várias vezes por segundo.
+
+## Exemplo resolvido: um relógio 1 ms errado
+
+O relógio de um receptor está 1 ms adiantado. Quanto as pseudodistâncias saem longas?
+
+$$
+c \cdot \Delta t = 299.792\ \text{km/s} \cdot 0{,}001\ \text{s} \approx 300\ \text{km}
+$$
+
+Todas as quatro (ou mais) saem 300 km mais longas. Resolvendo as quatro equações juntas, o receptor acha a posição e descobre os 300 km do relógio. Se ele ignorasse o relógio e usasse só três satélites, erraria a posição em centenas de quilômetros.
+
+## Um sinal abaixo do ruído
+
+O sinal civil de GPS chega com uns −130 dBm, típico. Na largura de uns 2 MHz que ele ocupa, o ruído térmico vale uns $-174 + 10\log_{10}(2 \cdot 10^6) \approx -111$ dBm. O sinal está quase 20 dB **abaixo** do ruído. Como o receptor o encontra?
+
+Cada satélite multiplica os dados (só 50 bits por segundo) por um código próprio de 1.023 "chips" que se repete a cada milissegundo. É o **espalhamento espectral**: o sinal fica largo e baixinho, parecido com ruído. O receptor conhece o código de cada satélite, gera uma cópia e a desliza no tempo até ela casar com o que chega. Quando casa, a energia de milhares de chips se soma, e o ruído, que não casa com nada, não. O ganho dessa correlação passa de 40 dB, típico. De quebra, o ponto exato em que o código casa é a medida de tempo de chegada.
+
+Todos os satélites de GPS transmitem na **mesma frequência** (1.575,42 MHz no sinal civil principal): o código separa um do outro. Hoje um módulo comum ouve várias constelações de <Term id="gnss">GNSS</Term> ao mesmo tempo: GPS, o russo GLONASS, o europeu Galileo e o chinês BeiDou. Mais satélites no céu, posição mais rápida e mais firme.
+
+## Relógios que andam mais rápido lá em cima
+
+Os relógios dos satélites estão mais longe da gravidade da Terra, o que os faz andar mais rápido, e se movem depressa, o que os faz andar mais devagar. Somando as duas correções da relatividade, eles adiantam uns 38 µs por dia em relação aos relógios daqui. Sem compensação, o erro passaria de 10 km por dia. Os relógios são ajustados antes do lançamento para andar um pouco mais devagar, e a conta fecha.
+
+## O módulo na sua bancada
+
+Um módulo GNSS para microcontrolador tem o receptor, um cristal, uma memória que guarda as órbitas e uma pequena bateria para lembrar a hora. Ele fala por <Term id="uart">UART</Term>, a 9.600 bit/s típico, mandando linhas de texto no formato NMEA, como esta:
+
+```
+$GPGGA,142310.00,2332.81000,S,04638.29000,W,1,08,0.9,760.0,M,-5.0,M,,*75
+```
+
+Ela traz a hora (14:23:10 UTC), a latitude (23° 32,81′ sul), a longitude (46° 38,29′ oeste), se há posição válida (1), quantos satélites estão em uso (8), a qualidade da geometria e a altitude (760 m).
+
+<RealCase title="O rastreador que não achava satélites">
+
+Um rastreador de moto feito com microcontrolador e módulo GPS funcionava na janela da oficina e falhava dentro do baú. Três coisas juntas: o baú de chapa bloqueava o céu, a antena cerâmica (*patch*) estava de cabeça para baixo, e o regulador de 3,3 V chaveado ficava colado ao módulo, espalhando ruído na faixa de 1,5 GHz. A solução foi uma antena ativa (com amplificador embutido, alimentada pelo próprio cabo) presa por baixo do banco, com céu à vista pela carenagem de plástico, e o módulo afastado do regulador. A primeira posição, que demorava vários minutos, passou a sair em menos de 30 segundos.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Testar dentro de casa.** Laje de concreto e telhado metálico bloqueiam o sinal; perto da janela, só parte do céu aparece.
+- **Antena patch virada para baixo ou sem plano de terra.** A face cerâmica aponta para o céu, sobre uma área de cobre.
+- **Ruído na placa.** Fontes chaveadas e o próprio microcontrolador perto da antena reduzem muito a sensibilidade.
+- **Confiar cegamente em cidades com prédios altos.** O sinal refletido nas fachadas chega atrasado (multipercurso) e a posição pula dezenas de metros.
+- **Esperar posição em um segundo na primeira vez.** Sem as órbitas guardadas, o módulo precisa baixá-las dos próprios satélites, a 50 bit/s: pode levar alguns minutos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um erro de 50 ns no tempo de chegada dá quantos metros de erro de distância?", answer: 15, tolerance: 0.2, unit: "m", explanation: "300.000.000 m/s × 50 × 10⁻⁹ s = 15 m." },
+    { type: 'multipla', prompt: "Por que o receptor de GPS precisa de quatro satélites para uma posição em três dimensões?", options: [
+      { text: "Porque além das três coordenadas ele precisa descobrir o erro do próprio relógio", correct: true, feedback: "Quatro incógnitas, quatro medidas." },
+      { text: "Porque um dos satélites sempre está com defeito", feedback: "Satélites a mais ajudam, mas não por isso." },
+      { text: "Porque cada satélite só mede uma coordenada", feedback: "Cada satélite dá uma distância, não uma coordenada." },
+    ] },
+    { type: 'multipla', prompt: "Como o receptor recebe um sinal 20 dB abaixo do ruído?", options: [
+      { text: "Correlacionando com uma cópia do código do satélite, que soma o sinal e não o ruído", correct: true, feedback: "É o ganho do espalhamento espectral." },
+      { text: "Com um amplificador de 20 dB", feedback: "O amplificador sobe o ruído junto com o sinal." },
+      { text: "Com uma antena parabólica escondida no módulo", feedback: "A antena do módulo tem ganho de poucos dBi." },
+    ] },
+    { type: 'numerica', prompt: "Sem a correção da relatividade, os relógios adiantariam 38 µs por dia. Quantos quilômetros de erro isso daria por dia?", answer: 11.4, tolerance: 0.2, unit: "km", explanation: "300.000 km/s × 38 × 10⁻⁶ s ≈ 11,4 km." },
+    { type: 'multipla', prompt: "Um módulo GPS manda '$GPGGA,...,0,00,...'. O que isso indica?", options: [
+      { text: "Que ele ainda não tem posição válida e não está usando nenhum satélite", correct: true, feedback: "O campo de qualidade 0 e zero satélites: ainda procurando." },
+      { text: "Que a posição é a linha do equador", feedback: "Sem posição válida, os números não valem nada." },
+      { text: "Que o módulo está com defeito", feedback: "É o normal nos primeiros segundos, ou sem céu à vista." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O GPS mede **tempo**: cada microssegundo de atraso são 300 m.
+- O relógio do receptor é ruim, então ele mede **pseudodistâncias** e precisa de **quatro satélites**.
+- O sinal chega **abaixo do ruído** e aparece pela **correlação** com o código de cada satélite.
+- Os relógios de bordo são corrigidos pela **relatividade**.
+- O módulo fala **NMEA** pela UART e precisa de **céu à vista** e de uma placa sem ruído.
+
+Lá em cima, o maior inimigo da eletrônica não é o frio nem o vácuo: <LinkAula id="m31-eletronica-de-satelites/09-radiacao" />.

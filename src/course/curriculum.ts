@@ -559,4 +559,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-esteira-de-separacao', 'Oficina: a esteira de separação'],
     ],
   ),
+  mod(
+    'm31-eletronica-de-satelites',
+    5,
+    'Eletrônica de satélites',
+    'Como um satélite vive de sol e bateria, conversa com a Terra e sobrevive à radiação: painéis, bateria e barramento, enlace de rádio, Doppler, TV por satélite, GPS e uma estação que recebe imagens de satélites meteorológicos.',
+    'antena',
+    [
+      ['01-o-satelite-por-dentro', 'O satélite por dentro'],
+      ['02-paineis-solares-no-espaco', 'Painéis solares no espaço'],
+      ['03-bateria-e-eclipse', 'A bateria e o eclipse'],
+      ['04-distribuicao-de-energia', 'Distribuição de energia a bordo'],
+      ['05-comunicacao-com-a-terra', 'Comunicação com a Terra'],
+      ['06-passagens-e-doppler', 'Passagens e efeito Doppler', 'A'],
+      ['07-tv-por-satelite', 'TV por satélite e a antena parabólica'],
+      ['08-gps', 'GPS: a posição pelos satélites'],
+      ['09-radiacao', 'Radiação: proteger a eletrônica'],
+      ['10-oficina-estacao-meteorologica', 'Oficina: receber imagens de um satélite meteorológico'],
+    ],
+  ),
 ];
