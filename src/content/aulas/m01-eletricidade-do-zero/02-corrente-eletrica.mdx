@@ -24,7 +24,7 @@ Mas o que exatamente está sendo contado? Na aula anterior, você viu que os fio
 
 ## Carga que passa por segundo
 
-Pense na catraca de uma estação de metrô. Para saber o movimento da estação, não adianta saber quantas pessoas existem na cidade: o que interessa é quantas passam pela catraca a cada minuto.
+Pense na catraca de uma estação de metrô. Para saber o movimento da estação, não adianta saber quantas pessoas existem na cidade: o que interessa é quantas passam pela catraca a cada minuto. (A analogia para aí: na catraca cada pessoa passa quando quer; no fio, todos os elétrons andam juntos, empurrados ao mesmo tempo.)
 
 A <Term id="corrente-eletrica">corrente elétrica</Term> é a mesma ideia aplicada à carga. Escolha uma seção do fio, como a linha tracejada da animação da aula <LinkAula id="m01-eletricidade-do-zero/01-atomos-eletrons-e-carga" />, e conte quanta carga a atravessa num certo tempo:
 
@@ -80,7 +80,7 @@ Se a lâmpada não gasta corrente, o que ela gasta? **Energia**: a bateria empur
 Uma lâmpada de 12 V e 6 W puxa 0,5 A quando recebe exatamente 12 V. A bateria da simulação, como toda bateria real, tem uma pequena resistência interna, que "come" alguns centésimos de volt. A lâmpada recebe um pouco menos de 12 V e a corrente fica um pouco abaixo de 0,5 A. Fontes e baterias reais aparecem na aula <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />.
 </Callout>
 
-## Sentido convencional e sentido real
+## Para que lado anda a corrente
 
 Os esquemas desenham a corrente saindo do polo **positivo** da bateria, passando pelo circuito e voltando pelo **negativo**. Esse é o <Term id="sentido-convencional">sentido convencional</Term> da corrente. Ele foi escolhido no século XVIII, quando ninguém sabia o que se movia dentro dos fios.
 
@@ -88,7 +88,7 @@ O elétron só foi descoberto em 1897. Aí se percebeu que, nos metais, quem and
 
 <CorrenteSentidos />
 
-No fio ampliado, os dois sentidos aparecem juntos. A seta azul é a deriva dos elétrons; a amarela é a corrente convencional. Aumente a corrente e repare que a agitação continua a mesma, só a deriva fica mais rápida:
+No fio ampliado abaixo, os dois sentidos aparecem juntos: a seta azul é a deriva dos elétrons e a amarela é a corrente convencional. Ligue **Seguir um elétron** e depois aumente a **Corrente**. O que muda no movimento dos elétrons? A agitação desordenada continua a mesma; só a deriva para um lado fica mais rápida.
 
 <Model3D
   part="copper-electrons"
@@ -100,7 +100,7 @@ No fio ampliado, os dois sentidos aparecem juntos. A seta azul é a deriva dos e
 
 Na prática, os dois descrevem a mesma corrente. Elétrons negativos indo para a esquerda produzem os mesmos efeitos que cargas positivas indo para a direita: a lâmpada acende igual, o fio esquenta igual, a conta dá o mesmo resultado. Por isso a convenção nunca foi trocada. Todos os esquemas, as setas dos símbolos de diodos e transistores e os manuais usam o sentido convencional, e este curso também. Quando for importante falar dos elétrons, o texto avisa.
 
-## Se os elétrons são lentos, por que a luz acende na hora?
+## Por que a luz acende na hora
 
 A deriva dos elétrons num fio é muito lenta: frações de milímetro por segundo. Um elétron que sai do quadro de distribuição levaria horas para chegar à lâmpada do quarto. Mesmo assim, a lâmpada acende no instante em que você aperta o interruptor. Como?
 
@@ -147,7 +147,7 @@ Num automatizador de portão comum, o motor costuma funcionar com a CA da rede, 
 
 ## Medindo corrente
 
-Para medir quantos carros passam por uma rua, o contador precisa ficar **na** rua, não ao lado dela. Com a corrente é igual: o multímetro precisa ficar no caminho, para que toda a corrente passe por dentro dele. Isso se chama ligar **em série**.
+Para medir quantos carros passam por uma rua, o contador precisa ficar **na** rua, não ao lado dela. Com a corrente é igual: o multímetro precisa ficar no caminho, para que toda a corrente passe por dentro dele. Isso se chama ligar **em série**. Na prática, você abre o circuito num ponto e fecha o buraco com o multímetro.
 
 <CorrenteEmSerie />
 
@@ -169,7 +169,7 @@ Para medir quantos carros passam por uma rua, o contador precisa ficar **na** ru
   </Step>
 </Steps>
 
-É assim que o multímetro fica pronto para medir uma corrente pequena: seletor numa escala de mA e ponta vermelha no borne mA.
+É assim que o multímetro fica pronto para medir uma corrente pequena. Gire o modelo e encontre as duas coisas que mudaram em relação à medição de tensão: o seletor numa escala de mA e a ponta vermelha no borne mA.
 
 <Model3D
   part="multimeter"
@@ -179,14 +179,14 @@ Para medir quantos carros passam por uma rua, o contador precisa ficar **na** ru
 />
 
 <Callout type="perigo" title="Nunca ligue o multímetro em corrente direto numa fonte">
-Na posição de corrente, o multímetro funciona como um pedaço de fio, para atrapalhar o mínimo possível a corrente que mede. Se você encostar as pontas nos dois polos de uma bateria ou de uma tomada, ele vira um curto-circuito: no melhor caso, queima o fusível interno; no pior, as pontas derretem e saem faíscas na sua mão. Para medir a corrente de aparelhos da tomada, use o alicate amperímetro, que abraça um só fio e mede sem abrir o circuito.
+Na posição de corrente, o multímetro funciona como um pedaço de fio, para atrapalhar o mínimo possível a corrente que mede. Se você encostar as pontas nos dois polos de uma bateria ou de uma tomada, ele vira um <Term id="curto-circuito">curto-circuito</Term>: no melhor caso, queima o fusível interno; no pior, as pontas derretem e saem faíscas na sua mão. Para medir a corrente de aparelhos da tomada, use o <Term id="alicate-amperimetro">alicate amperímetro</Term>, que abraça um só fio e mede sem abrir o circuito.
 </Callout>
 
 O uso do multímetro e do alicate em cada tipo de corrente é detalhado na aula <LinkAula id="m03-medicoes/03-medindo-corrente" />.
 
 ## Exemplo resolvido: a lâmpada de 12 V
 
-Na simulação, a lâmpada de 12 V e 6 W puxa 0,5 A da bateria.
+**Dados:** a lâmpada da simulação, de 12 V e 6 W, puxa 0,5 A da bateria.
 
 **a) Quanta carga passa pela lâmpada em 1 minuto?** Da definição de corrente, $Q = I \cdot t$. Um minuto são 60 segundos:
 
@@ -200,7 +200,7 @@ $$
 n = 0{,}5 \cdot 6{,}24 \times 10^{18} \approx 3{,}1 \times 10^{18}\ \text{elétrons por segundo}
 $$
 
-**c) Por quanto tempo uma bateria de 7 Ah mantém a lâmpada acesa?** A capacidade de baterias é escrita em ampère-hora (Ah), que também é uma carga: 1 Ah é a carga de 1 A durante 1 hora, ou seja, 3.600 C. Então:
+**c) Por quanto tempo uma bateria de 7 Ah mantém a lâmpada acesa?** A capacidade de baterias é escrita em <Term id="ampere-hora">ampère-hora</Term> (Ah), que também é uma carga: 1 Ah é a carga de 1 A durante 1 hora, ou seja, 3.600 C. Então:
 
 $$
 Q = 7\,\text{Ah} = 7 \cdot 3.600\,\text{C} = 25.200\,\text{C}
@@ -210,7 +210,7 @@ $$
 t = \frac{Q}{I} = \frac{25.200\,\text{C}}{0{,}5\,\text{A}} = 50.400\,\text{s} = 14\,\text{h}
 $$
 
-Dá para chegar ao mesmo resultado direto em ampère-hora: $7\,\text{Ah} \div 0{,}5\,\text{A} = 14\,\text{h}$. Na prática, a bateria dura menos que isso, porque a capacidade real cai com correntes altas, com o frio e com a idade da bateria, e porque não se deve descarregá-la até o fim.
+Dá para chegar ao mesmo resultado direto em ampère-hora: $7\,\text{Ah} \div 0{,}5\,\text{A} = 14\,\text{h}$. **Conferência:** $0{,}5\,\text{A} \times 14\,\text{h} = 7\,\text{Ah}$, a capacidade da bateria. Na prática, a bateria dura menos que isso, porque a capacidade real cai com correntes altas, com o frio e com a idade da bateria, e porque não se deve descarregá-la até o fim.
 
 <RealCase title="mAh, Ah e quanto tempo dura uma bateria">
 O número em mAh na bateria do celular é uma carga. Uma bateria de 4.000 mAh guarda 4 Ah, ou 14.400 C. Um celular que puxa, em média, 0,4 A durante o uso fica ligado cerca de $4\,\text{Ah} \div 0{,}4\,\text{A} = 10\,\text{h}$.
