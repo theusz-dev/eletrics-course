@@ -1,0 +1,153 @@
+---
+titulo: 'Oficina: a microcentral do sítio'
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 10
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Medir a queda e a vazão de um riacho e calcular a potência de uma microcentral
+  - Explicar como o controlador eletrônico de carga mantém os 60 Hz com um lastro
+  - Ligar a microcentral à casa com segurança, isolada da rede da distribuidora
+  - Achar o problema de uma microcentral seguindo a energia, da tomada d’água ao lastro
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/02-a-potencia-da-agua
+  - m33-energia-eolica-e-hidreletrica/06-o-controle-dos-60-hz
+  - m07-instalacoes/03-disjuntores-dr-e-dps
+tags: [oficina, microcentral, micro-hidrelétrica, controlador de carga, lastro, sítio, frequência, diagnóstico]
+seguranca: rede
+---
+
+import UsinaComDefeito from '../../../lessons/m33/UsinaComDefeito.tsx';
+
+<Callout type="seguranca-rede" />
+
+Um sítio na serra tem um riacho que desce o morro o ano inteiro, e a rede da distribuidora passa a 3 km dali. Uma microcentral de alguns quilowatts acende a casa, toca a geladeira, o freezer e a bomba d'água, sem conta de luz e sem barulho de motor a diesel. É a mesma física de Itaipu, numa escala que cabe numa casinha de máquinas de 2 m por 2 m. Nesta oficina você dimensiona, liga e conserta uma.
+
+<Callout type="atencao" title="Antes da obra">
+  A microcentral desta oficina é isolada: alimenta só a casa e nunca é ligada junto com a rede da
+  distribuidora. Ligar um gerador à rede exige projeto, profissional habilitado e aprovação da
+  distribuidora. O uso da água de um riacho pode precisar de autorização do órgão estadual de
+  recursos hídricos ou ambiental. A instalação elétrica da casa segue a NBR 5410, com DR e
+  aterramento, e quem não tiver segurança chama um eletricista habilitado.
+</Callout>
+
+## A usina do exemplo
+
+| Medida | Valor | Como se chega |
+| --- | --- | --- |
+| Queda bruta | 32 m | Mangueira de nível, da tomada d'água à casa de máquinas |
+| Vazão na seca | 25 L/s | Balde de 20 L enchendo em 0,8 s |
+| Tubulação | 120 m de PVC de 150 mm | Perde cerca de 1,2 m: queda líquida de uns 31 m |
+| Potência da água | 7,6 kW | 9,81 × 0,025 × 31 |
+| Potência elétrica | Cerca de 4,9 kW | Rendimento de 0,65 para turbina, correia e gerador |
+| Turbina | Pelton pequena, 900 rpm | Queda média e pouca água (aula <LinkAula id="m33-energia-eolica-e-hidreletrica/03-turbinas-hidraulicas" />) |
+| Gerador | Síncrono, 220 V, 60 Hz, 4 polos, 1.800 rpm | Correia com relação de 1 para 2 |
+
+O gerador tem folga (uns 7 kVA) para aguentar a partida de motores e o fator de potência das cargas.
+
+<Model3D part="pelton-wheel" props={{ running: true, spear: 0.8 }} annotations caption="Turbina Pelton de microcentral com a água ligada: o jato sai do injetor e bate nas conchas por baixo." />
+
+## Quem mantém os 60 Hz
+
+Numa usina grande, o regulador de velocidade abre e fecha a água (aula <LinkAula id="m33-energia-eolica-e-hidreletrica/06-o-controle-dos-60-hz" />). Numa microcentral, isso sairia caro e lento: a válvula precisa fechar devagar por causa do golpe de aríete, e a geladeira não espera.
+
+A solução é inverter a lógica. A água fica sempre a mesma e a turbina sempre entrega a mesma potência. Quem mexe é a carga: o <Term id="controlador-eletronico-de-carga">controlador eletrônico de carga</Term> mede a frequência e manda para um <Term id="lastro">lastro</Term> de resistências a potência que a casa não está usando:
+
+$$
+P_{lastro} = P_{gerada} - P_{casa}
+$$
+
+Se alguém acende uma lâmpada, a frequência começa a cair um pouquinho e o controlador tira a mesma potência do lastro na hora. Se alguém desliga, ele põe de volta. A turbina vê sempre a mesma carga total e a rotação fica parada em 1.800 rpm, 60 Hz. O controle usa tiristores ou transistores que ligam o lastro por frações de cada ciclo, como um dimmer.
+
+O lastro não precisa ser desperdício: resistências dentro de um tanque esquentam a água do banho, e um aquecedor de ar seca grãos ou café.
+
+O limite está no outro sentido: se a casa pede mais do que a água dá, o lastro já está em zero e não há o que tirar. A frequência e a tensão caem juntas. Por isso a soma das cargas ligadas ao mesmo tempo precisa caber nos 4,9 kW, e o chuveiro elétrico de 5,5 kW fica de fora.
+
+## A oficina completa
+
+<Workshop id="microcentral" />
+
+## Seguir a energia
+
+Quando uma microcentral dá problema, o método é o mesmo do rádio e da usina grande: seguir a energia na ordem em que ela anda e parar no primeiro ponto em que ela some ou muda.
+
+| Etapa | O que olhar | Valor de uma usina boa |
+| --- | --- | --- |
+| Tomada d'água | Grade, caixa de areia | Limpa, água passando por cima da soleira |
+| Tubulação | Vazamentos, respiro | Sem vazamento, respiro livre |
+| Entrada da turbina | Manômetro parado e rodando | 3,1 bar parado, 2,9 bar rodando |
+| Turbina e gerador | Tacômetro | 900 rpm e 1.800 rpm |
+| Gerador | Tensão de campo | Cerca de 30 V CC, estável |
+| Quadro | Frequência e tensão | 60 Hz e 220 V |
+| Lastro | Alicate amperímetro | A sobra da casa: uns 20 A com a casa desligada |
+
+Um manômetro na entrada da turbina é a ferramenta mais valiosa da usina: parado, ele mede a queda inteira; rodando, a queda que sobra depois do tubo. Uma diferença grande entre as duas leituras é água faltando ou tubo restringido.
+
+<UsinaComDefeito client:visible />
+
+Faça os sete sítios. Tente ler bem a queixa antes de escolher a primeira verificação: em vários deles, uma só já aponta o problema.
+
+## Exemplo resolvido: o lastro certo
+
+O controlador precisa poder jogar no lastro a potência inteira da usina, para o caso de a casa toda estar desligada.
+
+**1. A potência.** Cerca de 4,9 kW; com uma folga, 4,8 kW de lastro mais as perdas já dão conta, mas não menos que isso.
+
+**2. A resistência.** Em 220 V, $R = V^2/P = 220^2/4.800 \approx 10\,\Omega$.
+
+**3. A corrente.** $I = 220/10 = 22$ A: cabos e controlador para pelo menos 25 A.
+
+**4. Na prática.** Duas resistências de chuveiro de 220 V e 2,4 kW em paralelo, dentro de um tanque com água circulando, dão os 4,8 kW e ainda esquentam a água da casa.
+
+<RealCase title="As lâmpadas que queimavam de madrugada">
+
+Num sítio em Minas Gerais, as lâmpadas da varanda queimavam toda semana e a TV morreu numa madrugada. De dia, tudo parecia normal. O técnico chegou à noite, mediu a frequência no quadro com quase tudo desligado e achou 67 Hz e 245 V, subindo. O alicate no lastro marcava zero. Desligada a usina, o ohmímetro mostrou a resistência do lastro aberta: tinha queimado semanas antes. De dia, a geladeira, o freezer e o chuveiro consumiam quase toda a potência e escondiam o defeito. À noite, sem ter para onde mandar a sobra, a turbina disparava. Trocada a resistência e instalado um relé que desliga o gerador acima de 65 Hz, o problema não voltou.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar a microcentral na tomada ou em paralelo com a rede.** Na falta de energia, ela energiza a rede da rua e pode matar quem estiver trabalhando nela. Use chave reversora, que nunca liga as duas fontes juntas.
+- **Lastro menor que a usina.** Com a casa desligada, a sobra não tem para onde ir e a frequência sobe.
+- **Medir a vazão na época das chuvas.** A usina precisa funcionar no mês mais seco.
+- **Fechar o registro de uma vez.** O golpe de aríete estoura tubo e conexão.
+- **Mexer na grade com a água correndo.** A sucção prende um braço. Feche a água antes.
+- **Trabalhar na turbina com ela podendo girar.** Feche e trave o registro, desligue e bloqueie o disjuntor do gerador e espere a máquina parar de vez antes de pôr a mão.
+- **Sem DR nem aterramento.** A instalação da casa alimentada pela microcentral precisa das mesmas proteções de uma casa ligada à rede.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um balde de 20 L enche em 1,6 s na queda do riacho. Qual é a vazão, em L/s?", answer: 12.5, tolerance: 0.1, unit: "L/s", explanation: "20 / 1,6 = 12,5 L/s." },
+    { type: 'numerica', prompt: "Com 12,5 L/s, 40 m de queda líquida e rendimento de 0,65, quantos kW a microcentral entrega?", answer: 3.19, tolerance: 0.05, unit: "kW", explanation: "9,81 × 0,0125 × 40 × 0,65 ≈ 3,2 kW." },
+    { type: 'numerica', prompt: "A usina gera 4,8 kW e a casa está consumindo 1,8 kW. Quantos kW vão para o lastro?", answer: 3, tolerance: 0.01, unit: "kW", explanation: "4,8 − 1,8 = 3 kW." },
+    { type: 'multipla', prompt: "À noite, com quase tudo desligado, a frequência sobe para 67 Hz. Qual é o suspeito principal?", options: [
+      { text: "O lastro (ou o controlador) não está recebendo a sobra", correct: true, feedback: "Sem lastro, a turbina acelera quando a casa desliga as cargas." },
+      { text: "Grade entupida", feedback: "Com menos água, a frequência cairia, não subiria." },
+      { text: "Correia patinando", feedback: "A correia patinando deixa o gerador mais lento." },
+    ] },
+    { type: 'multipla', prompt: "Por que o chuveiro elétrico de 5,5 kW não combina com uma microcentral de 4,9 kW?", options: [
+      { text: "Ele sozinho pede mais do que a água entrega: frequência e tensão caem", correct: true, feedback: "Água quente melhor vir de aquecedor solar ou a gás." },
+      { text: "Porque o chuveiro precisa de 127 V", feedback: "Há chuveiros de 220 V." },
+      { text: "Porque ele desliga o lastro", feedback: "O lastro só vai a zero, e ainda falta potência." },
+    ] },
+    { type: 'ordenar', prompt: "Coloque na ordem segura a troca da resistência do lastro.", items: [
+      'Fechar o registro devagar e esperar a turbina parar',
+      'Desligar e bloquear o disjuntor do gerador',
+      'Testar a ausência de tensão no lastro',
+      'Trocar a resistência e medir o valor com o ohmímetro',
+      'Abrir o registro devagar e conferir 60 Hz com a casa desligada',
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **P ≈ 9,81 × Q × H × 0,65** dá a potência de uma microcentral: meça a queda com mangueira de nível e a vazão com balde, **na seca**.
+- O **controlador de carga** mantém os 60 Hz jogando no **lastro** a potência que a casa não usa.
+- A soma das cargas ligadas juntas precisa **caber na potência** da água.
+- A microcentral isolada **nunca** se liga à rede da distribuidora; use **chave reversora**, **DR** e **aterramento**.
+- Para consertar, **siga a energia**: água, pressão, rotações, tensão e frequência, lastro.
+
+Com isso você fechou a trilha, da gota que cai à frequência da rede. O caminho da energia depois da saída da usina, pelas linhas de transmissão, é outra história.
