@@ -81,7 +81,7 @@ $$
 
 entre fases. Se a queda for grande, a tensão no fim da linha fica baixa demais para os equipamentos. (As linhas longas de verdade também têm a reatância dos cabos, que pesa mais que a resistência; o simulador deixa isso de fora para mostrar a ideia principal.)
 
-**O aquecimento do cabo.** Cada cabo tem uma corrente máxima, a **ampacidade**, acima da qual ele esquenta demais, estica e baixa até encostar em algo. A aula 36.5 mostra isso de perto.
+**O aquecimento do cabo.** Cada cabo tem uma corrente máxima, a <Term id="capacidade-de-conducao">ampacidade</Term>. Acima dela, o cabo esquenta demais, estica e baixa até chegar perto de algo. A aula <LinkAula id="m36-da-usina-a-tomada/05-a-torre-por-dentro" /> mostra isso de perto.
 
 ## Por que não uma tensão infinita?
 
@@ -95,7 +95,7 @@ O projeto acha o equilíbrio: perto das usinas e para distâncias longas, 500 kV
 
 ## Exemplo resolvido: 300 MW por 200 km
 
-A linha tem 200 km e cabo de alumínio com alma de aço de 322 mm², com resistência típica de 0,105 Ω/km quando quente e ampacidade de cerca de 790 A.
+**Dados:** a linha tem 200 km e cabo de alumínio com alma de aço de 322 mm², com resistência típica de 0,105 Ω/km quando quente e ampacidade de cerca de 790 A.
 
 **1. A resistência de cada fase.**
 
@@ -123,7 +123,9 @@ $$
 3 \cdot 21 \cdot 346^2 \approx 7{,}5\,\text{MW}
 $$
 
-perto de 2,5 % da potência. Os 7,5 MW que ainda se perdem abasteceriam umas 5.000 casas no horário de pico. Por isso as linhas de 500 kV usam feixes de vários condutores por fase, que dividem a resistência.
+perto de 2,5 % da potência.
+
+**Conferência:** a perda caiu de 99 MW para 7,5 MW, umas 13 vezes, que é $(500/138)^2 \approx 13$. O simulador acima mostra os mesmos números (2,52 % em 500 kV). Os 7,5 MW que ainda se perdem abasteceriam umas 5.000 casas no horário de pico. Por isso as linhas de 500 kV usam feixes de vários condutores por fase, que dividem a resistência.
 
 <RealCase title="As perdas que você paga">
 
@@ -141,8 +143,8 @@ Toda a energia que se perde entre a usina e o seu medidor entra no custo da tari
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Uma linha leva a mesma potência pelo mesmo cabo, mas a tensão foi de 138 kV para 345 kV. A perda fica quantas vezes menor?", answer: 6.25, tolerance: 0.05, unit: "vezes", explanation: "A perda cai com o quadrado da tensão: (345/138)² = 2,5² = 6,25." },
-    { type: 'numerica', prompt: "Cada fase de uma linha tem 10 Ω e a corrente é de 400 A. Qual é a perda total nas três fases?", answer: 4.8, tolerance: 0.05, unit: "MW", explanation: "3 × 10 × 400² = 4.800.000 W = 4,8 MW." },
+    { type: 'numerica', prompt: "Uma linha leva a mesma potência pelo mesmo cabo, mas a tensão foi de 138 kV para 345 kV. A perda fica quantas vezes menor?", answer: 6.25, tolerance: 0.02, unit: "vezes", explanation: "A perda cai com o quadrado da tensão: (345/138)² = 2,5² = 6,25." },
+    { type: 'numerica', prompt: "Cada fase de uma linha tem 10 Ω e a corrente é de 400 A. Qual é a perda total nas três fases?", answer: 4.8, tolerance: 0.02, unit: "MW", explanation: "3 × 10 × 400² = 4.800.000 W = 4,8 MW." },
     { type: 'multipla', prompt: "Na bancada, por que a lâmpada B acende quase normal?", options: [
       { text: "Porque a linha dela é mais curta", feedback: "As duas linhas são iguais." },
       { text: "Porque a linha leva 120 V com um décimo da corrente, e perde muito menos", correct: true, feedback: "Menos corrente, quase nada de queda e de perda nos mesmos 4 Ω." },

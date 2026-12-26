@@ -42,11 +42,11 @@ A última casa da rua reclama: no inverno, às 7 da noite, o chuveiro não esque
 
 **Os para-raios.** Ao lado de cada chave, um para-raios liga a fase à terra quando chega um surto de raio, e protege o transformador.
 
-**O transformador.** O tanque cinza preso ao poste abaixa de 13,8 kV para a baixa tensão. Os trifásicos urbanos são de 30 a 150 kVA típicos, e alimentam de algumas dezenas a mais de cem casas. Em áreas com pouca carga, há transformadores monofásicos, menores. O primário é em triângulo; o secundário, em estrela, e o ponto central vira o **neutro**, aterrado ali, na descida de cobre que você vê no poste.
+**O transformador.** O tanque cinza preso ao poste abaixa de 13,8 kV para a baixa tensão. Os trifásicos urbanos são de 30 a 150 kVA típicos, e alimentam de algumas dezenas a mais de cem casas. Em áreas com pouca carga, há transformadores monofásicos, menores. O primário é em triângulo; o secundário, em estrela, e o ponto central vira o <Term id="neutro">neutro</Term>, aterrado ali, na descida de cobre que você vê no poste.
 
 **A rede secundária.** Do transformador, a energia sai para os dois lados da rua pela <Term id="rede-secundaria">rede secundária</Term>, quase sempre um <Term id="cabo-multiplexado">cabo multiplexado</Term>: as três fases isoladas torcidas em volta do neutro nu, que também segura o peso. Dela saem os ramais das casas.
 
-**A iluminação pública.** A luminária tem o seu próprio relé fotoelétrico e é ligada na baixa tensão. É da prefeitura, não da distribuidora, e você paga por ela na conta de luz (aula 36.9).
+**A iluminação pública.** A luminária tem o seu próprio relé fotoelétrico e é ligada na baixa tensão. É da prefeitura, não da distribuidora, e você paga por ela na conta de luz (aula <LinkAula id="m36-da-usina-a-tomada/09-o-medidor-e-a-conta-de-luz" />).
 
 ## As tensões da baixa tensão
 
@@ -84,12 +84,15 @@ Ponha a hora em 20 h no verão, com 40 casas, 300 m de rua e 75 kVA. Depois mude
 
 ## Exemplo resolvido: a última casa no verão
 
-A rua tem 40 casas, 300 m e o transformador de 75 kVA no meio. Às 20 h, no verão, cada casa consome em média 1,45 kW (a demanda diversificada da rua: nem todo mundo liga tudo ao mesmo tempo), com fator de potência 0,95.
+**Dados:** a rua tem 40 casas, 300 m e o transformador de 75 kVA no meio. Às 20 h, no verão, cada casa consome em média 1,45 kW (a demanda diversificada da rua: nem todo mundo liga tudo ao mesmo tempo), com fator de potência 0,95.
 
 **1. A carga do transformador.**
 
 $$
-S = \frac{40 \cdot 1{,}45\,\text{kW}}{0{,}95} \approx 61\,\text{kVA} \quad\Rightarrow\quad \frac{61}{75} \approx 81\,\%
+\begin{aligned}
+S &= \frac{40 \cdot 1{,}45\,\text{kW}}{0{,}95} \approx 61\,\text{kVA} \\
+\frac{61}{75} &\approx 81\,\%
+\end{aligned}
 $$
 
 **2. A corrente por fase.**
@@ -103,7 +106,13 @@ Metade vai para cada lado: 80 A.
 **3. A queda no cabo.** Cada lado tem 150 m de cabo de 70 mm² de alumínio, com 0,443 Ω/km:
 
 $$
-R = 0{,}443 \cdot 0{,}15 \approx 0{,}066\,\Omega \qquad \Delta V \approx \frac{80 \cdot 0{,}066}{2} \cdot 0{,}95 \approx 2{,}5\,\text{V}
+R = 0{,}443 \cdot 0{,}15 \approx 0{,}066\,\Omega
+$$
+
+Como as casas estão espalhadas, entra a metade da queda. E só a parte da corrente que está em fase com a tensão derruba tensão na resistência, por isso o fator de potência (0,95) multiplica a conta:
+
+$$
+\Delta V \approx \frac{80 \cdot 0{,}066}{2} \cdot 0{,}95 \approx 2{,}5\,\text{V}
 $$
 
 **4. A tensão na última casa.** O transformador sai com 130,8 V sem carga e perde uns 2,5 V dentro dele com 81 % de carga: 128,3 V no poste. Menos os 2,5 V do cabo:
@@ -112,7 +121,7 @@ $$
 128{,}3 - 2{,}5 \approx 125{,}8\,\text{V}
 $$
 
-Dentro da faixa adequada.
+Dentro da faixa adequada (117 V a 133 V), e igual ao que o simulador mostra para o verão às 20 h.
 
 <RealCase title="O chuveiro que não esquenta no fim da rua">
 
@@ -136,7 +145,7 @@ Uma moradora da última casa de uma rua comprida reclamava que o chuveiro ficava
       { text: "O transformador pegando fogo", feedback: "Não é o sinal típico." },
       { text: "Nada: o elo fica escondido dentro do transformador", feedback: "O elo fica na chave fusível, na cruzeta." },
     ] },
-    { type: 'numerica', prompt: "Uma rua tem 30 casas com demanda de 1,5 kW cada e fator de potência 0,95. Qual é a carga de um transformador de 45 kVA, em porcentagem?", answer: 105, tolerance: 1, unit: "%", explanation: "30 × 1,5 / 0,95 ≈ 47,4 kVA; 47,4 / 45 ≈ 105 %." },
+    { type: 'numerica', prompt: "Uma rua tem 30 casas com demanda de 1,5 kW cada e fator de potência 0,95. Qual é a carga de um transformador de 45 kVA, em porcentagem?", answer: 105, tolerance: 0.02, unit: "%", explanation: "30 × 1,5 / 0,95 ≈ 47,4 kVA; 47,4 / 45 ≈ 105 %." },
     { type: 'numerica', prompt: "Saem 100 A do poste para um lado da rua, e o cabo até a última casa tem 0,1 Ω. Com as casas espalhadas por igual, qual é a queda até a última casa (sem o fator de potência)?", answer: 5, tolerance: 0.05, unit: "V", explanation: "Com a carga espalhada, a queda é a metade: 100 × 0,1 / 2 = 5 V." },
     { type: 'multipla', prompt: "Qual é a faixa adequada da tensão entre fase e neutro numa rede de 220/127 V?", options: [
       { text: "De 117 V a 133 V", correct: true, feedback: "É a faixa do PRODIST para 127 V." },

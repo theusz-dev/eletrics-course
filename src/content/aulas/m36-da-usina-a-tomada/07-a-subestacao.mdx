@@ -23,7 +23,7 @@ Na sua casa, um disjuntor de 20 A desliga o chuveiro em curto, e você religa co
 
 ## Um vão de linha
 
-Uma subestação é organizada em **vãos** (ou bays): cada linha, cada transformador, cada alimentador tem o seu conjunto de equipamentos, ligado ao **barramento**, os tubos de alumínio que distribuem a energia dentro da subestação.
+Uma subestação é organizada em **vãos** (ou bays): cada linha, cada transformador, cada alimentador tem o seu conjunto de equipamentos, ligado ao <Term id="barramento">barramento</Term>, os tubos de alumínio que distribuem a energia dentro da subestação.
 
 <Model3D
   part="substation-bay"
@@ -85,7 +85,7 @@ Quando um galho, um raio ou uma ave provoca um curto na rede, a corrente sobe pa
 - **Distância:** usado nas linhas, calcula a impedância "vista" a partir da tensão e da corrente, e com isso estima a que distância está o curto. Curto dentro da linha, abre na hora.
 - **Diferencial:** usado nos transformadores, compara a corrente que entra com a que sai. Se não bate, a corrente está "fugindo" lá dentro: defeito interno.
 
-Os ajustes são combinados para que abra só o disjuntor mais perto do defeito: é a **seletividade**, a mesma ideia do quadro da sua casa, em que o disjuntor do chuveiro deve abrir antes do geral.
+Os ajustes são combinados para que abra só o disjuntor mais perto do defeito: é a <Term id="seletividade">seletividade</Term>, a mesma ideia do quadro da sua casa, em que o disjuntor do chuveiro deve abrir antes do geral.
 
 ### O religamento automático
 
@@ -95,11 +95,11 @@ Na rede aérea, a maioria dos curtos some sozinha: o galho cai, o raio passa, o 
 
 Provoque as duas faltas com o religamento ligado. Depois desligue o religamento e provoque o galho de novo.
 
-**O que você deve ter visto.** Com o galho, o disjuntor abre em 100 ms e religa 1 s depois: o bairro vê só uma piscada de pouco mais de um segundo. Com a árvore, o religamento dura 100 ms: o curto volta, o disjuntor abre de novo aos 1.200 ms e bloqueia. Sem o religamento, até o galho, que já tinha caído, deixa o bairro no escuro até a equipe chegar.
+**O que você deve ter visto.** Com o galho, o disjuntor abre em 100 ms e religa 1 s depois: o bairro vê só uma piscada de pouco mais de um segundo. Com a árvore, o disjuntor religa aos 1.100 ms, mas o curto continua lá: ele abre de novo aos 1.200 ms e bloqueia. Sem o religamento, até o galho, que já tinha caído, deixa o bairro no escuro até a equipe chegar.
 
 ## Exemplo resolvido: a corrente no TC
 
-Um alimentador de 13,8 kV leva 8 MVA. O TC tem relação 600/5 A. Qual corrente chega ao relé em operação normal, e num curto de 12 vezes a corrente normal?
+**Dados:** um alimentador de 13,8 kV leva 8 MVA. O TC tem relação 600/5 A. Qual corrente chega ao relé em operação normal, e num curto de 12 vezes a corrente normal?
 
 **1. A corrente no alimentador.**
 
@@ -114,6 +114,8 @@ I_{\text{relé}} = \frac{335}{120} \approx 2{,}8\,\text{A}
 $$
 
 **3. No curto.** Doze vezes mais: uns 4.000 A no alimentador e 33,5 A no relé. O relé foi ajustado para algo entre os dois e manda abrir.
+
+**Conferência:** $12 \cdot 335 = 4.020\,\text{A}$ e $4.020/120 \approx 33{,}5\,\text{A}$, doze vezes os 2,8 A normais. O relé nunca vê os milhares de ampères da linha, só a cópia reduzida que o TC entrega.
 
 <RealCase title="A piscada na tempestade">
 

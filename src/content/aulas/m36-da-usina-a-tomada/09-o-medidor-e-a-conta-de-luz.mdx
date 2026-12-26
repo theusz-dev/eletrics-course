@@ -28,10 +28,15 @@ A conta chegou mais alta e ninguém em casa mudou nada. A primeira reação é d
   caption="Medidor eletrônico de energia, em tamanho real: o mostrador em kWh, o LED de pulsos e a tampa dos bornes com o lacre da distribuidora."
 />
 
-O medidor antigo tinha um disco de alumínio girando: a corrente e a tensão criavam campos que empurravam o disco, e um contador mecânico contava as voltas. O eletrônico faz a mesma conta com números. Ele mede a tensão e a corrente milhares de vezes por segundo, multiplica uma pela outra a cada instante para ter a potência, e soma essa potência ao longo do tempo. A soma é a energia, em <Term id="quilowatt-hora">quilowatts-hora</Term>:
+Gire o medidor e ache três coisas: o mostrador, o LED que pisca e o lacre. Só as duas primeiras são para você; o lacre e o que está atrás dele são da distribuidora.
+
+O <Term id="medidor-de-energia">medidor de energia</Term> antigo tinha um disco de alumínio girando: a corrente e a tensão criavam campos que empurravam o disco, e um contador mecânico contava as voltas. O eletrônico faz a mesma conta com números. Ele mede a tensão e a corrente milhares de vezes por segundo, multiplica uma pela outra a cada instante para ter a potência, e soma essa potência ao longo do tempo. A soma é a energia, em <Term id="quilowatt-hora">quilowatts-hora</Term>:
 
 $$
-E = P \cdot t \qquad 1\,\text{kWh} = 1.000\,\text{W} \cdot 1\,\text{h}
+\begin{aligned}
+E &= P \cdot t \\
+1\,\text{kWh} &= 1.000\,\text{W} \cdot 1\,\text{h}
+\end{aligned}
 $$
 
 O mostrador mostra a energia **acumulada** desde que o medidor foi instalado, como o hodômetro de um carro. O consumo do mês é a diferença entre duas leituras.
@@ -52,9 +57,9 @@ Isso também serve para achar um consumo escondido: desligue tudo o que consegui
 
 A conta de uma casa (o "grupo B1", residencial) tem estas partes, com nomes que mudam um pouco de distribuidora para distribuidora:
 
-- **A energia consumida, na tarifa.** A tarifa homologada pela ANEEL soma a **TE** (tarifa de energia, que paga a geração) e a **TUSD** (tarifa de uso do sistema de distribuição, que paga a rede, inclusive a transmissão). Valores típicos ficam perto de R$ 0,80 por kWh antes dos impostos, mas cada distribuidora tem a sua.
+- **A energia consumida, na tarifa.** A tarifa homologada pela ANEEL soma a **TE** (tarifa de energia, que paga a geração) e a **TUSD** (tarifa de uso do sistema de distribuição, que paga a rede, inclusive a transmissão). Valores típicos ficam perto de R\$ 0,80 por kWh antes dos impostos, mas cada distribuidora tem a sua.
 - **O custo de disponibilidade.** Mesmo sem consumo, a casa paga um mínimo, porque a rede está pronta para ela: o equivalente a **30 kWh** na ligação monofásica, **50 kWh** na bifásica e **100 kWh** na trifásica. É o <Term id="custo-de-disponibilidade">custo de disponibilidade</Term>.
-- **A bandeira tarifária.** Quando as represas estão baixas e o sistema precisa ligar termelétricas, que geram mais caro, o mês ganha uma <Term id="bandeira-tarifaria">bandeira</Term> amarela ou vermelha, com um acréscimo por kWh. Os valores de 2025, a cada 100 kWh: amarela R$ 1,885; vermelha patamar 1, R$ 4,463; vermelha patamar 2, R$ 7,877.
+- **A bandeira tarifária.** Quando as represas estão baixas e o sistema precisa ligar termelétricas, que geram mais caro, o mês ganha uma <Term id="bandeira-tarifaria">bandeira</Term> amarela ou vermelha, com um acréscimo por kWh. Os valores de 2025, a cada 100 kWh: amarela R\$ 1,885; vermelha patamar 1, R\$ 4,463; vermelha patamar 2, R\$ 7,877.
 - **Os tributos.** O ICMS (estadual, perto de 17 % a 20 % conforme o estado) e o PIS/COFINS (federais, alguns por cento, que variam todo mês). Eles são cobrados **por dentro**: fazem parte da própria base, e por isso a conta divide o valor por $(1 - \text{alíquotas})$ em vez de somar a porcentagem.
 - **A contribuição de iluminação pública** (CIP ou COSIP), da prefeitura, que paga as luminárias das ruas.
 
@@ -66,7 +71,7 @@ Há também tarifas especiais: a **tarifa social**, com desconto para famílias 
 
 Comece com o exemplo pronto: 200 kWh numa casa bifásica, com bandeira amarela. Mude a bandeira para verde e depois para vermelha patamar 2. Por fim, ponha uma leitura atual só 20 kWh acima da anterior, como numa casa de praia fechada.
 
-**O que você deve ter visto.** Com a bandeira amarela, a conta fica perto de R$ 227,69, e o kWh sai na média por R$ 1,06 com tudo incluído. Na verde, cai para R$ 222,79; na vermelha patamar 2, sobe para R$ 243,25: a bandeira mais cara somou uns R$ 20 sem você mudar nada em casa. Com só 20 kWh numa casa bifásica, você paga os 50 kWh do custo de disponibilidade. E a barra mostra que perto de um quarto do valor são tributos, e menos de um terço vai para a geração da energia.
+**O que você deve ter visto.** Com a bandeira amarela, a conta fica perto de R\$ 227,69, e o kWh sai na média por R\$ 1,06 com tudo incluído. Na verde, cai para R\$ 222,79; na vermelha patamar 2, sobe para R\$ 243,25: a bandeira mais cara somou uns R\$ 20 sem você mudar nada em casa. Com só 20 kWh numa casa bifásica, você paga os 50 kWh do custo de disponibilidade. E a barra mostra que perto de um quarto do valor são tributos, e menos de um terço vai para a geração da energia.
 
 ## Para onde vai o dinheiro
 
@@ -76,17 +81,20 @@ Repare que a distribuidora fica com cerca de um quarto. O resto ela arrecada e r
 
 ## Exemplo resolvido: a conta de 200 kWh
 
-Leituras: 12.345 kWh no mês passado e 12.545 kWh agora. Casa bifásica, bandeira amarela, tarifa de R$ 0,80/kWh, ICMS de 18 %, PIS/COFINS de 5 % e iluminação pública de R$ 15.
+**Dados:** leituras de 12.345 kWh no mês passado e 12.545 kWh agora. Casa bifásica, bandeira amarela, tarifa de R\$ 0,80/kWh, ICMS de 18 %, PIS/COFINS de 5 % e iluminação pública de R\$ 15.
 
 **1. O consumo.** $12.545 - 12.345 = 200$ kWh, acima do mínimo de 50 kWh da bifásica.
 
 **2. A energia e a bandeira, sem tributos.**
 
 $$
-200 \cdot 0{,}80 = 160{,}00 \qquad 200 \cdot \frac{1{,}885}{100} \approx 3{,}77
+\begin{aligned}
+\text{energia: } & 200 \cdot 0{,}80 = 160{,}00 \\
+\text{bandeira: } & 200 \cdot \frac{1{,}885}{100} \approx 3{,}77
+\end{aligned}
 $$
 
-Somando, R$ 163,77.
+Somando, R\$ 163,77.
 
 **3. Os tributos por dentro.**
 
@@ -98,7 +106,9 @@ Os tributos são $212{,}69 - 163{,}77 = 48{,}92$ reais.
 
 **4. O total.** Com a iluminação pública: $212{,}69 + 15{,}00 = 227{,}69$ reais.
 
-E quanto custa o banho? Um chuveiro de 5.500 W ligado 20 minutos por dia gasta $5{,}5 \cdot \tfrac{1}{3} \approx 1{,}83$ kWh por dia, uns 55 kWh no mês: perto de R$ 58 a R$ 1,06 o kWh.
+**Conferência:** é o mesmo total que o simulador mostra no exemplo pronto. Dividindo pelos 200 kWh, sai R\$ 1,14 por kWh com a iluminação pública, ou R\$ 1,06 sem ela.
+
+E quanto custa o banho? Um chuveiro de 5.500 W ligado 20 minutos por dia gasta $5{,}5 \cdot \tfrac{1}{3} \approx 1{,}83$ kWh por dia, uns 55 kWh no mês: perto de R\$ 58 a R\$ 1,06 o kWh.
 
 <RealCase title="A conta que dobrou">
 
@@ -129,7 +139,7 @@ Uma família estranhou a conta que dobrou de um mês para o outro. Antes de recl
       { text: "Porque a sua casa consumiu demais", feedback: "A bandeira vale para todos, não depende do seu consumo." },
       { text: "Porque a conta está atrasada", feedback: "Atraso gera multa e juros, não bandeira." },
     ] },
-    { type: 'numerica', prompt: "A conta sem tributos deu R$ 100. Com ICMS de 18 % e PIS/COFINS de 5 % cobrados por dentro, qual é o valor com tributos?", answer: 129.87, tolerance: 0.05, unit: "R$", explanation: "100 / (1 − 0,18 − 0,05) = 100 / 0,77 ≈ R$ 129,87." },
+    { type: 'numerica', prompt: "A conta sem tributos deu R$ 100. Com ICMS de 18 % e PIS/COFINS de 5 % cobrados por dentro, qual é o valor com tributos?", answer: 129.87, tolerance: 0.01, unit: "R$", explanation: "100 / (1 − 0,18 − 0,05) = 100 / 0,77 ≈ R$ 129,87." },
   ]}
 />
 
