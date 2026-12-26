@@ -47,14 +47,23 @@ Repare em duas coisas na figura.
 
 Esta parte confunde muita gente. Como o motor fica parado e a cremalheira anda, o ímã que chega ao sensor quando o portão está **aberto** é o que fica perto da ponta que encosta no pilar ao fechar. E o ímã que chega ao sensor quando o portão está **fechado** é o da outra ponta, a "cauda" do portão. Se você ficar na dúvida, não adivinhe: mova o portão à mão (com o desbloqueio, como na <a href={lessonUrl('m16-portao/01-anatomia-do-automatizador')}>aula 16.1</a>) e veja qual ímã para em cima do motor em cada ponta.
 
+Na cena abaixo, o portão está quase aberto. Aperte o controle remoto e acompanhe os ímãs da cremalheira: qual deles para em cima do motor quando o portão termina de abrir? O painel mostra qual fim de curso foi acionado.
+
 <Scene3D
   scene="portao-deslizante"
   camera="motor"
   props={{ gatePosition: 0.9 }}
-  caption="Figura 2. O motor visto de perto, com o portão quase aberto. Aperte o controle remoto e acompanhe os dois ímãs da cremalheira: o painel mostra qual fim de curso está acionado em cada ponta."
+  caption="Figura 2. O motor visto de perto, com os dois ímãs presos na cremalheira."
 />
 
-E como cada ímã aciona só o seu sinal, FCA (fim de curso de abertura) ou FCF (fim de curso de fechamento)? Depende do sensor. Na central do curso, a CD-1, o módulo de fim de curso tem **dois reeds**, um ligado ao FCA e outro ao FCF. Um arranjo comum é deixar os dois reeds lado a lado: o ímã de abertura chega por um lado e alcança primeiro um dos reeds; o motor desliga ali, antes de o ímã chegar ao outro. No fechamento, o outro ímã chega pelo lado oposto e alcança primeiro o outro reed. Nesse arranjo, um motor instalado do outro lado do portão troca os papéis dos dois reeds. Isso ajuda a entender por que vários manuais mandam inverter o conector do fim de curso em certas situações, como você vai ver mais abaixo. O seu motor pode usar outro arranjo: confira no manual dele.
+O ímã que para sobre o motor é o da ponta que encosta no pilar quando o portão fecha, como explicado acima, e o painel mostra o fim de curso de abertura.
+
+E como cada ímã aciona só o seu sinal, FCA (fim de curso de abertura) ou FCF (fim de curso de fechamento)? Depende do sensor. Na central do curso, a CD-1, o módulo de fim de curso tem **dois reeds**, um para o FCA e outro para o FCF, lado a lado:
+
+- o ímã de abertura chega por um lado e alcança primeiro um dos reeds, e o motor desliga ali;
+- no fechamento, o outro ímã chega pelo lado oposto e alcança primeiro o outro reed.
+
+Nesse arranjo, um motor instalado do outro lado do portão troca os papéis dos dois reeds. É por isso que vários manuais mandam inverter o conector do fim de curso em certas situações, como você vai ver mais abaixo. O seu motor pode usar outro arranjo: confira no manual dele.
 
 ## Como a central lê o reed: o resistor de pull-up
 

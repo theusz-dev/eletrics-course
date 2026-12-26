@@ -62,7 +62,7 @@ export default defineCircuit({
     {
       id: 'descarregado',
       description:
-        'Encoste o resistor nos terminais e espere a tensão cair abaixo de 5 V (leva pouco mais de 1 s).',
+        'Encoste o resistor nos terminais e espere a tensão cair abaixo de 5 V (leva cerca de 1,4 s).',
       check: { readout: 'VC', op: '<', value: 5 },
       at: 2,
       solution: { 'S1.closed': true },

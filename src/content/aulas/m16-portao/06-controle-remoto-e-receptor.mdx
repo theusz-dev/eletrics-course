@@ -30,7 +30,7 @@ Você aperta o controle na esquina e nada acontece. Chega na frente do portão, 
 
 O controle do portão é um transmissor de rádio de baixa potência. Todas as centrais lidas para este curso que informam a frequência usam **433,92 MHz** (a Rossi escreve "433 MHz"). O receptor fica na central, e a <a href={lessonUrl('m16-portao/03-a-central-por-dentro')}>aula 16.3</a> mostrou onde ele está na placa.
 
-Para mandar informação, o controle precisa "desenhar" bits na onda de rádio. O jeito mais simples se chama **OOK** (*on-off keying*, liga e desliga): a portadora de 433,92 MHz fica ligada para o bit 1 e desligada para o bit 0. A Peccinin informa no manual da CP 4010F que usa OOK a 2,5 kbps (2.500 bits por segundo). A Intelbras CP-1000 aceita dois tipos: OOK, para controles comuns, e FSK (que muda a frequência em vez de ligar e desligar), para os controles da própria marca.
+Para mandar informação, o controle precisa "desenhar" bits na onda de rádio. O jeito mais simples se chama <Term id="ook">OOK</Term> (*on-off keying*, liga e desliga): a <Term id="portadora">portadora</Term> de 433,92 MHz fica ligada para o bit 1 e desligada para o bit 0. A Peccinin informa no manual da CP 4010F que usa OOK a 2,5 kbps (2.500 bits por segundo). A Intelbras CP-1000 aceita dois tipos: OOK, para controles comuns, e FSK (que muda a frequência em vez de ligar e desligar), para os controles da própria marca.
 
 Cada aperto manda um **quadro**: um pacote curto de bits. O conteúdo varia de fabricante para fabricante, mas a ideia é a mesma:
 
@@ -62,9 +62,9 @@ Duas perguntas aparecem logo.
 
 ## O receptor e a antena de 17 cm
 
-O receptor da central é um rádio sintonizado em 433,92 MHz, com uma antena de fio. Na CD-1, o fio tem 17 cm. Esse número não é aleatório: é um **quarto do comprimento de onda**.
+O receptor da central é um rádio sintonizado em 433,92 MHz, com uma <Term id="antena">antena</Term> de fio. Na CD-1, o fio tem 17 cm. Esse número não é aleatório: é um **quarto do comprimento de onda**.
 
-O comprimento de onda $\lambda$ (lambda) é a distância que a onda percorre durante um ciclo:
+O <Term id="comprimento-de-onda">comprimento de onda</Term> $\lambda$ (lambda) é a distância que a onda percorre durante um ciclo:
 
 $$
 \lambda = \frac{c}{f}
@@ -113,18 +113,18 @@ O cadastro só funciona com a central energizada. Abra só a tampa necessária, 
 
 Nas centrais reais, a ideia é a mesma, mas os nomes, os tempos e o tamanho da memória mudam:
 
-| Central | Botão de cadastro | Apagar todos | Memória | Código, segundo o manual |
-|---|---|---|---|---|
-| CD-1 (curso) | `PROG` (um toque) | Segurar `PROG` 10 s | 32 botões | Aceita os dois; o controle da central virtual é rolling code |
-| Intelbras CP-1000 | Teclas `Esc` e `Ok` (cadastro rápido) | Menu `Res`, que apaga também as configurações | 800 botões | FSK com AES de 128 bits (controles Intelbras) ou OOK code learning |
-| Peccinin CP 4010F | `LEARN` | Segurar `LEARN` até o LED piscar rápido | 250 controles de 2 botões | Rolling Code Peccinin |
-| Nice Pro S10 | `LEARN`, com os jumpers das duas primeiras fileiras retirados | Segurar `LEARN` 3 s | 250 controles | O manual não informa |
-| Omegasat CT30A | `PROG` | Segurar `PROG` até o LED apagar | 39 botões | Learning code |
-| Rossi KXH1024FS | `APRENDER` | Segurar `APRENDER` até o LED ST apagar | 1.024 botões, memória removível | HCS, anticlonagem |
-| Garen Wave Connect | `TX (−)`; confirmar com `TX (−)` de novo | Segurar `TX (−)` 5 s | 512 | O manual não informa |
-| PPA Facility Connect | Jumper `PROG` fechado e botão `GRV` | Apertar juntos os dois botões de um controle gravado, 3 vezes, e confirmar | 160 transmissores | Código fixo ou rolante |
+| Central | Botão de cadastro | Apagar todos | Memória |
+|---|---|---|---|
+| CD-1 (curso) | `PROG` (um toque) | Segurar `PROG` 10 s | 32 botões |
+| Intelbras CP-1000 | Teclas `Esc` e `Ok` (cadastro rápido) | Menu `Res`, que apaga também as configurações | 800 botões |
+| Peccinin CP 4010F | `LEARN` | Segurar `LEARN` até o LED piscar rápido | 250 controles de 2 botões |
+| Nice Pro S10 | `LEARN`, com os jumpers das duas primeiras fileiras retirados | Segurar `LEARN` 3 s | 250 controles |
+| Omegasat CT30A | `PROG` | Segurar `PROG` até o LED apagar | 39 botões |
+| Rossi KXH1024FS | `APRENDER` | Segurar `APRENDER` até o LED ST apagar | 1.024 botões, memória removível |
+| Garen Wave Connect | `TX (−)`; confirmar com `TX (−)` de novo | Segurar `TX (−)` 5 s | 512 controles |
+| PPA Facility Connect | Jumper `PROG` fechado e botão `GRV` | Apertar juntos os dois botões de um controle gravado, 3 vezes, e confirmar | 160 transmissores |
 
-Repare nos tempos para apagar tudo: 10 s na CD-1, 5 s na Garen e só 3 s na Nice Pro S10. Segurar o botão "só mais um pouco" pode apagar a memória inteira. A tabela completa, central por central, está na <a href={lessonUrl('m16-portao/10-do-generico-para-a-sua-central')}>aula 16.10</a>.
+Repare nos tempos para apagar tudo: 10 s na CD-1, 5 s na Garen e só 3 s na Nice Pro S10. Segurar o botão "só mais um pouco" pode apagar a memória inteira. O tipo de código que cada central aceita e o resto dos detalhes, central por central, estão na <a href={lessonUrl('m16-portao/10-do-generico-para-a-sua-central')}>aula 16.10</a>.
 
 ## Explore: cadastre um controle na central virtual
 

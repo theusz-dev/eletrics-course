@@ -38,11 +38,15 @@ O receptor tem um pequeno relé com três contatos: `C` (comum), `NA` e `NF`. Na
 
 A central não precisa entender infravermelho. Ela só lê um contato, como fez com o reed na <a href={lessonUrl('m16-portao/04-fim-de-curso-e-sensores')}>aula 16.4</a>: a entrada `FOTO` tem um resistor de pull-up de 10 kΩ para 5 V, e o contato do receptor fecha esse pino para o GND.
 
+Veja isso na cena abaixo, que começa com o portão aberto. Aperte o controle remoto para fechar e, enquanto o portão fecha, marque o obstáculo no feixe. O que o portão faz? E se você apertar o controle de novo com o obstáculo ainda lá?
+
 <Scene3D
   scene="portao-deslizante"
   props={{ gatePosition: 1 }}
-  caption="Figura 2. Aperte o controle remoto para fechar o portão e, enquanto ele fecha, marque o obstáculo no feixe: a fotocélula vê o feixe cortado e a central faz o portão voltar a abrir."
+  caption="Figura 2. A fotocélula nos pilares do portão deslizante."
 />
+
+Com o feixe cortado, a central faz o portão voltar a abrir na hora. E enquanto o obstáculo estiver no feixe, ela não deixa o portão fechar, nem pelo controle.
 
 ## NA ou NF: o que acontece quando o fio parte
 
@@ -164,7 +168,10 @@ Quando o portão encosta na caixa, a corrente sobe para perto de 5 A em uma fra�
 **Com o FORÇA no máximo** ($f = 1$), o TRIAC conduz 100 %. Com mais tensão no motor, a corrente de trabalho sobe para perto de 1,92 A.
 
 $$
-k = 1{,}25 + 1{,}0 \cdot 1 = 2{,}25 \qquad I_\text{lim} = 2{,}25 \cdot 1{,}92\,\text{A} \approx 4{,}3\,\text{A}
+\begin{aligned}
+k &= 1{,}25 + 1{,}0 \cdot 1 = 2{,}25 \\
+I_\text{lim} &= 2{,}25 \cdot 1{,}92\,\text{A} \approx 4{,}3\,\text{A}
+\end{aligned}
 $$
 
 No encosto, a corrente chega a 7 A antes de a central perceber. O limite quase dobrou, e a força do motor parado contra a caixa também. Esses são os valores que a central virtual calcula; numa central real, os números mudam, mas a lógica é a mesma: **mais força, menos sensibilidade**.
@@ -181,7 +188,7 @@ Use botão sem retenção. Um interruptor que fica ligado deixa a entrada sempre
 
 **Trava eletromagnética.** Segura o portão fechado. A CD-1 dá um pulso de 12 V de 1 s nos bornes `TRAVA+` e `TRAVA−` no início de cada abertura que parte do portão fechado. A partida suave do motor ajuda: o portão começa devagar enquanto a trava solta. Nas centrais reais, o tempo muda: a Peccinin dá 2 s no início da abertura, a Garen TSi Pro tem retardo de trava de 1 s ou 0,5 s, e a PPA Facility Connect espera a trava antes de ligar o motor.
 
-**Sinaleira e luz de garagem.** Na CD-1, os dois usam a saída auxiliar, um contato seco de relé (`AUX NA` e `AUX C`). "Contato seco" quer dizer que a central só fecha um contato: ela não manda tensão nenhuma. A lâmpada é alimentada pelo próprio circuito dela, que passa por esse contato. A <Term id="dip-switch">chave DIP</Term> `LUZ` escolhe o modo: desligada, a luz acende só durante o movimento; ligada, fica acesa durante o movimento e mais 60 s.
+**Sinaleira e luz de garagem.** Na CD-1, os dois usam a saída auxiliar, um <Term id="contato-seco">contato seco</Term> de relé (`AUX NA` e `AUX C`). "Contato seco" quer dizer que a central só fecha um contato: ela não manda tensão nenhuma. A lâmpada é alimentada pelo próprio circuito dela, que passa por esse contato. A <Term id="dip-switch">chave DIP</Term> `LUZ` escolhe o modo: desligada, a luz acende só durante o movimento; ligada, fica acesa durante o movimento e mais 60 s.
 
 Se a lâmpada for de 127 V, os fios que vão ao `AUX` levam tensão da rede, com todas as regras de segurança da rede. E o contato tem limite: o manual da Peccinin, por exemplo, informa lâmpada de até 180 W em 127 VCA no relé auxiliar dela. A Intelbras lembra que cargas externas, como sinaleira e fechadura de 12 V, precisam de fonte própria. Confira sempre a capacidade no manual da sua central.
 
