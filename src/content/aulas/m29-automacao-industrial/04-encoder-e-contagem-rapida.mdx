@@ -29,13 +29,15 @@ Você viu como o encoder funciona na <LinkAula id="m26-robotica/03-encoder-e-odo
   part="incremental-encoder"
   annotations
   cutaway
-  caption="Encoder incremental industrial de Ø 58 mm, em corte: o disco com fendas gira entre o LED e os fotodetectores dos canais A e B."
+  caption="Encoder incremental industrial de Ø 58 mm, em corte: o disco com fendas gira entre o LED e os fotodetectores."
 />
+
+No corte, siga o caminho do sinal: o eixo gira o disco, cada fenda deixa passar a luz do LED e vira um pulso, e o pulso sai pelo conector. Em **Ajustar**, mude o número de fendas desenhadas: mais fendas por volta é mais pulsos por volta, e também mais pulsos por segundo na mesma rotação.
 
 Na indústria, o encoder vem num corpo de metal com eixo e flange, e é ligado a um rolo da esteira por um **acoplamento flexível**, ou a uma **roda de medição** apertada contra a correia por uma mola. Três números da placa importam:
 
 - **Pulsos por volta** (PPR): 100, 360, 500, 1.000, 2.500…
-- **Tipo de saída**: *push-pull* de 24 V (HTL), que vai direto numa entrada de 24 V, ou de 5 V diferencial (TTL, RS-422), que precisa de entrada própria ou de conversor.
+- **Tipo de saída**: de 24 V (chamada HTL ou *push-pull*), que vai direto numa entrada de 24 V do CLP; ou de 5 V diferencial (TTL, RS-422), que precisa de entrada própria ou de conversor.
 - **Frequência máxima** de saída.
 
 Muitos têm também um terceiro canal, o **Z**, que dá um pulso por volta. Ele serve de referência para achar o "zero" da máquina.
@@ -54,23 +56,26 @@ onde $f$ é a frequência em hertz, $n$ a rotação em rpm, $v$ a velocidade da 
 
 ### Exemplo resolvido: o rolo de 200 mm
 
-O rolo tem Ø 63,66 mm, então cada volta é $\pi \cdot 63{,}66 \approx 200\,\text{mm}$ de correia. Encoder de 1.000 PPR, correia a 1 m/s:
+**Dados:** rolo de Ø 63,66 mm, encoder de 1.000 PPR, correia a 1 m/s (1.000 mm/s).
 
-1. Rotação: $1.000\,\text{mm/s} \div 200\,\text{mm} = 5\,\text{voltas/s} = 300\,\text{rpm}$.
-2. Frequência: $1.000 \cdot 5 = 5.000\,\text{Hz}$.
-3. Resolução: $200\,\text{mm} \div 1.000 = 0{,}2\,\text{mm}$ por pulso.
+1. Circunferência: $\pi \cdot 63{,}66\,\text{mm} \approx 200\,\text{mm}$ de correia por volta.
+2. Rotação: $1.000\,\text{mm/s} \div 200\,\text{mm} = 5\,\text{voltas/s} = 300\,\text{rpm}$.
+3. Frequência: $1.000\,\text{pulsos/volta} \cdot 5\,\text{voltas/s} = 5.000\,\text{Hz}$.
+4. Resolução: $200\,\text{mm} \div 1.000 = 0{,}2\,\text{mm}$ por pulso.
 
-São 5.000 pulsos por segundo. E o CLP lê uma entrada comum **uma vez por varredura**.
+**Conferência:** pela fórmula, $f = 1.000 \cdot 300 \div 60 = 5.000\,\text{Hz}$. São 5.000 pulsos por segundo, e o CLP lê uma entrada comum **uma vez por varredura**.
 
 ## Por que o programa perde pulsos
 
-Lembre o <LinkAula id="m19-comandos-eletricos/08-clp-por-dentro">ciclo de varredura</LinkAula>: o CLP copia as entradas, roda o programa e escreve as saídas. Se a varredura leva 10 ms, a entrada é lida 100 vezes por segundo. Para o programa ver um pulso, o nível alto e o nível baixo precisam durar, cada um, **mais que uma varredura**. Como a varredura varia um pouco, com uma margem:
+Lembre o <LinkAula id="m19-comandos-eletricos/08-clp-por-dentro">ciclo de varredura</LinkAula>: o CLP copia as entradas, roda o programa e escreve as saídas, e recomeça. Cada volta dessas é uma <Term id="ciclo-de-varredura">varredura</Term>. Se a varredura leva 10 ms, a entrada é lida 100 vezes por segundo. Para o programa ver um pulso, o nível alto e o nível baixo precisam durar, cada um, **mais que uma varredura**. Como a varredura varia um pouco, com uma margem:
 
 $$
 f_\text{máx} \approx \frac{1}{2 \cdot 1{,}1 \cdot t_\text{varredura}}
 $$
 
 Com 10 ms, uns 45 Hz. A 5 kHz, entre uma leitura e outra passam 50 pulsos inteiros. O programa conta alguns por acaso e perde o resto.
+
+Pense em contar carros numa avenida olhando pela janela só uma vez a cada 10 segundos. Com um carro por minuto, você não perde nenhum. Com um carro por segundo, você só vê um aqui, outro ali. A comparação para aí: o CLP não "olha" ao acaso, ele lê em intervalos quase fixos, e por isso o erro depende muito da frequência exata.
 
 A solução é o <Term id="contador-rapido">contador rápido</Term> (HSC, do inglês *high-speed counter*): uma entrada especial que conta cada borda **por hardware**, na hora, sem esperar a varredura. O programa só lê o total quando precisa. A frequência máxima vem no manual do CLP; dezenas de quilohertz são comuns em CLPs compactos (típico), e muitos contam em **quadratura**, usando A e B para saber o sentido e até multiplicar a resolução por 4, contando as subidas e descidas dos dois canais.
 
@@ -79,11 +84,11 @@ A solução é o <Term id="contador-rapido">contador rápido</Term> (HSC, do ing
 <ContagemRapida client:visible />
 
 1. Comece com 0,10 m/s, 100 PPR e varredura de 10 ms. O programa acompanha?
-2. Suba a velocidade até o programa começar a perder pulsos. Em que frequência isso acontece? Confira com a fórmula.
+2. Suba a velocidade um passo, para 0,15 m/s. Qual a frequência agora? Quantos pulsos o programa contou?
 3. Volte para 0,10 m/s e mude para 1.000 PPR. E agora?
 4. Ponha a correia a 2 m/s com 2.500 PPR. O que o contador rápido diz?
 
-**O que você deve ter visto.** Com 0,10 m/s e 100 PPR, são 50 Hz: já no limite de uma varredura de 10 ms, e o programa começa a errar. Com 1.000 PPR, a 500 Hz, ele conta uma pequena fração e acha que a correia quase não andou. O contador rápido acerta todos. A 2 m/s com 2.500 PPR, são 25 kHz: dentro do limite típico de 100 kHz desta simulação, mas um encoder de 10.000 PPR passaria.
+**O que você deve ter visto.** Com 0,10 m/s e 100 PPR, são 50 Hz, pouco acima dos 45 Hz da fórmula: o programa ainda conta os 50 pulsos, mas está no limite, sem margem nenhuma. A 0,15 m/s, são 75 Hz, e o programa perde dois terços dos pulsos. Com 1.000 PPR a 0,10 m/s, são 500 Hz: ele conta uns 25 de 500 e acha que a correia quase não andou. O contador rápido acerta todos. A 2 m/s com 2.500 PPR, são 25 kHz: bem dentro do limite típico de 100 kHz desta simulação.
 
 ## Mais pulsos não é sempre melhor
 
@@ -108,8 +113,8 @@ Quando a distância chegar a 520 mm, empurra. Isso funciona em qualquer velocida
 <Callout type="dica" title="Encoder incremental esquece">
   O encoder incremental só conta a partir de onde começou. Ao ligar a máquina, ela não sabe onde está:
   por isso eixos de posição fazem uma **busca de referência** (vão até um sensor ou até o pulso Z e zeram).
-  Quem não pode perder a posição usa um **encoder absoluto**, que dá um código diferente para cada
-  posição.
+  Quem não pode perder a posição usa um <Term id="encoder-absoluto">encoder absoluto</Term>, que dá um
+  código diferente para cada posição.
 </Callout>
 
 <RealCase title="A embaladora que cortava o filme fora do lugar">
@@ -131,9 +136,9 @@ Uma embaladora de saquinhos cortava o filme plástico no meio da estampa depois 
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um encoder de 500 PPR gira a 600 rpm. Qual a frequência do canal A?", answer: 5000, tolerance: 1, unit: "Hz", explanation: "f = 500 × 600 ÷ 60 = 5.000 Hz." },
-    { type: 'numerica', prompt: "Rolo de 200 mm por volta, encoder de 1.000 PPR. Quantos milímetros de correia valem 2.600 contagens?", answer: 520, tolerance: 0.5, unit: "mm", explanation: "2.600 × 0,2 mm = 520 mm." },
-    { type: 'numerica', prompt: "Com varredura de 5 ms, qual a maior frequência, aproximada, que o programa consegue contar numa entrada comum?", answer: 91, tolerance: 3, unit: "Hz", explanation: "1 ÷ (2 × 1,1 × 0,005) ≈ 91 Hz." },
+    { type: 'numerica', prompt: "Um encoder de 500 PPR gira a 600 rpm. Qual a frequência do canal A?", answer: 5000, tolerance: 0.02, unit: "Hz", explanation: "f = 500 × 600 ÷ 60 = 5.000 Hz." },
+    { type: 'numerica', prompt: "Rolo de 200 mm por volta, encoder de 1.000 PPR. Quantos milímetros de correia valem 2.600 contagens?", answer: 520, tolerance: 0.02, unit: "mm", explanation: "2.600 × 0,2 mm = 520 mm." },
+    { type: 'numerica', prompt: "Com varredura de 5 ms, qual a maior frequência, aproximada, que o programa consegue contar numa entrada comum?", answer: 91, tolerance: 0.03, unit: "Hz", explanation: "1 ÷ (2 × 1,1 × 0,005) ≈ 91 Hz." },
     { type: 'multipla', prompt: "Por que o contador rápido não perde pulsos?", options: [
       { text: "Porque roda o programa mais vezes", feedback: "O programa continua na mesma velocidade." },
       { text: "Porque conta cada borda por hardware, sem esperar a varredura", correct: true, feedback: "O programa só lê o total." },

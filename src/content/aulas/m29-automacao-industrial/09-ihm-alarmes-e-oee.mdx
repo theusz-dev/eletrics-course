@@ -87,13 +87,15 @@ onde:
 
 ### Exemplo resolvido: o turno da tarde
 
-Turno de 480 min, 30 min de refeição (parada planejada), 45 min de paradas não planejadas, velocidade ideal de 60 garrafas por minuto, 19.000 garrafas feitas, 400 refugadas.
+**Dados:** turno de 480 min, 30 min de refeição (parada planejada), 45 min de paradas não planejadas, velocidade ideal de 60 garrafas por minuto, 19.000 garrafas feitas, 400 refugadas.
 
 1. Tempo planejado: $480 - 30 = 450$ min. Rodando: $450 - 45 = 405$ min.
 2. $D = 405 \div 450 = 90{,}0\,\%$.
 3. Possíveis no tempo rodando: $405 \cdot 60 = 24.300$. $P = 19.000 \div 24.300 = 78{,}2\,\%$.
 4. Boas: $19.000 - 400 = 18.600$. $Q = 18.600 \div 19.000 = 97{,}9\,\%$.
 5. $\text{OEE} = 0{,}900 \cdot 0{,}782 \cdot 0{,}979 \approx 68{,}9\,\%$.
+
+**Conferência:** o OEE também é "peças boas ÷ peças que a velocidade ideal permitiria no tempo planejado": $18.600 \div (450 \cdot 60) = 18.600 \div 27.000 \approx 68{,}9\,\%$. Bate.
 
 A maior perda não são as paradas registradas, nem o refugo: é o **desempenho**. A linha roda abaixo da velocidade ideal, ou para por segundos várias vezes sem que isso vire "parada" no registro. É exatamente o que uma garrafa que tomba de vez em quando faz.
 
@@ -106,7 +108,7 @@ Experimente:
 3. Volte as paradas e suba as peças produzidas para 22.000. Quanto sobe o OEE agora?
 4. Ponha 26.000 peças produzidas. Que aviso aparece, e o que ele diz sobre o cadastro da velocidade ideal?
 
-**O que você deve ter visto.** Cortar as paradas sem produzir mais **não muda o OEE**: a disponibilidade sobe, mas o desempenho cai na mesma proporção, porque o tempo ganho não virou garrafa. O OEE só melhora quando sai mais peça boa do mesmo tempo planejado. Com 22.000 peças, ele vai de 68,9 % para 80,0 %. Com 26.000 peças, a linha teria feito mais do que a velocidade ideal permite: o número da velocidade ideal está errado, e o OEE perde o sentido até ser corrigido.
+**O que você deve ter visto.** Cortar as paradas sem produzir mais **não muda o OEE**: a disponibilidade sobe, mas o desempenho cai na mesma proporção, porque o tempo ganho não virou garrafa. O OEE só melhora quando sai mais peça boa do mesmo tempo planejado, como mostrou a conferência do exemplo. Com 22.000 peças, ele vai de 68,9 % para 80,0 %. Com 26.000 peças, a linha teria feito mais do que a velocidade ideal permite: o número da velocidade ideal está errado, e o OEE perde o sentido até ser corrigido.
 
 <RealCase title="As pequenas paradas que ninguém via">
 
@@ -133,8 +135,8 @@ Na linha de envase desta aula, o supervisório registrava como "parada" só o qu
       { text: "O que aparece mais vezes", feedback: "Repetição indica sintoma frequente, não causa." },
     ] },
     { type: 'vf', prompt: "Uma mensagem que não pede nenhuma ação do operador deve ir para a lista de alarmes.", answer: false, explanation: "É um evento: vai para o registro, não para os alarmes." },
-    { type: 'numerica', prompt: "Tempo planejado de 400 min, 40 min parado. Qual a disponibilidade?", answer: 90, tolerance: 0.1, unit: "%", explanation: "(400 − 40) ÷ 400 = 0,90 = 90 %." },
-    { type: 'numerica', prompt: "D = 95 %, P = 80 %, Q = 99 %. Qual o OEE?", answer: 75.2, tolerance: 0.1, unit: "%", explanation: "0,95 × 0,80 × 0,99 = 0,7524 ≈ 75,2 %." },
+    { type: 'numerica', prompt: "Tempo planejado de 400 min, 40 min parado. Qual a disponibilidade?", answer: 90, tolerance: 0.01, unit: "%", explanation: "(400 − 40) ÷ 400 = 0,90 = 90 %." },
+    { type: 'numerica', prompt: "D = 95 %, P = 80 %, Q = 99 %. Qual o OEE?", answer: 75.2, tolerance: 0.01, unit: "%", explanation: "0,95 × 0,80 × 0,99 = 0,7524 ≈ 75,2 %." },
     { type: 'multipla', prompt: "Garrafas tombando e parando a linha por 30 segundos, várias vezes por turno, aparecem principalmente em qual parte do OEE?", options: [
       { text: "Disponibilidade", feedback: "Se as microparadas não são registradas como parada, não aparecem aqui." },
       { text: "Desempenho", correct: true, feedback: "A linha produz menos no tempo que parece estar rodando." },

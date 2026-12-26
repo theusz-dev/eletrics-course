@@ -20,14 +20,12 @@ seguranca: rede
 
 import OficinaSeparacao from '../../../lessons/m29/OficinaSeparacao.tsx';
 
-<Callout type="seguranca-rede">
+<Callout type="perigo" title="Energia elétrica, ar e movimento">
   A esteira tem motor trifásico no inversor, 24 V de comando, ar comprimido a 6 bar e um cilindro que
-  empurra sem aviso. Testes com a máquina ligada só com a proteção no lugar e em modo manual, sem pôr a
-  mão na esteira ou na frente do cilindro. Para trocar qualquer peça: desligue o disjuntor do painel e a
-  válvula geral de ar, bloqueie os dois com cadeado e etiqueta, alivie o ar, espere o tempo dos
-  capacitores do inversor e teste a ausência de tensão com um instrumento que você acabou de testar
-  numa fonte energizada. Não trabalhe sozinho e, na dúvida, chame um profissional habilitado. Aqui, os
-  defeitos são simulados.
+  empurra sem aviso. Testes com a máquina ligada, só com a proteção no lugar e em modo manual, sem pôr a
+  mão na esteira ou na frente do cilindro. Para trocar qualquer peça, bloqueie com cadeado e etiqueta o
+  disjuntor **e** a válvula geral de ar, alivie o ar e espere o tempo de descarga dos capacitores do
+  inversor. Aqui, os defeitos são simulados.
 </Callout>
 
 Uma fábrica de peças recicla o refugo da produção: peças de metal e de plástico chegam misturadas, uma de cada vez, e uma esteira separa. As de metal seguem até o fim e caem numa caixa; as de plástico são empurradas por um cilindro para outra caixa. Você é o técnico de manutenção, e hoje chegaram cinco chamados. Esta oficina junta o módulo inteiro: sensores, encoder, pneumática, inversor e o método de achar o defeito medindo, sem trocar peça no chute.
@@ -48,19 +46,31 @@ A correia anda a 300 mm/s, com o inversor em 45 Hz. Ao longo dela:
 
 O programa faz o que você viu nas aulas anteriores:
 
-1. Na **subida de I0**, guarda a contagem do encoder: começou a acompanhar uma peça.
+1. Na **subida de I0** (a frente da peça chega ao óptico), guarda a contagem do encoder: começou a acompanhar uma peça.
 2. Se **I1** acende enquanto essa peça está passando pelo indutivo (de 110 a 180 mm depois do óptico), marca a peça como metal.
-3. Quando a peça andou **545 mm** (o centro dela no eixo do cilindro), se não for metal, liga **Q1 por 200 ms**.
+3. Quando a peça andou **545 mm**, se não for metal, liga **Q1 por 200 ms**. Por que 545 e não 520? A peça tem 50 mm: com a frente em 545 mm, o centro dela está em 520 mm, bem no eixo do cilindro.
 
 ## O método
 
 O mesmo da <LinkAula id="m15-diagnostico/01-metodo-de-diagnostico">aula de método de diagnóstico</LinkAula>, aplicado a uma máquina com CLP:
 
-1. **Confirme o sintoma** e conte: quantas peças erradas, de que tipo, para que caixa.
-2. **Compare com o normal.** Rode a linha boa e veja o que cada LED faz. Você só reconhece o anormal se souber o normal.
-3. **Siga o sinal**, por partes: do objeto ao sensor, do sensor à entrada do CLP, do programa à saída, da saída à válvula, da válvula ao cilindro. Cada fronteira tem um LED ou uma medida.
-4. **Uma medida decide.** Escolha o teste que separa duas hipóteses de uma vez.
-5. **Conserte só o que a medida apontou** e teste com peças conhecidas.
+<Steps>
+  <Step title="Confirme o sintoma">
+    Conte: quantas peças erradas, de que tipo, para que caixa.
+  </Step>
+  <Step title="Compare com o normal">
+    Rode a linha boa e veja o que cada LED faz. Você só reconhece o anormal se souber o normal.
+  </Step>
+  <Step title="Siga o sinal">
+    Por partes: do objeto ao sensor, do sensor à entrada do CLP, do programa à saída, da saída à válvula, da válvula ao cilindro. Cada fronteira tem um LED ou uma medida.
+  </Step>
+  <Step title="Deixe uma medida decidir">
+    Escolha o teste que separa duas hipóteses de uma vez.
+  </Step>
+  <Step title="Conserte só o que a medida apontou">
+    E teste com peças conhecidas.
+  </Step>
+</Steps>
 
 ### Exemplo resolvido: o cilindro que dava alarme
 
@@ -96,7 +106,7 @@ Algumas pistas, sem entregar as respostas:
 
 <RealCase title="O sensor trocado que separava errado">
 
-Numa recicladora, depois de trocar um sensor indutivo danificado, a esteira começou a mandar todo o metal para a caixa de plástico. O LED do sensor novo acendia em cada peça de metal, e a equipe concluiu que o sensor estava bom e o problema era o CLP. Perderam uma manhã revendo o programa. O técnico do turno seguinte olhou o LED da entrada do CLP: apagado. O sensor novo era NPN; o antigo, PNP. A entrada nunca via os 24 V. Com o sensor do tipo certo, a esteira voltou a separar. A regra que ficou na parede do painel: **compare o LED do sensor com o LED da entrada antes de abrir o programa.**
+Numa recicladora, depois de trocar um sensor indutivo danificado, a esteira começou a mandar todo o metal para a caixa de plástico. O LED do sensor novo acendia em cada peça de metal, e a equipe concluiu que o sensor estava bom e o problema era o CLP. Perderam uma manhã revendo o programa. O técnico do turno seguinte olhou o LED da entrada do CLP: apagado. O sensor novo era <Term id="saida-npn">NPN</Term>; o antigo, <Term id="saida-pnp">PNP</Term>. A entrada nunca via os 24 V. Com o sensor do tipo certo, a esteira voltou a separar. A regra que ficou na parede do painel: **compare o LED do sensor com o LED da entrada antes de abrir o programa.**
 
 </RealCase>
 
@@ -122,7 +132,7 @@ Numa recicladora, depois de trocar um sensor indutivo danificado, a esteira come
       { text: "Elétrico, na bobina", correct: true, feedback: "A tensão chega e a bobina não puxa o carretel." },
       { text: "No programa", feedback: "O programa ligou Q1." },
     ] },
-    { type: 'numerica', prompt: "A correia andou 220 mm medidos com régua e o encoder contou 880, a 0,2 mm por contagem. Quantos milímetros o CLP acha que a correia andou?", answer: 176, tolerance: 0.5, unit: "mm", explanation: "880 × 0,2 = 176 mm: o CLP acha que a correia andou menos do que andou. A roda do encoder está patinando." },
+    { type: 'numerica', prompt: "A correia andou 220 mm medidos com régua e o encoder contou 880, a 0,2 mm por contagem. Quantos milímetros o CLP acha que a correia andou?", answer: 176, tolerance: 0.02, unit: "mm", explanation: "880 × 0,2 = 176 mm: o CLP acha que a correia andou menos do que andou. A roda do encoder está patinando." },
     { type: 'multipla', prompt: "De vez em quando uma peça de plástico chega à caixa de metal; o cilindro funciona bem nas outras. O que comparar primeiro?", options: [
       { text: "Quantas peças passaram e quantas o sensor óptico contou", correct: true, feedback: "Peça que o CLP não viu não é acompanhada nem empurrada." },
       { text: "A pressão de ar", feedback: "Pressão baixa falharia em quase todas, não de vez em quando." },

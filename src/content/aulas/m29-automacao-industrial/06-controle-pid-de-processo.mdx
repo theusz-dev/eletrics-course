@@ -18,15 +18,14 @@ seguranca: rede
 
 import FornoPid from '../../../lessons/m29/FornoPid.tsx';
 
-<Callout type="seguranca-rede">
-  A estufa desta aula tem resistências de 220 V comandadas por relé de estado sólido. Antes de abrir o
-  painel ou a caixa de ligação da estufa: desligue o disjuntor, bloqueie e sinalize, e teste a ausência de
-  tensão com um instrumento que você acabou de testar numa fonte energizada. Relé de estado sólido pode
-  falhar em curto e deixar a resistência ligada: por isso a estufa precisa de um limitador de temperatura
-  independente do CLP. Não trabalhe sozinho em painel energizado. Os ajustes desta aula são simulados.
+<Callout type="perigo" title="O relé de estado sólido pode falhar ligado">
+  A estufa desta aula tem resistências de 220 V comandadas por um relé de estado sólido. Quando ele
+  queima, costuma ficar em curto, e a resistência continua ligada mesmo com o CLP pedindo 0 %. Por isso a
+  estufa precisa de um limitador de temperatura independente do CLP, com sensor próprio e um contator
+  que corta a resistência. Os ajustes desta aula são simulados.
 </Callout>
 
-Uma estufa de secagem de pintura precisa ficar em 150 °C. A primeira versão do programa ligava a resistência abaixo de 148 °C e desligava acima de 152 °C. As peças saíam manchadas: a temperatura passava de 160 °C e caía para perto de 140 °C, o tempo todo. O sensor e a resistência estavam bons. O problema era o jeito de decidir. Você conheceu o PID controlando a velocidade de uma roda na <LinkAula id="m26-robotica/05-controle-pid">aula de robótica</LinkAula>; aqui ele vai para um processo lento, com atraso, como a maioria dos processos de fábrica.
+Uma estufa de secagem de pintura precisa ficar em 150 °C. A primeira versão do programa ligava a resistência abaixo de 148 °C e desligava acima de 152 °C. As peças saíam manchadas: a temperatura subia até uns 157 °C e caía para perto de 140 °C, o tempo todo. O sensor e a resistência estavam bons. O problema era o jeito de decidir. Você conheceu o PID controlando a velocidade de uma roda na <LinkAula id="m26-robotica/05-controle-pid">aula de robótica</LinkAula>; aqui ele vai para um processo lento, com atraso, como a maioria dos processos de fábrica.
 
 ## Três números de toda malha
 
@@ -36,11 +35,17 @@ Uma estufa de secagem de pintura precisa ficar em 150 °C. A primeira versão do
 
 O erro é $e = \text{SP} - \text{PV}$. O controle olha o erro e decide a MV.
 
-A resistência é ligada por um **relé de estado sólido** (SSR), comandado por uma saída a transistor. Para entregar 60 % da potência, o CLP liga o SSR 60 % de um ciclo de alguns segundos e desliga o resto: é um <Term id="pwm">PWM</Term> lento. A estufa é lenta demais para perceber o liga-desliga dentro do ciclo.
+A resistência é ligada por um <Term id="rele-de-estado-solido">relé de estado sólido</Term> (SSR), comandado por uma saída a transistor. Para entregar 60 % da potência, o CLP liga o SSR 60 % de um ciclo de alguns segundos e desliga o resto: é um <Term id="pwm">PWM</Term> lento. A estufa é lenta demais para perceber o liga-desliga dentro do ciclo.
 
 ## Por que o liga-desliga oscila
 
-A estufa tem **atraso**. O calor leva alguns segundos para sair da resistência, aquecer o ar e chegar ao sensor. Nesta estufa, uns 8 s. Quando o sensor marca 152 °C e o controle desliga, a resistência ainda está quente e o ar ainda vai esquentar. Quando o sensor marca 148 °C e liga, a resistência demora para esquentar de novo. Resultado: a temperatura passa do ponto nos dois sentidos, bem além da <Term id="histerese">histerese</Term> de 2 °C.
+Pense num chuveiro com registro que demora a responder. Você abre a água quente, nada muda, abre mais, e de repente a água sai pelando. Fecha, nada muda, fecha mais, e sai gelada. A estufa é igual: tem **atraso**.
+
+- O calor leva alguns segundos para sair da resistência, aquecer o ar e chegar ao sensor. Nesta estufa, uns 8 s.
+- Quando o sensor marca 152 °C e o controle desliga, a resistência ainda está quente e o ar ainda vai esquentar.
+- Quando o sensor marca 148 °C e liga, a resistência demora para esquentar de novo.
+
+Resultado: a temperatura passa do ponto nos dois sentidos, bem além da <Term id="histerese">histerese</Term> de 2 °C. (A analogia do chuveiro para aí: no chuveiro, quem decide é você, que pode aprender a esperar; o liga-desliga não aprende nada.)
 
 ## O proporcional e o erro que fica
 
@@ -54,17 +59,23 @@ onde $K_p$ é o ganho, aqui em % de potência por °C de erro. O problema: para 
 
 ### Exemplo resolvido: quanto fica faltando
 
-A estufa ganha 2 °C para cada 1 % de potência, partindo de 25 °C do ambiente. Com $K_p = 3$:
+**Dados:** em regime, a estufa fica 2 °C acima dos 25 °C do ambiente para cada 1 % de potência; SP = 150 °C; $K_p = 3$ % por °C.
 
-$$
-T = 25 + 2 \cdot \text{MV} = 25 + 2 \cdot 3 \cdot (150 - T)
-\quad\Rightarrow\quad
-7T = 925
-\quad\Rightarrow\quad
-T \approx 132{,}1\,°\text{C}
-$$
+1. Temperatura que a potência sustenta: $T = 25 + 2 \cdot \text{MV}$.
+2. Potência que o controle P entrega: $\text{MV} = 3 \cdot (150 - T)$.
+3. Juntando as duas:
 
-Faltam cerca de **18 °C**. Aumentar $K_p$ diminui esse erro, mas com o atraso da estufa um ganho alto demais faz a temperatura oscilar.
+   $$
+   \begin{aligned}
+   T &= 25 + 2 \cdot 3 \cdot (150 - T) \\
+   T &= 925 - 6T \\
+   7T &= 925 \quad\Rightarrow\quad T \approx 132{,}1\,°\text{C}
+   \end{aligned}
+   $$
+
+4. Erro que fica: $150 - 132{,}1 \approx 17{,}9\,°\text{C}$.
+
+**Conferência:** com 17,9 °C de erro, o controle entrega $3 \cdot 17{,}9 \approx 53{,}6\,\%$, e essa potência sustenta $25 + 2 \cdot 53{,}6 \approx 132{,}1\,°\text{C}$. Bate. Aumentar $K_p$ diminui esse erro, mas com o atraso da estufa um ganho alto demais faz a temperatura oscilar.
 
 ## O integral tira o erro
 
@@ -106,7 +117,7 @@ Não existe um ajuste certo de catálogo: cada estufa, tanque e tubulação tem 
 
 <RealCase title="A estufa que manchava a pintura">
 
-A estufa da abertura desta aula trocou o liga-desliga por um PI no próprio CLP, com o anti-windup ligado e a potência pelo SSR em ciclos de 2 s. A temperatura passou a ficar dentro de ±1 °C, e a passagem de 160 °C sumiu. A equipe também acrescentou um **limitador de temperatura independente**, com sensor próprio e um contator que corta a resistência, porque um SSR em curto deixaria a resistência ligada mesmo com o PID pedindo 0 %.
+A estufa da abertura desta aula trocou o liga-desliga por um PI no próprio CLP, com o anti-windup ligado e a potência pelo SSR em ciclos de 2 s. A temperatura passou a ficar dentro de ±1 °C, e os picos acima de 150 °C sumiram. A equipe também acrescentou um **limitador de temperatura independente**, com sensor próprio e um contator que corta a resistência, porque um SSR em curto deixaria a resistência ligada mesmo com o PID pedindo 0 %.
 
 </RealCase>
 
@@ -127,8 +138,8 @@ A estufa da abertura desta aula trocou o liga-desliga por um PI no próprio CLP,
       { text: "Os 150 °C desejados", feedback: "Esse é o SP." },
       { text: "A potência da resistência", correct: true, feedback: "É o que o controle mexe." },
     ] },
-    { type: 'numerica', prompt: "A estufa ganha 2 °C por 1 % de potência, a partir de 25 °C. Que potência mantém 120 °C?", answer: 47.5, tolerance: 0.1, unit: "%", explanation: "(120 − 25) ÷ 2 = 47,5 %." },
-    { type: 'numerica', prompt: "Com controle só P e Kp = 4 % por °C, onde a temperatura para, se o SP é 150 °C? (Mesma estufa.)", answer: 136.1, tolerance: 0.3, unit: "°C", explanation: "T = 25 + 2 × 4 × (150 − T) → 9T = 1.225 → T ≈ 136,1 °C." },
+    { type: 'numerica', prompt: "A estufa ganha 2 °C por 1 % de potência, a partir de 25 °C. Que potência mantém 120 °C?", answer: 47.5, tolerance: 0.02, unit: "%", explanation: "(120 − 25) ÷ 2 = 47,5 %." },
+    { type: 'numerica', prompt: "Com controle só P e Kp = 4 % por °C, onde a temperatura para, se o SP é 150 °C? (Mesma estufa.)", answer: 136.1, tolerance: 0.005, unit: "°C", explanation: "T = 25 + 2 × 4 × (150 − T) → 9T = 1.225 → T ≈ 136,1 °C." },
     { type: 'multipla', prompt: "Diminuir o tempo integral Ti faz a ação integral:", options: [
       { text: "Ficar mais forte", correct: true, feedback: "Ti fica no denominador." },
       { text: "Ficar mais fraca", feedback: "Isso acontece ao aumentar Ti." },
