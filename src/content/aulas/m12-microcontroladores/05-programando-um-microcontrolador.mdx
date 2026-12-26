@@ -37,7 +37,9 @@ void loop() {
 }
 ```
 
-A função `setup()` prepara a placa: diz quais pinos são entradas e quais são saídas, liga a comunicação serial, define o estado inicial das saídas. A função `loop()` é o laço principal da aula <LinkAula id="m12-microcontroladores/01-o-que-e-um-microcontrolador" />: ler as entradas, decidir, comandar as saídas, e começar de novo. Não existe "fim do programa": o microcontrolador só para quando falta energia.
+A função `setup()` prepara a placa: diz quais pinos são entradas e quais são saídas, liga a comunicação serial, define o estado inicial das saídas.
+
+A função `loop()` é o laço principal da aula <LinkAula id="m12-microcontroladores/01-o-que-e-um-microcontrolador" />: ler as entradas, decidir, comandar as saídas, e começar de novo. Não existe "fim do programa": o microcontrolador só para quando falta energia.
 
 Algumas regras da linguagem que pegam todo mundo no começo:
 
@@ -46,7 +48,12 @@ Algumas regras da linguagem que pegam todo mundo no começo:
 - **Maiúsculas e minúsculas contam**: `digitalWrite` funciona, `digitalwrite` não.
 - Tudo depois de `//` numa linha é **comentário**: o compilador ignora, e quem lê agradece.
 
-Quando você manda o programa para a placa (o botão **Carregar** da IDE do Arduino, ou **Enviar para a placa** na placa simulada desta aula), duas coisas acontecem. Primeiro, o **compilador** traduz o texto para as instruções que o chip entende, e reclama se encontrar um erro. Depois, o programa traduzido é gravado na memória flash do chip pelo cabo USB. Daí em diante, o programa é o <Term id="firmware">firmware</Term> da placa: roda sozinho toda vez que ela liga, mesmo sem computador.
+Quando você manda o programa para a placa (o botão **Carregar** da IDE do Arduino, ou **Enviar para a placa** na placa simulada desta aula), duas coisas acontecem:
+
+1. O **compilador** traduz o texto para as instruções que o chip entende, e reclama se encontrar um erro.
+2. O programa traduzido é gravado na memória flash do chip pelo cabo USB.
+
+Daí em diante, o programa é o <Term id="firmware">firmware</Term> da placa: roda sozinho toda vez que ela liga, mesmo sem computador.
 
 ## Explore: o primeiro programa
 
@@ -60,7 +67,13 @@ A placa simulada abaixo começa com o programa clássico, o que faz o LED do pin
 4. No menu de exemplos, escolha **Botão acende o LED**. Envie e segure o botão da placa. Depois troque `INPUT_PULLUP` por `INPUT`, envie e não aperte nada. O que o LED faz?
 5. Escolha **Potenciômetro e PWM**, envie e gire o potenciômetro. Acompanhe os números no monitor serial.
 
-Com 100 ms aceso e 900 ms apagado, o LED parece dar "flashes", sem piscar mais rápido: o período continua sendo de 1 s. Sem o ponto e vírgula, a placa nem recebe o programa novo: o compilador para na hora e aponta a linha. Com `INPUT` no lugar de `INPUT_PULLUP`, o pino do botão fica solto, sem nada que o puxe para 5 V ou para 0 V, e lê valores ao acaso: o LED acende e apaga sozinho. É o pino flutuante da primeira aula. No exemplo do potenciômetro, com ele no meio, o monitor mostra `A0 = 512   brilho = 127`.
+**O que você deve ter visto:**
+
+- **`delay(200)`:** o LED pisca cinco vezes mais rápido.
+- **100 ms aceso e 900 ms apagado:** o LED parece dar "flashes", sem piscar mais rápido. O período continua sendo de 1 s.
+- **Sem o ponto e vírgula:** a placa nem recebe o programa novo. O compilador para na hora e aponta a linha.
+- **`INPUT` no lugar de `INPUT_PULLUP`:** o pino do botão fica solto, sem nada que o puxe para 5 V ou para 0 V, e lê valores ao acaso. O LED acende e apaga sozinho: é a <Term id="entrada-flutuante">entrada flutuante</Term> da primeira aula.
+- **Potenciômetro no meio:** o monitor mostra `A0 = 512   brilho = 127`.
 
 ## As funções da placa
 
@@ -78,7 +91,10 @@ Quase todo programa de automação usa só um punhado de funções:
 | `Serial.println(valor)` | Manda um texto ou número ao computador | `Serial.println(v);` |
 | `tone(pino, Hz)` / `noTone(pino)` | Toca e cala um buzzer passivo | `tone(8, 880);` |
 
-Dois detalhes do Uno. O `analogWrite` só funciona nos pinos com PWM, os marcados com `~` na placa: 3, 5, 6, 9, 10 e 11. O PWM deles é de uns 490 Hz (980 Hz nos pinos 5 e 6), a "cantoria" que você ouviu em motores na aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />. E o nome é enganoso: `analogWrite` não gera uma tensão analógica, gera <Term id="pwm">PWM</Term>, que um LED ou um motor transformam em média.
+Dois detalhes do Uno:
+
+- O `analogWrite` só funciona nos pinos com PWM, os marcados com `~` na placa: 3, 5, 6, 9, 10 e 11. O PWM deles é de uns 490 Hz (980 Hz nos pinos 5 e 6), a "cantoria" que você ouviu em motores na aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />.
+- O nome é enganoso: `analogWrite` não gera uma tensão analógica, gera <Term id="pwm">PWM</Term>, que um LED ou um motor transformam em média.
 
 ## Variáveis e tipos
 
@@ -92,7 +108,9 @@ Uma **variável** é um nome para um valor guardado na memória. Ela tem um **ti
 | `float` | Número com casas decimais | Tensões, temperaturas |
 | `const int` | Inteiro que não muda | Números de pinos e limites |
 
-O `int` do Uno é pequeno. Uma conta como `200 * 200` deveria dar 40.000, mas não cabe em 16 bits: o resultado "dá a volta" e vira −25.536, sem aviso nenhum na placa real. A placa simulada avisa. É por isso que tempo, que cresce sem parar, vai sempre em `unsigned long`. (No ESP32, o `int` tem 32 bits e o problema aparece só com números muito maiores.)
+<Callout type="dica" title="O int do Uno é pequeno">
+Uma conta como `200 * 200` deveria dar 40.000, mas não cabe em 16 bits: o resultado "dá a volta" e vira −25.536, sem aviso nenhum na placa real (a placa simulada avisa). Por isso tempo, que cresce sem parar, vai sempre em `unsigned long`. No ESP32, o `int` tem 32 bits, e o problema só aparece com números muito maiores.
+</Callout>
 
 A divisão entre inteiros também é inteira: `7 / 2` dá 3, não 3,5. Quando o resultado precisa de casas decimais, pelo menos um dos números precisa ser `float`: `7.0 / 2` dá 3,5. Repare no ponto: no código, as casas decimais são separadas por ponto, como no inglês.
 
@@ -100,21 +118,28 @@ A divisão entre inteiros também é inteira: `7 / 2` dá 3, não 3,5. Quando o 
 
 No exemplo do potenciômetro, o programa lê `A0` e calcula o brilho com `map(leitura, 0, 1023, 0, 255)`. Com o potenciômetro no meio, que valor vai para o `analogWrite`, e qual é o ciclo de trabalho?
 
+**Dados:** cursor no meio de um potenciômetro ligado entre 5 V e 0 V; ADC de 10 bits com referência de 5 V; PWM de 0 a 255.
+
 **Passo 1: a leitura.** O cursor no meio dá 2,5 V. O ADC de 10 bits lê $2{,}5 / 5 \times 1024 = 512$.
 
 **Passo 2: a conta do `map`.** A função faz uma regra de três, com números inteiros:
 
 $$
-\text{brilho} = \frac{(\text{leitura} - 0) \times (255 - 0)}{1023 - 0} + 0 = \frac{512 \times 255}{1023} = \frac{130.560}{1023} \approx 127{,}6
+\begin{aligned}
+\text{brilho} &= \frac{(\text{leitura} - 0) \times (255 - 0)}{1023 - 0} + 0 \\
+&= \frac{512 \times 255}{1023} = \frac{130.560}{1023} \approx 127{,}6
+\end{aligned}
 $$
 
 Como a conta é inteira, a parte decimal é jogada fora: o resultado é **127**, sem arredondar para 128.
 
-**Passo 3: o ciclo de trabalho.** $127 / 255 \approx 0{,}498$, ou **49,8 %**. O LED verde recebe 5 V durante metade de cada período do PWM e fica com metade do brilho máximo, para o olho um pouco mais que isso, porque a visão não é linear.
+**Passo 3: o ciclo de trabalho.** $127 / 255 \approx 0{,}498$, ou **49,8 %**. O LED verde recebe 5 V durante metade de cada período do PWM. Fica com metade da potência, e o olho enxerga um pouco mais que metade do brilho, porque a visão não é linear.
+
+**Conferência:** envie o exemplo **Potenciômetro e PWM** na placa acima e ponha o potenciômetro no meio: o monitor serial mostra `A0 = 512   brilho = 127`.
 
 ## O problema do delay()
 
-O `delay()` é cômodo, mas tem um preço: enquanto ele espera, o microcontrolador não faz **mais nada**. Num programa que pisca um LED com `delay(1000)` e também lê um botão, o botão só é lido entre um `delay` e outro: até um segundo de atraso. Num alarme, numa central de portão ou num termostato, isso é inaceitável.
+O `delay()` é cômodo, mas tem um preço: enquanto ele espera, o microcontrolador não faz **mais nada**. Num programa que pisca um LED com `delay(1000)` e também lê um botão, o botão só é lido entre um `delay` e outro: até um segundo de atraso. Num alarme, numa central de portão ou num termostato, isso não serve.
 
 A solução é a mesma da máquina de estados da aula <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />: em vez de esperar, o programa **olha o relógio** a cada volta do `loop()` e só age quando chegou a hora.
 
@@ -155,7 +180,7 @@ Os produtos de verdade são feitos assim, só que maiores. O firmware da central
 - **Ler um botão sem pull-up.** Com `INPUT` e sem resistor externo, o pino flutua e o programa vê toques fantasmas. Use `INPUT_PULLUP` e ligue o botão ao GND.
 - **Travar o programa com `delay()` ou laços de espera.** Para fazer várias coisas juntas, use `millis()` e uma máquina de estados.
 - **Mandar texto pela serial sem `Serial.begin(9600)`.** Nada aparece no monitor. A velocidade escolhida no monitor precisa ser a mesma do programa.
-- **Ligar a carga direto no pino porque "o programa está certo".** O programa não aumenta a corrente do pino. Os cuidados da aula de [atuadores](../04-atuadores/) continuam valendo.
+- **Ligar a carga direto no pino porque "o programa está certo".** O programa não aumenta a corrente do pino. Os cuidados da aula de <LinkAula id="m12-microcontroladores/04-atuadores">atuadores</LinkAula> continuam valendo.
 
 ## Exercícios
 
@@ -234,7 +259,7 @@ Os produtos de verdade são feitos assim, só que maiores. O firmware da central
           text: 'Faltou pinMode(13, OUTPUT) no setup()',
           correct: true,
           feedback:
-            'Isso. Como entrada, o HIGH só liga o pull-up interno, de dezenas de quiloohms, e passa pouquíssima corrente.',
+            'Isso. Como entrada, o HIGH só liga o pull-up interno, de dezenas de quilo-ohms, e passa pouquíssima corrente.',
         },
         {
           text: 'O delay() está curto demais',
@@ -257,4 +282,4 @@ Os produtos de verdade são feitos assim, só que maiores. O firmware da central
 - **delay()** para tudo. Com **millis()** e uma máquina de estados, o programa atende várias coisas ao mesmo tempo.
 - O **monitor serial** e as mensagens do compilador são as ferramentas para achar erros.
 
-Na próxima aula, o microcontrolador ganha Wi-Fi e vai para dentro da parede: a [automação residencial](../06-automacao-residencial/).
+Na próxima aula, o microcontrolador ganha Wi-Fi e vai para dentro da parede: a <LinkAula id="m12-microcontroladores/06-automacao-residencial">automação residencial</LinkAula>.

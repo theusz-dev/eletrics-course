@@ -24,7 +24,11 @@ O problema é que o pino do microcontrolador é fraco. Ele entrega 5 V (ou 3,3 V
 
 ## Quanto o pino aguenta
 
-No ATmega328P, o chip do Arduino Uno, cada pino aguenta no máximo absoluto 40 mA, e o chip inteiro, uns 200 mA somando todos os pinos. "Máximo absoluto" quer dizer o limite antes de estragar, não o valor para trabalhar: o razoável é ficar em 20 mA por pino. O ESP32 trabalha em 3,3 V e também fornece algumas dezenas de miliampères por pino, com a tensão caindo bastante quando a corrente sobe. Na prática, vale a regra: **direto no pino, só o que puxa poucos miliampères**.
+No ATmega328P, o chip do Arduino Uno, cada pino aguenta no máximo absoluto 40 mA, e o chip inteiro, uns 200 mA somando todos os pinos. "Máximo absoluto" quer dizer o limite antes de estragar, não o valor para trabalhar: o razoável é ficar em 20 mA por pino. O ESP32 trabalha em 3,3 V e também fornece algumas dezenas de miliampères por pino, com a tensão caindo bastante quando a corrente sobe.
+
+<Callout type="dica" title="A regra do pino">
+Direto no pino, só o que puxa poucos miliampères. O resto precisa de alguém no meio: transistor, MOSFET, driver ou relé.
+</Callout>
 
 | Atuador | Corrente típica | Como ligar |
 |---|---|---|
@@ -37,18 +41,22 @@ No ATmega328P, o chip do Arduino Uno, cada pino aguenta no máximo absoluto 40 m
 | Motor de passo | 0,2 a 2 A por fase | Driver de motor de passo |
 | Lâmpada ou aparelho na rede | Até alguns ampères | Relé ou relé de estado sólido |
 
-Repare que, em todos os casos, o pino continua dando só o **comando**. Quem fornece a potência é outra fonte, ligada pelo transistor, pelo MOSFET ou pelo relé. Por isso uma regra aparece em toda a aula: **o negativo do microcontrolador e o negativo da fonte da carga são ligados juntos**. Sem essa referência comum, os 5 V do pino não querem dizer nada para o transistor.
+Em todos os casos, o pino continua dando só o **comando**. Quem fornece a potência é outra fonte, ligada pelo transistor, pelo MOSFET ou pelo relé.
+
+Por isso uma regra aparece em toda a aula: **o negativo do microcontrolador e o negativo da fonte da carga são ligados juntos**. Sem essa referência comum, os 5 V do pino não querem dizer nada para o transistor.
 
 ## O relé comandado pelo pino
 
-O <Term id="rele">relé</Term> é o atuador mais usado em automação: com uma bobina pequena, ele fecha um contato que pode estar num circuito totalmente separado, de 12 V ou da rede. Mas a bobina de um relé de 12 V precisa de 12 V e uns 30 mA, e o pino tem 5 V. A solução é a que você viu em <LinkAula id="m09-semicondutores/06-transistor-como-chave" />: um transistor NPN como chave no negativo da bobina.
+O <Term id="rele">relé</Term> é o atuador mais usado em automação: com uma bobina pequena, ele fecha um contato que pode estar num circuito totalmente separado, de 12 V ou da rede. Mas a bobina de um relé de 12 V precisa de 12 V e uns 30 mA, e o pino tem 5 V.
+
+A solução é a que você viu em <LinkAula id="m09-semicondutores/06-transistor-como-chave" />: um <Term id="transistor">transistor</Term> NPN como chave no negativo da bobina.
 
 - O pino comanda a **base** por um resistor, que limita a corrente que sai do pino.
 - Um resistor de 10 kΩ da base ao negativo garante que o transistor fique desligado enquanto o microcontrolador liga, quando os pinos ainda estão soltos.
 - O **coletor** liga o negativo da bobina; o outro lado da bobina vai aos 12 V.
 - Um <Term id="diodo-de-roda-livre">diodo de roda livre</Term> em paralelo com a bobina, com o catodo no positivo, dá caminho à corrente da bobina quando o transistor desliga. Sem ele, a bobina gera um pico de dezenas ou centenas de volts que queima o transistor (aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />).
 
-O programa desta simulação é o de muitos aparelhos: cada toque no botão inverte o relé, e um buzzer dá um bipe curto para confirmar. O botão passa pelo mesmo filtro contra repique da aula de máquinas de estado, e o programa age no **aperto**, não enquanto o botão está apertado: segurar o botão não fica ligando e desligando o relé.
+O programa desta simulação é o de muitos aparelhos: cada toque no botão inverte o relé, e um buzzer dá um bipe curto para confirmar. O botão passa pelo mesmo <Term id="debounce">debounce</Term> da aula de máquinas de estado. O programa age no **aperto**: segurar o botão não fica ligando e desligando o relé.
 
 <Simulation circuit="m12/rele-lampada" />
 
@@ -57,9 +65,16 @@ O programa desta simulação é o de muitos aparelhos: cada toque no botão inve
 3. Quanto de corrente passa na lâmpada? Compare com a corrente da bobina e com a da base.
 4. Toque de novo. Repare no bipe, na corrente do buzzer e no relé soltando.
 
-Com o relé ligado, o pino fornece cerca de 4,05 mA à base, a bobina recebe 30,5 mA e o transistor fica com só 0,04 V entre coletor e emissor: está saturado, como uma chave fechada. A lâmpada puxa 0,42 A. É uma cadeia de amplificação: 4 mA no pino comandam 30 mA na bobina, que comandam 420 mA na lâmpada. Com um contato de 10 A, o mesmo pino comandaria um aparelho de 1.000 W. O buzzer, no bipe, puxa uns 10,4 mA, pouco o bastante para ir direto no pino D8.
+**O que você deve ter visto:**
 
-Um detalhe que a simulação mostra no primeiro instante: o filamento frio da lâmpada tem resistência baixa, e a corrente passa de 1,4 A antes de ele esquentar. Toda lâmpada incandescente, todo motor e toda fonte com capacitor de entrada têm esse pico na partida, e é ele que desgasta os contatos do relé. Por isso o relé é escolhido com folga.
+- **Base:** o pino fornece cerca de 4,05 mA.
+- **Bobina:** recebe 30,5 mA, e o transistor fica com só 0,04 V entre coletor e emissor. Está saturado, como uma chave fechada.
+- **Lâmpada:** puxa 0,42 A.
+- **Buzzer:** no bipe, uns 10,4 mA, pouco o bastante para ir direto no pino D8.
+
+É uma cadeia de amplificação: 4 mA no pino comandam 30 mA na bobina, que comandam 420 mA na lâmpada. Com um contato de 10 A, o mesmo pino comandaria um aparelho de 1.000 W.
+
+Um detalhe que a simulação mostra no primeiro instante: o filamento frio da lâmpada tem resistência baixa, e a corrente passa de 1,4 A antes de ele esquentar. Toda lâmpada incandescente, todo motor e toda fonte com capacitor de entrada têm esse pico, a <Term id="corrente-de-partida">corrente de partida</Term>. É ele que desgasta os contatos do relé, e por isso o relé é escolhido com folga.
 
 ## O módulo relé
 
@@ -69,22 +84,31 @@ Em projetos com placas de desenvolvimento, quase ninguém monta esse circuito à
   part="relay-module"
   props={{ on: true }}
   annotations
-  caption="Módulo relé de um canal, de 5 V. Numa ponta, os pinos de comando (VCC, GND e IN), o transistor que aciona a bobina, o diodo de roda livre e o LED indicador; na outra, o relé e o borne com os contatos NA, C e NF, que podem estar ligados à rede de 127 ou 220 V."
+  caption="Módulo relé de 5 V. De um lado, os pinos de comando (VCC, GND, IN), o transistor, o diodo e o LED. Do outro, o relé e o borne NA, C e NF, que pode estar na rede."
 />
 
 Três cuidados com os módulos:
 
 - **A tensão do módulo.** Um módulo de 5 V tem relé de 5 V: ele precisa de 5 V no VCC, mesmo que a placa seja de 3,3 V, como o ESP32. O sinal de 3,3 V no IN aciona alguns módulos e outros não; existem versões feitas para 3,3 V.
-- **O nível que aciona.** Muitos módulos, principalmente os que têm optoacoplador, ligam o relé com o IN em **nível baixo** (0 V). O programa precisa saber disso, ou o relé vai fazer o contrário do esperado e, pior, ligar sozinho enquanto a placa reinicia.
-- **O lado dos contatos.** O borne pode estar na rede elétrica. Nesse caso, toda a parte dos contatos segue as regras de segurança da rede, e as trilhas de cobre de muitos módulos baratos não aguentam de verdade a corrente impressa no relé. Isso é assunto da aula de [automação residencial](../06-automacao-residencial/).
+- **O nível que aciona.** Muitos módulos, principalmente os que têm <Term id="optoacoplador">optoacoplador</Term>, ligam o relé com o IN em **nível baixo** (0 V). O programa precisa saber disso, ou o relé vai fazer o contrário do esperado e, pior, ligar sozinho enquanto a placa reinicia.
+- **O lado dos contatos.** O borne pode estar na rede elétrica. Nesse caso, toda a parte dos contatos segue as regras de segurança da rede, e as trilhas de cobre de muitos módulos baratos não aguentam de verdade a corrente impressa no relé. Isso é assunto da aula de <LinkAula id="m12-microcontroladores/06-automacao-residencial">automação residencial</LinkAula>.
 
 ## Motores: MOSFET, PWM e partida suave
 
 Para motores, o comando é um MOSFET de nível lógico, que conduz bem com 5 V no gate (aula <LinkAula id="m09-semicondutores/08-mosfet" />). E, como você viu em <LinkAula id="m08-motores/02-ponte-h-e-pwm" />, o mesmo pino que liga e desliga controla a velocidade com <Term id="pwm">PWM</Term>: o <Term id="ciclo-de-trabalho">ciclo de trabalho</Term> define a tensão média que o motor recebe.
 
-Aqui entra uma coisa que só o programa pode fazer. Um motor parado não tem força contraeletromotriz: na partida, ele é só a resistência do enrolamento, e a corrente vai lá em cima. Se o programa salta de 0 a 100 % de uma vez, o motor puxa um pico que derruba a tensão da bateria, faz a placa reiniciar e castiga o MOSFET e as engrenagens. A **partida suave** é subir o ciclo de trabalho aos poucos, em rampa. Não custa um componente sequer: são três linhas de programa.
+Aqui entra uma coisa que só o programa pode fazer. Um motor girando gera uma tensão contra a da fonte, a <Term id="forca-contraeletromotriz">força contraeletromotriz</Term>, que segura a corrente. Parado, ele não gera nada: na partida, é só a resistência do enrolamento, e a corrente vai lá em cima.
 
-A simulação tem um motor CC de 12 V, um MOSFET comandado pelo pino D9 com PWM de 1 kHz, e um diodo em paralelo com o motor. O potenciômetro escolhe a velocidade, de 5 em 5 %. A chave "Suave", no pino D4, liga a rampa de 0 a 100 % em 1 s. A simulação roda dez vezes mais devagar que o tempo real.
+Se o programa salta de 0 a 100 % de uma vez, o motor puxa um pico que derruba a tensão da bateria, faz a placa reiniciar e castiga o MOSFET e as engrenagens. A **partida suave** é subir o ciclo de trabalho aos poucos, em <Term id="rampa-de-aceleracao">rampa</Term>. Não custa um componente sequer: são três linhas de programa.
+
+A simulação tem:
+
+- um motor CC de 12 V e um MOSFET comandado pelo pino D9, com PWM de 1 kHz;
+- um diodo em paralelo com o motor;
+- um potenciômetro que escolhe a velocidade, de 5 em 5 %;
+- a chave "Suave", no pino D4, que liga a rampa de 0 a 100 % em 1 s.
+
+A simulação roda dez vezes mais devagar que o tempo real.
 
 <Simulation circuit="m12/motor-pwm" instruments={['grafico']} />
 
@@ -92,7 +116,12 @@ A simulação tem um motor CC de 12 V, um MOSFET comandado pelo pino D9 com PWM 
 2. Volte o potenciômetro a zero, espere o motor parar, desligue a chave "Suave" e repita. E agora?
 3. Clique no microcontrolador e no motor. Com o potenciômetro no meio, qual é o ciclo de trabalho e quanto o motor gira? E no máximo?
 
-Com a partida suave, o pico de corrente fica em cerca de 1,54 A. Sem ela, chega a 5,59 A, mais de três vezes e meia, e é isso que a bateria e o MOSFET sentem a cada partida. Nos dois casos, o motor chega à mesma rotação, uns 5.220 rpm no máximo, e só demora um pouco mais com a rampa. Com o potenciômetro no meio, o ciclo de trabalho vai a 50 % e o motor gira a uns 3.100 rpm. Não é a metade exata de 5.220, porque a carga do eixo e a queda no enrolamento não são proporcionais.
+**O que você deve ter visto:**
+
+- **Com partida suave:** o pico de corrente fica em cerca de 1,54 A.
+- **Sem ela:** chega a 5,59 A, mais de três vezes e meia. É isso que a bateria e o MOSFET sentem a cada partida.
+- **Rotação:** nos dois casos, o motor chega a uns 5.220 rpm no máximo; com a rampa, só demora um pouco mais.
+- **No meio:** o ciclo de trabalho vai a 50 % e o motor gira a uns 3.100 rpm. Não é a metade exata de 5.220, porque a carga do eixo e a queda no enrolamento não são proporcionais.
 
 O diodo em paralelo com o motor faz o mesmo papel do diodo do relé: a cada pulso desligado do PWM, a corrente do enrolamento continua por ele, em vez de criar um pico no dreno.
 
@@ -122,7 +151,9 @@ Três atuadores aparecem muito em automação e robótica, cada um com seu jeito
 
 ## Exemplo resolvido: o resistor de base do relé
 
-Um relé de 12 V tem bobina de 400 Ω. Ele vai ser acionado por um transistor NPN com ganho mínimo de 100, comandado por um pino de 5 V. Que resistor de base usar?
+Que resistor de base usar para acionar um relé com um transistor?
+
+**Dados:** relé de 12 V com bobina de 400 Ω; transistor NPN com ganho mínimo de 100; pino de 5 V; base cerca de 0,7 V acima do emissor.
 
 **Passo 1: a corrente da bobina.** Com o transistor saturado, quase toda a tensão fica na bobina:
 
@@ -138,15 +169,21 @@ $$
 R_B = \frac{5\,\text{V} - 0{,}7\,\text{V}}{3\,\text{mA}} \approx 1{,}43\,\text{k}\Omega
 $$
 
-O valor comercial mais próximo abaixo é 1,2 kΩ; 1 kΩ também serve. Com 1 kΩ, a base recebe $4{,}3\,\text{V} / 1\,\text{k}\Omega = 4{,}3\,\text{mA}$, menos os 0,07 mA que o resistor de 10 kΩ desvia ao negativo: perto dos 4,05 mA da simulação. Isso é bem menos que os 20 mA do pino, e o transistor satura com folga.
+O valor comercial mais próximo abaixo é 1,2 kΩ; 1 kΩ também serve. Com 1 kΩ, a base recebe $4{,}3\,\text{V} / 1\,\text{k}\Omega = 4{,}3\,\text{mA}$, menos os 0,07 mA que o resistor de 10 kΩ desvia ao negativo: cerca de 4,2 mA. O simulador mostra 4,05 mA, porque um transistor bem saturado fica com a base um pouco acima de 0,7 V. Isso é bem menos que os 20 mA do pino, e o transistor satura com folga.
 
-**Passo 4: o transistor aguenta?** A corrente de 30 mA está muito abaixo do limite de um BC337 ou de um 2N2222, e com 0,04 V sobre ele, a potência é de pouco mais de 1 mW. Ele nem esquenta.
+**Passo 4: conferência.** O transistor aguenta? A corrente de 30 mA está muito abaixo do limite de um BC337 ou de um 2N2222. Com 0,04 V sobre ele, a potência é $0{,}04\,\text{V} \times 30\,\text{mA} = 1{,}2\,\text{mW}$. Ele nem esquenta. E a base recebe uns 4 mA, mais de dez vezes os 0,3 mA mínimos: a saturação está garantida.
 
 <RealCase title="A central do portão e a placa que reinicia">
 
 Na central do portão do módulo <LinkAula id="m16-portao" />, o microcontrolador comanda o motor por relés: um para abrir, outro para fechar, cada um com seu transistor e seu diodo, e o programa nunca liga os dois ao mesmo tempo. Quando um desses transistores queima, o sintoma é claro: o portão abre, mas não fecha (ou o contrário), e o LED de comando acende normalmente. O relé não estala porque o transistor abriu. Se o diodo daquele relé estiver aberto ou faltando, o transistor novo também vai queimar em pouco tempo.
 
-Outro defeito muito comum em projetos com placas de desenvolvimento é a **placa que reinicia** toda vez que o motor ou o relé liga. Os suspeitos são três: a corrente de partida derrubando a tensão de uma fonte fraca ou de uma bateria compartilhada, a falta do diodo de roda livre, e o fio de negativo do motor passando pelo negativo da placa. A solução é alimentar a carga por uma fonte que aguente o pico, pôr o diodo, ligar o negativo da carga direto na fonte e, no motor, usar partida suave.
+Outro defeito muito comum em projetos com placas de desenvolvimento é a **placa que reinicia** toda vez que o motor ou o relé liga. Os suspeitos são três:
+
+- a corrente de partida derrubando a tensão de uma fonte fraca ou de uma bateria compartilhada;
+- a falta do diodo de roda livre;
+- o fio de negativo do motor passando pelo negativo da placa.
+
+A solução é alimentar a carga por uma fonte que aguente o pico, pôr o diodo, ligar o negativo da carga direto na fonte e, no motor, usar partida suave.
 
 </RealCase>
 
@@ -158,7 +195,7 @@ Outro defeito muito comum em projetos com placas de desenvolvimento é a **placa
 - **Alimentar o servo ou o motor pelo 5 V da placa.** O regulador e o cabo USB não aguentam os picos. Use uma fonte separada para a carga.
 - **Ignorar o nível que aciona o módulo relé.** Se o módulo liga com nível baixo, o programa deve começar com o pino em nível alto, para o relé não pulsar na partida.
 - **Usar um transistor comum para cargas grandes.** Acima de algumas centenas de miliampères, use um MOSFET de nível lógico, que conduz por completo com 5 V (ou com 3,3 V, no ESP32) no gate.
-- **Ligar o contato do relé na rede sem preparo.** O lado dos contatos de um módulo relé pode carregar 127 ou 220 V. Desligue o disjuntor, teste a ausência de tensão, isole os bornes e ponha o módulo numa caixa fechada. Se não tiver segurança, chame um eletricista habilitado.
+- **Ligar o contato do relé na rede sem preparo.** O lado dos contatos de um módulo relé pode carregar 127 ou 220 V. Desligue o disjuntor, teste a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, isole os bornes e ponha o módulo numa caixa fechada. Se não tiver segurança, chame um eletricista habilitado.
 
 ## Exercícios
 
@@ -271,4 +308,4 @@ Outro defeito muito comum em projetos com placas de desenvolvimento é a **placa
 - Motores: MOSFET de nível lógico e **PWM**. A **partida suave** é uma rampa no programa que corta o pico de partida (5,59 A para 1,54 A na simulação).
 - **Buzzer ativo** liga e desliga; **passivo** precisa da frequência. **Servo**: pulso de 1 a 2 ms a cada 20 ms, com alimentação própria. **Motor de passo**: driver.
 
-Na próxima aula, você vai escrever o programa: [programar um microcontrolador](../05-programando-um-microcontrolador/), com o código rodando numa placa simulada.
+Na próxima aula, você vai escrever o programa: <LinkAula id="m12-microcontroladores/05-programando-um-microcontrolador">programar um microcontrolador</LinkAula>, com o código rodando numa placa simulada.
