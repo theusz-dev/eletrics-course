@@ -1,0 +1,152 @@
+---
+titulo: O sistema trifásico na rede
+modulo: m36-da-usina-a-tomada
+ordem: 4
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar por que a potência de três fases equilibradas é constante e a de uma fase pulsa
+  - Comparar o metal de cabo de um sistema monofásico e de um trifásico para a mesma potência e a mesma perda
+  - Dizer por que a transmissão dispensa o neutro e onde ele nasce
+  - Reconhecer o desequilíbrio entre fases na rede de distribuição e o que a distribuidora faz contra ele
+prerequisitos:
+  - m06-corrente-alternada/07-monofasico-bifasico-e-trifasico
+  - m36-da-usina-a-tomada/02-por-que-alta-tensao
+tags: [sistema trifásico, potência instantânea, neutro, desequilíbrio, transposição, triângulo, estrela, rede de distribuição]
+seguranca: nenhum
+---
+
+import TresFases from '../../../lessons/m36/TresFases.tsx';
+
+Olhe para qualquer linha de transmissão: os cabos vêm de três em três. Três numa torre de 500 kV, três no alto do poste da rua, seis numa torre de circuito duplo. Nunca dois, nunca quatro. A aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" /> mostrou o que são as três fases, o √3 e o neutro. Esta aula mostra por que a rede inteira, da usina ao poste, foi construída em três.
+
+<Callout type="nota" title="O que você já sabe">
+  Três tensões senoidais iguais, defasadas de 120°; tensão entre fases √3 vezes a tensão entre fase e
+  neutro; com carga equilibrada, corrente zero no neutro. Se algum desses pontos estiver nebuloso,
+  revise a aula do módulo de corrente alternada antes de seguir.
+</Callout>
+
+## Primeiro motivo: a potência não pulsa
+
+Numa carga monofásica, a potência instantânea é tensão vezes corrente a cada instante. As duas passam por zero 120 vezes por segundo, e a potência vai de zero ao dobro da média, nesse ritmo. Para uma resistência:
+
+$$
+p(t) = 2\,P\,\text{sen}^2(\omega t)
+$$
+
+em que $P$ é a potência média e $\omega = 2\pi \cdot 60$ rad/s.
+
+Com três fases equilibradas, cada uma pulsa do mesmo jeito, mas atrasada de 120° da anterior. Somando as três:
+
+$$
+\text{sen}^2(\omega t) + \text{sen}^2(\omega t - 120°) + \text{sen}^2(\omega t - 240°) = \frac{3}{2}
+$$
+
+A soma é **constante**. A energia chega num fluxo liso, sem trancos.
+
+### Explore: uma fase contra três
+
+<TresFases client:visible />
+
+Veja a curva com uma fase. Depois mude para o sistema trifásico e observe as linhas finas, de cada fase, e a linha verde, da soma.
+
+**O que você deve ter visto.** Com uma fase, a potência vai de zero ao dobro da média, 120 vezes por segundo. Com três, cada fase pulsa igual, mas os pulsos se encaixam: a soma fica parada na média.
+
+Isso importa na ponta de cada máquina. Um gerador de usina tem um eixo de dezenas de toneladas girado por uma turbina: se a carga pulsasse 120 vezes por segundo, o eixo levaria trancos 120 vezes por segundo. Com três fases equilibradas, o torque no eixo é constante. O mesmo vale para os motores trifásicos das fábricas, que giram lisos, enquanto os monofásicos vibram (aula <LinkAula id="m08-motores/04-motor-monofasico-capacitor" />).
+
+## Segundo motivo: menos metal de cabo
+
+Compare sistemas para levar a mesma potência, pela mesma distância, com a mesma perda e a mesma tensão entre os fios. O que muda é quanto alumínio vai nos cabos.
+
+- **Monofásico, 2 fios.** A corrente é $I = P/V$ e passa pelos dois fios, ida e volta.
+- **Trifásico, 3 fios.** A corrente em cada fio é $I = P/(\sqrt{3}\,V)$, quase metade. São três fios, mas cada um pode ter **metade** da seção do monofásico para a mesma perda total.
+
+Fazendo as contas (a lista abaixo do gráfico mostra o resultado), o trifásico com três fios usa **75 %** do metal do monofásico. Com o neutro inteiro junto, voltaria a 100 %, e é por isso que a transmissão não leva neutro: com a carga equilibrada, ele não teria corrente nenhuma para carregar.
+
+## Onde fica o neutro?
+
+Se as linhas de transmissão só têm três fases, de onde vem o neutro da sua casa? Ele nasce no último transformador, o do poste: o secundário é ligado em **estrela**, e o ponto central das três bobinas vira o neutro, ligado à terra ali mesmo (aula 36.3). As tensões que você conhece saem dele:
+
+$$
+V_{\text{fase-neutro}} = \frac{V_{\text{fase-fase}}}{\sqrt{3}} = \frac{220\,\text{V}}{1{,}732} \approx 127\,\text{V}
+$$
+
+Na transmissão, os pontos de estrela dos transformadores das subestações também são aterrados, mas pela linha só correm as três fases. Na rede de 13,8 kV, depende da distribuidora: em muitas cidades são só os três fios de fase; em outras, há um neutro aterrado em vários postes, que a rede de baixa tensão compartilha. Em áreas rurais com pouca carga, há até redes de **um fio só**, com o retorno pela terra, que abastecem um sítio com um transformador monofásico.
+
+## O desequilíbrio
+
+A conta dos 75 % vale com as três fases igualmente carregadas. As usinas e as fábricas são equilibradas por natureza, mas as casas não: cada casa monofásica pega uma fase só, e cada casa bifásica, duas. A distribuidora reparte as ligações entre as fases para que, somando a rua inteira, as três fiquem parecidas.
+
+Quando a repartição fica ruim (um condomínio novo inteiro numa fase só, por exemplo), aparecem três problemas:
+
+- A fase mais carregada esquenta o cabo e o transformador antes das outras.
+- A tensão dessa fase cai mais, e as casas nela recebem menos.
+- O neutro passa a carregar a diferença, e um neutro fraco ou mal conectado vira risco de neutro rompido (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />).
+
+Nas linhas longas de transmissão existe um desequilíbrio mais sutil: as três fases não ficam na mesma posição na torre, e cada uma "enxerga" as outras e o chão de um jeito. Por isso as fases trocam de posição algumas vezes ao longo da linha, nas **torres de transposição**, para que no total as três fiquem iguais.
+
+## Exemplo resolvido: o cabo de uma fábrica
+
+Uma fábrica recebe 600 kW de uma subestação a 2 km. A distribuidora compara duas opções em 13,8 kV, com a mesma perda: um ramal monofásico de dois fios ou um trifásico de três fios.
+
+**1. As correntes.**
+
+$$
+I_{\text{mono}} = \frac{600.000}{13.800} \approx 43{,}5\,\text{A} \qquad I_{\text{tri}} = \frac{600.000}{1{,}732 \cdot 13.800} \approx 25{,}1\,\text{A}
+$$
+
+**2. A seção para a mesma perda.** A perda no monofásico é $2\,R_1\,I_{\text{mono}}^2$; no trifásico, $3\,R_3\,I_{\text{tri}}^2$. Igualando:
+
+$$
+3\,R_3 \cdot \frac{I_{\text{mono}}^2}{3} = 2\,R_1\,I_{\text{mono}}^2 \quad\Rightarrow\quad R_3 = 2\,R_1
+$$
+
+Cada fio do trifásico pode ter o **dobro** da resistência, ou seja, **metade** da seção.
+
+**3. O metal.** Se o monofásico precisasse de dois fios de 50 mm² (100 mm² no total), o trifásico precisaria de três de 25 mm² (75 mm²): 75 % do metal. Além disso, a fábrica ganha o que mais quer: motores trifásicos, mais simples e baratos.
+
+<RealCase title="A casa que só tem uma fase forte">
+
+Num loteamento novo, as casas iam sendo ligadas uma a uma, e quem fazia as ligações usava a fase mais perto do ramal. Dois anos depois, a fase A tinha o dobro da carga das outras. Os moradores dessa fase reclamavam de chuveiro fraco no inverno e de lâmpadas piscando quando a geladeira ligava; os das outras fases, não. A distribuidora mediu as correntes no transformador, redistribuiu os ramais entre as fases e o problema sumiu sem trocar nenhum equipamento.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que o neutro "não tem tensão".** Com desequilíbrio, ou com o neutro mal conectado, ele pode ter tensão em relação à terra. Trate o neutro como condutor vivo.
+- **Pensar que três fases precisam de três vezes mais cabo.** Para a mesma potência e a mesma perda, precisam de 75 % do metal do monofásico.
+- **Ligar tudo na mesma fase.** Em instalações com mais de uma fase, distribua os circuitos para equilibrar a carga no quadro.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que a potência de uma carga trifásica equilibrada não pulsa?", options: [
+      { text: "Porque os pulsos das três fases, defasados de 120°, se somam numa constante", correct: true, feedback: "Cada fase pulsa, mas a soma fica igual à média." },
+      { text: "Porque cada fase tem tensão contínua", feedback: "As três fases são alternadas." },
+      { text: "Porque o neutro absorve os pulsos", feedback: "Com carga equilibrada, o neutro nem tem corrente." },
+    ] },
+    { type: 'numerica', prompt: "Um sistema monofásico de dois fios precisa de 200 mm² de alumínio no total. Quanto precisaria um trifásico de três fios, para a mesma potência, perda e tensão entre fios?", answer: 150, tolerance: 1, unit: "mm²", explanation: "O trifásico de três fios usa 75 % do metal: 0,75 × 200 = 150 mm²." },
+    { type: 'numerica', prompt: "A rede primária tem 13,8 kV entre fases. Qual é a tensão de cada fase em relação à terra, num sistema em estrela?", answer: 7.97, tolerance: 0.02, unit: "kV", explanation: "13,8 / 1,732 ≈ 7,97 kV." },
+    { type: 'multipla', prompt: "Onde nasce o neutro da sua casa?", options: [
+      { text: "No gerador da usina, e vem pela linha de transmissão", feedback: "A transmissão só leva as três fases." },
+      { text: "No ponto central do secundário em estrela do transformador do poste", correct: true, feedback: "E é aterrado ali." },
+      { text: "Na haste de aterramento da sua casa", feedback: "A haste aterra o terra da instalação; o neutro vem da rede." },
+    ] },
+    { type: 'multipla', prompt: "O que a distribuidora faz para evitar o desequilíbrio entre fases numa rua?", options: [
+      { text: "Reparte as ligações das casas entre as três fases", correct: true, feedback: "Assim a soma da rua fica parecida nas três." },
+      { text: "Liga todas as casas monofásicas na mesma fase", feedback: "Isso cria o desequilíbrio." },
+      { text: "Tira o neutro da rede", feedback: "Sem neutro, as casas monofásicas não funcionariam." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Três fases equilibradas entregam **potência constante**; uma fase pulsa 120 vezes por segundo.
+- Para a mesma potência e perda, o trifásico de três fios usa **75 % do metal** do monofásico.
+- A transmissão não leva neutro: ele **nasce no transformador do poste**, no secundário em estrela.
+- O **desequilíbrio** esquenta uma fase, derruba a tensão dela e carrega o neutro; a distribuidora reparte as ligações.
+- Linhas longas trocam as fases de posição nas **torres de transposição**.
+
+Agora, os cabos de perto: do que são feitos e como ficam pendurados. <LinkAula id="m36-da-usina-a-tomada/05-a-torre-por-dentro" />.

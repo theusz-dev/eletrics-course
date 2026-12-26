@@ -616,4 +616,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-portas-cmos', 'Oficina: portas CMOS na protoboard'],
     ],
   ),
+  mod(
+    'm36-da-usina-a-tomada',
+    5,
+    'Da usina à tomada: o caminho da energia',
+    'Como a energia sai da usina e chega à tomada: por que a transmissão usa alta tensão, transformadores da rede, sistema trifásico, torres e cabos, corrente contínua em longas distâncias, subestação e proteção, o poste da rua, o medidor e a conta de luz, e a oficina de um apagão.',
+    'raio',
+    [
+      ['01-o-caminho-da-energia', 'O caminho completo da energia'],
+      ['02-por-que-alta-tensao', 'Por que transmitir em alta tensão'],
+      ['03-transformadores-da-rede', 'O transformador que eleva e o que abaixa'],
+      ['04-trifasico-na-rede', 'O sistema trifásico na rede'],
+      ['05-a-torre-por-dentro', 'A torre por dentro: cabos, isoladores e para-raios'],
+      ['06-corrente-continua-em-longas-distancias', 'Corrente contínua em longas distâncias'],
+      ['07-a-subestacao', 'A subestação: disjuntores, seccionadoras e proteção'],
+      ['08-o-poste-da-rua', 'O poste da rua: transformador, fases e neutro'],
+      ['09-o-medidor-e-a-conta-de-luz', 'O medidor e a conta de luz'],
+      ['10-oficina-apagao', 'Oficina: descobrir a causa de um apagão'],
+    ],
+  ),
 ];

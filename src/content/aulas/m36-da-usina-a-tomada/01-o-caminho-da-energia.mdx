@@ -1,0 +1,146 @@
+---
+titulo: O caminho completo da energia
+modulo: m36-da-usina-a-tomada
+ordem: 1
+nivel: B
+duracaoMin: 30
+objetivos:
+  - Descrever as etapas do caminho da energia, da saída da usina até a tomada
+  - Dizer a tensão típica de cada etapa e por que ela sobe e desce no caminho
+  - Diferenciar geração, transmissão e distribuição, e quem cuida de cada uma
+  - Explicar o que é o Sistema Interligado Nacional e para que serve o ONS
+prerequisitos:
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+  - m07-instalacoes/01-da-rua-ate-a-tomada
+tags: [rede elétrica, transmissão, distribuição, subestação, alta tensão, SIN, ONS, usina, transformador]
+seguranca: nenhum
+---
+
+import CaminhoDaEnergia from '../../../lessons/m36/CaminhoDaEnergia.tsx';
+
+Você liga o chuveiro e, no mesmo instante, uma turbina a centenas de quilômetros dali faz um pouco mais de força. Entre as duas pontas não há bateria nem estoque: a energia que você usa agora está sendo gerada agora, e atravessa torres, subestações e postes em menos de um centésimo de segundo. Esta trilha segue esse caminho peça por peça, a partir da saída da usina. Como a usina gera a energia é assunto do módulo de energia eólica e hidrelétrica.
+
+## O caminho em um mapa
+
+<Model3D
+  part="power-grid-map"
+  annotations
+  caption="Maquete fora de escala do caminho da energia: a usina com a subestação elevadora, a linha de transmissão, a subestação abaixadora, a rede de distribuição com o transformador do poste e as casas."
+/>
+
+Gire o mapa e siga a energia da esquerda para a direita. Ela passa por sete etapas:
+
+1. **A usina.** O gerador entrega corrente alternada trifásica de 60 Hz, tipicamente de 13,8 kV a 20 kV entre fases.
+2. **A subestação elevadora.** Logo ao lado da usina, transformadores sobem a tensão para centenas de quilovolts: 230, 345, 440, 500 ou 765 kV, conforme a linha.
+3. **A linha de transmissão.** Torres de aço levam a energia por centenas de quilômetros, às vezes mais de mil.
+4. **A subestação abaixadora.** Perto das cidades, a tensão desce em etapas: primeiro para 138 kV ou 69 kV (a subtransmissão, que circula em volta e por dentro da cidade), depois para 13,8 kV na subestação de distribuição do bairro.
+5. **A rede primária.** Os três fios do alto dos postes, em 13,8 kV, correm pelas ruas.
+6. **O transformador do poste.** Abaixa para a baixa tensão e cria o neutro: 220 V entre fases e 127 V entre fase e neutro, na maior parte do país (em outras regiões, 380/220 V).
+7. **O ramal, o medidor e a casa.** O ramal leva a energia ao padrão de entrada, o medidor conta a energia e o quadro a divide em circuitos até a tomada. Essa última parte você já viu na aula <LinkAula id="m07-instalacoes/01-da-rua-ate-a-tomada" />.
+
+## Explore: a tensão e a corrente em cada etapa
+
+<CaminhoDaEnergia client:visible />
+
+Escolha a etapa 1, o gerador, e veja a corrente necessária para levar 300 MW em 13,8 kV. Depois escolha a etapa 3, a linha de transmissão.
+
+**O que você deve ter visto.** No gerador, 300 MW em 13,8 kV pedem perto de 12.551 A em cada fase. Na linha de 500 kV, a mesma potência passa com só 346 A, 36 vezes menos. A tensão subiu 36 vezes e a corrente caiu 36 vezes: a potência é a mesma. Essa troca de tensão por corrente é a ideia central da trilha, e a próxima aula mostra por que ela compensa tanto.
+
+## Por que a tensão sobe e desce
+
+A potência é tensão vezes corrente (aula <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia" />). Para uma rede trifásica equilibrada, com fator de potência 1:
+
+$$
+P = \sqrt{3}\,V\,I
+$$
+
+em que $V$ é a tensão entre fases e $I$ é a corrente em cada fase (o $\sqrt{3}$ vem do sistema trifásico, aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />). Para a mesma potência, quanto maior $V$, menor $I$. E é a corrente que esquenta os cabos.
+
+Então por que não deixar a tensão alta até a casa? Porque tensão alta precisa de distância grande do chão, de isoladores enormes e de equipamentos caros, e seria mortal dentro de casa. A rede usa cada tensão onde ela compensa: muito alta para viajar longe com pouca perda, média para circular pelos bairros, baixa para ser usada com segurança. Os <Term id="transformador">transformadores</Term> fazem as trocas, e só funcionam em corrente alternada: é um dos motivos de a rede ser de CA.
+
+## Geração, transmissão e distribuição
+
+O setor elétrico divide o caminho em três negócios, cada um com as suas empresas:
+
+| Parte | O que faz | Tensões típicas | Quem cuida |
+| --- | --- | --- | --- |
+| Geração | Produz a energia nas usinas | 13,8 a 20 kV no gerador | Geradoras |
+| Transmissão | Leva grandes blocos de energia entre regiões | 230 a 765 kV em CA; ±600 e ±800 kV em CC | Transmissoras |
+| Distribuição | Entrega a energia em cada endereço | 138 e 69 kV, 13,8 kV, 220/127 V | A distribuidora da sua região |
+
+A sua relação é com a **distribuidora**: é ela que mede, cobra e atende quando falta energia. A conta de luz, porém, paga um pedaço de cada parte, como você vai ver na aula 36.9.
+
+## Uma rede só para o país
+
+Quase todas as usinas e linhas do Brasil estão ligadas numa rede única, o <Term id="sistema-interligado-nacional">Sistema Interligado Nacional</Term> (SIN). A interligação permite trocar energia entre regiões: o Sudeste recebe energia das hidrelétricas do Norte na época de chuva lá, e dos parques eólicos do Nordeste nos meses de mais vento.
+
+Ser uma rede só tem uma exigência dura: **a geração precisa igualar o consumo a cada instante**. Não há estoque no caminho. Se o consumo sobe e a geração não acompanha, os geradores freiam um pouquinho e a frequência cai abaixo de 60 Hz; se sobra geração, a frequência sobe. Quem coordena tudo isso é o <Term id="operador-nacional-do-sistema">Operador Nacional do Sistema</Term> (ONS), que decide, minuto a minuto, quais usinas geram quanto e por quais linhas a energia passa.
+
+## Exemplo resolvido: a corrente de uma cidade
+
+Uma cidade consome 300 MW no horário de pico. Qual é a corrente em cada fase numa linha de 138 kV, e numa de 500 kV?
+
+**Em 138 kV:**
+
+$$
+I = \frac{P}{\sqrt{3}\,V} = \frac{300.000.000\,\text{W}}{1{,}732 \cdot 138.000\,\text{V}} \approx 1.255\,\text{A}
+$$
+
+**Em 500 kV:**
+
+$$
+I = \frac{300.000.000}{1{,}732 \cdot 500.000} \approx 346\,\text{A}
+$$
+
+A tensão é 3,6 vezes maior e a corrente, 3,6 vezes menor. Na próxima aula você vê que a perda nos cabos cai com o **quadrado** dessa razão: 13 vezes menos.
+
+<RealCase title="O caminho da energia de Itaipu">
+
+A energia de Itaipu, no rio Paraná, sai dos geradores e é elevada na própria usina. A metade gerada em 60 Hz segue para São Paulo por linhas de 765 kV em corrente alternada. A metade de 50 Hz, a frequência do Paraguai, vai para São Paulo por um caminho diferente: é transformada em corrente contínua e viaja por linhas de ±600 kV até Ibiúna, onde volta a ser alternada, agora em 60 Hz. Depois, como toda energia do SIN, ela desce de tensão em várias subestações até chegar a um poste qualquer de uma rua de São Paulo. A aula 36.6 conta por que essa parte viaja em corrente contínua.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que a energia fica guardada nos fios.** Ela é gerada no mesmo instante em que é usada. Os fios só conduzem.
+- **Pensar que o poste da rua é "baixa tensão".** Os três fios do alto do poste são de 13,8 kV: um encosto é fatal, e o arco pode saltar sem encostar. Nunca solte pipa, nem use linha com cerol, perto da rede, e nunca encoste escada, cano ou vara nos fios.
+- **Chegar perto de torres e subestações.** As linhas de transmissão têm uma faixa de segurança embaixo delas, e as subestações são cercadas e sinalizadas por um motivo: a tensão salta pelo ar a distâncias que parecem seguras.
+- **Confundir quem cuida do quê.** Do padrão de entrada para dentro, a instalação é sua; da rua para fora, é da distribuidora, e só ela mexe.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que a tensão é elevada na saída da usina?", options: [
+      { text: "Para a mesma potência passar com menos corrente e perder menos nos cabos", correct: true, feedback: "Isso: potência é tensão vezes corrente, e a perda depende da corrente." },
+      { text: "Porque os geradores só funcionam em alta tensão", feedback: "Os geradores trabalham em média tensão, de 13,8 a 20 kV típicos." },
+      { text: "Para a energia andar mais rápido", feedback: "A velocidade da energia nos fios não depende da tensão." },
+    ] },
+    { type: 'numerica', prompt: "Uma linha trifásica de 230 kV leva 200 MW com fator de potência 1. Qual é a corrente em cada fase?", answer: 502, tolerance: 3, unit: "A", explanation: "I = 200.000.000 / (1,732 × 230.000) ≈ 502 A." },
+    { type: 'multipla', prompt: "Qual destas tensões é típica da rede primária, nos fios do alto dos postes?", options: [
+      { text: "127 V", feedback: "127 V é a tensão entre fase e neutro na casa." },
+      { text: "13,8 kV", correct: true, feedback: "É a média tensão mais comum nas ruas." },
+      { text: "500 kV", feedback: "500 kV é tensão de transmissão, em torres." },
+    ] },
+    { type: 'multipla', prompt: "O que acontece com a frequência da rede quando o consumo sobe e a geração não acompanha?", options: [
+      { text: "Cai um pouco abaixo de 60 Hz", correct: true, feedback: "Os geradores freiam e a frequência cai." },
+      { text: "Sobe acima de 60 Hz", feedback: "Sobe quando sobra geração." },
+      { text: "Não muda, porque a frequência é fixa", feedback: "Ela é mantida em 60 Hz justamente pelo equilíbrio entre geração e consumo." },
+    ] },
+    { type: 'multipla', prompt: "Quem você chama quando falta energia na sua rua?", options: [
+      { text: "O ONS", feedback: "O ONS coordena o sistema nacional, não atende consumidores." },
+      { text: "A transmissora", feedback: "A transmissora cuida das linhas de alta tensão." },
+      { text: "A distribuidora da sua região", correct: true, feedback: "Ela é dona da rede da rua e atende os consumidores." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O caminho tem **geração, transmissão e distribuição**, com subestações entre elas.
+- A tensão **sobe** para viajar longe (230 a 765 kV) e **desce** em etapas até 220/127 V.
+- Para a mesma potência, **mais tensão quer dizer menos corrente**: $P = \sqrt{3}\,V\,I$.
+- O **SIN** liga quase todo o país, e o **ONS** mantém geração e consumo iguais a cada instante.
+- A distribuidora cuida da rua até o medidor; dali para dentro, a instalação é sua.
+
+Por que menos corrente compensa tanto? A conta das perdas está em <LinkAula id="m36-da-usina-a-tomada/02-por-que-alta-tensao" />.
