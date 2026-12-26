@@ -23,11 +23,11 @@ import BancadaComponentes from '../../../lessons/m15/BancadaComponentes.tsx';
 
 Na gaveta de qualquer técnico há uma caixa de peças "que talvez estejam boas": um relé tirado de uma central, um capacitor de uma fonte, um motorzinho de um brinquedo. Antes de reaproveitar uma delas, ou antes de condenar a peça suspeita que você achou no diagnóstico, vem a pergunta: está boa ou não?
 
-Com um multímetro simples e alguns minutos, dá para responder para quase toda peça comum. Esta aula mostra, peça por peça, o teste, a leitura de uma peça boa e o que denuncia cada defeito.
+Com um multímetro simples e alguns minutos, dá para responder isso para quase toda peça comum. Esta aula mostra, peça por peça, três coisas: o teste, o que uma peça boa mostra no display e o que denuncia cada defeito.
 
 ## Antes de qualquer teste
 
-Três regras valem para todos os testes desta aula:
+Três regras valem para todos os testes desta aula. Elas evitam leituras falsas e protegem você e o multímetro.
 
 1. **Sem energia.** Ohmímetro, continuidade e teste de diodo injetam uma pequena corrente na peça. Com o circuito ligado, a leitura não faz sentido e o multímetro pode ser danificado.
 2. **De preferência fora do circuito.** Medida na placa, a peça aparece em paralelo com tudo o que está ligado a ela. Um resistor de 10 kΩ em paralelo com outro de 10 kΩ mostra 5 kΩ e parece "alterado". Quando a leitura na placa for estranha, **levante uma perna** (dessolde um terminal) e meça de novo.
@@ -43,8 +43,8 @@ Em fontes ligadas à rede, o capacitor de filtro principal pode ficar com mais d
 
 **Teste:** continuidade entre as duas tampas, com o fusível fora do porta-fusível.
 
-**Bom:** bip e quase 0 Ω (algo como 0,3 Ω, que é a resistência das próprias pontas).
-**Aberto:** OL, sem bip.
+- **Bom:** bip e quase 0 Ω (algo como 0,3 Ω, que é a resistência das próprias pontas).
+- **Aberto:** OL, sem bip.
 
 Não confie só no olho: o elo pode romper dentro da tampa, onde não aparece. E o aspecto do vidro conta uma história: elo partido limpo é sobrecarga lenta; vidro escuro ou espelhado é curto (aula <LinkAula id="m04-passivos/06-fusiveis-e-protecao" />).
 
@@ -52,9 +52,9 @@ Não confie só no olho: o elo pode romper dentro da tampa, onde não aparece. E
 
 **Teste:** resistência entre os terminais, numa escala logo acima do valor esperado.
 
-**Bom:** dentro da tolerância. Um resistor de 1 kΩ com 5 % pode ler de 950 Ω a 1.050 Ω.
-**Aberto:** OL. Muitas vezes o corpo escurece e racha.
-**Alterado:** um valor bem fora da faixa (1.462 Ω num de 1 kΩ, por exemplo). O resistor esquentou demais por muito tempo.
+- **Bom:** dentro da <Term id="tolerancia">tolerância</Term>. Um resistor de 1 kΩ com 5 % pode ler de 950 Ω a 1.050 Ω.
+- **Aberto:** OL. Muitas vezes o corpo escurece e racha.
+- **Alterado:** um valor bem fora da faixa (1.462 Ω num de 1 kΩ, por exemplo). O resistor esquentou demais por muito tempo.
 
 Resistor quase nunca falha sozinho. Se ele queimou, procure quem fez passar corrente demais por ele.
 
@@ -62,10 +62,10 @@ Resistor quase nunca falha sozinho. Se ele queimou, procure quem fez passar corr
 
 **Testes:** olhar o topo e a base; capacitância (se o multímetro tiver a escala); resistência, já descarregado.
 
-**Bom:** topo plano, capacitância perto da nominal (452 µF num de 470 µF está ótimo; a tolerância típica é de 20 %). No ohmímetro, a leitura **começa baixa e sobe** até OL: é o capacitor carregando com a bateria do multímetro.
-**Seco:** aparência normal, mas a capacitância caiu muito (88 µF num de 470 µF). Comum em capacitores velhos ou que trabalharam quentes.
-**Em curto:** a leitura fica em zero e não sobe.
-**Estufado:** topo abaulado. Troque sem discutir, mesmo que meça bem.
+- **Bom:** topo plano, capacitância perto da nominal (452 µF num de 470 µF está ótimo; a tolerância típica é de 20 %). No ohmímetro, a leitura **começa baixa e sobe** até OL: é o capacitor carregando com a bateria do multímetro.
+- **Seco:** aparência normal, mas a capacitância caiu muito (88 µF num de 470 µF). Comum em capacitores velhos ou que trabalharam quentes.
+- **Em curto:** a leitura fica em zero e não sobe.
+- **Estufado:** topo abaulado. Troque sem discutir, mesmo que meça bem.
 
 <Model3D
   part="electrolytic-capacitor"
@@ -78,15 +78,15 @@ O multímetro comum não mede tudo. Um eletrolítico pode ter a capacitância ce
 
 ### Diodo
 
-**Teste:** teste de diodo (o símbolo ▶| no seletor), nos dois sentidos.
+**Teste:** <Term id="teste-de-diodo">teste de diodo</Term> (o símbolo ▶| no seletor), nos dois sentidos.
 
-**Bom:** com a vermelha no ânodo e a preta na faixa (catodo), mostra a queda direta, de 0,5 V a 0,7 V num diodo de silício (0,562 V num 1N4007, por exemplo). Invertendo as pontas: OL.
-**Em curto:** quase 0 V nos dois sentidos, com bip.
-**Aberto:** OL nos dois sentidos.
+- **Bom:** com a vermelha no ânodo e a preta na faixa (catodo), mostra a queda direta, de 0,5 V a 0,7 V num diodo de silício (0,562 V num 1N4007, por exemplo). Invertendo as pontas: OL.
+- **Em curto:** quase 0 V nos dois sentidos, com bip.
+- **Aberto:** OL nos dois sentidos.
 
 <Model3D
   part="multimeter"
-  props={{ mode: 'continuidade', reading: '0.562' }}
+  props={{ mode: 'continuidade', reading: '0.562', unit: 'V' }}
   annotations
   caption="Multímetro no teste de diodo, com a queda direta de um diodo de silício bom: 0,562 V. No sentido inverso, o display mostra OL."
 />
@@ -95,9 +95,9 @@ O multímetro comum não mede tudo. Um eletrolítico pode ter a capacitância ce
 
 Um transistor NPN, para o multímetro, são **dois diodos** com os ânodos juntos na base. O teste é o de diodo, entre os pares de pinos.
 
-**Bom (NPN):** vermelha na base e preta no emissor: uns 0,68 V. Vermelha na base e preta no coletor: uns 0,67 V. Com as pontas invertidas (preta na base): OL. Entre coletor e emissor, nos dois sentidos: OL.
-**Em curto entre coletor e emissor:** quase 0 V e bip entre C e E. É o defeito mais comum de transistores que comandam relés sem o diodo de roda livre (aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />).
-**Junção aberta:** OL onde devia haver 0,6 V a 0,7 V.
+- **Bom (NPN):** vermelha na base e preta no emissor: uns 0,68 V. Vermelha na base e preta no coletor: uns 0,67 V. Com as pontas invertidas (preta na base): OL. Entre coletor e emissor, nos dois sentidos: OL.
+- **Em curto entre coletor e emissor:** quase 0 V e bip entre C e E. É o defeito mais comum de transistores que comandam relés sem o <Term id="diodo-de-roda-livre">diodo de roda livre</Term> (aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />).
+- **Junção aberta:** OL onde devia haver 0,6 V a 0,7 V.
 
 A ordem dos pinos muda de um modelo para outro. Sem a folha de dados, o teste de diodo também serve para descobrir qual pino é a base: é o único que conduz para os outros dois.
 
@@ -105,17 +105,17 @@ A ordem dos pinos muda de um modelo para outro. Sem a folha de dados, o teste de
 
 **Testes:** resistência da bobina; continuidade entre COM e NF e entre COM e NA, em repouso e com a bobina energizada por uma fonte de bancada na tensão nominal.
 
-**Bom:** bobina de 12 V com algumas centenas de ohms (398 Ω, por exemplo). Em repouso, COM–NF com bip e COM–NA em OL. Energizado, o relé dá um clique e os dois se invertem.
-**Bobina aberta:** OL na bobina, e nada de clique.
-**Contato carbonizado:** a bobina e o clique estão normais, mas o contato fechado mede dezenas de ohms (38,6 Ω) em vez de quase zero. Com carga, ele esquenta e falha. É o defeito clássico de relés que acionam motores.
+- **Bom:** bobina de 12 V com algumas centenas de ohms (398 Ω, por exemplo). Em repouso, COM–NF com bip e COM–NA em OL. Energizado, o relé dá um clique e os dois se invertem.
+- **Bobina aberta:** OL na bobina, e nada de clique.
+- **Contato carbonizado:** a bobina e o clique estão normais, mas o contato fechado mede dezenas de ohms (38,6 Ω) em vez de quase zero. Com carga, ele esquenta e falha. É o defeito clássico de relés que acionam motores.
 
 ### Motor CC com escovas
 
 **Teste:** resistência entre os terminais, girando o eixo devagar com a mão.
 
-**Bom:** alguns ohms (3,2 Ω num motorzinho de 12 V), variando pouco com a posição do eixo.
-**Escova gasta:** a leitura pula entre OL e o valor normal conforme o eixo gira. É o motor que "às vezes não parte" e volta a funcionar com uma batidinha.
-**Enrolamento em curto:** bem menos que o normal (0,4 Ω). O motor puxa corrente demais e esquenta.
+- **Bom:** alguns ohms (3,2 Ω num motorzinho de 12 V), variando pouco com a posição do eixo.
+- **Escova gasta:** a leitura pula entre OL e o valor normal conforme o eixo gira. É o motor que "às vezes não parte" e volta a funcionar com uma batidinha.
+- **Enrolamento em curto:** bem menos que o normal (0,4 Ω). O motor puxa corrente demais e esquenta.
 
 ## Explore: a caixa de peças
 
@@ -123,12 +123,12 @@ Na bancada abaixo há sete peças tiradas de aparelhos, cada uma boa ou com defe
 
 <BancadaComponentes client:visible />
 
-1. Para cada peça, faça **todos** os testes antes de dar o veredito. Algum defeito só apareceu num dos testes?
-2. No capacitor, compare a leitura de resistência de um capacitor bom com a de um em curto. O que muda?
+1. Escolha uma peça, faça **todos** os testes da lista e só então dê o veredito. Algum defeito só apareceu num dos testes?
+2. No capacitor, veja a leitura de resistência: ela sobe até OL ou fica parada? Peça outras caixas até comparar um capacitor bom com um em curto.
 3. No relé, qual teste denuncia o contato carbonizado? Por que só a continuidade em repouso não basta?
 4. Peça "Outra caixa de peças" e repita até acertar as sete.
 
-O contato carbonizado do relé só aparece com a bobina energizada, testando o contato NA fechado: em repouso, o NA está aberto de qualquer jeito (OL), e o NF pode estar bom. Do mesmo jeito, a escova gasta do motor só aparece girando o eixo. Um teste só raramente basta.
+**O que você deve ver.** O capacitor bom começa com poucos ohms e sobe até OL; o em curto fica parado perto de zero. O contato carbonizado do relé só aparece com a bobina energizada, medindo o contato NA fechado: em repouso, o NA está aberto de qualquer jeito (OL), e o NF pode estar bom. Do mesmo jeito, a escova gasta do motor só aparece girando o eixo. Um teste só raramente basta.
 
 ## Exemplo resolvido: o transistor sem marcação
 
