@@ -82,7 +82,7 @@ Imagine que você tem uma bateria de 12 V e um aparelho de 6 V que puxa 100 mA. 
 
 E se você usar resistores pequenos, de 60 Ω, para o divisor "aguentar" a carga? Sem o aparelho, a saída fica nos 6 V certos. Com o aparelho, o lance de baixo vira 30 Ω e a saída cai para $12 \cdot 30 / 90 = 4\,\text{V}$. Pior: o divisor passa a gastar sozinho mais energia que o aparelho, transformada em calor nos resistores, e a tensão muda toda vez que o aparelho puxa mais ou menos corrente.
 
-Por isso divisores servem para **sinais**: ajustes, sensores, a entrada de um microcontrolador, que puxam correntes minúsculas. Para alimentar um aparelho com uma tensão menor que a da fonte, usa-se um regulador ou uma fonte, assunto do módulo <LinkAula id="m10-fontes" />.
+Por isso divisores servem para **sinais**: ajustes, sensores, a entrada de um microcontrolador. Tudo isso puxa correntes minúsculas. Para alimentar um aparelho com uma tensão menor que a da fonte, usa-se um regulador ou uma fonte, assunto do módulo <LinkAula id="m10-fontes" />.
 
 ## Potenciômetro: o divisor ajustável
 
@@ -136,9 +136,11 @@ $$
 
 Confira nos multímetros: a carga leva dez vezes mais corrente que R2, porque tem um décimo da resistência.
 
-## Exemplo resolvido: ler a tensão de uma bateria de carro com um microcontrolador
+## Exemplo resolvido: medir a bateria do carro com um Arduino
 
-Você quer que um Arduino mostre a tensão da bateria do carro. A entrada analógica dele aceita no máximo 5 V, e a bateria pode chegar a uns 14,4 V com o motor ligado (é a tensão de carga típica do alternador). Ligar a bateria direto na entrada queimaria o microcontrolador.
+Você quer que um Arduino mostre a tensão da bateria do carro.
+
+**Dados:** a entrada analógica do Arduino aceita no máximo 5 V. A bateria fica perto de 12,6 V parada e pode chegar a uns 14,4 V com o motor ligado (tensão de carga típica do alternador). Ligar a bateria direto na entrada queimaria o microcontrolador.
 
 **Passo 1: escolher a proporção.** É preciso reduzir a tensão pelo menos três vezes. Com folga, vamos dividir por 5: $R_2 / (R_1 + R_2) = 1/5$, ou seja, $R_1 = 4 \cdot R_2$. Uma escolha comum é $R_1 = 30\,\text{k}\Omega$ e $R_2 = 7{,}5\,\text{k}\Omega$, que são valores encontrados em loja. (O "módulo sensor de tensão de 0 a 25 V", vendido em lojas de eletrônica, costuma ser exatamente esse divisor.)
 
