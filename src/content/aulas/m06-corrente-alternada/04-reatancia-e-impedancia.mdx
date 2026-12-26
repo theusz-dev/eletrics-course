@@ -120,6 +120,12 @@ A lei de Ohm de CA é $V = Z \cdot I$. É a mesma conta da aula <LinkAula id="m0
 
 <TrianguloImpedancia client:visible />
 
+1. **Comece por "Enrolamento do motor".** São 30 Ω de resistência e 66 mH em 60 Hz: a impedância dá 39 Ω, e não 54,9 Ω. Em 127 V, a corrente é 3,26 A, atrasada 39,7°. É o triângulo da Figura 1.
+2. **Escolha "Enrolamento + capacitor".** O triângulo vira para baixo: o capacitor domina, a impedância sobe para 51,2 Ω e a corrente passa a **adiantar** 54,1°.
+3. **Volte ao enrolamento do motor e leve a frequência a 50 Hz.** A reatância cai para uns 20,7 Ω, a impedância para 36,5 Ω e a corrente sobe para cerca de 3,48 A. É por isso que um motor feito para 60 Hz esquenta mais numa rede de 50 Hz.
+
+O Exemplo resolvido 2, mais abaixo, faz essas contas passo a passo.
+
 <DeepDive title="De onde vêm as fórmulas da reatância">
 
 No capacitor, a corrente é proporcional à rapidez com que a tensão muda: $i = C \, \dfrac{dv}{dt}$. Para uma tensão $v = V_p \sin(\omega t)$, com $\omega = 2\pi f$ (a frequência angular, em radianos por segundo), a derivada dá:
@@ -138,14 +144,14 @@ Com números complexos, a impedância de cada componente é um número só: $Z_R
 
 ## Exemplo resolvido 1: a bobina da simulação
 
-A bobina de 100 mH tem 2 Ω de fio. Quanto ela puxa do gerador de 7,07 V em 60 Hz?
+Dados: bobina de 100 mH com 2 Ω de fio, gerador de 7,07 V eficazes em 60 Hz. Quanto ela puxa, e com que defasagem?
 
 1. **Reatância:** $X_L = 2\pi \times 60 \times 0{,}1 \approx 37{,}7\,\Omega$.
 2. **Impedância:** $Z = \sqrt{2^2 + 37{,}7^2} \approx 37{,}75\,\Omega$. Os 2 Ω do fio quase não pesam: num triângulo com um cateto muito maior, a hipotenusa fica quase igual a ele.
-3. **Corrente:** $I = 7{,}07 / 37{,}75 \approx 0{,}187\,\text{A} = 187\,\text{mA}$.
+3. **Corrente:** $I = 7{,}07\,\text{V} / 37{,}75\,\Omega \approx 0{,}187\,\text{A} = 187\,\text{mA}$.
 4. **Defasagem:** $\varphi = \arctan(37{,}7 / 2) \approx 87^\circ$, atrasada.
 
-A simulação marca 187 mA em 60 Hz. Em CC, a mesma bobina puxaria $7{,}07 / 2 \approx 3{,}5\,\text{A}$, quase 19 vezes mais. É o que queima a bobina de um contator de 220 V CA ligada em CC, como mostrou a aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />.
+**Conferência:** a simulação marca 187 mA em 60 Hz. Em CC, a mesma bobina puxaria $7{,}07 / 2 \approx 3{,}5\,\text{A}$, quase 19 vezes mais. É o que queima a bobina de um contator de 220 V CA ligada em CC, como mostrou a aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />.
 
 ## Exemplo resolvido 2: o enrolamento do motor do portão
 
@@ -155,15 +161,15 @@ O modelo de ensino da aula <LinkAula id="m16-portao/02-o-motor-do-portao" /> tem
 
 1. $X_L = 2\pi \times 60 \times 0{,}066 \approx 24{,}9\,\Omega$.
 2. $Z = \sqrt{30^2 + 24{,}9^2} \approx 39{,}0\,\Omega$ (o triângulo da Figura 1).
-3. $I = 127 / 39{,}0 \approx 3{,}26\,\text{A}$, atrasada $\arctan(24{,}9 / 30) \approx 39{,}7^\circ$.
+3. $I = 127\,\text{V} / 39{,}0\,\Omega \approx 3{,}26\,\text{A}$, atrasada $\arctan(24{,}9 / 30) \approx 39{,}7^\circ$.
 
 **Enrolamento em série com o capacitor:**
 
 1. $X_C = 1 / (2\pi \times 60 \times 40 \times 10^{-6}) \approx 66{,}3\,\Omega$.
 2. $X = X_L - X_C = 24{,}9 - 66{,}3 = -41{,}4\,\Omega$. Negativo: o capacitor domina.
-3. $Z = \sqrt{30^2 + 41{,}4^2} \approx 51{,}2\,\Omega$, e $I = 127 / 51{,}2 \approx 2{,}48\,\text{A}$, adiantada $54{,}1^\circ$.
+3. $Z = \sqrt{30^2 + 41{,}4^2} \approx 51{,}2\,\Omega$, e $I = 127\,\text{V} / 51{,}2\,\Omega \approx 2{,}48\,\text{A}$, adiantada $54{,}1^\circ$.
 
-As duas correntes ficam uns 94° uma da outra, o que faz o campo do motor girar. Repare que o capacitor não só adianta a corrente: ele também muda o quanto ela vale. Por isso o valor em µF do capacitor de motor não pode ser trocado por qualquer outro.
+As duas correntes ficam uns 94° uma da outra ($39{,}7^\circ + 54{,}1^\circ$), o que faz o campo do motor girar. Confira os dois casos no triângulo interativo acima. Repare que o capacitor não só adianta a corrente: ele também muda o quanto ela vale. Por isso o valor em µF do capacitor de motor não pode ser trocado por qualquer outro.
 
 <RealCase title="A fonte capacitiva da lâmpada LED barata">
 
