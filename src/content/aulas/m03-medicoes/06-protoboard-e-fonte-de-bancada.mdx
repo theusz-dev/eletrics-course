@@ -21,7 +21,9 @@ seguranca: baixa-tensao
 import Breadboard from '../../../lessons/m03/Breadboard';
 import BenchSupply from '../../../lessons/m03/BenchSupply';
 
-Antes de soldar qualquer coisa numa placa, quem projeta circuitos testa a ideia numa **protoboard**: encaixa as peças, liga, mede, troca uma peça, mede de novo. Sem solda e sem estragar nada. Para alimentar o teste, usa uma **fonte de bancada**, que entrega a tensão que você escolher e, o mais importante, para de empurrar corrente quando passa do limite que você ajustou. O curto que derreteria um fio na bateria do carro vira, na fonte de bancada, só uma luz vermelha acesa no painel.
+Antes de soldar qualquer coisa numa placa, quem projeta circuitos testa a ideia numa **protoboard**: encaixa as peças, liga, mede, troca uma peça, mede de novo. Sem solda e sem estragar nada.
+
+Para alimentar o teste, usa uma **fonte de bancada**. Ela entrega a tensão que você escolher e, o mais importante, não deixa a corrente passar do limite que você ajustou. O curto que derreteria um fio na bateria do carro vira, na fonte de bancada, só uma luz acesa no painel.
 
 Nesta aula você vai descobrir o que tem dentro da protoboard, aprender a ajustar a fonte de bancada do jeito seguro e, no fim, montar e medir um circuito de verdade.
 
@@ -44,6 +46,8 @@ Os tamanhos mais comuns são a mini, de 170 furos e sem trilhos; a média, de 40
   caption="Protoboard de 830 pontos com o corpo transparente: dá para ver as lâminas de metal embaixo dos furos. Em destaque, a coluna 12, de A a E: os cinco furos são uma só tira."
 />
 
+Gire o modelo e siga a tira destacada: ela vai de A12 a E12 e para no canal do meio. Agora procure as tiras compridas dos trilhos, nas bordas.
+
 Embaixo dos furos há tiras de metal com molas que apertam as pernas das peças. O segredo da protoboard é saber quais furos dividem a mesma tira:
 
 - Em cada **coluna**, os cinco furos de A a E estão ligados entre si. Os cinco de F a J formam outra tira, separada pelo canal.
@@ -54,14 +58,14 @@ O canal existe por causa dos circuitos integrados: um chip encaixado atravessand
 
 <Breadboard client:visible />
 
-**Tarefas:**
+**Tarefas na protoboard virtual:**
 
 1. Clique no furo C10. Que furos acendem? Agora clique no F10: ele está na mesma coluna, mas do outro lado do canal.
 2. Clique num furo do trilho + de cima: a linha inteira acende. Marque "trilhos divididos no meio" e clique de novo.
 3. Ligue "Mostrar as trilhas de metal" para ver as tiras por baixo do plástico.
 4. Resolva os três defeitos. Em cada um, investigue clicando nos furos onde as peças estão encaixadas e só então responda.
 
-Os três defeitos são os erros mais comuns de quem está começando, e todos têm a mesma causa: uma ligação que parece existir no desenho, mas não existe nas tiras de metal (ou existe onde não devia).
+Na tarefa 1, acendem A10 a E10; o F10 acende a outra tira, de F10 a J10. Os três defeitos da tarefa 4 são os erros mais comuns de quem está começando, e todos têm a mesma causa: uma ligação que parece existir no desenho, mas não existe nas tiras de metal (ou existe onde não devia).
 
 ## Regras de montagem
 
@@ -75,7 +79,7 @@ Os três defeitos são os erros mais comuns de quem está começando, e todos t�
 - **Cada perna numa tira diferente.** Duas pernas da mesma peça na mesma coluna deixam a peça em curto: a corrente passa pela tira, não pela peça.
 - **Chips atravessam o canal.** Cada perna fica numa coluna, e sobram quatro furos livres em cada coluna para ligar outras coisas.
 - **Alimentação nos trilhos.** Ligue o + da fonte num trilho vermelho e o − num azul, e leve até as colunas com <Term id="jumper">jumpers</Term> curtos. Use vermelho para o + e preto ou azul para o −, sempre, para bater o olho e saber o que é o quê.
-- **Confira os trilhos divididos** com o multímetro em continuidade (aula [Resistência, continuidade e teste de diodo](../04-resistencia-continuidade-e-diodo/)) antes de confiar que eles vão de ponta a ponta.
+- **Confira os trilhos divididos** com o multímetro em continuidade (aula <LinkAula id="m03-medicoes/04-resistencia-continuidade-e-diodo" />) antes de confiar que eles vão de ponta a ponta.
 - **Nada de rede elétrica na protoboard.** Ela é feita para baixa tensão e correntes pequenas. Motores e cargas de vários ampères ficam fora dela, ligados com fios e bornes de verdade.
 - **Não force.** Pernas grossas demais alargam as molas e estragam aquele furo para sempre.
 
@@ -88,7 +92,7 @@ Os três defeitos são os erros mais comuns de quem está começando, e todos t�
   caption="Fonte de bancada de 0 a 30 V e 0 a 5 A entregando 12 V e 0,25 A: os dois visores, os botões de tensão e de limite de corrente, a chave liga/desliga e os bornes de saída (+, − e o terra verde)."
 />
 
-A <Term id="fonte-de-bancada">fonte de bancada</Term> é uma fonte de tensão ajustável feita para testes. Um modelo comum vai de 0 a 30 V e de 0 a 5 A. O painel quase sempre tem:
+A <Term id="fonte-de-bancada">fonte de bancada</Term> é uma fonte de tensão ajustável feita para testes. Um modelo comum vai de 0 a 30 V e de 0 a 5 A. Gire o modelo acima e ache as partes do painel, que quase sempre tem:
 
 - dois visores: a **tensão** na saída (V) e a **corrente** que está saindo (A);
 - o botão **VOLTAGE**, que ajusta a tensão, e o botão **CURRENT**, que ajusta o **limite de corrente**;
@@ -117,7 +121,11 @@ $$
 - $I_\text{limite}$: o limite do botão CURRENT, em ampères;
 - $R$: a resistência da carga, em ohms.
 
-**Exemplo resolvido.** Um resistor de 10 Ω e 5 W ligado em 12 V puxaria $I = 12 / 10 = 1{,}2\,\text{A}$ e dissiparia $P = 12 \cdot 1{,}2 = 14{,}4\,\text{W}$: quase o triplo do que ele aguenta, e ele queima. Com o limite em 0,5 A, a fonte entra em CC e baixa a tensão para $V = 0{,}5 \cdot 10 = 5\,\text{V}$. O resistor dissipa $P = 5 \cdot 0{,}5 = 2{,}5\,\text{W}$ e sobrevive. Confira na fonte virtual abaixo.
+**Exemplo resolvido.** Dados: resistor de 10 Ω e 5 W, fonte em 12 V.
+
+1. **Sem limite:** o resistor puxaria $I = 12\,\text{V} \div 10\,\Omega = 1{,}2\,\text{A}$ e dissiparia $P = 12\,\text{V} \cdot 1{,}2\,\text{A} = 14{,}4\,\text{W}$. É quase o triplo do que ele aguenta, e ele queima.
+2. **Com limite de 0,5 A:** como 1,2 A passa do limite, a fonte entra em CC e baixa a tensão para $V = 0{,}5\,\text{A} \cdot 10\,\Omega = 5\,\text{V}$.
+3. **Conferência:** o resistor dissipa $P = 5\,\text{V} \cdot 0{,}5\,\text{A} = 2{,}5\,\text{W}$, abaixo dos 5 W, e sobrevive. Confira na fonte virtual abaixo (tarefa 4).
 
 Num **curto**, a resistência é quase zero. A fonte entra em CC, a corrente fica no limite e a tensão cai para perto de zero. Nada queima: a fonte foi feita para isso. Compare com a bateria de carro em curto da aula <LinkAula id="m02-circuitos-cc/01-o-circuito-eletrico" />, onde a corrente passava de cem ampères.
 
@@ -139,12 +147,12 @@ O limite de corrente só protege se for ajustado **antes** de o circuito receber
 
 <BenchSupply client:visible />
 
-**Tarefas:**
+**Tarefas na fonte virtual:**
 
 1. **CV.** Com a lâmpada de 12 V e 5 W, 12 V e limite de 1 A, ligue a saída. A luz CV acende e a lâmpada puxa 0,417 A.
 2. **CC.** Baixe o limite para 0,30 A. A fonte passa para CC e a tensão cai para cerca de 6,5 V: a lâmpada fica fraca. Com 0,20 A, a tensão cai para cerca de 3,1 V e o filamento mal esquenta.
 3. **Curto.** Escolha "Curto" com o limite em 0,5 A. A corrente fica em 0,5 A, a tensão quase zero, e nada queima.
-4. **Resistor de potência.** Escolha o resistor de 10 Ω, deixe 12 V e o limite em 2 A, e ligue a saída. Troque a peça, baixe o limite para 0,5 A e ligue de novo.
+4. **Resistor de potência.** Escolha o resistor de 10 Ω, deixe 12 V e o limite em 2 A, e ligue a saída: o resistor queima. Troque a peça, baixe o limite para 0,5 A e ligue de novo: a fonte entra em CC com 5 V, como no exemplo.
 5. **LED sem resistor.** Com 5 V e limite de 1 A, o LED queima na hora. Troque, baixe o limite para 0,02 A (20 mA) e ligue: o LED acende com cerca de 2 V. O limite de corrente fez o papel do resistor.
 
 O truque da tarefa 5 é útil na bancada, para testar um LED ou descobrir a cor dele. Num circuito de verdade, o LED sempre leva um resistor, como você vai ver na aula <LinkAula id="m09-semicondutores/04-leds" />.
@@ -161,8 +169,9 @@ Antes de montar, a conta:
 
 $$
 \begin{aligned}
-I &= \frac{9\,\text{V}}{1\,000\,\Omega + 2\,200\,\Omega} \approx 2{,}81\,\text{mA} \\[4pt]
-V_{R2} &= 9\,\text{V} \cdot \frac{2\,200}{3\,200} \approx 6{,}19\,\text{V}
+I &= \frac{9\,\text{V}}{1.000\,\Omega + 2.200\,\Omega} \\[4pt]
+&\approx 2{,}81\,\text{mA} \\[4pt]
+V_{R2} &= 9\,\text{V} \cdot \frac{2.200}{3.200} \approx 6{,}19\,\text{V}
 \end{aligned}
 $$
 
@@ -190,14 +199,22 @@ A simulação é essa montagem. A chave reproduz o erro do primeiro defeito: R2 
 
 **Tarefa:** confira os 6,19 V em R2 e os 2,81 mA. Depois feche a chave "Mesma coluna": a tensão em R2 vai a zero e a corrente sobe para 9 mA, porque só sobrou R1 no caminho. A fonte, com limite de 20 mA, continua em CV. Se o limite estivesse em 5 mA, a luz CC acenderia: na bancada, a luz CC acesa sem motivo é quase sempre um erro de montagem.
 
-Para medir a corrente na protoboard, abra o circuito tirando uma perna de R1 da coluna 10 para uma coluna vazia, e feche o caminho com o multímetro em série, no borne de mA, como na aula [Medindo corrente](../03-medindo-corrente/).
+Para medir a corrente na protoboard, abra o circuito tirando uma perna de R1 da coluna 10 para uma coluna vazia, e feche o caminho com o multímetro em série, no borne de mA, como na aula <LinkAula id="m03-medicoes/03-medindo-corrente" />.
 
 <RealCase title="Testando um acessório antes de ligar na central do portão">
 Você comprou uma fotocélula nova, ou um receptor de controle, para o portão. Antes de ligar na saída de 12 V da central, teste na bancada:
 
-1. Veja no manual do acessório a tensão e o consumo. Ajuste a fonte para essa tensão, com a saída desligada, e o limite um pouco acima do consumo indicado.
-2. Ligue o acessório, respeitando o + e o −, e ligue a saída.
-3. Luz CV e corrente perto da indicada: o acessório está bom. Luz CC na hora: há um curto ou o acessório está ligado ao contrário. Desligue antes de qualquer coisa.
+<Steps>
+  <Step title="Ajuste a fonte com a saída desligada">
+    Veja no manual do acessório a tensão e o consumo. Ajuste a fonte para essa tensão e o limite um pouco acima do consumo indicado.
+  </Step>
+  <Step title="Conecte o acessório e ligue a saída">
+    Respeite o + e o −.
+  </Step>
+  <Step title="Leia as luzes">
+    Luz CV e corrente perto da indicada: o acessório está bom. Luz CC na hora: há um curto ou o acessório está ligado ao contrário. Desligue a saída antes de qualquer coisa.
+  </Step>
+</Steps>
 
 Se esse curto acontecesse na central, ele poderia queimar a fonte de 12 V da placa ou o fusível dela. Na bancada, o limite de corrente segurou tudo, e o defeito apareceu sem estragar nada.
 </RealCase>
