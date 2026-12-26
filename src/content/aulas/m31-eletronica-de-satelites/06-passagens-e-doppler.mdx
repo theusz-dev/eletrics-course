@@ -43,23 +43,33 @@ com $f$ a frequência transmitida, $c$ = 300.000 km/s a velocidade da luz e $v_r
 
 O desvio cresce com a frequência: em 137 MHz são uns 3 kHz, em 2,2 GHz mais de 50 kHz. E a frequência muda mais depressa no ponto mais alto, justo quando o sinal está mais forte.
 
+<Callout type="dica" title="Onde a analogia da sirene para">
+  Com a ambulância, você ouve o som mudar. Com o satélite, ninguém ouve nada: é o receptor que
+  precisa acompanhar a frequência, ou o sinal sai do canal sintonizado.
+</Callout>
+
 ## Explore: siga o satélite
 
 <PassagemDoSatelite client:visible />
 
 Comece com 437 MHz, 500 km e elevação máxima de 60°. Arraste o momento da passagem do começo ao fim, olhando a frequência que chega. Depois leve a elevação máxima a 90° e a 10°. Troque para 137,9 MHz e para 2,2 GHz.
 
-**O que você deve ter visto.** A 60°, a passagem dura uns 11,5 minutos e a frequência vai de uns 10,2 kHz acima a 10,2 kHz abaixo, passando pelo valor certo no ponto mais alto, onde muda mais depressa: uns 137 Hz por segundo. Na passagem a 90°, a mudança no meio fica ainda mais rápida, perto de 157 Hz/s; na de 10°, bem mais lenta (45 Hz/s), e a passagem encurta para uns 9 minutos. Em 137,9 MHz, o desvio cai para ±3,2 kHz; em 2,2 GHz, passa de ±50 kHz.
+**O que você deve ter visto.**
+
+- **A 60°:** a passagem dura uns 11,5 minutos. A frequência vai de uns 10,2 kHz acima a 10,2 kHz abaixo e passa pelo valor certo no ponto mais alto, onde muda mais depressa: uns 137 Hz por segundo.
+- **A 90°:** a mudança no meio fica ainda mais rápida, perto de 157 Hz/s.
+- **A 10°:** a mudança é bem mais lenta (45 Hz/s), e a passagem encurta para uns 9 minutos.
+- **Outras frequências:** em 137,9 MHz, o desvio cai para ±3,2 kHz; em 2,2 GHz, passa de ±50 kHz.
 
 ## Exemplo resolvido: o desvio de um satélite meteorológico
 
-Um satélite a 800 km transmite em 137,9 MHz. No começo da passagem, ele se aproxima a uns 6,6 km/s.
+Dados: um satélite a 800 km transmite em 137,9 MHz. No começo da passagem, ele se aproxima a uns 6,6 km/s. Velocidade da luz: 300.000 km/s.
 
 $$
 \Delta f = 137{,}9 \cdot 10^6 \cdot \frac{6{,}6}{300.000} \approx 3{,}0\ \text{kHz}
 $$
 
-A estação recebe uns 137,903 MHz no começo e 137,897 MHz no fim. O sinal digital desses satélites ocupa uns 120 kHz, então o desvio cabe dentro da faixa que o programa demodula, e o próprio demodulador acompanha a deriva. Já um rádio de radioamador em FM de banda estreita, com canal de 12,5 kHz, em 437 MHz, perde o sinal se ninguém corrigir os 10 kHz.
+Conferência: 3 kHz são 0,003 MHz. A estação recebe uns 137,903 MHz no começo e 137,897 MHz no fim. O sinal digital desses satélites ocupa uns 120 kHz, então o desvio cabe dentro da faixa que o programa demodula, e o próprio demodulador acompanha a deriva. Já um rádio de radioamador em FM de banda estreita, com canal de 12,5 kHz, em 437 MHz, perde o sinal se ninguém corrigir os 10 kHz.
 
 ## Como a estação corrige
 
@@ -86,7 +96,7 @@ Em outubro de 1957, o primeiro satélite artificial transmitia bipes em uns 20 M
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um satélite se aproxima a 7 km/s e transmite em 145,8 MHz. Quantos kHz acima chega o sinal? Use c = 300.000 km/s.", answer: 3.4, tolerance: 0.05, unit: "kHz", explanation: "145,8 × 10⁶ × 7 ÷ 300.000 ≈ 3.402 Hz ≈ 3,4 kHz." },
+    { type: 'numerica', prompt: "Um satélite se aproxima a 7 km/s e transmite em 145,8 MHz. Quantos kHz acima chega o sinal? Use c = 300.000 km/s.", answer: 3.4, tolerance: 0.03, unit: "kHz", explanation: "145,8 × 10⁶ × 7 ÷ 300.000 ≈ 3.402 Hz ≈ 3,4 kHz." },
     { type: 'multipla', prompt: "Em que momento da passagem o desvio Doppler é zero?", options: [
       { text: "No ponto mais próximo, quando o satélite passa de lado", correct: true, feedback: "A distância para de diminuir e começa a aumentar: velocidade radial zero." },
       { text: "No nascer do satélite", feedback: "No nascer o satélite vem quase de frente: desvio máximo." },
@@ -97,7 +107,7 @@ Em outubro de 1957, o primeiro satélite artificial transmitia bipes em uns 20 M
       { text: "Porque o satélite muda de órbita todo dia", feedback: "A órbita muda muito pouco; é a Terra que gira." },
       { text: "Porque o sol empurra o satélite", feedback: "A pressão da luz é minúscula." },
     ] },
-    { type: 'numerica', prompt: "O mesmo satélite transmite em 437 MHz e em 2.200 MHz. Se o desvio máximo em 437 MHz é de 10 kHz, qual é em 2.200 MHz?", answer: 50.3, tolerance: 0.5, unit: "kHz", explanation: "O desvio é proporcional à frequência: 10 × 2.200 ÷ 437 ≈ 50,3 kHz." },
+    { type: 'numerica', prompt: "O mesmo satélite transmite em 437 MHz e em 2.200 MHz. Se o desvio máximo em 437 MHz é de 10 kHz, qual é em 2.200 MHz?", answer: 50.3, tolerance: 0.02, unit: "kHz", explanation: "O desvio é proporcional à frequência: 10 × 2.200 ÷ 437 ≈ 50,3 kHz." },
   ]}
 />
 

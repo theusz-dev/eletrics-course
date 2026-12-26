@@ -41,7 +41,13 @@ A posição do satélite é dada pela longitude do ponto do equador abaixo dele:
 
 Comece em São Paulo, com o satélite em 70° oeste. Depois troque para Porto Alegre, Manaus e Recife, sem mudar o satélite. Por fim, em São Paulo, leve o satélite de 30° a 100° oeste.
 
-**O que você deve ter visto.** Em São Paulo, a antena aponta para noroeste (azimute de 313°) com 52° de elevação. Em Porto Alegre, mais ao sul, a elevação cai para 49°, e o azimute vai para 326°, mais perto do norte. Em Manaus, quase na longitude do satélite e perto do equador, a antena olha quase para cima (78°), para oeste. Em Recife, a mais a leste, aponta para oeste com 48°. Movendo o satélite, o azimute gira de nordeste a oeste, e a elevação cai quando ele se afasta da sua longitude.
+**O que você deve ter visto.**
+
+- **São Paulo:** a antena aponta para noroeste (azimute de 313°) com 52° de elevação.
+- **Porto Alegre**, mais ao sul: a elevação cai para 49°, e o azimute vai para 326°, mais perto do norte.
+- **Manaus**, quase na longitude do satélite e perto do equador: a antena olha quase para cima (78°), para oeste.
+- **Recife**, a mais a leste: aponta para oeste, com 48°.
+- **Movendo o satélite:** o azimute gira de nordeste a oeste, e a elevação cai quando ele se afasta da sua longitude.
 
 ## A bússola e o norte verdadeiro
 
@@ -62,6 +68,8 @@ f_{cabo} = |f_{satélite} - f_{OL}|
 $$
 
 O receptor manda tensão contínua pelo próprio cabo para alimentar o LNB (13 V ou 18 V, típico, que também escolhem a polarização), e às vezes um tom de 22 kHz para trocar de faixa.
+
+No modelo abaixo, ache o LNB, o braço que o segura e a escala de elevação do suporte. Depois abra **Ajustar** e leve a elevação a 78°, a de Manaus: o prato deita, mas continua mais em pé do que a direção do satélite. A legenda explica por quê.
 
 <Model3D
   part="satellite-dish"
@@ -116,8 +124,8 @@ Uma família instalou a parabólica de banda Ku e reclamou: quando chove forte, 
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um canal desce em 12.100 MHz e o LNB tem oscilador local de 10.600 MHz. Em que frequência ele chega ao receptor pelo cabo?", answer: 1500, tolerance: 1, unit: "MHz", explanation: "12.100 − 10.600 = 1.500 MHz." },
-    { type: 'numerica', prompt: "Um canal de banda C desce em 4.000 MHz, com oscilador local de 5.150 MHz. Qual é a frequência no cabo?", answer: 1150, tolerance: 1, unit: "MHz", explanation: "|4.000 − 5.150| = 1.150 MHz." },
+    { type: 'numerica', prompt: "Um canal desce em 12.100 MHz e o LNB tem oscilador local de 10.600 MHz. Em que frequência ele chega ao receptor pelo cabo?", answer: 1500, tolerance: 0.005, unit: "MHz", explanation: "12.100 − 10.600 = 1.500 MHz." },
+    { type: 'numerica', prompt: "Um canal de banda C desce em 4.000 MHz, com oscilador local de 5.150 MHz. Qual é a frequência no cabo?", answer: 1150, tolerance: 0.005, unit: "MHz", explanation: "|4.000 − 5.150| = 1.150 MHz." },
     { type: 'multipla', prompt: "Por que as parabólicas do Brasil apontam para o norte?", options: [
       { text: "Porque os satélites geoestacionários ficam sobre o equador, e quase todo o Brasil está ao sul dele", correct: true, feedback: "Daqui, o equador fica ao norte." },
       { text: "Porque o sinal vem do polo norte", feedback: "O satélite está sobre o equador, não sobre o polo." },

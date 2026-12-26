@@ -50,17 +50,26 @@ Este é um corte plano da Terra: com duas coordenadas e o relógio, três satél
 
 Comece sem descontar nada do relógio. Leve o desconto devagar até 50 µs e depois procure o ponto em que os arcos se encontram. Por fim, aperte **Resolver como o receptor**.
 
-**O que você deve ter visto.** Sem desconto, os três arcos formam um triângulo de uns 24 km, e a posição calculada (o centro dele) fica a uns 31 km da verdadeira. Com 50 µs, o triângulo encolhe para uns 10 km. Em 87 µs, os três arcos passam pelo mesmo ponto: era o adiantamento do relógio. O receptor faz exatamente isso, com contas em vez de tentativas, várias vezes por segundo.
+**O que você deve ter visto.**
+
+- **Sem desconto:** os três arcos formam um triângulo de uns 24 km, e a posição calculada (o centro dele) fica a uns 31 km da verdadeira.
+- **Com 50 µs:** o triângulo encolhe para uns 10 km.
+- **Com 87 µs:** os três arcos passam pelo mesmo ponto. Era esse o adiantamento do relógio.
+
+O receptor faz exatamente isso, com contas em vez de tentativas, várias vezes por segundo.
 
 ## Exemplo resolvido: um relógio 1 ms errado
 
-O relógio de um receptor está 1 ms adiantado. Quanto as pseudodistâncias saem longas?
+Dados: o relógio de um receptor está 1 ms (0,001 s) adiantado; $c$ = 299.792 km/s. Quanto as pseudodistâncias saem longas?
 
 $$
-c \cdot \Delta t = 299.792\ \text{km/s} \cdot 0{,}001\ \text{s} \approx 300\ \text{km}
+\begin{aligned}
+c \cdot \Delta t &= 299.792\ \text{km/s} \cdot 0{,}001\ \text{s} \\
+  &\approx 300\ \text{km}
+\end{aligned}
 $$
 
-Todas as quatro (ou mais) saem 300 km mais longas. Resolvendo as quatro equações juntas, o receptor acha a posição e descobre os 300 km do relógio. Se ele ignorasse o relógio e usasse só três satélites, erraria a posição em centenas de quilômetros.
+Conferência: 1 µs dá 300 m, e 1 ms é mil vezes mais, 300 km. Todas as quatro (ou mais) pseudodistâncias saem 300 km mais longas. Resolvendo as quatro equações juntas, o receptor acha a posição e descobre os 300 km do relógio. Se ele ignorasse o relógio e usasse só três satélites, erraria a posição em centenas de quilômetros.
 
 ## Um sinal abaixo do ruído
 
@@ -102,7 +111,7 @@ Um rastreador de moto feito com microcontrolador e módulo GPS funcionava na jan
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um erro de 50 ns no tempo de chegada dá quantos metros de erro de distância?", answer: 15, tolerance: 0.2, unit: "m", explanation: "300.000.000 m/s × 50 × 10⁻⁹ s = 15 m." },
+    { type: 'numerica', prompt: "Um erro de 50 ns no tempo de chegada dá quantos metros de erro de distância?", answer: 15, tolerance: 0.02, unit: "m", explanation: "300.000.000 m/s × 50 × 10⁻⁹ s = 15 m." },
     { type: 'multipla', prompt: "Por que o receptor de GPS precisa de quatro satélites para uma posição em três dimensões?", options: [
       { text: "Porque além das três coordenadas ele precisa descobrir o erro do próprio relógio", correct: true, feedback: "Quatro incógnitas, quatro medidas." },
       { text: "Porque um dos satélites sempre está com defeito", feedback: "Satélites a mais ajudam, mas não por isso." },
@@ -113,7 +122,7 @@ Um rastreador de moto feito com microcontrolador e módulo GPS funcionava na jan
       { text: "Com um amplificador de 20 dB", feedback: "O amplificador sobe o ruído junto com o sinal." },
       { text: "Com uma antena parabólica escondida no módulo", feedback: "A antena do módulo tem ganho de poucos dBi." },
     ] },
-    { type: 'numerica', prompt: "Sem a correção da relatividade, os relógios adiantariam 38 µs por dia. Quantos quilômetros de erro isso daria por dia?", answer: 11.4, tolerance: 0.2, unit: "km", explanation: "300.000 km/s × 38 × 10⁻⁶ s ≈ 11,4 km." },
+    { type: 'numerica', prompt: "Sem a correção da relatividade, os relógios adiantariam 38 µs por dia. Quantos quilômetros de erro isso daria por dia?", answer: 11.4, tolerance: 0.02, unit: "km", explanation: "300.000 km/s × 38 × 10⁻⁶ s ≈ 11,4 km." },
     { type: 'multipla', prompt: "Um módulo GPS manda '$GPGGA,...,0,00,...'. O que isso indica?", options: [
       { text: "Que ele ainda não tem posição válida e não está usando nenhum satélite", correct: true, feedback: "O campo de qualidade 0 e zero satélites: ainda procurando." },
       { text: "Que a posição é a linha do equador", feedback: "Sem posição válida, os números não valem nada." },

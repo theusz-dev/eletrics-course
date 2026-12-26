@@ -31,7 +31,7 @@ Algumas vezes por dia, satélites meteorológicos de órbita polar passam sobre 
 
 Por décadas, os satélites meteorológicos americanos de órbita polar mandavam, em 137 MHz, uma imagem analógica simples (o APT) que qualquer receptor de FM decodificava. Os últimos foram desligados em 2025. Hoje, os principais sinais nessa faixa são **digitais** (LRPT), dos satélites russos da série Meteor-M, a uns 800 km de altitude: imagens melhores, num sinal de uns 120 kHz de largura, que um programa de computador decodifica. Quais satélites estão ativos, e em que frequência, muda com o tempo: confira numa lista atualizada antes de cada passagem.
 
-Pela conta de enlace, o sinal chega bem acima do ruído com uma antena simples, desde que ela veja o céu. Não precisa de rotor: o dipolo em V recebe de quase todas as direções acima do horizonte, e o satélite passa em uns 15 minutos.
+Pela conta de enlace, o sinal chega bem acima do ruído com uma antena simples, desde que ela veja o céu. Não precisa de rotor: o <Term id="dipolo">dipolo</Term> em V recebe de quase todas as direções acima do horizonte, e o satélite passa em uns 15 minutos. A abertura do V aponta para o norte ou para o sul, o caminho dos satélites de órbita polar.
 
 ## A estação
 
@@ -43,6 +43,8 @@ Pela conta de enlace, o sinal chega bem acima do ruído com uma antena simples, 
 | Receptor SDR | Digitaliza a faixa em volta de 137 MHz | Piso de ruído sobe uns 3 dB com a antena |
 | Programa de previsão | Diz quando e por onde o satélite passa | Relógio do computador certo, órbitas atualizadas |
 | Programa de decodificação | Transforma o sinal gravado em imagem | Sinal uns 15 dB acima do ruído numa passagem alta |
+
+Antes de cortar as varetas, explore o modelo: ache onde o vivo e a malha do cabo se ligam. Depois abra **Ajustar** e mude a abertura de 120° para 180°: o V vira um dipolo reto, que fica quase surdo na direção das pontas das varetas. Fechado a 120°, o V cobre esses buracos e recebe de quase todo o céu.
 
 <Model3D
   part="v-dipole"
@@ -60,11 +62,16 @@ Cada estação abaixo tem um defeito. Escolha as verificações na ordem que far
 
 <EstacaoNaoRecebe client:visible />
 
-Tente achar cada defeito com no máximo três verificações. Uma ordem que funciona: primeiro o que não depende do equipamento (a previsão e o relógio), depois o espectro durante a passagem, e só então a antena, o cabo e o que está em volta.
+Tente achar cada defeito com no máximo três verificações.
+
+<Callout type="dica" title="Uma ordem que funciona">
+  Primeiro o que não depende do equipamento (a previsão e o relógio). Depois o espectro durante a
+  passagem. Só então a antena, o cabo e o que está em volta.
+</Callout>
 
 ## Exemplo resolvido: a estação 3
 
-A pessoa conta que a estação só mostra ruído, mesmo nas passagens altas, e que na semana anterior funcionava.
+Dados: a pessoa conta que a estação só mostra ruído, mesmo nas passagens altas, e que na semana anterior funcionava. Escolha a **Estação 3** no exercício acima e acompanhe.
 
 **1. A previsão.** A passagem é às 9h40, com 62° de elevação: uma ótima passagem. O problema não é a escolha.
 
@@ -73,6 +80,8 @@ A pessoa conta que a estação só mostra ruído, mesmo nas passagens altas, e q
 **3. O cabo.** Com o multímetro, o vivo não tem continuidade de ponta a ponta; abre no conector do lado da antena.
 
 Três verificações, defeito achado: o vivo soltou do conector, que balançava com o vento. A correção é refazer o conector e vedar com fita autofusão.
+
+**Conferência.** Depois do reparo, o piso de ruído sobe uns 3 dB ao ligar a antena, o valor de uma estação boa na tabela acima.
 
 <RealCase title="A estação no condomínio">
 
@@ -93,7 +102,7 @@ Um morador de um prédio montou o dipolo na varanda e recebia só metade de cada
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Qual é o comprimento de um quarto de onda em 137,5 MHz, no ar? Use c = 300.000 km/s.", answer: 54.5, tolerance: 0.5, unit: "cm", explanation: "λ = 300.000.000 ÷ 137.500.000 ≈ 2,18 m; um quarto ≈ 54,5 cm. A vareta grossa pede um pouco menos: 53 cm." },
+    { type: 'numerica', prompt: "Qual é o comprimento de um quarto de onda em 137,5 MHz, no ar? Use c = 300.000 km/s.", answer: 54.5, tolerance: 0.02, unit: "cm", explanation: "λ = 300.000.000 ÷ 137.500.000 ≈ 2,18 m; um quarto ≈ 54,5 cm. A vareta grossa pede um pouco menos: 53 cm." },
     { type: 'multipla', prompt: "O piso de ruído não muda ao ligar a antena ao receptor. O que isso indica?", options: [
       { text: "Que nada está chegando da antena: cabo, conector ou antena com defeito", correct: true, feedback: "Uma antena boa traz pelo menos o ruído do céu." },
       { text: "Que o satélite está desligado", feedback: "Mesmo sem satélite, a antena traz ruído do céu e do ambiente." },
