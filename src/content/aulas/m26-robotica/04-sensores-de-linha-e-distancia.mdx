@@ -22,7 +22,7 @@ Você monta o robô na mesa da cozinha, testa os sensores e tudo funciona. Leva 
 
 O <Term id="sensor-refletivo">sensor infravermelho refletivo</Term> tem duas peças lado a lado, olhando para o mesmo ponto do chão:
 
-- um **LED infravermelho**, que emite uma luz que o olho não vê (tipicamente perto de 940 nm);
+- um **LED <Term id="infravermelho">infravermelho</Term>**, que emite uma luz que o olho não vê (tipicamente perto de 940 nm);
 - um <Term id="fototransistor">fototransistor</Term>, um transistor sem base ligada em que a luz faz o papel da corrente de base: quanto mais luz infravermelha chega nele, mais corrente ele deixa passar.
 
 O papel branco devolve boa parte da luz do LED; a fita isolante preta absorve quase tudo. É por isso que o mesmo sensor serve para seguir linha e para detectar obstáculo perto: ele mede **quanto da própria luz volta**.
@@ -44,7 +44,9 @@ $$
 
 em que $V_\text{CC}$ é a alimentação (5 V), $I_C$ a corrente do fototransistor e $R_\text{pull-up}$ o resistor até o positivo. Com pouca luz, $I_C$ é pequena e a saída fica alta. Com muita luz, o transistor puxa tanta corrente que a saída cai até perto de 0 V e para ali: ele **satura**.
 
-Repare na lógica, que confunde muita gente: **branco dá tensão baixa, preto dá tensão alta**.
+<Callout type="dica">
+Repare na lógica, que confunde muita gente: **branco dá tensão baixa, preto dá tensão alta**. Mais luz, mais corrente no fototransistor, mais queda no pull-up.
+</Callout>
 
 A corrente de coletor é uma fração da corrente do LED. Essa fração depende de três coisas:
 
@@ -52,7 +54,7 @@ A corrente de coletor é uma fração da corrente do LED. Essa fração depende 
 2. **A altura.** Os dois componentes olham um pouco de lado. Colado no chão, o feixe do LED não cai onde o fototransistor enxerga; longe demais, a luz se espalha. A melhor altura costuma ficar entre 2 e 5 mm (típico).
 3. **A luz ambiente.** O sol e as lâmpadas incandescentes têm muito infravermelho. Para o fototransistor, essa luz é igual à do LED.
 
-Num módulo pronto, um <Term id="comparador">comparador</Term> olha a tensão do fototransistor e a de um trimpot, o <Term id="limiar">limiar</Term>, e entrega uma saída digital. O pino AO, quando existe, leva a tensão analógica direto ao conversor A/D do microcontrolador.
+Num módulo pronto, um <Term id="comparador">comparador</Term> compara a tensão do fototransistor com a de um <Term id="trimpot">trimpot</Term>, o <Term id="limiar">limiar</Term>, e entrega uma saída digital (pino DO). O pino AO, quando existe, leva a tensão analógica direto ao <Term id="conversor-ad">conversor A/D</Term> do microcontrolador.
 
 ## Explore: um canal do sensor de linha
 
@@ -66,7 +68,13 @@ O circuito abaixo é um canal de um módulo típico: 220 Ω no LED, 10 kΩ de pu
 4. Volte a 3 mm, fita preta, e escolha "Sol direto no chão". Depois "Perto de uma janela".
 5. Ainda perto da janela, gire o trimpot do limiar até a fita voltar a ser vista.
 
-No passo 1 a saída vai de perto de 0 V a cerca de 4 V: contraste de sobra. No passo 2, o cinza satura como o branco, e a madeira escura dá cerca de 1,1 V, longe do limiar de 2,5 V. No passo 3 o contraste some: o branco sobe para uns 2,5 V, o cinza vai a 3,7 V e passa a ser lido como linha. No passo 4, o sol sozinho satura o fototransistor e a fita preta vira "branco". Perto da janela a fita cai para cerca de 1 V, e um limiar de 0,5 V (trimpot em 90 %) volta a separar os dois.
+O que você deve ver:
+
+- **Passo 1:** a saída vai de perto de 0 V (branco) a cerca de 4 V (fita): contraste de sobra.
+- **Passo 2:** o cinza satura como o branco, e a madeira escura dá cerca de 1,1 V, longe do limiar de 2,5 V. Nenhum dos dois vira "linha".
+- **Passo 3:** o contraste some. O branco sobe para uns 2,5 V, o cinza vai a 3,7 V e passa a ser lido como linha.
+- **Passo 4:** o sol sozinho satura o fototransistor, e a fita preta vira "branco". Perto da janela, a fita cai para cerca de 1 V.
+- **Passo 5:** um limiar de 0,5 V (trimpot em 90 %) volta a separar a fita do branco.
 
 ## Exemplo resolvido
 
@@ -78,7 +86,7 @@ O LED do sensor está em série com 220 Ω, em 5 V, e cai 1,2 V. Sobre a fita pr
 
 **Passo 3: a saída.** $5 - 1 = 4\,\text{V}$. É o valor que o simulador mostra sobre a fita.
 
-**Passo 4: e sobre o branco?** O fototransistor pediria uns 1,7 mA, o que daria 17 V de queda. Não há 17 V: ele satura e a saída para perto de 0 V.
+**Passo 4: e sobre o branco?** O fototransistor pediria uns 1,7 mA, o que daria 17 V de queda no pull-up. Não há 17 V: ele satura e a saída para perto de 0 V, como no passo 1 do Explore.
 
 ## Três truques de quem constrói robôs
 

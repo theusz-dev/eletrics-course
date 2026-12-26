@@ -23,7 +23,7 @@ Duas pessoas montam o mesmo robô, com os mesmos motores e as mesmas pilhas. O d
 
 O motor CC pequeno gira rápido demais e com pouca força para empurrar um robô. Por isso ele vem com uma caixa de engrenagens, a **redução**, formando o motorredutor. O mais comum em robôs pequenos é o motorredutor amarelo de 3 a 6 V com redução de 1:48 (típico): o eixo do motor dá 48 voltas para a roda dar uma.
 
-A velocidade do robô sai em três passos:
+A velocidade do robô sai em três passos: a rotação do motor, dividida pela redução, vira a rotação da roda; cada volta da roda anda um perímetro ($\pi \cdot D$); e o 60 passa de minutos para segundos.
 
 $$
 v = \frac{n_\text{motor}}{i} \cdot \frac{\pi \cdot D}{60}
@@ -46,9 +46,9 @@ O driver é uma <Term id="ponte-h">ponte H</Term> pronta, com duas entradas por 
 Toda corrente do motor passa por **duas chaves** da ponte, uma em cima e uma embaixo. E aí está a diferença entre os drivers:
 
 - **Drivers antigos, com transistores bipolares**, muito comuns em kits por serem baratos e robustos: cada transistor perde perto de 1 V quando conduz. São uns 2 V a menos para o motor (típico; cresce com a corrente).
-- **Drivers com MOSFET**: cada chave se comporta como um resistor de fração de ohm. Com algumas centenas de miliampères, a perda é de décimos de volt.
+- **Drivers com <Term id="mosfet">MOSFET</Term>**: cada chave se comporta como um resistor de fração de ohm. Com algumas centenas de miliampères, a perda é de décimos de volt.
 
-Com 6 V de pilhas, perder 2 V é jogar fora um terço da tensão, e com ela velocidade e força. E esse 1/3 vira calor no driver, por isso os antigos vêm com dissipador.
+Com 6 V de pilhas, perder 2 V é jogar fora um terço da tensão, e com ela velocidade e força. Essa tensão perdida vira calor no driver, por isso os antigos vêm com <Term id="dissipador">dissipador</Term>.
 
 ## Explore: driver antigo, driver novo
 
@@ -60,7 +60,11 @@ No circuito, os dois diodos fazem o papel das duas chaves bipolares que conduzem
 2. Suba a carga até uns 5 mN·m, com e sem S1. Compare a rotação.
 3. Leve a carga ao máximo: a roda trava. Leia a corrente nos dois drivers e acompanhe a temperatura do enrolamento.
 
-No passo 1, o driver antigo deixa uns 4,3 V para o motor, que gira a cerca de 6.200 rpm; com o MOSFET são uns 5,9 V e 8.750 rpm. Com a redução de 1:48 e a roda de 65 mm, isso dá 0,44 m/s contra 0,62 m/s. No passo 3 o motor para, e a corrente fica limitada só pela resistência do enrolamento: cerca de 1,7 A com o driver antigo e 2,5 A com o novo, bem acima dos 0,6 A que ele aguenta continuamente. A temperatura sobe a cada segundo.
+O que você deve ver:
+
+- **Passo 1:** o driver antigo deixa uns 4,3 V para o motor, que gira a cerca de 6.200 rpm. Com o MOSFET são uns 5,9 V e 8.750 rpm. Com a redução de 1:48 e a roda de 65 mm, isso dá 0,44 m/s contra 0,62 m/s.
+- **Passo 2:** os dois ficam mais lentos com a carga, mas o driver antigo continua bem atrás.
+- **Passo 3:** o motor para. A corrente fica limitada só pela resistência do enrolamento: cerca de 1,7 A com o driver antigo e 2,5 A com o novo, bem acima dos 0,6 A que ele aguenta continuamente. A temperatura sobe a cada segundo.
 
 ## Exemplo resolvido
 
@@ -70,7 +74,7 @@ O robô pesa 0,5 kg e precisa subir uma rampa de 15°. As rodas têm 65 mm e o r
 
 **Passo 2: o torque na roda.** $T = F \cdot r = 0{,}65 \times 0{,}0325 \approx 0{,}021\,\text{N·m}$.
 
-**Passo 3: o torque no motor.** $0{,}021 / (48 \times 0{,}6) \approx 0{,}00073\,\text{N·m}$, menos de 1 mN·m, somado ao atrito do próprio redutor.
+**Passo 3: o torque no motor.** $0{,}021 / (48 \times 0{,}6) \approx 0{,}00073\,\text{N·m}$. É menos de 1 mN·m, mais o atrito do próprio redutor: na simulação, corresponde à carga mínima.
 
 **Passo 4: e para arrancar?** Partir parado na rampa pede mais que isso, para acelerar o robô. Com o driver antigo e pilhas fracas, é aí que ele empaca.
 

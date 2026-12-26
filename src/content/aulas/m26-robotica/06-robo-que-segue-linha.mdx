@@ -57,11 +57,11 @@ $$
 
 em que $c$ é a correção (em % de PWM), $B$ a velocidade base, $K_p$ o ganho proporcional (% por mm de erro) e $K_d$ o ganho derivativo, que multiplica a **velocidade com que o erro muda** ($\Delta e$ é a mudança do erro desde a última leitura e $\Delta t$ o tempo entre leituras, 10 ms). Linha à direita: a roda esquerda acelera, a direita freia, e o robô vira para a direita.
 
-Esse é o <Term id="controle-pid">controle PID</Term> sem o termo integral, que fica para a <LinkAula id="m26-robotica/05-controle-pid">aula 26.5</LinkAula>. Para o seguidor de linha, quase sempre o P e o D bastam.
+Esse é o <Term id="controle-pid">controle PID</Term> da <LinkAula id="m26-robotica/05-controle-pid">aula 26.5</LinkAula>, sem o termo integral. Para o seguidor de linha, quase sempre o P e o D bastam.
 
 **Por que o proporcional sozinho sacode?** O robô não muda de direção na hora: os motores levam uma fração de segundo para mudar de velocidade, e o chassi tem peso. Quando o erro volta a zero, o robô já está girando e passa do ponto. O erro troca de lado, a correção também, e começa o zigue-zague. Quanto mais rápido o robô, pior.
 
-**O que o derivativo faz.** Quando a linha está voltando para o centro depressa, $\Delta e / \Delta t$ tem sinal contrário ao do erro e diminui a correção antes da hora. É como tirar o pé do acelerador antes de chegar no carro da frente.
+**O que o derivativo faz.** Quando a linha está voltando para o centro depressa, $\Delta e / \Delta t$ tem sinal contrário ao do erro e diminui a correção antes da hora. É como tirar o pé do acelerador antes de chegar no carro da frente. A analogia para aí: o derivativo também reage quando o erro cresce, e aí ele reforça a correção.
 
 ## Explore: a pista
 
@@ -75,7 +75,13 @@ Aperte **Largar**. Na pista, de 1,8 × 1,0 m, há uma reta longa, uma curva aber
 4. Zere Kd e suba a base para 70 %. Depois use Kp = 3 e Kd = 0,2.
 5. Desafio: faça uma volta abaixo de 10,5 s sem sair da pista.
 
-No passo 1 o robô completa a volta em cerca de 20 s. Na reta ele vai bem, mas depois do S entra num zigue-zague que não para mais: o erro vai de um lado ao outro da barra e o "Zigue-zague" passa de 20 mm. No passo 2 a correção é fraca demais: o robô não acompanha a primeira curva do S e sai da pista. No passo 3 o robô ainda balança na saída das curvas, mas o balanço morre em seguida; na média, o zigue-zague cai para menos de um terço e a volta fica um pouco mais rápida. No passo 4, só com o proporcional, o robô sacode tanto que mal sai do lugar; com Kd = 0,2 a volta cai para uns 12 s. Para o desafio, base de 100 %, Kp = 5 e Kd = 0,3 fazem a volta em pouco mais de 10 s.
+O que você deve ver:
+
+- **Passo 1:** a volta leva cerca de 20 s. Na reta o robô vai bem, mas depois do S entra num zigue-zague que não para mais: o erro vai de um lado ao outro da barra e o "Zigue-zague" passa de 20 mm.
+- **Passo 2:** a correção é fraca demais. O robô não acompanha a primeira curva do S e sai da pista.
+- **Passo 3:** o robô ainda balança na saída das curvas, mas o balanço morre em seguida. Na média, o zigue-zague cai para menos de um terço e a volta fica um pouco mais rápida.
+- **Passo 4:** só com o proporcional, o robô sacode tanto que não completa a volta. Com Kp = 3 e Kd = 0,2, a volta cai para uns 12 s.
+- **Passo 5:** uma solução é base de 100 %, Kp = 5 e Kd = 0,3, que fazem a volta em pouco mais de 10 s.
 
 Use a **câmera lenta** para ver o robô passar do ponto em cada troca de lado.
 
@@ -96,6 +102,8 @@ O sensor de +15 mm lê 1 e o de +30 mm lê 0,5; os outros, 0. Com Kp = 3, Kd = 0
 **Passo 3: os motores.** Esquerdo $60 + 60 = 120\,\%$, que o programa limita a 100 %; direito $60 - 60 = 0\,\%$. O robô gira forte para a direita, em torno da roda parada.
 
 **Passo 4: e com Kd = 0,2?** Se 10 ms antes o erro era 22 mm, a linha está voltando ao centro a $(20 - 22)/0{,}01 = -200\,\text{mm/s}$. O derivativo soma $0{,}2 \times (-200) = -40\,\%$: a correção cai para 20 %, e os motores ficam em 80 % e 40 %. O robô já começa a desfazer a curva.
+
+**Conferência:** a diferença entre os motores é o dobro da correção: $80 - 40 = 40 = 2 \times 20\,\%$. No passo 3, o limite de 100 % quebra essa regra: a diferença fica em $100 - 0 = 100$, e não em $120$.
 
 <DeepDive title="Ajustar na ordem certa">
 Uma receita prática, usada em robôs de competição: comece com Kd = 0 e uma base baixa, e suba Kp até o robô seguir a linha com um zigue-zague leve. Depois suba Kd até o zigue-zague sumir. Só então aumente a base aos poucos, ajustando os dois de novo. Velocidade maior pede mais Kd. O termo integral raramente ajuda num seguidor de linha: ele serve para erros que ficam parados, como um motor mais fraco que o outro, e atrapalha nas curvas.
