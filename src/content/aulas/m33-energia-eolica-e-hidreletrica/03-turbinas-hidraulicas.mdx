@@ -1,0 +1,128 @@
+---
+titulo: Turbinas Pelton, Francis e Kaplan
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 3
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Descrever como funcionam as turbinas Pelton, Francis, Kaplan e bulbo
+  - Escolher o tipo de turbina pela queda e pela vazão
+  - Calcular a rotação e o número de polos do gerador a partir da frequência
+  - Explicar a cavitação e por que ela estraga as pás
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/02-a-potencia-da-agua
+  - m06-corrente-alternada/01-da-cc-a-ca
+tags: [turbina, Pelton, Francis, Kaplan, bulbo, rotação específica, polos, cavitação, hidrelétrica]
+seguranca: nenhum
+---
+
+import EscolhaDaTurbina from '../../../lessons/m33/EscolhaDaTurbina.tsx';
+
+Numa usina na serra, a água cai 400 m e sai de um bico como um jato de lavadora gigante. Num rio largo da Amazônia, a queda mal passa de 15 m, mas a água que passa por segundo encheria uma piscina olímpica a cada poucos segundos. As duas situações têm quase a mesma potência por máquina, mas pedem turbinas completamente diferentes. A escolha depende de duas coisas: quanta pressão (queda) e quanta água (vazão).
+
+## Duas maneiras de usar a água
+
+Uma turbina pode aproveitar a água de dois jeitos:
+
+- **Ação (impulso).** Toda a pressão vira velocidade num bico, antes da turbina. O jato bate nas pás em ar livre, como a água de uma mangueira num cata-vento. É a turbina Pelton.
+- **Reação.** A turbina fica cheia de água sob pressão, e a água empurra as pás ao passar por canais que se estreitam e mudam de direção, como o ar empurra a hélice de um ventilador ao contrário. São as turbinas Francis e Kaplan.
+
+## Pelton: queda alta, pouca água
+
+Na <Term id="turbina-pelton">turbina Pelton</Term>, um ou mais injetores soltam jatos tangentes a uma roda com conchas duplas na borda. O jato bate na aresta do meio de cada concha, se divide em dois e sai quase de volta, entregando à roda praticamente toda a sua velocidade. Uma agulha dentro do injetor avança ou recua e regula a vazão.
+
+<Model3D part="pelton-wheel" annotations caption="Turbina Pelton de microcentral, sem a carcaça: roda de conchas duplas, injetor com a agulha e mancais." />
+
+A velocidade do jato é $v = \sqrt{2 g H}$: com 400 m de queda, quase 90 m/s, mais de 300 km/h. A roda trabalha melhor quando a borda anda a cerca de metade disso.
+
+## Francis: o meio-termo das grandes usinas
+
+A <Term id="turbina-francis">turbina Francis</Term> é a das grandes hidrelétricas brasileiras, como Itaipu, Tucuruí e Belo Monte. A água chega por uma **caixa espiral** que dá a volta inteira na máquina e vai ficando mais estreita, para entrar por igual em todo o contorno. Passa por um anel de pás fixas e depois pelas <Term id="palhetas-do-distribuidor">palhetas do distribuidor</Term>, que giram para abrir e fechar a passagem. Entra pela borda do rotor, faz a curva entre as pás e sai por baixo, pelo **tubo de sucção**, que se alarga e recupera parte da velocidade que sobrou.
+
+<Model3D part="francis-turbine" annotations cutaway caption="Turbina Francis de eixo vertical, em corte: caixa espiral, palhetas do distribuidor, rotor e tubo de sucção." />
+
+## Kaplan e bulbo: muita água, pouca queda
+
+A <Term id="turbina-kaplan">turbina Kaplan</Term> é uma hélice grande, com pás que giram no próprio eixo para acompanhar a vazão, como o passo de uma hélice de avião. Ela serve para quedas baixas, de poucos metros a algumas dezenas. A **turbina bulbo** é uma Kaplan deitada, com o gerador dentro de uma cápsula no meio da água. As usinas a fio d'água do rio Madeira, Jirau e Santo Antônio, têm dezenas delas.
+
+Nas microcentrais aparece ainda a **turbina de fluxo cruzado**, um tambor de lâminas que a água atravessa duas vezes. Ela é simples de fabricar numa serralheria e aceita uma faixa larga de quedas.
+
+## Rotação, polos e a rotação específica
+
+O gerador está no mesmo eixo da turbina e precisa girar na velocidade que a frequência manda (aula <LinkAula id="m06-corrente-alternada/01-da-cc-a-ca" />):
+
+$$
+n = \frac{120\,f}{p}
+$$
+
+com $n$ em rpm, $f = 60$ Hz e $p$ o número de polos. Com 2 polos, 3.600 rpm; com 78 polos, 92,3 rpm. Uma turbina Francis enorme não aguenta 3.600 rpm (as forças centrífugas a destruiriam), então o gerador ganha polos até a rotação ficar na faixa que a turbina quer.
+
+Que faixa é essa? Os projetistas usam a <Term id="rotacao-especifica">rotação específica</Term>, um número que resume a forma da turbina:
+
+$$
+n_s = \frac{n\,\sqrt{P}}{H^{5/4}}
+$$
+
+com $P$ em kW e $H$ em metros. Turbinas Pelton trabalham com $n_s$ baixo, perto de 10 a 30 por jato; Francis, de uns 60 a 350; Kaplan e bulbo, de 300 a mais de 800. Dada a queda e a potência, escolhe-se o tipo e depois a rotação síncrona que deixa o $n_s$ no meio da faixa dele.
+
+## Explore: cada rio pede uma turbina
+
+<EscolhaDaTurbina client:visible />
+
+Clique em **Itaipu** e anote a rotação e os polos. Depois experimente a central na serra, o rio largo da Amazônia e o sítio com riacho. Por fim, parta de Itaipu e vá baixando a queda até a turbina mudar.
+
+**O que você deve ter visto.** Itaipu, com 113 m e 690 m³/s, dá uma Francis de cerca de 690 MW (com 90 % de rendimento) a 92,3 rpm, com 78 polos, exatamente como as unidades de 60 Hz da usina. A central na serra (400 m, 4 m³/s) pede uma Pelton de uns 14 MW a 300 rpm. O rio largo (15 m, 550 m³/s) pede uma bulbo de 73 MW girando a menos de 90 rpm. O sítio (32 m, 25 L/s) dá só uns 7 kW de água, e uma Pelton pequena resolve, com uma correia levando o gerador de 4 polos aos 1.800 rpm. Baixando a queda de Itaipu abaixo de 40 m, a Francis dá lugar à Kaplan e, abaixo de 20 m, à bulbo.
+
+## Cavitação: as bolhas que comem o metal
+
+Onde a água acelera muito, a pressão cai. Se ela cair abaixo da pressão de vapor, a água ferve a frio e forma bolhas. Logo adiante, a pressão volta a subir e as bolhas implodem, cada uma com um microjato que bate no metal. Milhões delas por segundo arrancam o aço da pá como se fosse areia. É a <Term id="cavitacao">cavitação</Term>, que deixa as pás com um aspecto de esponja e faz um barulho de cascalho dentro da turbina.
+
+Turbinas trabalhando longe do ponto de projeto (muito abertas ou muito fechadas) e turbinas instaladas alto demais em relação ao nível do rio abaixo cavitam mais. Por isso as Francis e Kaplan ficam abaixo do nível de jusante, às vezes vários metros, e as usinas evitam operar as máquinas em cargas muito baixas. A recuperação é feita com solda de aço inoxidável na parada de manutenção.
+
+<RealCase title="Itaipu: 50 Hz e 60 Hz na mesma usina">
+
+Itaipu tem 20 unidades de 700 MW. Dez geram em 60 Hz para o Brasil e dez em 50 Hz, a frequência do Paraguai. As turbinas Francis são praticamente iguais, e o que muda é o gerador: as de 60 Hz têm 78 polos e giram a 92,3 rpm; as de 50 Hz têm 66 polos e giram a 90,9 rpm. A turbina quer girar perto de 90 rpm nos dois casos, e cada gerador recebeu o número de polos que dá a sua frequência nessa rotação. A energia de 50 Hz que o Paraguai não consome vem para o Brasil por um sistema de corrente contínua, que é assunto da transmissão.
+
+</RealCase>
+
+## Erros comuns
+
+- **Escolher a turbina só pela potência.** Duas usinas de 70 MW, uma com 400 m e outra com 15 m de queda, pedem Pelton e bulbo.
+- **Achar que a turbina pode girar em qualquer rotação.** O gerador síncrono amarra a rotação à frequência: n = 120·f/p.
+- **Ignorar a cavitação.** Operar uma Francis com pouca carga por muito tempo destrói as pás.
+- **Confundir as pás do rotor com as palhetas do distribuidor.** As palhetas, paradas em volta, regulam a água; as pás, no rotor, giram com ele.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um gerador de hidrelétrica tem 40 polos. Em que rotação ele gira para dar 60 Hz?", answer: 180, tolerance: 0.5, unit: "rpm", explanation: "n = 120 × 60 / 40 = 180 rpm." },
+    { type: 'numerica', prompt: "Qual é a velocidade do jato de uma Pelton com 200 m de queda? Use g = 9,81 m/s² e ignore as perdas.", answer: 62.6, tolerance: 0.5, unit: "m/s", explanation: "v = √(2 × 9,81 × 200) ≈ 62,6 m/s, cerca de 225 km/h." },
+    { type: 'multipla', prompt: "Que turbina serve para 12 m de queda e 400 m³/s?", options: [
+      { text: "Bulbo (ou Kaplan)", correct: true, feedback: "Queda baixa e muita água: hélice com pás ajustáveis." },
+      { text: "Pelton", feedback: "A Pelton precisa de queda alta para o jato ter velocidade." },
+      { text: "Francis", feedback: "Com tão pouca queda, a Francis teria de ser enorme e lenta demais." },
+    ] },
+    { type: 'multipla', prompt: "Por que as turbinas Francis ficam abaixo do nível do rio na saída da usina?", options: [
+      { text: "Para a pressão na saída do rotor não cair a ponto de a água ferver e cavitar", correct: true, feedback: "A coluna de água por cima segura a pressão." },
+      { text: "Para ficarem protegidas de enchentes", feedback: "Ficar mais baixo não protege de enchente." },
+      { text: "Para aumentar a queda bruta", feedback: "A queda é a diferença entre os níveis de água, não a posição da máquina." },
+    ] },
+    { type: 'multipla', prompt: "O que muda entre as unidades de 50 Hz e de 60 Hz de Itaipu?", options: [
+      { text: "O número de polos do gerador", correct: true, feedback: "66 polos a 90,9 rpm e 78 polos a 92,3 rpm." },
+      { text: "O tipo de turbina", feedback: "As duas usam Francis quase iguais." },
+      { text: "A queda", feedback: "As vinte unidades usam o mesmo reservatório." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **Pelton**: jato em conchas, para **queda alta e pouca água**.
+- **Francis**: caixa espiral, palhetas e rotor de pás curvas, a turbina das **grandes usinas**.
+- **Kaplan e bulbo**: hélices com pás ajustáveis, para **queda baixa e muita água**.
+- O gerador gira em **n = 120·f/p**; usinas lentas têm **dezenas de polos**.
+- A **rotação específica** resume a forma da turbina e ajuda a escolher o tipo e a rotação.
+- **Cavitação**: bolhas de vapor que implodem e comem o metal das pás.
+
+Agora, o gerador no alto do eixo: <LinkAula id="m33-energia-eolica-e-hidreletrica/04-gerador-sincrono" />.

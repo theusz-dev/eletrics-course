@@ -1,0 +1,133 @@
+---
+titulo: Da água e do vento à usina
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 1
+nivel: B
+duracaoMin: 30
+objetivos:
+  - Descrever o caminho da energia numa hidrelétrica e num parque eólico, da fonte até a saída da usina
+  - Diferenciar potência instalada de energia gerada e calcular o fator de capacidade
+  - Explicar por que as hidrelétricas e as eólicas do Nordeste se completam ao longo do ano
+  - Reconhecer o papel do Sistema Interligado Nacional e do ONS
+prerequisitos:
+  - m05-magnetismo/03-inducao-eletromagnetica
+  - m06-corrente-alternada/01-da-cc-a-ca
+tags: [hidrelétrica, eólica, matriz elétrica, fator de capacidade, potência, energia, ONS, SIN]
+seguranca: nenhum
+---
+
+import EnergiaDoAno from '../../../lessons/m33/EnergiaDoAno.tsx';
+
+Na conta de luz, o kWh custa o mesmo de manhã e à noite, na seca e na chuva. Por trás dele, há rios descendo por turbinas do tamanho de uma casa no Paraná e ventos soprando em pás de 70 m no sertão do Rio Grande do Norte, tudo girando junto, na mesma cadência de 60 vezes por segundo. Esta trilha mostra como a água e o vento viram energia elétrica e como as usinas se mantêm afinadas com a rede. Ela para na saída da usina: o caminho pelas linhas de transmissão fica para outra trilha.
+
+## De onde vem a energia do Brasil
+
+Perto de metade da potência instalada no Brasil é hidrelétrica, mais de 100 GW em centenas de usinas. As eólicas passaram de 36 GW no fim de 2025, cerca de 14 % do total, quase todas no Nordeste e no Rio Grande do Sul. O resto vem da energia solar (aula <LinkAula id="m20-energia-solar/01-consumo-e-sol" />), de térmicas a gás, biomassa, carvão e óleo, e de duas usinas nucleares. Os números mudam todo ano; a ANEEL e o ONS publicam os atualizados.
+
+Todas essas usinas estão ligadas numa rede só, o <Term id="sistema-interligado-nacional">Sistema Interligado Nacional (SIN)</Term>. O Operador Nacional do Sistema Elétrico (ONS) decide a cada hora quanto cada usina gera e coordena o controle que mantém a frequência em 60 Hz, assunto da aula 6.
+
+## O caminho da energia
+
+**Numa hidrelétrica**, uma barragem represa o rio e cria um desnível entre o reservatório e o rio abaixo da usina. A água desce por um tubo, o <Term id="conduto-forcado">conduto forçado</Term>, passa pela turbina e a faz girar. A turbina gira o gerador, que fica no mesmo eixo, logo acima. O gerador entrega uma tensão de alguns milhares a pouco mais de 20 mil volts, e um transformador elevador na saída da usina sobe a tensão para centenas de milhares de volts.
+
+**Num parque eólico**, o vento empurra as pás, que giram um eixo lento. Dentro da nacele, no alto da torre, uma caixa de engrenagens (ou um gerador grande e lento) e um conversor eletrônico entregam a energia em 60 Hz. Um transformador no pé de cada torre sobe a tensão para a rede interna do parque, que leva tudo a uma subestação, onde outro transformador eleva para a transmissão.
+
+Nos dois casos a cadeia é a mesma:
+
+| Etapa | Hidrelétrica | Eólica |
+| --- | --- | --- |
+| Fonte de energia | Água a uma altura | Vento em movimento |
+| Máquina primária | Turbina hidráulica | Rotor com três pás |
+| Conversão em eletricidade | Gerador síncrono no eixo da turbina | Gerador com conversor eletrônico |
+| Saída da usina | Transformador elevador e subestação | Transformador na torre e subestação do parque |
+
+O gerador funciona pela indução que você viu em <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />: um campo magnético girando dentro de bobinas paradas produz uma senoide, e três bobinas defasadas dão as três fases (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />).
+
+## Potência não é energia
+
+A usina tem uma **potência instalada**, em megawatts (MW): o máximo que ela entrega num instante. O que você paga é **energia**, em megawatts-hora (MWh): potência vezes o tempo. Uma usina de 100 MW funcionando o ano inteiro no máximo daria
+
+$$
+E_{máx} = 100\,\text{MW} \times 8.760\,\text{h} = 876.000\,\text{MWh}
+$$
+
+Nenhuma usina faz isso. A eólica depende do vento, a solar só gera de dia, a hidrelétrica depende da chuva e às vezes segura água no reservatório. A fração que ela entrega de verdade é o <Term id="fator-de-capacidade">fator de capacidade</Term>:
+
+$$
+FC = \frac{E_{ano}}{P_{instalada} \times 8.760\,\text{h}}
+$$
+
+Valores típicos no Brasil: perto de 50 % numa hidrelétrica grande, de 40 % a 50 % numa eólica do Nordeste, um terço numa eólica do Sul e pouco mais de 20 % numa usina solar. Os ventos do Nordeste estão entre os melhores do mundo para gerar energia: fortes, constantes e soprando quase sempre na mesma direção.
+
+## Explore: a usina ao longo do ano
+
+<EnergiaDoAno client:visible />
+
+Comece com a hidrelétrica de 100 MW e anote a energia do ano. Depois escolha a eólica do Nordeste, compare com a pequena central a fio d'água e olhe em que meses cada uma é forte.
+
+**O que você deve ter visto.** A hidrelétrica de 100 MW entrega cerca de 438 GWh por ano (fator de 50 %). A eólica do Nordeste, 394 GWh, o bastante para umas 205 mil casas que gastam 160 kWh por mês. A pequena central a fio d'água, sem reservatório, acompanha o rio: forte de dezembro a abril, fraca de julho a outubro. A eólica do Nordeste faz o contrário: os ventos são mais fortes justamente de julho a novembro, a "safra dos ventos". Uma completa a outra, e o reservatório das grandes hidrelétricas guarda a água da época de chuva para os meses secos.
+
+## Por que o reservatório é uma bateria
+
+Um reservatório é energia guardada: cada metro cúbico de água a uma altura $H$ tem energia potencial $m\,g\,H$. Quando venta bastante no Nordeste, o ONS pode mandar as hidrelétricas gerarem menos e guardarem água. Quando o vento cai, elas abrem as comportas. É por isso que um país com muitas hidrelétricas consegue aceitar tanta energia eólica e solar, que variam com o tempo.
+
+Usinas a fio d'água, como as dos grandes rios da Amazônia, quase não têm reservatório: geram muito na cheia e pouco na seca. A troca foi feita para alagar menos área, e o preço é uma energia que varia com a estação.
+
+## Exemplo resolvido: o fator de capacidade de um parque
+
+Um parque eólico de 30 aerogeradores de 4,2 MW gerou 520.000 MWh num ano.
+
+**1. Potência instalada.** $30 \times 4{,}2 = 126$ MW.
+
+**2. Máximo possível no ano.** $126 \times 8.760 = 1.103.760$ MWh.
+
+**3. Fator de capacidade.** $520.000 / 1.103.760 \approx 0{,}47$, ou 47 %. Um bom parque do Nordeste.
+
+**4. Casas atendidas.** Uma casa de 160 kWh por mês gasta 1.920 kWh por ano. $520.000.000 / 1.920 \approx 271$ mil casas.
+
+<RealCase title="A seca de 2021">
+
+Em 2021, a chuva nas bacias do Sudeste e do Centro-Oeste foi das menores em décadas, e os reservatórios chegaram ao fim da estação seca muito baixos. O ONS ligou térmicas caras, a conta de luz ganhou uma bandeira tarifária extra e o governo fez campanha de economia. No mesmo período, os parques eólicos do Nordeste bateram recordes de geração na safra dos ventos e ajudaram a poupar a água que restava. O episódio mostrou na prática como as duas fontes se completam, e acelerou a construção de mais eólicas e solares.
+
+</RealCase>
+
+## Erros comuns
+
+- **Confundir MW com MWh.** Potência é o que a usina entrega num instante; energia é potência vezes tempo. A conta de luz cobra energia.
+- **Somar potências instaladas para saber a energia.** Uma eólica de 100 MW e uma solar de 100 MW entregam energias bem diferentes no ano: o fator de capacidade muda tudo.
+- **Achar que fator de capacidade baixo é defeito.** É uma característica da fonte. A solar tem fator baixo porque não há sol à noite, e mesmo assim é barata.
+- **Esquecer a seca.** A potência de uma hidrelétrica depende da água; no fim da estação seca, ela pode gerar bem menos que a instalada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Uma usina solar de 50 MW tem fator de capacidade de 22 %. Quantos GWh ela gera por ano?", answer: 96.36, tolerance: 0.5, unit: "GWh", explanation: "50 MW × 8.760 h × 0,22 = 96.360 MWh, ou cerca de 96 GWh." },
+    { type: 'numerica', prompt: "Uma pequena hidrelétrica de 20 MW gerou 96.360 MWh no ano. Qual é o fator de capacidade, em %?", answer: 55, tolerance: 0.5, unit: "%", explanation: "96.360 / (20 × 8.760) = 0,55, ou 55 %." },
+    { type: 'multipla', prompt: "Por que as eólicas do Nordeste combinam bem com as hidrelétricas do Sudeste?", options: [
+      { text: "Porque o vento é mais forte justamente nos meses de seca dos rios", correct: true, feedback: "A safra dos ventos vai de julho a novembro, quando os rios estão baixos." },
+      { text: "Porque as eólicas são mais baratas", feedback: "Pode ser, mas o motivo da combinação é o calendário oposto." },
+      { text: "Porque as duas ficam perto uma da outra", feedback: "Ficam a milhares de quilômetros; quem junta as duas é a rede interligada." },
+    ] },
+    { type: 'multipla', prompt: "O que faz o transformador na saída de uma usina?", options: [
+      { text: "Eleva a tensão do gerador para a linha de transmissão", correct: true, feedback: "Tensão alta, corrente baixa e menos perda nos fios." },
+      { text: "Transforma a corrente alternada em contínua", feedback: "Transformador não retifica." },
+      { text: "Ajusta a frequência para 60 Hz", feedback: "A frequência vem da rotação do gerador." },
+    ] },
+    { type: 'multipla', prompt: "Qual é a vantagem de uma hidrelétrica com reservatório sobre uma a fio d'água?", options: [
+      { text: "Guarda a água da cheia para gerar na seca, como uma bateria", correct: true, feedback: "E deixa o ONS segurar água quando há vento e sol." },
+      { text: "Gera mais energia com a mesma água", feedback: "A energia depende da água e da queda, não de onde ela espera." },
+      { text: "Dispensa turbina", feedback: "Toda hidrelétrica tem turbina." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Numa **hidrelétrica**, água a uma altura gira a turbina e o gerador; numa **eólica**, o vento gira o rotor, e um gerador com conversor entrega 60 Hz.
+- Um **transformador elevador** na saída da usina leva a energia para a transmissão.
+- **Potência** (MW) não é **energia** (MWh); o **fator de capacidade** diz quanto a usina entrega de fato.
+- Hidrelétricas e eólicas do Nordeste **se completam**: rio forte na chuva, vento forte na seca.
+- Todas as usinas giram juntas no **SIN**, coordenado pelo **ONS**.
+
+Agora, de onde vem a força da água: <LinkAula id="m33-energia-eolica-e-hidreletrica/02-a-potencia-da-agua" />.

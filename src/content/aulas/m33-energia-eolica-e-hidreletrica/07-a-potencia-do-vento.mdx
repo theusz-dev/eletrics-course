@@ -1,0 +1,158 @@
+---
+titulo: A potência do vento
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 7
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Calcular a potência do vento que atravessa um rotor
+  - Explicar por que a potência cresce com o cubo da velocidade e com o quadrado do diâmetro
+  - Explicar o limite de Betz, o coeficiente de potência e a razão de velocidade de ponta
+  - Ler a curva de potência de um aerogerador e estimar a energia do ano num lugar
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/01-da-agua-e-do-vento-a-usina
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+tags: [vento, energia eólica, aerogerador, limite de Betz, coeficiente de potência, curva de potência, Weibull, fator de capacidade]
+seguranca: nenhum
+---
+
+import CurvaDePotencia from '../../../lessons/m33/CurvaDePotencia.tsx';
+
+Duas fazendas vizinhas no interior da Bahia medem o vento por um ano. Numa, a média dá 7 m/s; na outra, no alto de uma chapada, 8 m/s. Parece pouca diferença, mas um aerogerador na chapada gera perto de 20 % mais energia, e um investidor paga bem mais pelo arrendamento dela. O motivo é que a potência do vento não cresce na proporção da velocidade: cresce com o cubo dela.
+
+## A energia de uma coluna de ar
+
+O vento é ar em movimento, e ar tem massa: cerca de 1,2 kg por metro cúbico ao nível do mar. Pense num cilindro de ar atravessando o círculo varrido pelas pás, de área $A$, com velocidade $v$. Em um segundo passa um volume $A\,v$, com massa $\rho\,A\,v$. A energia de movimento de cada quilo é $v^2/2$. A potência do vento que atravessa o rotor é
+
+$$
+P_{vento} = \frac{1}{2}\,\rho\,A\,v^3
+$$
+
+com $\rho \approx 1{,}225\,\text{kg/m}^3$ (ar a 15 °C ao nível do mar; no calor do Nordeste, um pouco menos).
+
+Duas consequências mandam em tudo:
+
+- **O cubo da velocidade.** Vento duas vezes mais rápido tem **oito vezes** mais potência. De 7 para 8 m/s, $(8/7)^3 = 1{,}49$: quase 50 % mais potência nos momentos de vento médio.
+- **O quadrado do diâmetro.** A área é $\pi D^2/4$. Um rotor de 150 m varre quase quatro vezes a área de um de 80 m. Por isso os aerogeradores não param de crescer.
+
+Um rotor de 150 m varre 17.700 m². Com vento de 10 m/s, passa por ele
+
+$$
+P_{vento} = 0{,}5 \times 1{,}225 \times 17.700 \times 10^3 \approx 10{,}8\,\text{MW}
+$$
+
+## O limite de Betz
+
+O rotor não pode tirar toda essa energia: se tirasse, o ar pararia atrás das pás e não haveria lugar para o ar que vem chegando. Se tirasse pouco, o ar passaria quase sem perder velocidade. Há um ponto ótimo, quando o vento atrás do rotor sai com um terço da velocidade de chegada. O físico alemão Albert Betz mostrou em 1919 que, nesse ponto, o máximo que qualquer rotor consegue aproveitar é
+
+$$
+C_{p,máx} = \frac{16}{27} \approx 59{,}3\,\%
+$$
+
+É o <Term id="limite-de-betz">limite de Betz</Term>. A fração que um rotor de verdade aproveita é o **coeficiente de potência** $C_p$. Os rotores modernos de três pás chegam perto de 48 % a 50 %; o gerador, a caixa de engrenagens e o conversor perdem mais uns 6 %. A potência elétrica é
+
+$$
+P = \frac{1}{2}\,\rho\,A\,v^3\,C_p\,\eta
+$$
+
+O rotor de 150 m com vento de 10 m/s dá $10{,}8 \times 0{,}48 \times 0{,}94 \approx 4{,}9$ MW.
+
+## A velocidade da ponta
+
+O $C_p$ depende de quão rápido as pás giram em relação ao vento. A medida é a <Term id="razao-de-velocidade-de-ponta">razão de velocidade de ponta</Term>:
+
+$$
+\lambda = \frac{\omega\,R}{v}
+$$
+
+a velocidade da ponta da pá dividida pela velocidade do vento. Se o rotor gira devagar demais, o vento passa entre as pás sem ser aproveitado. Se gira rápido demais, as pás se comportam como um disco sólido e o ar desvia. Num rotor de três pás, o melhor fica perto de $\lambda = 8$: com vento de 9 m/s, a ponta anda a 72 m/s, mais de 250 km/h. O controle do aerogerador, assunto da próxima aula, muda a rotação para seguir esse λ ótimo.
+
+## A curva de potência
+
+Todo aerogerador tem uma <Term id="curva-de-potencia">curva de potência</Term>, medida em campo e fornecida pelo fabricante:
+
+| Faixa de vento | O que acontece |
+| --- | --- |
+| Abaixo de uns 3 m/s | Vento fraco demais para pagar as perdas: o rotor não gera |
+| De 3 m/s até a velocidade nominal | A potência sobe com o cubo do vento |
+| Da nominal (perto de 10 a 12 m/s) até uns 25 m/s | Potência fixa na nominal; o resto do vento é desperdiçado de propósito |
+| Acima de uns 25 m/s | O rotor para para proteger as pás e a torre |
+
+## A energia do ano: a distribuição de Weibull
+
+O vento muda o tempo todo. Para saber a energia do ano, é preciso saber quanto tempo ele passa em cada velocidade. Medidas de anos inteiros seguem quase sempre a mesma forma, a <Term id="distribuicao-de-weibull">distribuição de Weibull</Term>. Ela tem dois números: a velocidade média e um fator de forma $k$. Com $k = 2$, o vento é variável, com muitas calmarias e rajadas. Com $k = 3$ ou mais, como nos alísios do Nordeste, ele sopra quase sempre perto da média.
+
+A energia do ano é a soma, para cada velocidade, da potência da curva vezes as horas em que o vento sopra naquela velocidade.
+
+## Explore: a curva e o vento do lugar
+
+<CurvaDePotencia client:visible />
+
+Comece com o rotor de 150 m, 5 MW, vento médio de 8 m/s e ventos constantes. Anote o fator de capacidade. Passe para ventos variáveis. Depois baixe o vento médio para 7 m/s e, em seguida, para 6 m/s. Por fim, volte a 8 m/s e reduza o rotor para 100 m.
+
+**O que você deve ter visto.** A turbina chega à potência nominal com cerca de 10,1 m/s. Com média de 8 m/s e vento constante, ela entrega uns 23,4 GWh no ano, fator de capacidade de 53 %. Com o mesmo vento médio, mas variável, o fator cai para 50 %: há mais horas paradas e mais horas acima da nominal, desperdiçadas. Com média de 7 m/s e vento variável, 41 %; com 6 m/s, 31 %. Com o rotor de 100 m, o mesmo gerador de 5 MW quase nunca chega à potência nominal e o fator cai para 29 %. Rotor grande para o gerador é o que dá os fatores de capacidade altos dos parques novos.
+
+## O vento cresce com a altura
+
+Perto do chão, árvores, casas e o próprio terreno freiam o ar. Subindo, o vento fica mais forte e mais constante. Uma aproximação usada em terreno aberto é
+
+$$
+v(h) = v_{ref}\left(\frac{h}{h_{ref}}\right)^{\alpha}
+$$
+
+com $\alpha$ perto de 0,14. Um vento de 6 m/s medido a 10 m vira cerca de 8,5 m/s a 120 m, e a potência cresce com o cubo disso: quase três vezes. É por isso que as torres têm mais de 100 m, e por que uma estação meteorológica comum, a 10 m do chão, engana quem quer saber o vento de um parque.
+
+## Exemplo resolvido: o rotor de 130 m
+
+Um aerogerador tem rotor de 130 m, $C_p = 0{,}47$ e 94 % de rendimento no resto da máquina. Qual é a potência com vento de 9 m/s?
+
+**1. A área.** $\pi \times 130^2/4 \approx 13.270\,\text{m}^2$.
+
+**2. A potência do vento.** $0{,}5 \times 1{,}225 \times 13.270 \times 9^3 \approx 5{,}93$ MW.
+
+**3. A potência elétrica.** $5{,}93 \times 0{,}47 \times 0{,}94 \approx 2{,}62$ MW.
+
+**4. E com 10 m/s?** $(10/9)^3 = 1{,}37$: cerca de 3,6 MW, se o gerador aguentar.
+
+<RealCase title="A torre de medição antes do parque">
+
+Antes de um parque eólico ser vendido em leilão, uma torre de medição fica no terreno por pelo menos um ano, com anemômetros em várias alturas, biruta, termômetro e barômetro, registrando a cada dez minutos. Com esses dados, os projetistas ajustam a distribuição de Weibull, calculam a energia de cada posição de aerogerador, descontam a "sombra" que uma máquina faz na outra e as perdas da rede interna, e chegam à energia que o parque vende. Um erro de 0,5 m/s na média muda a energia em mais de 10 % e pode transformar um bom negócio num prejuízo.
+
+</RealCase>
+
+## Erros comuns
+
+- **Usar a velocidade média na fórmula do cubo.** A média do cubo é maior que o cubo da média: dias de vento forte pesam mais. Por isso a energia se calcula com a distribuição.
+- **Esquecer o limite de Betz.** Nenhum rotor passa de 59 % da potência do vento.
+- **Medir o vento baixo.** O vento a 10 m é bem menor que o da altura do cubo.
+- **Achar que gerador maior é sempre melhor.** Sem rotor para acompanhar, ele raramente chega à potência nominal.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quanto mais potência tem um vento de 12 m/s em relação a um de 6 m/s?", answer: 8, tolerance: 0.01, unit: "vezes", explanation: "(12/6)³ = 2³ = 8 vezes." },
+    { type: 'numerica', prompt: "Qual é a potência do vento que atravessa 1 m² a 10 m/s, com ρ = 1,225 kg/m³?", answer: 612.5, tolerance: 1, unit: "W", explanation: "0,5 × 1,225 × 1 × 10³ = 612,5 W por metro quadrado." },
+    { type: 'numerica', prompt: "A ponta de uma pá de 70 m gira a 9 rpm. Com vento de 8 m/s, qual é λ?", answer: 8.25, tolerance: 0.1, explanation: "ω = 9 × 2π/60 = 0,942 rad/s. Ponta: 0,942 × 70 = 66 m/s. λ = 66/8 ≈ 8,2." },
+    { type: 'multipla', prompt: "Por que nenhum rotor aproveita mais de 59 % da potência do vento?", options: [
+      { text: "Porque o ar precisa continuar andando depois das pás para dar lugar ao que vem", correct: true, feedback: "É o limite de Betz, 16/27." },
+      { text: "Por causa do atrito nas engrenagens", feedback: "As perdas mecânicas vêm depois, e somam-se ao limite." },
+      { text: "Porque as pás são de fibra de vidro", feedback: "O limite vale para qualquer material e formato." },
+    ] },
+    { type: 'multipla', prompt: "Dois lugares têm a mesma velocidade média. Onde a turbina gera mais?", options: [
+      { text: "Onde o vento é mais constante (k maior)", correct: true, feedback: "Menos horas paradas e menos horas acima da nominal desperdiçadas." },
+      { text: "Onde há mais rajadas", feedback: "As rajadas passam da nominal e são cortadas pelo controle." },
+      { text: "Tanto faz: a média é a mesma", feedback: "A energia depende da distribuição, não só da média." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A potência do vento é **½·ρ·A·v³**: cresce com o **cubo da velocidade** e o **quadrado do diâmetro**.
+- O **limite de Betz** diz que nenhum rotor passa de **59 %**; os bons chegam perto de 48 %.
+- O **λ** (ponta ÷ vento) ótimo de um rotor de três pás fica perto de **8**.
+- A **curva de potência** sobe com o cubo, fica fixa na nominal e para acima de uns 25 m/s.
+- A energia do ano vem da curva combinada com a **distribuição de Weibull** do lugar.
+
+Agora vamos subir na torre e abrir a nacele: <LinkAula id="m33-energia-eolica-e-hidreletrica/08-aerogerador-por-dentro" />.

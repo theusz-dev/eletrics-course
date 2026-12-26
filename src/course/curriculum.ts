@@ -559,4 +559,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-esteira-de-separacao', 'Oficina: a esteira de separação'],
     ],
   ),
+  mod(
+    'm33-energia-eolica-e-hidreletrica',
+    5,
+    'Energia eólica e hidrelétrica',
+    'Da água e do vento até a saída da usina: potência da queda e do vento, turbinas, gerador síncrono, sincronismo, o controle que mantém os 60 Hz, aerogeradores por dentro e uma microcentral de sítio.',
+    'raio',
+    [
+      ['01-da-agua-e-do-vento-a-usina', 'Da água e do vento à usina'],
+      ['02-a-potencia-da-agua', 'A potência da água'],
+      ['03-turbinas-hidraulicas', 'Turbinas Pelton, Francis e Kaplan'],
+      ['04-gerador-sincrono', 'O gerador síncrono'],
+      ['05-sincronizar-com-a-rede', 'Sincronizar o gerador com a rede'],
+      ['06-o-controle-dos-60-hz', 'O controle que mantém os 60 Hz'],
+      ['07-a-potencia-do-vento', 'A potência do vento'],
+      ['08-aerogerador-por-dentro', 'O aerogerador por dentro'],
+      ['09-conversores-e-inercia', 'Conversores, rede e a inércia que falta', 'A'],
+      ['10-oficina-microcentral', 'Oficina: a microcentral do sítio'],
+    ],
+  ),
 ];
