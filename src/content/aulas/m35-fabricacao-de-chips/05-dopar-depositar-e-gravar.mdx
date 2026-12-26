@@ -22,7 +22,7 @@ A fotolitografia deixa sobre o wafer uma resina com buracos no lugar certo. Agor
 
 ## Crescer óxido
 
-O silício tem uma qualidade rara: o óxido dele, o $\text{SiO}_2$, é um isolante excelente, firme e que gruda perfeitamente no cristal. Basta aquecer o wafer num forno com oxigênio, a 800 °C a 1.200 °C, e o oxigênio atravessa o óxido já formado e reage com o silício embaixo. A camada cresce **para dentro** do wafer, consumindo uns 44 % da sua espessura em silício.
+O silício tem uma qualidade rara: o óxido dele, o $\text{SiO}_2$, é um isolante excelente, firme e que gruda perfeitamente no cristal. Basta aquecer o wafer num forno com oxigênio, entre 800 °C e 1.200 °C. O oxigênio atravessa o óxido já formado e reage com o silício embaixo. Por isso a camada cresce **para dentro** do wafer: para cada 100 nm de óxido, somem uns 44 nm de silício.
 
 Com oxigênio seco, o crescimento é lento e o óxido sai muito denso, bom para camadas finas e caprichadas; a 1.000 °C, em uma hora, cresce algumas dezenas de nanômetros. Com vapor de água, é umas dez vezes mais rápido, para camadas grossas de isolamento. Foi essa facilidade de fazer um isolante perfeito que deu ao silício a vitória sobre o germânio, cujo óxido se dissolve em água.
 
@@ -36,7 +36,7 @@ Muitas camadas não podem ser crescidas a partir do silício: metais, nitreto de
 
 ## Pôr os dopantes
 
-Na aula da <LinkAula id="m09-semicondutores/01-juncao-pn" />, a dopagem apareceu como uma mistura pronta: silício com fósforo vira tipo N, com boro vira tipo P. Na fábrica, a dopagem precisa ir só para as áreas que a máscara abriu, na profundidade certa e na quantidade certa. O jeito de fazer isso é a <Term id="implantacao-ionica">implantação iônica</Term>.
+Na aula da <LinkAula id="m09-semicondutores/01-juncao-pn" />, a <Term id="dopagem">dopagem</Term> apareceu como uma mistura pronta: silício com fósforo vira tipo N, com boro vira tipo P. Na fábrica, a dopagem precisa ir só para as áreas que a máscara abriu, na profundidade certa e na quantidade certa. O jeito de fazer isso é a <Term id="implantacao-ionica">implantação iônica</Term>.
 
 O implantador é um acelerador de partículas em miniatura. Átomos do dopante são ionizados, separados por massa por um ímã (para só o íon certo seguir) e acelerados por uma tensão de alguns quilovolts a centenas de quilovolts. O feixe varre o wafer, e os íons entram no silício, batendo nos átomos do cristal até parar. Onde há resina, eles param na resina.
 
@@ -45,6 +45,8 @@ A **energia** decide até onde os íons chegam: em média eles param numa profun
 $$
 N(x) = \frac{\Phi}{\sqrt{2\pi}\,\Delta R_p} \, e^{-\frac{(x - R_p)^2}{2\,\Delta R_p^2}}
 $$
+
+$N(x)$ sai em átomos por cm³ quando $\Phi$ está em íons por cm² e as distâncias em centímetros; $\sqrt{2\pi} \approx 2{,}507$. O pico do sino fica em $x = R_p$, onde a exponencial vale 1.
 
 A <Term id="juncao-pn">junção</Term> se forma na profundidade em que a concentração do dopante novo empata com a do dopante de tipo oposto que já estava ali.
 
@@ -78,7 +80,10 @@ Um transistor N precisa de fonte e dreno com junção rasa num poço de $10^{17}
 **1. Pico.** Com $\Delta R_p = 8 \times 10^{-7}$ cm:
 
 $$
-N_{pico} = \frac{5 \times 10^{15}}{2{,}507 \cdot 8 \times 10^{-7}} \approx 2{,}5 \times 10^{21}\,\text{cm}^{-3}
+\begin{aligned}
+N_{pico} &= \frac{5 \times 10^{15}}{2{,}507 \cdot 8 \times 10^{-7}} \\
+&\approx 2{,}5 \times 10^{21}\,\text{cm}^{-3}
+\end{aligned}
 $$
 
 Cerca de um átomo de arsênio para cada 20 de silício: o silício ali conduz quase como um metal.
@@ -86,8 +91,14 @@ Cerca de um átomo de arsênio para cada 20 de silício: o silício ali conduz q
 **2. Junção.** Igualando $N(x)$ a $10^{17}$:
 
 $$
-x_j = R_p + \Delta R_p \sqrt{2 \ln \frac{N_{pico}}{10^{17}}} = 23 + 8 \sqrt{2 \ln 25.000} \approx 23 + 8 \cdot 4{,}5 = 59\,\text{nm}
+\begin{aligned}
+x_j &= R_p + \Delta R_p \sqrt{2 \ln \frac{N_{pico}}{10^{17}}} \\
+&= 23 + 8 \sqrt{2 \ln 25.000} \\
+&\approx 23 + 8 \cdot 4{,}5 = 59\,\text{nm}
+\end{aligned}
 $$
+
+É o valor que o implantador acima mostra, perto de 60 nm.
 
 **3. Tempo.** Cada íon leva uma carga elementar, $1{,}6 \times 10^{-19}$ C, e o wafer tem 707 cm². A carga total é $5 \times 10^{15} \cdot 707 \cdot 1{,}6 \times 10^{-19} \approx 0{,}57$ C. Com 1 mA, são 570 s, quase dez minutos. Por isso os implantes de dose alta usam implantadores de corrente alta, de dezenas de miliampères, e levam menos de um minuto por wafer.
 
@@ -113,7 +124,7 @@ O arsênio e o fósforo chegam ao implantador e aos reatores de CVD como gases: 
       { text: "A dose", feedback: "A dose decide quantos íons, não até onde vão." },
       { text: "O tempo de implante", feedback: "O tempo só acumula dose." },
     ] },
-    { type: 'numerica', prompt: "Uma dose de 2 × 10¹⁵ íons/cm² tem ΔRp = 20 nm. Qual é o pico, em unidades de 10²⁰ por cm³?", answer: 4, tolerance: 0.1, unit: "× 10²⁰ cm⁻³", explanation: "2 × 10¹⁵ / (2,507 × 2 × 10⁻⁶) ≈ 4,0 × 10²⁰ por cm³." },
+    { type: 'numerica', prompt: "Uma dose de 2 × 10¹⁵ íons/cm² tem ΔRp = 20 nm. Qual é o pico, em unidades de 10²⁰ por cm³?", answer: 4, tolerance: 0.02, unit: "× 10²⁰ cm⁻³", explanation: "2 × 10¹⁵ / (2,507 × 2 × 10⁻⁶) ≈ 4,0 × 10²⁰ por cm³." },
     { type: 'multipla', prompt: "Por que a gravação por plasma substituiu a úmida nos detalhes finos?", options: [
       { text: "Porque os íons descem na vertical e as paredes saem retas", correct: true, feedback: "A úmida ataca para os lados e come por baixo da resina." },
       { text: "Porque é mais barata", feedback: "Os reatores de plasma são caros; o motivo é a forma das paredes." },
@@ -129,7 +140,7 @@ O arsênio e o fósforo chegam ao implantador e aos reatores de CVD como gases: 
       { text: "Oxidação com vapor de água", feedback: "Rápida demais para camadas de 1 nm." },
       { text: "PVD", feedback: "Não tem esse controle nem cobre bem as paredes." },
     ] },
-    { type: 'numerica', prompt: "Um implante de 1 × 10¹⁵ íons/cm² num wafer de 707 cm² com feixe de 10 mA. Quantos segundos leva?", answer: 11.3, tolerance: 0.3, unit: "s", explanation: "1 × 10¹⁵ × 707 × 1,6 × 10⁻¹⁹ = 0,113 C. 0,113 C / 0,01 A ≈ 11,3 s." },
+    { type: 'numerica', prompt: "Um implante de 1 × 10¹⁵ íons/cm² num wafer de 707 cm² com feixe de 10 mA. Quantos segundos leva?", answer: 11.3, tolerance: 0.02, unit: "s", explanation: "1 × 10¹⁵ × 707 × 1,6 × 10⁻¹⁹ = 0,113 C. 0,113 C / 0,01 A ≈ 11,3 s." },
   ]}
 />
 

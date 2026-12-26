@@ -18,7 +18,9 @@ seguranca: nenhum
 
 import PurezaDoSilicio from '../../../lessons/m35/PurezaDoSilicio.tsx';
 
-O silício é o segundo elemento mais comum da crosta da Terra: está na areia, no quartzo, na argila e no granito. Mesmo assim, o disco de silício em que um chip é fabricado custa caro e vem de poucos fornecedores no mundo. O silício da praia está sempre preso ao oxigênio, misturado com outros elementos e organizado em grãozinhos sem ordem. O chip precisa de silício puro a um nível que quase nenhum outro material da indústria alcança, e com todos os átomos alinhados num cristal só, sem nenhuma emenda, num bloco do tamanho de uma pessoa.
+O silício é o segundo elemento mais comum da crosta da Terra: está na areia, no quartzo, na argila e no granito. Mesmo assim, o disco de silício em que um chip é fabricado custa caro e vem de poucos fornecedores no mundo.
+
+O motivo é a distância entre a areia e o chip. O silício da praia está sempre preso ao oxigênio, misturado com outros elementos e organizado em grãozinhos sem ordem. O chip precisa do contrário: silício puro a um nível que quase nenhum outro material da indústria alcança, com todos os átomos alinhados num cristal só, sem emenda, num bloco do tamanho de uma pessoa. Esta aula segue esse caminho em quatro passos.
 
 ## Primeiro passo: tirar o oxigênio
 
@@ -34,7 +36,9 @@ Sai do forno o **silício metalúrgico**, com 98 % a 99 % de pureza. A maior par
 
 Noventa e nove por cento parece muito puro, mas não é. Num centímetro cúbico de silício há $5 \times 10^{22}$ átomos. Com 1 % de impurezas, são $5 \times 10^{20}$ átomos estranhos por cm³, mais do que a dopagem mais forte que a fábrica põe de propósito num chip. Nenhum transistor funcionaria.
 
-A purificação usa química de gás. O silício metalúrgico moído reage com ácido clorídrico e vira **triclorossilano** ($\text{SiHCl}_3$), um líquido que ferve a 32 °C. Líquidos se purificam por destilação, como na fabricação de bebidas, e depois de várias colunas de destilação sobra triclorossilano quase sem nenhum outro elemento. Ele é soprado num reator sobre barras finas de silício aquecidas a cerca de 1.100 °C, e o silício puro se deposita nelas, camada sobre camada, por dias. É o **processo Siemens**. As barras saem grossas como um braço, feitas de <Term id="silicio-policristalino">silício policristalino</Term> com 9 a 11 noves de pureza: 99,999999999 %.
+A purificação usa química de gás. O silício metalúrgico moído reage com ácido clorídrico e vira **triclorossilano** ($\text{SiHCl}_3$), um líquido que ferve a 32 °C. Líquidos se purificam por destilação, como num alambique de cachaça (só que em colunas de aço e muitas vezes seguidas). No fim, sobra triclorossilano quase sem nenhum outro elemento.
+
+Ele é soprado num reator sobre barras finas de silício aquecidas a cerca de 1.100 °C, e o silício puro se deposita nelas, camada sobre camada, por dias. É o **processo Siemens**. As barras saem grossas como um braço, feitas de <Term id="silicio-policristalino">silício policristalino</Term> com 9 a 11 noves de pureza: 99,999999999 %.
 
 ## Explore: quantos noves são necessários
 
@@ -93,11 +97,13 @@ Um lingote de 300 mm tem 1 m de corpo útil. A serra come 0,15 mm a cada corte, 
 
 **3. Massa de um wafer.** O volume é $\pi \cdot (15\,\text{cm})^2 \cdot 0{,}0775\,\text{cm} \approx 54{,}8\,\text{cm}^3$. Com a densidade do silício, 2,33 g/cm³, dá cerca de 128 g.
 
-**4. Massa do lingote.** $\pi \cdot 15^2 \cdot 100 \cdot 2{,}33 \approx 165.000$ g, uns 165 kg. Os 975 wafers somam 125 kg: perto de um quarto do silício cristalino, que deu trabalho para purificar, vira pó na serra e no polimento.
+**4. Massa do lingote.** $\pi \cdot 15^2 \cdot 100 \cdot 2{,}33 \approx 165.000$ g, uns 165 kg.
 
-<RealCase title="Por que o celular não ficou mais barato quando faltou chip">
+**5. Conferência.** Os 975 wafers somam $975 \times 128\,\text{g} \approx 125$ kg. Faltam 40 kg, perto de um quarto do lingote: é o silício cristalino, que deu tanto trabalho para purificar, que virou pó na serra e no polimento.
 
-Entre 2020 e 2022, faltaram chips no mundo todo, e carros saíam da fábrica sem central e ficavam parados no pátio. A fábrica de chips não podia simplesmente produzir mais: entre o pedido do wafer e o chip pronto, são meses, e ampliar uma fábrica leva anos. Cada etapa desta aula, do forno a arco à serra de fio, é feita por poucas empresas, com fornos e máquinas especiais. Uma falha numa delas, ou uma alta de pedidos, chega à loja meses depois. Entender essa cadeia explica por que um país que produz silício metalúrgico, como o Brasil, ainda importa praticamente todos os chips que usa.
+<RealCase title="Quando faltou chip no mundo">
+
+Entre 2020 e 2022, faltaram chips no mundo todo, e carros saíam da fábrica sem central e ficavam parados no pátio. As fábricas de chips não tinham como produzir mais de uma hora para outra: entre o pedido do wafer e o chip pronto, são meses, e ampliar uma fábrica leva anos. Cada etapa desta aula, do forno a arco à serra de fio, é feita por poucas empresas, com fornos e máquinas especiais. Uma falha numa delas, ou uma alta de pedidos, chega à loja meses depois. Entender essa cadeia explica por que um país que produz silício metalúrgico, como o Brasil, ainda importa praticamente todos os chips que usa.
 
 </RealCase>
 
@@ -112,7 +118,7 @@ Entre 2020 e 2022, faltaram chips no mundo todo, e carros saíam da fábrica sem
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Quantos átomos estranhos há em cada cm³ de silício com 9 noves de pureza? Responda em unidades de 10¹³.", answer: 5, tolerance: 0.1, unit: "× 10¹³", explanation: "5 × 10²² × 10⁻⁹ = 5 × 10¹³ átomos por cm³." },
+    { type: 'numerica', prompt: "Quantos átomos estranhos há em cada cm³ de silício com 9 noves de pureza? Responda em unidades de 10¹³.", answer: 5, tolerance: 0.02, unit: "× 10¹³", explanation: "5 × 10²² × 10⁻⁹ = 5 × 10¹³ átomos por cm³." },
     { type: 'multipla', prompt: "Para que serve o pescoço fino no começo do lingote?", options: [
       { text: "Deixar os defeitos do cristal escaparem antes de o corpo crescer", correct: true, feedback: "Depois do pescoço, o cristal cresce sem defeitos de rede." },
       { text: "Economizar silício", feedback: "A economia é desprezível; o motivo é a qualidade do cristal." },
@@ -123,13 +129,13 @@ Entre 2020 e 2022, faltaram chips no mundo todo, e carros saíam da fábrica sem
       { text: "Porque ele é impuro", feedback: "O policristalino do processo Siemens é tão puro quanto o monocristalino." },
       { text: "Porque ele não conduz", feedback: "Ele conduz; o problema é a falta de uniformidade." },
     ] },
-    { type: 'numerica', prompt: "Quantos gramas pesa um wafer de 200 mm de diâmetro e 725 µm de espessura? (densidade 2,33 g/cm³)", answer: 53, tolerance: 1.5, unit: "g", explanation: "π × 10² × 0,0725 × 2,33 ≈ 53 g." },
+    { type: 'numerica', prompt: "Quantos gramas pesa um wafer de 200 mm de diâmetro e 725 µm de espessura? (densidade 2,33 g/cm³)", answer: 53, tolerance: 0.03, unit: "g", explanation: "Volume = π × (10 cm)² × 0,0725 cm ≈ 22,8 cm³. Massa = 22,8 × 2,33 ≈ 53 g." },
     { type: 'multipla', prompt: "Por que se coloca boro no silício derretido?", options: [
       { text: "Para o wafer sair levemente dopado, do tipo P", correct: true, feedback: "O substrato tipo P é a base dos transistores de canal N." },
       { text: "Para baixar o ponto de fusão", feedback: "A quantidade é pequena demais para isso." },
       { text: "Para limpar o silício", feedback: "O boro é um dopante, posto de propósito." },
     ] },
-    { type: 'numerica', prompt: "Um lingote de 300 mm tem 1,5 m de corpo útil, e cada wafer gasta 1,025 mm. Quantos wafers saem dele?", answer: 1463, tolerance: 5, unit: "wafers", explanation: "1.500 / 1,025 ≈ 1.463." },
+    { type: 'numerica', prompt: "Um lingote de 300 mm tem 1,5 m de corpo útil, e cada wafer gasta 1,025 mm. Quantos wafers saem dele?", answer: 1463, tolerance: 0.002, unit: "wafers", explanation: "1.500 / 1,025 ≈ 1.463." },
   ]}
 />
 

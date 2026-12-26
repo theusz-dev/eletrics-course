@@ -19,13 +19,17 @@ seguranca: nenhum
 
 import EscalaDoChip from '../../../lessons/m35/EscalaDoChip.tsx';
 
-O celular no seu bolso tem um processador do tamanho de uma unha com perto de 20 bilhões de transistores. Se cada transistor fosse um MOSFET de placa, como os da aula de <LinkAula id="m09-semicondutores/08-mosfet" />, o processador ocuparia um estádio de futebol coberto de componentes até a altura de um prédio. Esta trilha mostra como a indústria consegue fazer o caminho contrário: desenhar com luz, num disco de silício, transistores menores que um vírus, e fazê-los funcionar todos de uma vez.
+O celular no seu bolso tem um processador do tamanho de uma unha com perto de 20 bilhões de transistores. Agora imagine fazer esse processador com MOSFETs de placa, como os da aula de <LinkAula id="m09-semicondutores/08-mosfet" />. Com uns 2 cm² de placa para cada um, só os transistores cobririam 4 km²: mais de 500 campos de futebol.
+
+Esta trilha mostra como a indústria faz o caminho contrário. Ela desenha com luz, num disco de silício, transistores menores que um vírus, e faz todos funcionarem de uma vez.
 
 ## O problema dos fios
 
-Nos anos 1950, os computadores eram montados com transistores soltos, soldados um a um em placas, com quilômetros de fio entre elas. Quanto maior o circuito, mais soldas, e cada solda era uma chance de defeito. Os engenheiros chamavam isso de "tirania dos números": o circuito que se queria fazer era grande demais para ser montado com confiança.
+Nos anos 1950, os computadores eram montados com transistores soltos, soldados um a um em placas, com quilômetros de fio entre elas. Quanto maior o circuito, mais soldas. E cada solda era uma chance de defeito. Os engenheiros chamavam isso de "tirania dos números": o circuito que se queria fazer era grande demais para ser montado com confiança.
 
-A saída foi fazer **tudo** no mesmo pedaço de silício: os transistores, os resistores e as ligações entre eles. Em 1958 e 1959, dois grupos nos Estados Unidos mostraram as primeiras versões dessa ideia, o <Term id="circuito-integrado">circuito integrado</Term>. A virada decisiva veio do processo planar: todas as peças ficam na superfície plana do cristal, feitas com as mesmas etapas, e os fios são uma camada de metal depositada por cima. Um circuito de dez transistores e um de dez bilhões passam pelas mesmas etapas; muda só o desenho.
+A saída foi fazer **tudo** no mesmo pedaço de silício: os transistores, os resistores e as ligações entre eles. Em 1958 e 1959, dois grupos nos Estados Unidos mostraram as primeiras versões dessa ideia, o <Term id="circuito-integrado">circuito integrado</Term>.
+
+A virada decisiva veio do **processo planar**. Todas as peças ficam na superfície plana do cristal, feitas com as mesmas etapas, e os fios são uma camada de metal depositada por cima. Um circuito de dez transistores e um de dez bilhões passam pelas mesmas etapas; muda só o desenho.
 
 Isso explica a economia dos chips. O custo de fabricar um wafer quase não depende de quantos transistores cabem nele. Se o desenho encolhe pela metade, cabem o dobro de transistores pelo mesmo preço. Foi essa conta que sustentou a <Term id="lei-de-moore">lei de Moore</Term> por mais de cinquenta anos.
 
@@ -45,7 +49,7 @@ Dentro do die, o desenho se repete em escalas cada vez menores: núcleos, blocos
 
 <EscalaDoChip client:visible />
 
-Comece no **Chip** e desça até o **Transistor**. Quantas vezes o transistor é menor que um fio de cabelo? Agora olhe o último número: se o transistor fosse do tamanho de um grão de arroz, quanto mediria o chip inteiro?
+Comece no **Chip** e desça até o **Transistor**. Quantas vezes o transistor é menor que um fio de cabelo? Depois volte ao **Chip** e leia o último número, "Se o transistor fosse um grão de arroz": quanto mediria o chip inteiro nessa ampliação?
 
 **O que você deve ter visto.** O passo de um transistor, cerca de 50 nm, é 1.400 vezes menor que um fio de cabelo de 70 µm. Com o transistor ampliado até virar um grão de arroz de 5 mm, o chip de 12 mm passa a ter 1,2 km de lado: uma cidade pequena, coberta de grãos de arroz enfileirados, sem nenhum faltando. E o canal por onde a corrente passa tem só umas 25 camadas de átomos de espessura.
 
@@ -98,7 +102,7 @@ Um fabricante de processadores lança três modelos: um com 8 núcleos, um com 6
 ## Erros comuns e segurança
 
 - **Chamar o encapsulamento de chip.** O chip é o pedaço de silício lá dentro; o corpo preto é a embalagem. Um mesmo die pode ir para encapsulamentos diferentes.
-- **Achar que transistor de chip e de placa são iguais.** A ideia é a mesma, mas o do chip é um milhão de vezes menor, trabalha com cerca de 1 V e conduz microampères.
+- **Achar que transistor de chip e de placa são iguais.** A ideia é a mesma, mas o do chip é centenas de milhares de vezes menor, trabalha com cerca de 1 V e conduz microampères.
 - **Abrir um chip com ácido em casa.** Os técnicos de laboratório removem o epóxi com ácido nítrico fumegante quente, numa capela de exaustão. Não tente: os vapores são tóxicos e o ácido queima a pele. Para ver um die, procure fotos de laboratórios ou uma memória EPROM antiga, que tem uma janela de quartzo por cima do chip.
 - **Pegar chips sem cuidado com a estática.** A <Term id="descarga-eletrostatica">descarga eletrostática</Term> fura o isolante dos transistores. Toque em metal aterrado antes e segure pelo corpo.
 
@@ -111,13 +115,13 @@ Um fabricante de processadores lança três modelos: um com 8 núcleos, um com 6
       { text: "Soldar os transistores mais depressa", feedback: "Cada solda continua sendo um ponto de falha; o número de soldas era o problema." },
       { text: "Usar transistores maiores", feedback: "Foi o contrário: transistores cada vez menores." },
     ] },
-    { type: 'numerica', prompt: "Um fio de cabelo tem 70 µm. Quantas vezes ele é mais grosso que o passo de 50 nm entre dois transistores?", answer: 1400, tolerance: 20, unit: "vezes", explanation: "70 µm / 50 nm = 70.000 nm / 50 nm = 1.400." },
+    { type: 'numerica', prompt: "Um fio de cabelo tem 70 µm. Quantas vezes ele é mais grosso que o passo de 50 nm entre dois transistores?", answer: 1400, tolerance: 0.02, unit: "vezes", explanation: "70 µm / 50 nm = 70.000 nm / 50 nm = 1.400." },
     { type: 'multipla', prompt: "O que é o die?", options: [
       { text: "O pedaço de silício com o circuito, cortado do wafer", correct: true, feedback: "É o chip propriamente dito." },
       { text: "O corpo preto do componente", feedback: "Esse é o encapsulamento, feito de epóxi." },
       { text: "O disco inteiro de silício", feedback: "Esse é o wafer, que tem centenas de dies." },
     ] },
-    { type: 'numerica', prompt: "Se o transistor (50 nm) fosse ampliado até 5 mm, quanto mediria, em metros, um chip de 12 mm de lado?", answer: 1200, tolerance: 10, unit: "m", explanation: "A ampliação é 5 mm / 50 nm = 100.000 vezes. 12 mm × 100.000 = 1.200 m." },
+    { type: 'numerica', prompt: "Se o transistor (50 nm) fosse ampliado até 5 mm, quanto mediria, em metros, um chip de 12 mm de lado?", answer: 1200, tolerance: 0.02, unit: "m", explanation: "A ampliação é 5 mm / 50 nm = 100.000 vezes. 12 mm × 100.000 = 1.200 m." },
     { type: 'multipla', prompt: "Por que encolher o desenho barateia cada transistor?", options: [
       { text: "Porque o custo de processar um wafer quase não depende de quantos transistores cabem nele", correct: true, feedback: "Mesmo wafer, mesmo preço, o dobro de transistores." },
       { text: "Porque transistores menores usam menos silício puro", feedback: "O silício do wafer é uma parte pequena do custo." },

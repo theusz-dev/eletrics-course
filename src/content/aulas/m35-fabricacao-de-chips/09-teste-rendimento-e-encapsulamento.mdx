@@ -23,7 +23,7 @@ Uma partícula de poeira tem alguns micrômetros: é do tamanho de cem transisto
 
 O ar de uma cidade tem dezenas de milhões de partículas de 0,5 µm ou mais em cada metro cúbico. A norma internacional ISO 14644-1 classifica as <Term id="sala-limpa">salas limpas</Term> pelo número de partículas permitido:
 
-| Classe | Partículas de 0,5 µm ou mais por m³ (máximo) | Exemplo |
+| Classe | Partículas ≥ 0,5 µm por m³ (máx.) | Exemplo |
 | --- | --- | --- |
 | ISO 9 | 35.200.000 | Ar ambiente de uma sala comum |
 | ISO 7 | 352.000 | Sala de montagem de eletrônicos sensíveis |
@@ -42,7 +42,7 @@ $$
 Y = e^{-D \cdot A}
 $$
 
-que é o modelo de Poisson. Repare no $A$ no expoente: dobrar a área do chip não dobra a perda, **eleva ao quadrado** a fração de chips bons. Um chip que rende 90 % passaria a render 81 %; um que rende 50 % passaria a 25 %.
+que é o modelo de Poisson ($e \approx 2{,}718$). Repare no $A$ no expoente: dobrar a área do chip não dobra a perda, **eleva ao quadrado** a fração de chips bons. Um chip que rende 90 % passaria a render 81 %; um que rende 50 % passaria a 25 %.
 
 Quantos chips cabem num wafer? Uma estimativa clássica, com $d$ o diâmetro do wafer e $S$ a área do chip, desconta os chips incompletos da borda:
 
@@ -50,13 +50,21 @@ $$
 N \approx \frac{\pi (d/2)^2}{S} - \frac{\pi\,d}{\sqrt{2\,S}}
 $$
 
+O primeiro termo é a área do wafer dividida pela do chip; o segundo desconta os chips cortados pela borda. Use $d$ e $S$ na mesma unidade (mm e mm², por exemplo).
+
 ## Explore: o mapa do wafer
 
 <RendimentoDoWafer client:visible />
 
 Comece com chips de 10 mm e 0,1 defeito por cm². Anote os chips bons e o custo de cada um no processo de ponta. Depois aumente o chip para 24 mm. Por fim, volte a 10 mm e suba os defeitos para 0,5 por cm². Clique em "Outro wafer" algumas vezes para ver a sorte variar.
 
-**O que você deve ter visto.** Com chips de 10 mm, cabem uns 600 no wafer e mais de 90 % saem bons, a uns US$ 35 cada. Com 24 mm (576 mm²), cabem pouco mais de 90, e só pouco mais da metade funciona: o custo de cada chip bom vai para algumas centenas de dólares, dez vezes mais por um chip com seis vezes a área. Com 0,5 defeito por cm², nem os chips pequenos escapam: o rendimento cai para perto de 60 %. Fábricas novas começam com densidades altas e levam meses ou anos para baixá-las, e é por isso que os primeiros chips de uma geração são caros.
+**O que você deve ter visto.**
+
+- **Chips de 10 mm:** cabem 616 no wafer, e mais de 90 % saem bons, a uns US$ 35 cada.
+- **Chips de 24 mm (576 mm²):** cabem 96, e só pouco mais da metade funciona. Cada chip bom passa a custar algumas centenas de dólares: dez vezes mais, por um chip com seis vezes a área.
+- **0,5 defeito por cm²:** nem os chips pequenos escapam, e o rendimento cai para perto de 60 %.
+
+A figura conta os quadrados que cabem de verdade no wafer, sem a borda; por isso dá um pouco menos que a fórmula (616 contra 640). Fábricas novas começam com densidades altas e levam meses ou anos para baixá-las, e é por isso que os primeiros chips de uma geração são caros.
 
 ## Testar no wafer
 
@@ -83,11 +91,11 @@ O chip montado é testado de novo, agora com o encapsulamento, muitas vezes em t
 
 Um wafer de ponta custa cerca de US$ 20.000, e a fábrica tem 0,1 defeito por cm². Compare um chip de 100 mm² com um de 600 mm².
 
-**1. Chip de 100 mm² (1 cm²).** Cabem $706{,}9 - 942{,}5 / \sqrt{200} \approx 640$ no wafer. Rendem $e^{-0{,}1 \cdot 1} \approx 90{,}5\,\%$: cerca de 579 bons. Custo de cada um: $20.000 / 579 \approx$ US$ 35.
+**1. Chip de 100 mm² (1 cm²).** Com $d = 300$ mm e $S = 100$ mm², cabem $706{,}9 - 942{,}5 / \sqrt{200} \approx 640$ no wafer. Rendem $e^{-0{,}1 \cdot 1} \approx 90{,}5\,\%$: cerca de 579 bons. Custo de cada um: $20.000 / 579 \approx$ US$ 35.
 
-**2. Chip de 600 mm² (6 cm²).** Cabem $706{,}9 / 6 - 942{,}5 / \sqrt{1.200} \approx 118 - 27 = 91$. Rendem $e^{-0{,}6} \approx 55\,\%$: cerca de 50 bons. Custo: $20.000 / 50 =$ US$ 400.
+**2. Chip de 600 mm² (6 cm²).** Cabem $70.686 / 600 - 942{,}5 / \sqrt{1.200} \approx 118 - 27 = 91$. Rendem $e^{-0{,}6} \approx 55\,\%$: cerca de 50 bons. Custo: $20.000 / 50 =$ US$ 400.
 
-**3. A comparação.** Seis vezes a área, mais de onze vezes o custo. A borda do wafer desperdiça mais com chips grandes, e o rendimento cai de forma exponencial.
+**3. A comparação.** Seis vezes a área, mais de onze vezes o custo ($400 / 35 \approx 11$). A borda do wafer desperdiça mais com chips grandes, e o rendimento cai de forma exponencial.
 
 **4. A saída.** Dividir o chip grande em seis <Term id="chiplet">chiplets</Term> de 100 mm², testar cada um e montar só os bons, lado a lado, no mesmo encapsulamento. Paga-se o custo das ligações entre eles, mas cada pedaço tem o rendimento do chip pequeno. Os processadores de servidor e os chips de inteligência artificial mais recentes são feitos assim.
 
@@ -102,13 +110,13 @@ As placas de vídeo de data center para inteligência artificial chegam a custar
 - **Achar que rendimento é um defeito da fábrica.** Todo processo tem defeitos; o rendimento mede o quanto ele está maduro e limpo.
 - **Esquecer que a perda cresce com a área.** Chip maior rende proporcionalmente menos, não só em número.
 - **Achar que um chip testado não falha mais.** O teste pega os defeitos que aparecem na hora; por isso existem o burn-in e a garantia.
-- **Trabalhar com chips sem proteção contra estática.** Fora da fábrica, a regra que vale é a da bancada: pulseira, tapete aterrado e embalagens antiestáticas, como na aula da junção PN.
+- **Trabalhar com chips sem proteção contra estática.** Fora da fábrica, a regra que vale é a da bancada: pulseira, tapete aterrado e embalagens antiestáticas.
 
 ## Exercícios
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Com 0,2 defeito por cm², qual é o rendimento de Poisson de um chip de 2 cm²?", answer: 67, tolerance: 1, unit: "%", explanation: "e^(−0,2 × 2) = e^(−0,4) ≈ 0,67 = 67 %." },
+    { type: 'numerica', prompt: "Com 0,2 defeito por cm², qual é o rendimento de Poisson de um chip de 2 cm²?", answer: 67, tolerance: 0.02, unit: "%", explanation: "e^(−0,2 × 2) = e^(−0,4) ≈ 0,67 = 67 %." },
     { type: 'multipla', prompt: "Por que as pessoas entram na sala limpa de macacão, capuz e máscara?", options: [
       { text: "Porque as pessoas são a maior fonte de partículas da sala", correct: true, feedback: "Pele, cabelo e fibras saem o tempo todo." },
       { text: "Para se proteger dos chips", feedback: "A roupa protege os chips das pessoas." },
@@ -125,7 +133,7 @@ As placas de vídeo de data center para inteligência artificial chegam a custar
       { text: "Guardar o desenho das máscaras", feedback: "O desenho está nas máscaras e no projeto." },
       { text: "Escolher a cor do encapsulamento", feedback: "Nada a ver." },
     ] },
-    { type: 'numerica', prompt: "Pela fórmula, quantos chips de 50 mm² cabem num wafer de 300 mm? (arredonde para o inteiro)", answer: 1319, tolerance: 2, unit: "chips", explanation: "706,9/0,5 − 942,5/√100 = 1.413,7 − 94,2 ≈ 1.319." },
+    { type: 'numerica', prompt: "Pela fórmula, quantos chips de 50 mm² cabem num wafer de 300 mm? (arredonde para o inteiro)", answer: 1319, tolerance: 0.003, unit: "chips", explanation: "Em mm: π × 150² / 50 − π × 300 / √(2 × 50) = 1.413,7 − 94,2 ≈ 1.319." },
   ]}
 />
 
