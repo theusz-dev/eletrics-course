@@ -35,7 +35,7 @@ O <Term id="motor-de-passo">motor de passo</Term> não gira sozinho quando receb
 3. Mude para **Duas bobinas juntas**. Onde o rotor para agora, e o que acontece com o torque?
 4. Mude para **Meio passo** e dê oito passos.
 
-Com uma bobina por vez, a sequência é A+, B+, A−, B−: o rotor dá um quarto de volta a cada passo no modelo. Voltando, a sequência roda ao contrário, e é só isso que o driver muda para inverter o sentido. Com duas bobinas juntas, o rotor para entre dois polos, e o torque para segurar o eixo sobe para cerca de 1,4 vez, porque as duas bobinas puxam juntas. O meio passo alterna os dois modos e dobra o número de posições.
+**O que você deve ver:** com uma bobina por vez, a sequência é A+, B+, A−, B−: o rotor dá um quarto de volta a cada passo no modelo. Voltando, a sequência roda ao contrário, e é só isso que o driver muda para inverter o sentido. Com duas bobinas juntas, o rotor para entre dois polos, e o torque para segurar o eixo sobe para cerca de 1,4 vez, porque as duas bobinas puxam juntas. O meio passo alterna os dois modos e dobra o número de posições.
 
 ### Por que 200 passos
 
@@ -43,29 +43,46 @@ O modelo tem quatro passos por volta. O motor de passo de verdade, o **híbrido*
 
 <Model3D part="stepper-motor" props={{ position: 3 }} cutaway annotations />
 
+Gire o modelo em corte e leia as anotações: quantos polos dentados tem o estator? Quantos fios saem do motor, e quais formam cada bobina? Guarde a resposta (8 polos, 4 fios, 2 por bobina): ela serve para achar um fio trocado na impressora 3D, mais adiante.
+
 O tamanho mais comum em impressoras 3D é o **NEMA 17**: a frente tem 42,3 mm de lado, e o comprimento muda o torque. NEMA é só o padrão da flange (o tamanho da frente e dos furos), e não diz nada sobre a parte elétrica.
 
 ### O driver, a corrente e o micropasso
 
 As duas bobinas precisam de corrente nos dois sentidos, então cada uma tem a sua ponte H (aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />). Os drivers de impressora 3D e CNC, como o A4988, o DRV8825 e os TMC2208 e TMC2209, juntam as duas pontes num chip e recebem só dois sinais do microcontrolador: **STEP**, um pulso para cada passo, e **DIR**, o sentido. A velocidade é a frequência dos pulsos.
 
-O motor de passo é ligado numa tensão bem maior que a da bobina (12 V ou 24 V, para bobinas de 2 a 4 V), e o driver limita a corrente por PWM, ajustada num trimpot na placa ou por software. Isso faz a corrente subir rápido a cada passo, o que dá torque em velocidades mais altas.
+O driver é alimentado com uma tensão bem maior que a da bobina (12 V ou 24 V, para bobinas de 2 a 4 V, típico) e limita a corrente por PWM, num valor ajustado num <Term id="trimpot">trimpot</Term> da placa ou por software. A tensão alta faz a corrente subir rápido a cada passo, e isso mantém o torque em velocidades mais altas.
 
 O driver também faz <Term id="micropasso">micropasso</Term>: em vez de ligar e desligar as bobinas, ele dosa a corrente nas duas, como um seno e um cosseno, e o rotor para em posições intermediárias. Com 1/16 de passo, são $200 \times 16 = 3.200$ micropassos por volta. O motor fica muito mais suave e silencioso.
 
-Um cuidado: o motor de passo não sabe onde está. O driver conta os pulsos e supõe que o eixo os seguiu. Se a carga pedir mais torque do que o motor tem, ou se a aceleração for alta demais, o rotor **perde passos**, e o controlador não fica sabendo. Na impressora 3D, é a camada que sai deslocada de repente. Por isso a impressora vai até a chave de fim de curso de cada eixo ao ligar, para saber onde é o zero.
+<Callout type="dica" title="O motor de passo não sabe onde está">
+Ele não tem sensor: o controlador só conta os pulsos que mandou. Se o eixo não acompanhar, ninguém fica sabendo.
+</Callout>
+
+O driver conta os pulsos e supõe que o eixo os seguiu. Se a carga pedir mais torque do que o motor tem, ou se a aceleração for alta demais, o rotor **perde passos**, e o controlador não fica sabendo. Na impressora 3D, é a camada que sai deslocada de repente. Por isso a impressora vai até a chave de fim de curso de cada eixo ao ligar, para saber onde é o zero.
 
 ## Exemplo resolvido: passos por milímetro
 
-O eixo X de uma impressora 3D é puxado por uma correia GT2, com dentes a cada 2 mm, numa polia de 20 dentes no eixo de um motor de 1,8°. O driver usa 1/16 de passo. Quantos micropassos o firmware manda para andar 1 mm?
+**Dados:** o eixo X de uma impressora 3D é puxado por uma correia GT2 (dentes a cada 2 mm), numa polia de 20 dentes, no eixo de um motor de 1,8° por passo. O driver usa 1/16 de passo. Quantos micropassos o firmware manda para andar 1 mm?
 
-Uma volta da polia puxa $20 \times 2\,\text{mm} = 40\,\text{mm}$ de correia. Uma volta do motor são $200 \times 16 = 3.200$ micropassos. Então:
+<Steps>
+  <Step title="Quanto a correia anda por volta">
+    Uma volta da polia puxa $20 \times 2\,\text{mm} = 40\,\text{mm}$ de correia.
+  </Step>
+  <Step title="Quantos micropassos tem uma volta">
+    $200\ \text{passos} \times 16 = 3.200$ micropassos.
+  </Step>
+  <Step title="Divida um pelo outro">
 
 $$
-\frac{3.200\ \text{micropassos}}{40\,\text{mm}} = 80\ \text{micropassos por mm}
+\frac{3.200\ \text{micropassos}}{40\,\text{mm}} = 80\ \text{por mm}
 $$
 
-É o número que aparece na configuração de quase todas as impressoras com correia GT2 e polia de 20 dentes. Um micropasso corresponde a $1 \div 80 = 0{,}0125\,\text{mm}$ de movimento do bico.
+  </Step>
+  <Step title="Confira">
+    É o número que aparece na configuração de quase todas as impressoras com correia GT2 e polia de 20 dentes. Um micropasso move o bico $1 \div 80 = 0{,}0125\,\text{mm}$.
+  </Step>
+</Steps>
 
 ## Servo: um motor CC que sabe onde está
 
@@ -73,9 +90,15 @@ O <Term id="servomotor">servo</Term> de modelismo, como o micro servo de 9 g que
 
 <Model3D part="servo-motor" props={{ angle: 45 }} explode annotations />
 
+Ligue a vista explodida e siga o caminho do movimento: o motor CC pequeno, as engrenagens de redução (quantas voltas do motor para uma volta do eixo?) e o potenciômetro preso no eixo de saída, que mede o ângulo.
+
 O servo tem três fios: **marrom** (ou preto) é o GND, **vermelho** é o +5 V e **laranja** (ou amarelo ou branco) é o sinal. O sinal é um pulso de 5 V (ou 3,3 V) repetido a cada 20 ms, 50 vezes por segundo. A **largura** do pulso diz o ângulo: 1 ms é um extremo, 1,5 ms é o meio, 2 ms é o outro extremo.
 
+Na figura interativa abaixo, arraste a **largura do pulso** para 1 ms, 1,5 ms e 2 ms e veja aonde o braço vai. Depois tente 1,25 ms: o ângulo fica onde você esperava?
+
 <ServoPulso client:visible poster={getPoster('servo-dial')} />
+
+**O que você deve ver:** 1 ms leva o braço a 0°, 1,5 ms a 90° e 2 ms a 180°. O ângulo é proporcional à largura do pulso, então 1,25 ms, um quarto do caminho, dá 45°. O período de 20 ms não muda: só a largura.
 
 Os números de 1 a 2 ms são o padrão antigo do modelismo. Muitos servos de 180° pedem de 0,5 a 2,5 ms para usar todo o curso, e a biblioteca Servo do Arduino trabalha com essa faixa mais larga. Na dúvida, comece no meio, 1,5 ms, e vá abrindo aos poucos: forçar o servo contra o batente esquenta o motor e gasta as engrenagens.
 
@@ -83,9 +106,11 @@ Existe também o servo de **rotação contínua**: sem o batente e com o potenci
 
 ## Brushless: o comutador virou eletrônica
 
-O motor CC tem um problema que você viu na aula 8.1: as escovas. Elas se gastam, faíscam, fazem barulho e limitam a rotação. O <Term id="motor-brushless">motor brushless</Term>, ou BLDC, vira o motor CC do avesso: os ímãs vão para a parte que gira, e as bobinas ficam paradas no estator, ligadas direto nos fios. Sem nada girando que precise receber corrente, as escovas somem.
+O motor CC tem um ponto fraco que você viu na aula 8.1: as escovas. Elas se gastam, faíscam, fazem barulho e limitam a rotação. O <Term id="motor-brushless">motor brushless</Term>, ou BLDC, vira o motor CC do avesso: os ímãs vão para a parte que gira, e as bobinas ficam paradas no estator, ligadas direto nos fios. Sem nada girando que precise receber corrente, as escovas somem.
 
 <Model3D part="bldc-motor" props={{ rpm: 12000 }} cutaway annotations />
+
+No modelo em corte, ache os ímãs colados por dentro do sino, que gira, e as bobinas no estator, que fica parado. Conte os fios: são três, um por fase, e nenhuma escova.
 
 Falta quem faça o trabalho do comutador: trocar a corrente de bobina na hora certa. Esse é o papel do <Term id="esc">ESC</Term> (controlador eletrônico de velocidade), ou do driver do motor. O estator tem três fases, A, B e C, e o ESC tem três meias pontes de <Term id="mosfet">MOSFETs</Term> (aula <LinkAula id="m09-semicondutores/08-mosfet" />). Em cada instante, ele liga uma fase no positivo, outra no negativo e deixa a terceira solta, e troca a combinação seis vezes a cada volta elétrica, acompanhando o rotor. A velocidade é regulada por PWM, como no motor CC.
 
@@ -105,11 +130,15 @@ Com uma bateria LiPo de 4 células (4S, 14,8 V nominais), esse motor giraria $2.
 
 ## Quem é quem
 
-| Motor | Como é comandado | Ponto forte | Ponto fraco | Onde aparece |
-| --- | --- | --- | --- | --- |
-| Passo | Pulsos de STEP e DIR num driver | Posição exata sem sensor, torque parado | Perde passos sem avisar, esquenta parado, perde torque em alta rotação | Impressora 3D, CNC, impressora de papel, válvula de ar-condicionado |
-| Servo de modelismo | Pulso de 1 a 2 ms a cada 20 ms | Vai ao ângulo e segura, com três fios | Curso limitado, pouco torque, engrenagens de plástico | Robótica, aeromodelos, travas e tampas em projetos |
-| Brushless (BLDC) | ESC ou driver de três fases | Rendimento alto, rotação alta, sem desgaste | Precisa de eletrônica para girar | Drone, ventoinha de computador, patinete, lavadora e ar-condicionado inverter |
+Os três motores lado a lado:
+
+| Motor | Ponto forte | Ponto fraco |
+| --- | --- | --- |
+| **Passo** (pulsos STEP e DIR num driver) | Posição exata sem sensor; segura parado | Perde passos sem avisar; esquenta parado; perde torque em alta rotação |
+| **Servo de modelismo** (pulso de 1 a 2 ms a cada 20 ms) | Vai ao ângulo e segura, com três fios | Curso limitado, pouco torque, engrenagens de plástico |
+| **Brushless** (ESC de três fases) | Rendimento e rotação altos, sem desgaste | Precisa de eletrônica para girar |
+
+Onde você encontra cada um: o **passo** em impressoras 3D, CNCs e na aleta do ar-condicionado; o **servo** em robôs e aeromodelos; o **brushless** em drones, ventoinhas de computador, patinetes e lavadoras e ar-condicionados inverter.
 
 <RealCase title="Impressora 3D">
 
@@ -135,10 +164,10 @@ Os portões **rápidos** usam um motor trifásico, ou um brushless, alimentado p
 
 ## Erros comuns e segurança
 
-- **Desligar o motor de passo com o driver energizado.** Soltar o conector com a fonte ligada gera picos de tensão que queimam o driver. Desligue a fonte antes de mexer nos fios.
+- **Soltar o motor de passo com o driver ligado.** Tirar o conector com a fonte ligada gera picos de tensão que queimam o driver. Desligue a fonte antes de mexer nos fios.
 - **Alimentar servos pelo 5 V da placa.** Um servo pequeno puxa algumas centenas de miliampères ao se mover e mais ainda travado; vários servos derrubam a tensão e reiniciam o microcontrolador. Use uma fonte separada para os servos e ligue os GNDs juntos.
 - **Testar motor de drone com a hélice.** Na bancada, tire as hélices. Uma hélice a 20.000 rpm corta a mão.
-- **Tratar bateria LiPo como pilha.** Ela entrega dezenas de ampères num curto e pega fogo se for furada, sobrecarregada ou descarregada demais. Carregue com o carregador próprio, sem ninguém longe, e guarde num saco antichama.
+- **Tratar bateria LiPo como pilha.** Ela entrega dezenas de ampères num curto e pega fogo se for furada, sobrecarregada ou descarregada demais. Carregue com o carregador próprio, com alguém por perto (nunca durante a noite sem ninguém olhando), e guarde num saco antichama.
 - **Ajustar a corrente do driver no máximo.** Mais corrente dá mais torque, mas esquenta o motor e o driver. Ajuste pela corrente da etiqueta do motor.
 
 ## Exercícios
