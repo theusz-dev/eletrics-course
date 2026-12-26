@@ -1,0 +1,129 @@
+---
+titulo: Detectar defeitos em motores
+modulo: m32-ia-em-microcontroladores
+ordem: 9
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Reconhecer no espectro de vibração as marcas do desbalanceamento, do desalinhamento, da folga e do rolamento gasto
+  - Explicar a detecção de anomalias, que aprende só o funcionamento normal
+  - Calcular a distância do normal em desvios-padrão e escolher os limites de atenção e de alarme
+  - Evitar alarmes falsos quando o motor muda de velocidade ou de carga
+prerequisitos:
+  - m32-ia-em-microcontroladores/08-caber-no-chip-e-na-bateria
+  - m08-motores/03-motor-de-inducao-trifasico
+tags: [manutenção preditiva, detecção de anomalias, vibração, espectro, rolamento, desbalanceamento, motor de indução, inversor]
+seguranca: baixa-tensao
+---
+
+import VibracaoDoMotor from '../../../lessons/m32/VibracaoDoMotor.tsx';
+
+A bomba que enche a caixa d'água do prédio queimou numa sexta-feira à noite. O mecânico disse que o rolamento vinha "cantando" havia semanas, mas ninguém passava na casa de máquinas para ouvir. Um acelerômetro de poucos reais preso na carcaça, com um microcontrolador que aprende como a bomba **costuma** vibrar, teria avisado com semanas de antecedência. É a **manutenção preditiva**, e é um dos usos de IA embarcada que mais se paga na indústria.
+
+<Callout type="atencao" title="Instalar o sensor num motor">
+  Instale e retire o sensor sempre com o motor **desligado e bloqueado**: disjuntor ou seccionadora
+  desligada, com cadeado e etiqueta, para ninguém ligar enquanto você trabalha. Fixe o sensor na carcaça,
+  longe do ventilador, do eixo e do acoplamento. O sensor deste projeto é alimentado por bateria e não é
+  ligado à caixa de ligação do motor: não abra a caixa de ligação para alimentá-lo.
+</Callout>
+
+## O motor conta o que tem
+
+<Model3D
+  part="induction-motor"
+  props={{ phases: 'trifasico', rpm: 300 }}
+  cutaway
+  annotations
+  caption="Motor de indução de 4 polos em corte: rotor, rolamentos nas duas tampas e ventilador. Cada defeito mecânico vibra num ritmo ligado à rotação."
+/>
+
+Um motor de indução de 4 polos, ligado em 60 Hz, gira a uns 1.750 rpm: 29,2 voltas por segundo, ou 29,2 Hz. Esse é o "1×" do espectro de vibração. Cada defeito vibra num ritmo ligado a ele, e o espectro (a energia de cada frequência, como no espectrograma da aula 32.6) mostra qual é:
+
+- **Desbalanceamento** (peso a mais de um lado do rotor ou da hélice): sobe a vibração em **1×**.
+- **Desalinhamento** entre o motor e a bomba: sobe a **2×**, e às vezes a 3×.
+- **Folga** na base ou nos parafusos: aparece um **pente** de harmônicos, 1×, 2×, 3×… e até meios (0,5×, 1,5×).
+- **Rolamento gasto:** surgem picos numa frequência própria do rolamento, que não é múltiplo inteiro da rotação (perto de 3,6× para a pista externa de um rolamento comum), com raias dos lados, e um "morro" de energia nas frequências altas.
+
+São assinaturas típicas e simplificadas; a análise de vibração de verdade tem normas e muitos detalhes. O que importa aqui é que cada defeito muda a **forma** do espectro.
+
+## Aprender só o normal
+
+Para treinar um classificador de defeitos, você precisaria de exemplos de cada defeito, naquele motor. Ninguém quer estragar a bomba para gravar. A <Term id="deteccao-de-anomalias">detecção de anomalias</Term> faz diferente: aprende só o **funcionamento normal** e mede o quanto cada nova medição se afasta dele.
+
+O detector desta aula divide o espectro em oito faixas e mede a energia de cada uma. Durante o aprendizado, com a bomba boa, ele guarda a média $\mu$ e o desvio-padrão $\sigma$ de cada faixa. Depois, para cada medição nova, calcula quantos desvios-padrão cada faixa está longe da média, e junta tudo num número só:
+
+$$
+D = \sqrt{\frac{1}{N}\sum_{k=1}^{N}\left(\frac{e_k - \mu_k}{\sigma_k}\right)^2}
+$$
+
+$D$ perto de 1 é normal. Neste projeto, **atenção** a partir de 3 e **alarme** a partir de 6. Uma rede pequena chamada autoencoder faz uma versão mais esperta disso, mas a ideia é a mesma: o que foge do normal chama a atenção, mesmo um defeito que ninguém previu.
+
+Essa conta toda cabe numa placa de 8 bits (aula 32.1): 64 números por segundo, oito faixas, oito médias e oito desvios.
+
+## Explore: o motor da bomba está diferente?
+
+<VibracaoDoMotor client:visible />
+
+Comece com o motor normal e anote a distância. Escolha o desbalanceamento e vá subindo a gravidade até o alarme. Repita com o rolamento gasto, observando em que gravidade cada um passa da atenção. Depois volte ao normal e mude o inversor para 45 Hz. Por fim, marque "treinar em todas as velocidades".
+
+**O que você deve ter visto.** Normal, a distância fica perto de 0,6. O desbalanceamento sobe o pico em 1× e chama atenção perto de 35 % de gravidade e alarme perto de 65 %. O rolamento aparece muito antes: com 10 % de gravidade a distância já está perto de 2,7, e com 30 % passa de 8, alarme, porque ele põe energia em faixas onde o motor bom quase não vibra. Com o motor bom a 45 Hz, os picos andam para frequências mais baixas e a distância vai a 4,8: **atenção falsa**, porque o detector nunca viu essa velocidade. Treinado em todas as velocidades, o motor bom a 45 Hz fica em 0,95, e o rolamento gasto continua dando alarme.
+
+## Exemplo resolvido: a distância de uma medição
+
+O detector usa só três faixas, para simplificar. Médias aprendidas: 0,050, 0,020 e 0,010 g. Desvios: 0,005, 0,004 e 0,002 g. A medição nova deu 0,060, 0,022 e 0,018 g.
+
+**1. As distâncias de cada faixa.** $(0{,}060 - 0{,}050)/0{,}005 = 2$; $(0{,}022 - 0{,}020)/0{,}004 = 0{,}5$; $(0{,}018 - 0{,}010)/0{,}002 = 4$.
+
+**2. A distância total.**
+
+$$
+D = \sqrt{\frac{2^2 + 0{,}5^2 + 4^2}{3}} = \sqrt{\frac{20{,}25}{3}} \approx 2{,}6
+$$
+
+**3. A leitura.** Abaixo da atenção, mas a terceira faixa, a das frequências altas, está 4 desvios acima: é ali que o rolamento começa a aparecer. Vale acompanhar.
+
+<RealCase title="O exaustor que avisou antes de parar">
+
+Num frigorífico, os exaustores do túnel de congelamento paravam sem aviso duas ou três vezes por ano, e cada parada estragava carga. A manutenção instalou sensores de vibração com detecção de anomalias no próprio chip, alimentados por bateria, que mandavam um resumo por rádio uma vez por hora. No terceiro mês, um deles passou para "atenção" com energia nas frequências altas. A equipe programou a troca do rolamento para o fim de semana. Ao abrir, a pista externa estava descascando. O exaustor não parou mais fora de hora.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Treinar só numa condição.** Velocidade, carga, temperatura e a bomba com e sem água mudam a vibração. Aprenda o normal em todas as condições de uso, ou o detector dará alarmes falsos.
+- **Mudar o sensor de lugar.** A vibração na tampa é diferente da vibração na base. Depois de mudar, aprenda de novo.
+- **Ignorar a atenção.** O detector diz que algo mudou, não o que é. Quem confirma é a inspeção: ouvir, medir a temperatura do mancal, olhar o acoplamento.
+- **Mexer no motor ligado.** Instalação e inspeção com o motor desligado e bloqueado. O detector não é proteção: o relé térmico e o disjuntor continuam obrigatórios.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um motor de 4 polos gira a 1.740 rpm. Qual é a frequência de 1× no espectro, em Hz?", answer: 29, tolerance: 0.1, unit: "Hz", explanation: "1.740 / 60 = 29 voltas por segundo." },
+    { type: 'numerica', prompt: "Uma faixa tem média 0,04 g e desvio 0,01 g. Quantos desvios está uma medição de 0,07 g?", answer: 3, tolerance: 0.01, explanation: "(0,07 − 0,04) / 0,01 = 3 desvios-padrão." },
+    { type: 'multipla', prompt: "Qual defeito aparece principalmente em 2× a rotação?", options: [
+      { text: "Desalinhamento", correct: true, feedback: "O acoplamento desalinhado força o eixo duas vezes por volta." },
+      { text: "Desbalanceamento", feedback: "O desbalanceamento aparece em 1×." },
+      { text: "Rolamento gasto", feedback: "O rolamento tem frequências próprias, que não são múltiplos inteiros." },
+    ] },
+    { type: 'multipla', prompt: "Qual é a grande vantagem da detecção de anomalias?", options: [
+      { text: "Ela só precisa de dados do motor funcionando bem", correct: true, feedback: "Ninguém precisa estragar o motor para gravar exemplos de defeito." },
+      { text: "Ela diz exatamente qual peça trocar", feedback: "Ela diz que algo mudou; a inspeção diz o quê." },
+      { text: "Ela substitui o relé térmico", feedback: "Nunca. As proteções continuam obrigatórias." },
+    ] },
+    { type: 'multipla', prompt: "O detector foi treinado com o motor a 60 Hz. O inversor passa a 45 Hz e ele dá atenção. O que fazer?", options: [
+      { text: "Ensinar o normal também nas outras velocidades", correct: true, feedback: "A vibração muda com a rotação." },
+      { text: "Trocar o rolamento", feedback: "O motor pode estar perfeito." },
+      { text: "Desligar o detector", feedback: "Perderia a proteção contra os defeitos de verdade." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Cada defeito mecânico tem uma **assinatura** no espectro: **1×** desbalanceamento, **2×** desalinhamento, **pente** de harmônicos na folga, frequências próprias no **rolamento**.
+- A **detecção de anomalias** aprende só o **normal** e mede a **distância** em desvios-padrão.
+- Os limites de **atenção** e **alarme** dão tempo de programar a manutenção.
+- Aprenda o normal em **todas as condições de uso**; o detector não substitui as **proteções**.
+
+Para fechar, a oficina: montar, treinar e consertar uma luz que obedece à voz: <LinkAula id="m32-ia-em-microcontroladores/10-oficina-luz-por-voz" />.

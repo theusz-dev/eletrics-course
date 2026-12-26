@@ -1,0 +1,150 @@
+---
+titulo: O neurônio artificial
+modulo: m32-ia-em-microcontroladores
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Calcular a saída de um neurônio artificial a partir das entradas, dos pesos e do viés
+  - Explicar o papel da função de ativação, com o degrau, a sigmoide e a ReLU
+  - Interpretar um neurônio de duas entradas como uma linha que divide o plano
+  - Montar um neurônio com amplificadores operacionais e relacionar resistores com pesos
+prerequisitos:
+  - m32-ia-em-microcontroladores/01-ia-dentro-do-chip
+  - m23-audio/02-amplificador-operacional
+tags: [neurônio artificial, peso, viés, função de ativação, ReLU, sigmoide, somador, comparador]
+seguranca: baixa-tensao
+---
+
+import NeuronioQueSepara from '../../../lessons/m32/NeuronioQueSepara.tsx';
+
+Pulseiras para idosos avisam a família quando a pessoa cai. Dentro delas há um acelerômetro e um microcontrolador que precisa decidir, várias vezes por segundo, se aquilo foi uma queda ou só alguém sentando no sofá com força. A decisão mais simples possível, e o tijolo de todas as redes neurais, é um único **neurônio artificial**. E dá para montar um com dois amplificadores operacionais.
+
+## Soma com pesos, e depois uma decisão
+
+Um <Term id="neuronio-artificial">neurônio artificial</Term> recebe alguns números de entrada, $x_1, x_2, \ldots$, e faz duas coisas:
+
+1. **Soma ponderada.** Multiplica cada entrada pelo seu <Term id="peso-e-vies">peso</Term> e soma tudo, mais um número fixo, o **viés**:
+
+$$
+z = w_1 x_1 + w_2 x_2 + b
+$$
+
+2. **Ativação.** Passa $z$ por uma <Term id="funcao-de-ativacao">função de ativação</Term>, que dá a saída do neurônio.
+
+O peso diz **quanto** aquela entrada importa e **para que lado** ela empurra a decisão: peso grande e positivo, a entrada puxa para o "sim"; peso negativo, puxa para o "não"; peso perto de zero, a entrada quase não conta. O viés diz o quanto o neurônio é "exigente": um viés muito negativo exige entradas grandes para disparar.
+
+O nome vem do neurônio do cérebro, que recebe sinais de vários outros por sinapses mais fortes ou mais fracas e dispara quando a soma passa de um ponto. A analogia termina aí: o neurônio artificial é só uma conta.
+
+## As funções de ativação
+
+- **Degrau.** Saída 1 se $z > 0$, senão 0. É uma decisão seca, como um comparador.
+- **Sigmoide.** $\sigma(z) = 1/(1 + e^{-z})$. Vai suavemente de 0 a 1 e passa por 0,5 em $z = 0$. A saída pode ser lida como uma confiança: 0,95 é "quase certeza que sim".
+- **<Term id="relu">ReLU</Term>.** $\max(0, z)$: deixa passar o que é positivo e zera o resto. É a mais usada nas camadas do meio das redes, porque é barata de calcular e treina bem. No microcontrolador, é uma comparação com zero.
+
+Sem a ativação, empilhar neurônios não adiantaria nada: soma de somas ponderadas é só outra soma ponderada. É a ativação, uma pequena curva, que deixa uma rede de muitos neurônios aprender coisas que uma linha reta não separa.
+
+## Um neurônio é uma linha
+
+Com duas entradas, o neurônio dispara quando $w_1 x_1 + w_2 x_2 + b > 0$. A fronteira, $w_1 x_1 + w_2 x_2 + b = 0$, é uma **reta** no plano das duas entradas. De um lado, "sim"; do outro, "não". Mudar os pesos gira a reta; mudar o viés a empurra sem girar.
+
+Para a pulseira, duas características bastam para começar:
+
+- $x_1$: o **pico da aceleração**, em g. Andar dá 1 g a 1,6 g; sentar no sofá com força, até 1,5 g; correr ou pular, 2 g a 3 g; uma queda, 3 g ou mais.
+- $x_2$: o **tempo parado depois**, em segundos. Quem cai costuma ficar parado; quem pulou continua se mexendo.
+
+Os valores são típicos, de dados sintéticos.
+
+## Explore: separe as quedas
+
+<NeuronioQueSepara client:visible />
+
+O neurônio começa olhando só para o pico: $w_1 = 1$, $w_2 = 0$ e $b = -2{,}5$, uma reta vertical em 2,5 g. Conte os erros. Depois suba o peso do tempo parado e ajuste o viés até acertar tudo. Por fim, tente com o peso do tempo parado negativo.
+
+**O que você deve ter visto.** Olhando só o pico, o neurônio não perde nenhuma queda, mas dá cinco alarmes falsos: as corridas e os pulos mais fortes passam de 2,5 g. Com $w_1 = 1$, $w_2 = 0{,}2$ e $b = -3{,}75$ ele acerta os 40 movimentos: a reta fica inclinada e separa o canto de cima à direita, pico forte **e** muito tempo parado. Com o peso do tempo parado negativo, a reta inclina para o outro lado e quem fica parado passa a contar contra a queda: o neurônio aprende o contrário do que deveria.
+
+## Um neurônio feito de amplificadores operacionais
+
+A conta $z = w_1 x_1 + w_2 x_2 + b$ é exatamente o que faz um **somador inversor**, que você viu em <LinkAula id="m23-audio/03-ganho-na-pratica" />: cada entrada chega ao ponto de soma por um resistor, e o ganho daquela entrada é $R_f / R$. O peso é uma razão de resistores. E a função degrau é um **comparador**.
+
+<Simulation circuit="m32/neuronio-analogico" />
+
+O primeiro amplificador soma: entrada 1 por 10 kΩ (peso 1), entrada 2 por 20 kΩ (peso 0,5) e uma fonte de −5 V por 20 kΩ, que é o viés de −2,5 V. Como o somador é inversor, a saída dele é
+
+$$
+V_S = -\left(\frac{R_f}{R_1}x_1 + \frac{R_f}{R_2}x_2 - 2{,}5\,\text{V}\right) = -(x_1 + 0{,}5\,x_2 - 2{,}5\,\text{V})
+$$
+
+O segundo amplificador, sem realimentação e alimentado com 5 V, compara $V_S$ com zero e acende o LED quando $V_S$ fica negativo, isto é, quando a soma ponderada passa do viés.
+
+Comece com a entrada 1 em 1,5 V e a entrada 2 em 1 V. Meça a saída do somador. Suba a entrada 1 devagar até o LED acender. Depois troque o peso da entrada 2 para 2 e repita.
+
+**O que você deve ter visto.** Com 1,5 V e 1 V, a soma é $1{,}5 + 0{,}5 = 2$ V, abaixo dos 2,5 V do viés: a saída do somador fica em +0,5 V e o LED apagado. Com a entrada 1 em 2,1 V, a soma passa para 2,6 V, a saída do somador vai a −0,1 V e o comparador acende o LED com uns 7 mA. Com peso 2 na entrada 2, a mesma entrada 2 de 1 V já vale 2 V na soma, e o LED acende com a entrada 1 acima de 0,5 V.
+
+Redes neurais analógicas como essa existem em pesquisa e em alguns chips especiais. No microcontrolador, a mesma conta é feita em números: uma multiplicação e uma soma para cada peso.
+
+## Exemplo resolvido: o neurônio da pulseira
+
+Com $w_1 = 1$, $w_2 = 0{,}2$ e $b = -3{,}75$, e saída sigmoide:
+
+**1. Uma queda.** Pico de 3,2 g, 6 s parada:
+
+$$
+z = 1 \cdot 3{,}2 + 0{,}2 \cdot 6 - 3{,}75 = 0{,}65 \quad\Rightarrow\quad \sigma(0{,}65) = \frac{1}{1 + e^{-0{,}65}} \approx 0{,}66
+$$
+
+Confiança de 66 % em "queda". Passa do limiar de 0,5.
+
+**2. Um pulo.** Pico de 3,0 g, 0,3 s parado:
+
+$$
+z = 3{,}0 + 0{,}06 - 3{,}75 = -0{,}69 \quad\Rightarrow\quad \sigma(-0{,}69) \approx 0{,}33
+$$
+
+Não é queda.
+
+**3. A conta no chip.** Duas multiplicações, duas somas e uma exponencial. Um microcontrolador de 8 bits faz isso em poucos microssegundos.
+
+<RealCase title="O alarme que chamava a filha toda manhã">
+
+Uma pulseira de queda chamava a filha de uma senhora quase toda manhã, às 7 h. O técnico baixou os registros: era a hora em que ela sentava com força na cadeira da cozinha, com pico de 2,6 g, e ficava uns 10 s parada tomando café. O modelo do fabricante dava peso demais ao tempo parado. Na atualização seguinte, o fabricante treinou com mais exemplos de "sentar" de pessoas reais, e os alarmes falsos acabaram sem perder as quedas de teste.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que o peso é a importância absoluta da entrada.** O peso depende da escala: um pico medido em g e um tempo em segundos têm faixas diferentes. Por isso as entradas costumam ser **normalizadas** (postas numa mesma faixa) antes do modelo.
+- **Esquecer o viés.** Sem ele, a reta passa sempre pela origem, e muitas separações ficam impossíveis.
+- **Confundir a saída sigmoide com probabilidade garantida.** 0,66 é a confiança do modelo, não a chance real de ter havido uma queda.
+- **Na bancada,** o comparador de 5 V e o somador de ±12 V são circuitos de baixa tensão. Ligue as fontes por último e confira a polaridade da fonte negativa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um neurônio tem w₁ = 2, w₂ = −1 e b = 0,5. Qual é z para x₁ = 1 e x₂ = 3?", answer: -0.5, tolerance: 0.01, explanation: "z = 2 × 1 − 1 × 3 + 0,5 = −0,5." },
+    { type: 'numerica', prompt: "Qual é a saída da ReLU para z = −0,5?", answer: 0, tolerance: 0.001, explanation: "A ReLU zera tudo que é negativo." },
+    { type: 'numerica', prompt: "Num somador inversor com Rf = 10 kΩ, qual é o peso de uma entrada ligada por 2,5 kΩ?", answer: 4, tolerance: 0.01, explanation: "Peso = Rf / R = 10 / 2,5 = 4 (com o sinal invertido pelo somador)." },
+    { type: 'multipla', prompt: "O que acontece com a reta de decisão quando só o viés muda?", options: [
+      { text: "Ela se desloca, paralela a si mesma", correct: true, feedback: "O viés empurra a reta sem girar." },
+      { text: "Ela gira em torno da origem", feedback: "Quem gira a reta são os pesos." },
+      { text: "Nada muda", feedback: "O viés muda onde fica a fronteira." },
+    ] },
+    { type: 'multipla', prompt: "Por que as redes precisam de função de ativação?", options: [
+      { text: "Sem ela, empilhar neurônios dá só outra soma ponderada, uma reta", correct: true, feedback: "A curva da ativação é que permite separar formas mais complicadas." },
+      { text: "Para gastar menos memória", feedback: "A ativação não economiza memória." },
+      { text: "Para deixar o neurônio mais lento", feedback: "Não é esse o objetivo." },
+    ] },
+    { type: 'numerica', prompt: "Qual é a saída da sigmoide para z = 0?", answer: 0.5, tolerance: 0.001, explanation: "σ(0) = 1 / (1 + 1) = 0,5: exatamente em cima da reta." },
+  ]}
+/>
+
+## Resumo
+
+- O neurônio faz a **soma ponderada** $z = w_1x_1 + w_2x_2 + b$ e passa por uma **ativação**.
+- **Pesos** dizem quanto e para que lado cada entrada conta; o **viés** diz quão exigente é o neurônio.
+- **Degrau**, **sigmoide** e **ReLU** são as ativações mais comuns; sem ativação, a rede não passa de uma reta.
+- Com duas entradas, um neurônio é uma **reta** que divide o plano.
+- Um **somador inversor** com um **comparador** é um neurônio analógico: peso = $R_f/R$.
+
+Mas quem escolhe os pesos? Na próxima aula, a máquina aprende sozinha: <LinkAula id="m32-ia-em-microcontroladores/03-como-uma-rede-aprende" />.

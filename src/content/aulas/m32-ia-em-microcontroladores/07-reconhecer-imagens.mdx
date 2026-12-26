@@ -1,0 +1,123 @@
+---
+titulo: Reconhecer imagens
+modulo: m32-ia-em-microcontroladores
+ordem: 7
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Calcular a memória de uma imagem pela resolução e pelo formato dos pixels
+  - Explicar a convolução, a ReLU e o agrupamento pelo máximo nas primeiras camadas de uma rede
+  - Diferenciar classificar uma imagem e detectar onde está o objeto
+  - Escolher a resolução, a iluminação e a posição da câmera para um modelo pequeno
+prerequisitos:
+  - m32-ia-em-microcontroladores/06-reconhecer-palavras
+  - m21-casa-inteligente/06-cameras
+tags: [visão computacional, câmera, convolução, rede convolucional, ReLU, pooling, PSRAM, detecção de pessoas]
+seguranca: nenhum
+---
+
+import Convolucao from '../../../lessons/m32/Convolucao.tsx';
+
+Uma câmera de R$ 50 na porta da garagem dispara o alarme toda vez que o vento balança a árvore: ela só sabe que os pixels mudaram. A mesma câmera, com um modelo de 250 kB rodando no próprio chip, responde a outra pergunta: **tem uma pessoa na imagem?** O vento, o gato e o farol do carro deixam de contar. Nesta aula você vê como um microcontrolador olha para uma foto.
+
+## A câmera e a memória
+
+<Model3D
+  part="camera-board"
+  annotations
+  caption="Placa Wi-Fi com câmera: o módulo blindado tem o processador, a flash e a PSRAM; a câmera, ligada por um cabo flexível, tem uma lente rosqueada sobre o sensor de imagem."
+/>
+
+O sensor de imagem é uma grade de fotodiodos, um por pixel, que você conheceu em <LinkAula id="m21-casa-inteligente/06-cameras" />. Para a IA embarcada, o que pesa é a **memória** de cada foto:
+
+$$
+\text{bytes} = \text{largura} \times \text{altura} \times \text{bytes por pixel}
+$$
+
+- Uma imagem de **96 × 96 em tons de cinza** (1 byte por pixel) tem 9.216 bytes. É o tamanho típico dos modelos de detecção de pessoa para microcontrolador.
+- Uma imagem de **320 × 240 colorida** em RGB565 (2 bytes por pixel) tem 153.600 bytes: mais da metade da RAM livre de um ESP32 comum. Por isso as placas com câmera trazem <Term id="psram">PSRAM</Term>, uma memória extra de alguns megabytes, mais lenta, ligada ao processador.
+
+O modelo quase nunca precisa da imagem grande. O programa captura numa resolução baixa, ou reduz, e converte para cinza. Menos pixels, menos memória e menos conta.
+
+## O filtro que desliza
+
+Uma <Term id="rede-convolucional">rede convolucional</Term> não olha a imagem inteira de uma vez. As primeiras camadas passam pequenos **filtros**, de 3 × 3 pixels, por toda a imagem. Em cada posição, o filtro multiplica os seus nove números pelos nove pixels embaixo dele e soma: é a <Term id="convolucao">convolução</Term>. Onde o desenho da imagem combina com o desenho do filtro, a soma é grande.
+
+Um filtro com −1 na coluna da esquerda e +1 na da direita responde a **bordas verticais**: escuro à esquerda, claro à direita. Outro, com as linhas trocadas, responde a bordas horizontais. Ninguém escolhe esses números: o treinamento ajusta os filtros, como ajusta os pesos. As redes descobrem sozinhas filtros de bordas, de cantos, de texturas.
+
+Depois da convolução vêm dois passos:
+
+- **ReLU:** zera as respostas negativas. Só fica o que "combina".
+- <Term id="agrupamento-maximo">Agrupamento pelo máximo</Term> (*max pooling*): de cada quadrado de 2 × 2, fica só o maior valor. A imagem cai para um quarto do tamanho, e o que importa passa a ser **se** a borda está ali, não o pixel exato.
+
+Empilhando camadas, cada uma olha para o resultado da anterior: bordas viram cantos, cantos viram formas (uma cabeça, um ombro), formas viram "pessoa". A última camada é a mesma das aulas anteriores: neurônios que dão uma confiança para cada classe.
+
+## Explore: passe um filtro pela imagem
+
+<Convolucao client:visible />
+
+Escolha a janela e passe o filtro de bordas verticais. Depois o de bordas horizontais. Desligue a ReLU e veja os valores negativos. Por fim, troque para a pessoa e para a escada com cada filtro.
+
+**O que você deve ter visto.** Na janela, o filtro vertical acende ao longo das três barras verticais e ignora as horizontais; o horizontal faz o contrário. Sem a ReLU, cada barra aparece duas vezes: positiva de um lado e negativa do outro, onde a borda vai do claro para o escuro. Depois do agrupamento, o mapa de 10 × 10 vira 5 × 5 e ainda mostra onde estão as barras. Na escada, o filtro diagonal responde ao longo dos degraus e quase nada fora deles. Cada filtro fez 900 multiplicações.
+
+## Classificar, detectar e contar
+
+- **Classificar:** "tem pessoa nesta imagem?" Uma resposta por foto. É o que cabe com folga num microcontrolador: modelos de cerca de 250 kB e 7 milhões de multiplicações, uma resposta por segundo num ESP32 comum (aula 32.1).
+- **Detectar:** "onde está cada pessoa?" Uma caixa em volta de cada uma. Modelos maiores, mais lentos; cabem nas placas com aceleração para redes, como o ESP32-S3.
+- **Contar ou acompanhar:** detectar quadro a quadro e ligar as caixas. Já é tarefa de processador maior.
+
+## Exemplo resolvido: a memória da câmera da garagem
+
+O projeto captura em 320 × 240 colorido, reduz para 96 × 96 em cinza e roda um modelo de detecção de pessoa que precisa de 100 kB de memória de trabalho.
+
+**1. A foto capturada.** $320 \times 240 \times 2 = 153.600$ bytes. Vai para a PSRAM.
+
+**2. A foto do modelo.** $96 \times 96 \times 1 = 9.216$ bytes.
+
+**3. O total na RAM interna.** $9{,}2 + 100 \approx 109$ kB, mais o resto do programa e o Wi-Fi. Cabe num ESP32 comum, com a foto grande na PSRAM.
+
+**4. A conta de um filtro.** Na imagem de 96 × 96, um filtro de 3 × 3 sem bordas cabe em $94 \times 94$ posições: $94^2 \times 9 = 79.524$ multiplicações. A rede usa dezenas de filtros por camada e várias camadas: daí os milhões.
+
+<RealCase title="O alarme que só tocava de dia">
+
+Um sítio instalou câmeras com detecção de pessoa no chip, para não receber alertas de animais. De dia, funcionava. À noite, nada. O modelo tinha sido treinado com fotos coloridas e bem iluminadas; à noite, a câmera passava para infravermelho, com imagem cinza, granulada e com sombras fortes. O instalador trocou o modelo por um treinado também com imagens noturnas em infravermelho, e pôs um refletor com sensor de presença na entrada. Os alertas noturnos voltaram, e os do gado continuaram de fora.
+
+</RealCase>
+
+## Erros comuns, segurança e privacidade
+
+- **Iluminação diferente do treino.** Contraluz, noite, infravermelho e reflexo de vidro mudam a imagem mais do que parece.
+- **Câmera longe demais.** Em 96 × 96 pixels, uma pessoa a 30 m ocupa poucos pixels. Posicione a câmera para o objeto ocupar boa parte da imagem.
+- **Esquecer a lente.** Lente suja ou fora de foco borra as bordas, e são as bordas que os filtros procuram.
+- **Privacidade.** Imagem de pessoa é dado pessoal. Aponte a câmera para a sua propriedade, não para a casa do vizinho nem para a rua além do necessário; sinalize o local; prefira modelos que decidem no chip e guardam só o alerta, não as fotos.
+- **Fonte fraca.** A placa com câmera puxa picos de corrente com o Wi-Fi e o LED de flash. Use fonte de 5 V com folga e fios curtos, ou a placa reinicia.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quantos bytes tem uma imagem de 160 × 120 em tons de cinza (1 byte por pixel)?", answer: 19200, tolerance: 1, unit: "bytes", explanation: "160 × 120 × 1 = 19.200 bytes." },
+    { type: 'numerica', prompt: "Um filtro de 3 × 3 passa por uma imagem de 12 × 12 sem bordas. Quantas posições ele ocupa?", answer: 100, tolerance: 0.5, explanation: "(12 − 2) × (12 − 2) = 100 posições, cada uma com 9 multiplicações." },
+    { type: 'numerica', prompt: "Um mapa de 10 × 10 passa por um agrupamento pelo máximo de 2 × 2. Quantos valores sobram?", answer: 25, tolerance: 0.5, explanation: "O mapa vira 5 × 5 = 25 valores." },
+    { type: 'multipla', prompt: "Quem escolhe os números dos filtros de uma rede convolucional?", options: [
+      { text: "O treinamento, como os outros pesos", correct: true, feedback: "As redes descobrem sozinhas filtros de bordas, cantos e texturas." },
+      { text: "O programador, um por um", feedback: "Só em exemplos didáticos como o da aula." },
+      { text: "A câmera", feedback: "A câmera só entrega os pixels." },
+    ] },
+    { type: 'multipla', prompt: "Por que placas com câmera costumam ter PSRAM?", options: [
+      { text: "Uma foto colorida de resolução média não cabe folgada na RAM interna", correct: true, feedback: "320 × 240 colorido já são 150 kB." },
+      { text: "Para guardar os pesos do modelo", feedback: "Os pesos ficam na flash." },
+      { text: "Para o Wi-Fi funcionar", feedback: "O Wi-Fi funciona sem PSRAM." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A memória de uma foto é **largura × altura × bytes por pixel**; modelos pequenos usam **96 × 96 em cinza**.
+- A **convolução** passa filtros de 3 × 3 pela imagem; a **ReLU** fica com o que combina; o **agrupamento** reduz o tamanho.
+- Camadas empilhadas vão de **bordas** a **formas** e a **classes**.
+- **Classificar** cabe com folga no chip; **detectar** pede placas com aceleração.
+- **Iluminação**, **distância** e **privacidade** decidem se o projeto funciona.
+
+Modelos e fotos ocupam memória e gastam energia. Na próxima aula, como fazer tudo caber: <LinkAula id="m32-ia-em-microcontroladores/08-caber-no-chip-e-na-bateria" />.

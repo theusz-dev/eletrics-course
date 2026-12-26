@@ -1,0 +1,143 @@
+---
+titulo: Como uma rede aprende
+modulo: m32-ia-em-microcontroladores
+ordem: 3
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar o treinamento como a busca dos pesos que diminuem o erro nos exemplos
+  - Descrever o gradiente descendente, a taxa de aprendizado e as épocas
+  - Separar dados de treino e de teste e explicar por que o teste nunca entra no treino
+  - Reconhecer o sobreajuste pela diferença entre o acerto no treino e no teste
+prerequisitos:
+  - m32-ia-em-microcontroladores/02-o-neuronio-artificial
+tags: [treinamento, gradiente descendente, taxa de aprendizado, época, sobreajuste, conjunto de teste, camada oculta, rede neural]
+seguranca: nenhum
+---
+
+import TreinoAoVivo from '../../../lessons/m32/TreinoAoVivo.tsx';
+
+Na aula anterior, você achou os pesos da pulseira mexendo nos controles até acertar. Com três números dá. Um modelo de palavra de comando tem 50 mil pesos; um de imagem, centenas de milhares. Ninguém ajusta isso na mão. O **treinamento** é um programa que faz esse ajuste sozinho, olhando os exemplos milhares de vezes, e é ele que separa "programar" de "ensinar".
+
+## Medir o erro
+
+Para melhorar, primeiro é preciso medir quanto o modelo erra. Para cada exemplo, o modelo dá uma confiança $p$ (de 0 a 1) de que é "defeito", e a resposta certa $y$ é 1 (defeito) ou 0 (normal). Uma medida muito usada é a **entropia cruzada**:
+
+$$
+E = -\big[\,y\,\ln p + (1 - y)\ln(1 - p)\,\big]
+$$
+
+Se o exemplo é defeito ($y = 1$) e o modelo diz $p = 0{,}9$, o erro é $-\ln 0{,}9 = 0{,}11$: pequeno. Se diz $p = 0{,}1$, o erro é $-\ln 0{,}1 = 2{,}3$: grande. A média sobre todos os exemplos é o número que o treinamento quer diminuir.
+
+## Descer o morro
+
+Imagine o erro como um terreno com morros e vales, em que cada direção é um peso. O treinamento começa num ponto qualquer (pesos sorteados) e quer chegar ao fundo de um vale. Sem enxergar o terreno inteiro, ele faz o que alguém faria no escuro: sente a inclinação do chão sob os pés e dá um passo para baixo.
+
+A inclinação é o **gradiente**: para cada peso, quanto o erro muda se aquele peso aumentar um pouquinho. O <Term id="gradiente-descendente">gradiente descendente</Term> atualiza todos os pesos de uma vez:
+
+$$
+w \leftarrow w - \eta\,\frac{\partial E}{\partial w}
+$$
+
+O número $\eta$ (eta) é a <Term id="taxa-de-aprendizado">taxa de aprendizado</Term>: o tamanho do passo. Passo pequeno demais, o treino demora uma eternidade. Passo grande demais, ele pula de um lado para o outro do vale e nunca desce. Cada passada por todos os exemplos de treino é uma <Term id="epoca">época</Term>.
+
+<DeepDive title="Como o computador calcula o gradiente de cada peso">
+
+Para um neurônio só com saída sigmoide e entropia cruzada, a conta fica curiosamente simples: a derivada do erro em relação a cada peso é
+
+$$
+\frac{\partial E}{\partial w_i} = (p - y)\,x_i
+$$
+
+o erro da saída vezes a entrada daquele peso. Numa rede com várias camadas, a mesma ideia é aplicada de trás para frente, camada por camada, com a regra da cadeia do cálculo: é a **retropropagação** (*backpropagation*). As bibliotecas de treino fazem isso automaticamente.
+
+</DeepDive>
+
+## Camadas: além da linha reta
+
+Um neurônio só separa com uma reta. Muitos problemas reais não são assim. Pense numa bomba d'água monitorada pela corrente do motor e pela vibração: o funcionamento normal fica numa região no meio; corrente demais (rotor travando), vibração demais (rolamento) e corrente de menos (bomba rodando sem água) são defeitos **em volta**. Nenhuma reta separa o meio das bordas.
+
+A solução é pôr uma **camada oculta** de neurônios entre a entrada e a saída. Cada neurônio oculto traça a sua reta; o neurônio de saída combina as respostas deles. Com quatro retas, dá para cercar uma região no meio. Uma <Term id="rede-neural">rede neural</Term> é isso: camadas de neurônios, cada uma recebendo as saídas da anterior.
+
+## Treino e teste
+
+Acertar os exemplos do treino não prova nada. Um modelo grande o bastante pode simplesmente **decorar** cada exemplo, inclusive os erros de anotação, e errar tudo que for novo. É como o aluno que decora as respostas da lista de exercícios e não sabe fazer a prova.
+
+Por isso os dados são divididos antes de começar:
+
+- **Treino:** o que o modelo vê e usa para ajustar os pesos.
+- **<Term id="conjunto-de-teste">Teste</Term>:** exemplos guardados que o modelo **nunca** vê durante o treino. Só servem para medir o acerto no fim.
+
+Quando o acerto no treino é bem maior que no teste, o modelo decorou em vez de aprender: é o <Term id="sobreajuste">sobreajuste</Term>. Os remédios são mais dados, um modelo menor ou parar o treino mais cedo.
+
+## Explore: treine uma rede ao vivo
+
+<TreinoAoVivo client:visible />
+
+Cada ponto é uma medição da bomba: verde normal, vermelho defeito. De propósito, 8 % das medições estão anotadas errado, como acontece quando alguém preenche a planilha com pressa.
+
+1. Com 120 exemplos, 4 neurônios e taxa 2, treine 2.000 épocas. Anote o acerto no treino e no teste.
+2. Recomece com "nenhum" neurônio oculto e treine de novo.
+3. Escolha 40 exemplos e 16 neurônios e treine 2.000 épocas.
+4. Volte para 120 exemplos e 4 neurônios, com taxa 20.
+
+**O que você deve ter visto.** (1) Com 4 neurônios, as regiões cercam o meio, e o acerto chega perto de 92 % no treino e 88 % no teste: o que sobra de erro são, em boa parte, as anotações erradas. (2) Sem camada oculta, a rede só traça uma reta e para perto de 77 % no treino e 72 % no teste, por mais que treine. (3) Com 40 exemplos e 16 neurônios, o treino chega a 100 % e o teste cai para perto de 69 %: as regiões fazem curvas estranhas para abraçar cada ponto, inclusive os anotados errado. É o sobreajuste. (4) Com taxa 20, o erro pula em vez de cair: o passo é grande demais.
+
+## Exemplo resolvido: um passo de gradiente
+
+Um neurônio com sigmoide tem $w = 0{,}5$, $b = 0$ e recebe um exemplo com $x = 2$, que é defeito ($y = 1$). Taxa $\eta = 0{,}1$.
+
+**1. A saída.** $z = 0{,}5 \cdot 2 + 0 = 1$; $p = \sigma(1) \approx 0{,}73$.
+
+**2. O gradiente do peso.** $(p - y)\,x = (0{,}73 - 1) \cdot 2 = -0{,}54$.
+
+**3. O passo.** $w \leftarrow 0{,}5 - 0{,}1 \cdot (-0{,}54) = 0{,}554$.
+
+**4. A conferência.** Agora $z = 1{,}108$ e $p \approx 0{,}75$: a confiança na resposta certa subiu. Repetido milhares de vezes, sobre todos os exemplos, isso é o treinamento.
+
+<RealCase title="O modelo que acertava 99 % e não servia">
+
+Uma pequena fábrica treinou um modelo para reconhecer peças com defeito pela câmera da esteira. No computador, 99 % de acerto. Na linha, errava quase metade. O problema: as fotos tinham sido divididas em treino e teste ao acaso, e cada peça tinha sido fotografada cinco vezes. Fotos quase iguais da mesma peça caíam no treino e no teste, e o teste media só a memória do modelo. Refeita a divisão por peça, o acerto honesto foi de 81 %. Com mais peças fotografadas e um modelo menor, chegou a 94 % na linha.
+
+</RealCase>
+
+## Erros comuns
+
+- **Medir o acerto nos dados de treino.** Só o teste diz como o modelo vai se sair no mundo.
+- **Deixar o teste vazar para o treino.** Fotos repetidas, a mesma pessoa nos dois grupos, o mesmo dia de gravação: o teste precisa ser realmente novo.
+- **Aumentar o modelo para resolver tudo.** Mais neurônios sem mais dados é receita de sobreajuste, e ainda gasta memória do chip.
+- **Usar uma taxa de aprendizado qualquer.** Se o erro sobe ou pula, diminua; se ele quase não se mexe, aumente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "O modelo diz p = 0,5 para um exemplo que é defeito (y = 1). Qual é a entropia cruzada desse exemplo?", answer: 0.693, tolerance: 0.01, explanation: "E = −ln 0,5 ≈ 0,693." },
+    { type: 'numerica', prompt: "Um peso vale 1,2, o gradiente do erro em relação a ele é 0,4 e a taxa de aprendizado é 0,5. Qual é o novo peso?", answer: 1, tolerance: 0.001, explanation: "w = 1,2 − 0,5 × 0,4 = 1,0." },
+    { type: 'multipla', prompt: "Um modelo acerta 99 % no treino e 70 % no teste. O que está acontecendo?", options: [
+      { text: "Sobreajuste: o modelo decorou os exemplos de treino", correct: true, feedback: "A diferença grande entre treino e teste denuncia." },
+      { text: "O modelo é pequeno demais", feedback: "Modelo pequeno demais erra também no treino." },
+      { text: "Está tudo bem", feedback: "No uso real, o acerto vai ficar perto dos 70 %." },
+    ] },
+    { type: 'multipla', prompt: "Por que um neurônio só não separa o funcionamento normal da bomba (no meio) dos defeitos (em volta)?", options: [
+      { text: "Porque um neurônio só traça uma reta, e uma reta não cerca uma região", correct: true, feedback: "É preciso uma camada oculta." },
+      { text: "Porque faltam dados", feedback: "Mesmo com dados infinitos, uma reta não cerca o meio." },
+      { text: "Porque a taxa de aprendizado é baixa", feedback: "A taxa muda a velocidade, não a forma da fronteira." },
+    ] },
+    { type: 'multipla', prompt: "O que é uma época?", options: [
+      { text: "Uma passada do treinamento por todos os exemplos de treino", correct: true, feedback: "Treinos usam de dezenas a milhares de épocas." },
+      { text: "Um teste do modelo na placa", feedback: "Isso é inferência." },
+      { text: "Uma camada da rede", feedback: "Camada é outra coisa." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Treinar é procurar os **pesos que diminuem o erro** nos exemplos, medido pela **entropia cruzada**.
+- O **gradiente descendente** dá passos morro abaixo; o tamanho do passo é a **taxa de aprendizado**; cada passada pelos dados é uma **época**.
+- Uma **camada oculta** deixa a rede separar formas que uma reta não separa.
+- Os dados de **teste** ficam de fora do treino e são a única medida honesta.
+- Treino alto e teste baixo é **sobreajuste**: mais dados, modelo menor.
+
+Os exemplos vêm de sensores. Na próxima aula, como transformar o que o sensor mede em algo que o modelo entenda: <LinkAula id="m32-ia-em-microcontroladores/04-do-sensor-ao-dado" />.
