@@ -18,7 +18,9 @@ seguranca: nenhum
 
 import EnergiaDoAno from '../../../lessons/m33/EnergiaDoAno.tsx';
 
-Na conta de luz, o kWh custa o mesmo de manhã e à noite, na seca e na chuva. Por trás dele, há rios descendo por turbinas do tamanho de uma casa no Paraná e ventos soprando em pás de 70 m no sertão do Rio Grande do Norte, tudo girando junto, na mesma cadência de 60 vezes por segundo. Esta trilha mostra como a água e o vento viram energia elétrica e como as usinas se mantêm afinadas com a rede. Ela para na saída da usina: o caminho pelas linhas de transmissão fica para outra trilha.
+Você acende a luz e não pensa de onde veio aquele kWh. Por trás dele há rios descendo por turbinas do tamanho de uma casa no Paraná e ventos soprando em pás de 70 m no sertão do Rio Grande do Norte. Tudo gira junto, na mesma cadência de 60 vezes por segundo.
+
+Esta trilha mostra como a água e o vento viram energia elétrica e como as usinas ficam afinadas com a rede. Ela para na saída da usina: o caminho pelas linhas de transmissão fica para outra trilha.
 
 ## De onde vem a energia do Brasil
 
@@ -51,6 +53,12 @@ $$
 E_{máx} = 100\,\text{MW} \times 8.760\,\text{h} = 876.000\,\text{MWh}
 $$
 
+<Callout type="dica" title="MW é velocidade, MWh é distância">
+  Pense na potência (MW) como a velocidade de um carro e na energia (MWh) como a distância que ele
+  percorre. Um carro capaz de 200 km/h não roda 200 km a cada hora se fica parado na garagem. A
+  analogia para aí: a usina não "gasta" nada parada, ela só deixa de entregar.
+</Callout>
+
 Nenhuma usina faz isso. A eólica depende do vento, a solar só gera de dia, a hidrelétrica depende da chuva e às vezes segura água no reservatório. A fração que ela entrega de verdade é o <Term id="fator-de-capacidade">fator de capacidade</Term>:
 
 $$
@@ -63,7 +71,9 @@ Valores típicos no Brasil: perto de 50 % numa hidrelétrica grande, de 40 % a 5
 
 <EnergiaDoAno client:visible />
 
-Comece com a hidrelétrica de 100 MW e anote a energia do ano. Depois escolha a eólica do Nordeste, compare com a pequena central a fio d'água e olhe em que meses cada uma é forte.
+1. Comece com a hidrelétrica de 100 MW e anote a energia do ano.
+2. Escolha a eólica do Nordeste. Quantas casas ela atende?
+3. Passe para a pequena central a fio d'água e compare os gráficos: em que meses cada uma é forte?
 
 **O que você deve ter visto.** A hidrelétrica de 100 MW entrega cerca de 438 GWh por ano (fator de 50 %). A eólica do Nordeste, 394 GWh, o bastante para umas 205 mil casas que gastam 160 kWh por mês. A pequena central a fio d'água, sem reservatório, acompanha o rio: forte de dezembro a abril, fraca de julho a outubro. A eólica do Nordeste faz o contrário: os ventos são mais fortes justamente de julho a novembro, a "safra dos ventos". Uma completa a outra, e o reservatório das grandes hidrelétricas guarda a água da época de chuva para os meses secos.
 
@@ -75,15 +85,17 @@ Usinas a fio d'água, como as dos grandes rios da Amazônia, quase não têm res
 
 ## Exemplo resolvido: o fator de capacidade de um parque
 
-Um parque eólico de 30 aerogeradores de 4,2 MW gerou 520.000 MWh num ano.
+**Dados:** um parque eólico de 30 aerogeradores de 4,2 MW gerou 520.000 MWh num ano. Qual é o fator de capacidade, e quantas casas de 160 kWh por mês ele atende?
 
-**1. Potência instalada.** $30 \times 4{,}2 = 126$ MW.
+**1. Potência instalada.** $30 \times 4{,}2\,\text{MW} = 126\,\text{MW}$.
 
-**2. Máximo possível no ano.** $126 \times 8.760 = 1.103.760$ MWh.
+**2. Máximo possível no ano.** $126\,\text{MW} \times 8.760\,\text{h} = 1.103.760\,\text{MWh}$.
 
 **3. Fator de capacidade.** $520.000 / 1.103.760 \approx 0{,}47$, ou 47 %. Um bom parque do Nordeste.
 
-**4. Casas atendidas.** Uma casa de 160 kWh por mês gasta 1.920 kWh por ano. $520.000.000 / 1.920 \approx 271$ mil casas.
+**4. Casas atendidas.** Uma casa de 160 kWh por mês gasta 1.920 kWh por ano. $520.000.000\,\text{kWh} / 1.920\,\text{kWh} \approx 271$ mil casas.
+
+**Conferência.** 47 % está na faixa típica do Nordeste (40 % a 50 %). No Explore, a eólica de 100 MW, com fator de 45 %, atende umas 205 mil casas. Com 126 MW e 47 %: 205 mil × 1,26 × 47/45 ≈ 270 mil. Bate.
 
 <RealCase title="A seca de 2021">
 
@@ -102,8 +114,8 @@ Em 2021, a chuva nas bacias do Sudeste e do Centro-Oeste foi das menores em déc
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Uma usina solar de 50 MW tem fator de capacidade de 22 %. Quantos GWh ela gera por ano?", answer: 96.36, tolerance: 0.5, unit: "GWh", explanation: "50 MW × 8.760 h × 0,22 = 96.360 MWh, ou cerca de 96 GWh." },
-    { type: 'numerica', prompt: "Uma pequena hidrelétrica de 20 MW gerou 96.360 MWh no ano. Qual é o fator de capacidade, em %?", answer: 55, tolerance: 0.5, unit: "%", explanation: "96.360 / (20 × 8.760) = 0,55, ou 55 %." },
+    { type: 'numerica', prompt: "Uma usina solar de 50 MW tem fator de capacidade de 22 %. Quantos GWh ela gera por ano?", answer: 96.36, tolerance: 0.02, unit: "GWh", explanation: "50 MW × 8.760 h × 0,22 = 96.360 MWh, ou cerca de 96 GWh." },
+    { type: 'numerica', prompt: "Uma pequena hidrelétrica de 20 MW gerou 96.360 MWh no ano. Qual é o fator de capacidade, em %?", answer: 55, tolerance: 0.02, unit: "%", explanation: "96.360 / (20 × 8.760) = 0,55, ou 55 %." },
     { type: 'multipla', prompt: "Por que as eólicas do Nordeste combinam bem com as hidrelétricas do Sudeste?", options: [
       { text: "Porque o vento é mais forte justamente nos meses de seca dos rios", correct: true, feedback: "A safra dos ventos vai de julho a novembro, quando os rios estão baixos." },
       { text: "Porque as eólicas são mais baratas", feedback: "Pode ser, mas o motivo da combinação é o calendário oposto." },

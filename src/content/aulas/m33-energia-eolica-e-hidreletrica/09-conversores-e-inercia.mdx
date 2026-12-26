@@ -38,7 +38,9 @@ em que $s$ é a parte da geração que vem por conversores.
 
 <InerciaSintetica client:visible />
 
-Comece com 60 % da geração por conversores e compare com a linha tracejada, a rede só com máquinas girando. Suba para 80 %. Depois ligue a resposta rápida dos conversores e repita.
+1. Comece com 60 % da geração por conversores e compare com a linha tracejada, a rede só com máquinas girando.
+2. Suba para 80 %. A frequência chega ao corte de carga?
+3. Ligue a resposta rápida dos conversores, ainda com 80 %. Onde fica o ponto mais baixo agora?
 
 **O que você deve ter visto.** Com 60 %, a inércia efetiva cai de 4 para 1,6 s: a frequência começa a cair a 0,70 Hz/s, duas vezes e meia mais rápido, e o nadir desce para 58,9 Hz, contra 59,55 Hz na rede só de máquinas. Com 80 %, a queda é tão rápida e a reserva nas máquinas tão pequena que a frequência chega a 58,5 Hz e o corte de carga atua. Ligando a resposta rápida, os conversores injetam potência extra em frações de segundo e o nadir volta para perto de 59,5 Hz, mesmo com 80 %.
 
@@ -50,7 +52,16 @@ A <Term id="inercia-sintetica">inércia sintética</Term>, ou resposta rápida d
 - **Na usina solar**, só se ela estiver trabalhando abaixo do máximo, com folga guardada de propósito.
 - **Na bateria**, de sobra: ela responde em milissegundos, nos dois sentidos.
 
-Um passo além são os conversores **formadores de rede** (grid forming), que, em vez de seguir a tensão da rede, se comportam como uma fonte de tensão com a sua própria referência de frequência, como uma máquina síncrona virtual. Eles respondem no mesmo instante em que a frequência muda e conseguem até energizar uma rede vazia. Outra solução, bem antiga, é o **compensador síncrono**: um gerador síncrono sem turbina, girando solto ligado à rede, que entrega inércia e potência reativa. Usinas térmicas desativadas às vezes têm o gerador reaproveitado assim.
+Um passo além são os conversores **formadores de rede** (grid forming). Em vez de seguir a tensão da rede, eles se comportam como uma fonte de tensão com a sua própria referência de frequência, como uma máquina síncrona virtual. Respondem no mesmo instante em que a frequência muda e conseguem até energizar uma rede vazia.
+
+Outra solução, bem antiga, é o **compensador síncrono**: um gerador síncrono sem turbina, girando solto ligado à rede, que entrega inércia e potência reativa. Usinas térmicas desativadas às vezes têm o gerador reaproveitado assim.
+
+| Solução | Resposta | De onde vem a energia |
+| --- | --- | --- |
+| Inércia sintética | Frações de segundo, por pouco tempo | Rotação do aerogerador ou folga guardada |
+| Bateria | Milissegundos | A própria carga da bateria |
+| Formador de rede | Instantânea | Bateria, rotor ou folga por trás do conversor |
+| Compensador síncrono | Instantânea | Massa girando, como numa usina |
 
 ## O que a rede pede dos parques
 
@@ -70,11 +81,11 @@ E os modelos de simulação que cada parque entrega ao ONS precisam representar 
 
 ## Exemplo resolvido: a rede do domingo
 
-Uma rede tem 80 GW de carga; as máquinas síncronas têm $H = 4$ s. Num domingo, 70 % da geração vem por conversores. Uma usina de 3.000 MW desarma.
+**Dados:** uma rede tem 80 GW de carga, e as máquinas síncronas têm $H = 4$ s. Num domingo, 70 % da geração vem por conversores sem resposta rápida. Uma usina de 3.000 MW desarma. Com que taxa a frequência começa a cair?
 
 **1. Inércia efetiva.** $4 \times (1 - 0{,}7) = 1{,}2$ s.
 
-**2. Taxa de queda inicial.** $\Delta P = 3.000/80.000 = 0{,}0375$. $df/dt = -0{,}0375 \times 60/(2 \times 1{,}2) \approx -0{,}94$ Hz/s.
+**2. Taxa de queda inicial.** $\Delta P = 3.000/80.000 = 0{,}0375$. $df/dt = -0{,}0375 \times 60\,\text{Hz}/(2 \times 1{,}2\,\text{s}) \approx -0{,}94\,\text{Hz/s}$.
 
 **3. Comparação.** Com só máquinas síncronas, 0,28 Hz/s. A frequência cai mais de três vezes mais rápido. Proteções que medem a taxa de variação da frequência, comuns em geração distribuída, podem desligar ainda mais usinas se o ajuste delas for apertado demais.
 

@@ -29,7 +29,9 @@ O <Term id="gerador-sincrono">gerador síncrono</Term> de uma hidrelétrica é u
 - **Rotor.** Um aro preso ao eixo por braços (a "aranha"), com os polos em volta. Nas hidrelétricas os polos são **salientes**: cada um é um núcleo de aço que se projeta para fora, com a sua bobina de campo. Como a máquina gira devagar, precisa de muitos polos.
 - **Excitação.** A corrente contínua que alimenta as bobinas dos polos. Ela entra por anéis coletores ou vem de um gerador auxiliar no próprio eixo, com diodos girando junto. O regulador de tensão controla essa corrente.
 
-<Model3D part="hydro-generator" annotations explode caption="Gerador de hidrelétrica com o rotor erguido: estator com as cabeças de bobina e rotor de polos salientes, cada um com a sua bobina de campo." />
+<Model3D part="hydro-generator" annotations explode caption="Gerador de hidrelétrica com o rotor erguido acima do estator." />
+
+Gire o modelo e ache três coisas: um polo saliente com a sua bobina, as cabeças de bobina do estator e os anéis coletores, por onde entra a corrente de campo. Depois mude o número de polos: quanto mais polos, mais devagar o rotor pode girar para dar os mesmos 60 Hz.
 
 O campo girando induz nas três bobinas do estator três senoides defasadas de 120°, na frequência $f = p\,n/120$ (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />).
 
@@ -64,7 +66,10 @@ $$
 
 <GeradorNaRede client:visible />
 
-Comece com 560 MW e $E = 1{,}5$ pu. Anote o ângulo e o reativo. Baixe $E$ até o reativo zerar. Depois baixe até 1,0 pu. Por fim, com $E = 1{,}1$, suba a potência da turbina até o fim.
+1. Comece com 560 MW e $E = 1{,}5$ pu. Anote o ângulo e o reativo.
+2. Baixe a corrente de campo até o reativo zerar. A potência ativa mudou?
+3. Baixe até $E = 1{,}0$ pu. O que aconteceu com o ângulo?
+4. Com $E = 1{,}1$ pu, suba a potência da turbina até o fim. Em que ponto o gerador perde o sincronismo?
 
 **O que você deve ter visto.** Com 560 MW (0,8 pu) e $E = 1{,}5$, o ângulo é de 32° e o gerador entrega uns 188 Mvar: sobre-excitado. Com $E = 1{,}28$ o reativo zera e o fator de potência é 1. Com $E = 1{,}0$ o ângulo sobe para 53° e o gerador absorve 280 Mvar: subexcitado. Com $E = 1{,}1$, o máximo é 770 MW; acima disso, o gerador perde o sincronismo. Quanto mais forte o campo, mais folga até o limite.
 
@@ -78,7 +83,7 @@ Geradores de polos salientes têm duas reatâncias diferentes, uma no eixo dos p
 
 ## Exemplo resolvido
 
-Um gerador de 300 MVA trabalha com $X_s = 1$ pu, entregando 240 MW à rede, com tensão de 1 pu. O operador quer que ele entregue 90 Mvar.
+**Dados:** um gerador de 300 MVA, com $X_s = 1$ pu, entrega 240 MW a uma rede com tensão de 1 pu. O operador quer que ele entregue também 90 Mvar. Que campo $E$ isso pede, e quanta folga sobra até o limite?
 
 **1. Em pu.** $P = 240/300 = 0{,}8$ e $Q = 90/300 = 0{,}3$.
 
@@ -86,7 +91,9 @@ Um gerador de 300 MVA trabalha com $X_s = 1$ pu, entregando 240 MW à rede, com 
 
 **3. O ângulo.** $\text{sen}\,\delta = P X_s/(E V) = 0{,}8/1{,}53 = 0{,}52$, ou $\delta \approx 31°$.
 
-**4. A folga.** Com esse campo, o máximo é $1{,}53 \times 300 = 458$ MW. Com 240 MW, a máquina está bem longe do limite.
+**4. A folga.** Com esse campo, o máximo é $1{,}53 \times 300\,\text{MVA} \approx 458\,\text{MW}$. Com 240 MW, a máquina está bem longe do limite.
+
+**Conferência.** Volte ao reativo pela fórmula, com os valores sem arredondar ($E = 1{,}526$ pu e $\delta = 31{,}6°$): $Q = 1{,}526 \times \cos 31{,}6° - 1 \approx 0{,}30$ pu, ou 90 Mvar. Bate com o pedido.
 
 <RealCase title="O gerador que segurava a tensão da cidade">
 
@@ -105,7 +112,7 @@ Uma cidade no fim de uma linha longa tinha tensão baixa todo fim de tarde, quan
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um gerador com E = 1,4 pu, X = 1 pu, ligado a V = 1 pu, entrega 0,7 pu. Qual é o ângulo de carga, em graus?", answer: 30, tolerance: 0.5, unit: "°", explanation: "sen δ = 0,7 × 1 / (1,4 × 1) = 0,5, então δ = 30°." },
+    { type: 'numerica', prompt: "Um gerador com E = 1,4 pu, X = 1 pu, ligado a V = 1 pu, entrega 0,7 pu. Qual é o ângulo de carga, em graus?", answer: 30, tolerance: 0.02, unit: "°", explanation: "sen δ = 0,7 × 1 / (1,4 × 1) = 0,5, então δ = 30°." },
     { type: 'numerica', prompt: "Com E = 1,2 pu, X = 1 pu e V = 1 pu, qual é a maior potência que o gerador segura, em pu?", answer: 1.2, tolerance: 0.01, unit: "pu", explanation: "Pmáx = E·V/X = 1,2 pu. Acima disso, perde o sincronismo." },
     { type: 'multipla', prompt: "O operador aumenta a corrente de campo de um gerador ligado à rede. O que acontece?", options: [
       { text: "O gerador passa a entregar mais reativo e o ângulo diminui", correct: true, feedback: "A potência ativa, que vem da turbina, fica igual." },
