@@ -52,6 +52,11 @@ $$
 
 Por isso os satélites usam baterias bem maiores do que um eclipse pede, e descarregam pouco em cada volta: tipicamente 10 % a 30 %.
 
+<Callout type="dica" title="A bateria morre pela profundidade">
+  Metade da profundidade de descarga, quatro vezes mais ciclos. Por isso se escolhe a bateria pela
+  descarga de cada eclipse, e não só pela energia que ela guarda.
+</Callout>
+
 ## Explore: seis voltas na vida da bateria
 
 <BateriaNaOrbita client:visible />
@@ -70,7 +75,11 @@ Um CubeSat 3U a 500 km gasta 4 W em média, inclusive na sombra. A missão dura 
 
 **3. A profundidade que aguenta isso.** Da regra, $\text{DoD} = \sqrt{1.000/16.700} \approx 0{,}245$: até uns 24 %.
 
-**4. A capacidade.** $2{,}38/0{,}245 \approx 9{,}7$ Wh, no mínimo. Com folga para o envelhecimento e para as passagens com o rádio ligado, 20 Wh ou mais. Muitos 3U usam quatro células cilíndricas de lítio, duas em série e duas em paralelo (2S2P): uns 7,2 V e 6 Ah, mais de 40 Wh, e a descarga por volta fica perto de 6 %.
+**4. A capacidade.** $2{,}38/0{,}245 \approx 9{,}7$ Wh, no mínimo.
+
+**Conferência.** Com 9,7 Wh, cada eclipse tira $2{,}38/9{,}7 \approx 24$ %, e a regra dá $1.000/0{,}245^2 \approx 16.700$ ciclos: exatamente os 3 anos.
+
+**5. A folga.** Com folga para o envelhecimento e para as passagens com o rádio ligado, use 20 Wh ou mais. Muitos 3U usam quatro células cilíndricas de lítio, duas em série e duas em paralelo (2S2P): uns 7,2 V e 6 Ah, mais de 40 Wh, e a descarga por volta fica perto de 6 %.
 
 ## O frio
 
@@ -87,15 +96,15 @@ Satélites que já cumpriram a missão costumam morrer assim: depois de anos de 
 - **Dimensionar pela energia de um eclipse só.** A bateria dura pela **profundidade** de cada ciclo, não pela capacidade.
 - **Esquecer o aquecedor e o frio.** Carregar lítio gelado estraga a célula; o aquecedor entra na conta da sombra.
 - **Achar que bateria maior resolve falta de sol.** Se a sobra ao sol não cobre o eclipse, a carga desce de qualquer jeito.
-- **Testar a bateria do CubeSat sem proteção.** Na bancada, as células de lítio do satélite são as mesmas da bicicleta elétrica: use BMS, fusível e um carregador de lítio, nunca uma fonte sem limite de corrente.
+- **Testar a bateria do CubeSat sem proteção.** Na bancada, as células de lítio do satélite são as mesmas da bicicleta elétrica: use BMS, fusível e um carregador de lítio, nunca uma fonte sem limite de corrente. Não carregue célula gelada nem célula estufada.
 
 ## Exercícios
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um satélite gasta 6 W e fica 36 minutos na sombra a cada volta. Quanta energia a bateria entrega por eclipse?", answer: 3.6, tolerance: 0.05, unit: "Wh", explanation: "6 × 36/60 = 3,6 Wh." },
-    { type: 'numerica', prompt: "Com uma bateria de 30 Wh, qual é a profundidade de descarga desse eclipse, em porcentagem?", answer: 12, tolerance: 0.5, unit: "%", explanation: "3,6 ÷ 30 = 0,12 = 12 %." },
-    { type: 'numerica', prompt: "Pela regra N ≈ 1.000/DoD², quantos ciclos dura uma bateria que descarrega 25 % por volta?", answer: 16000, tolerance: 100, unit: "ciclos", explanation: "1.000 ÷ 0,25² = 1.000 ÷ 0,0625 = 16.000 ciclos." },
+    { type: 'numerica', prompt: "Um satélite gasta 6 W e fica 36 minutos na sombra a cada volta. Quanta energia a bateria entrega por eclipse?", answer: 3.6, tolerance: 0.02, unit: "Wh", explanation: "6 × 36/60 = 3,6 Wh." },
+    { type: 'numerica', prompt: "Com uma bateria de 30 Wh, qual é a profundidade de descarga desse eclipse, em porcentagem?", answer: 12, tolerance: 0.02, unit: "%", explanation: "3,6 ÷ 30 = 0,12 = 12 %." },
+    { type: 'numerica', prompt: "Pela regra N ≈ 1.000/DoD², quantos ciclos dura uma bateria que descarrega 25 % por volta?", answer: 16000, tolerance: 0.02, unit: "ciclos", explanation: "1.000 ÷ 0,25² = 1.000 ÷ 0,0625 = 16.000 ciclos." },
     { type: 'multipla', prompt: "A bateria de um satélite desce um pouco a cada volta, mesmo cheia no começo. O que trocar primeiro?", options: [
       { text: "Gerar mais ou consumir menos: a sobra ao sol não cobre o eclipse", correct: true, feedback: "Bateria maior só adia o dia em que ela esvazia." },
       { text: "Uma bateria com o dobro da capacidade", feedback: "Ela vai descer do mesmo jeito, só mais devagar." },

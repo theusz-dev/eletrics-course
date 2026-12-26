@@ -49,10 +49,27 @@ $$
 
 com tudo em decibéis, $P_{rx}$ o sinal recebido em dBm e $R_b$ a taxa em bits por segundo. Cada vez que a taxa multiplica por 10, cada bit recebe 10 vezes menos energia, e o Eb/N0 cai 10 dB. Modulações simples, com um pouco de correção de erros, funcionam bem a partir de uns 10 dB, típico. E, como sempre, com margem: aqui, pelo menos 3 dB.
 
+<Callout type="dica" title="A troca que manda no enlace">
+  Dez vezes mais bits por segundo pedem 10 dB a mais de sinal. Se falta sinal, baixe a taxa, use
+  uma antena maior ou espere uma passagem mais alta.
+</Callout>
+
 ## A conta inteira
 
 $$
-P_{rx} = P_{tx} + G_{tx} - L_{espaço\ livre} - L_{extras} + G_{rx}
+\begin{aligned}
+P_{rx} = {} &P_{tx} + G_{tx} + G_{rx} \\
+  &- L_{\text{espaço livre}} - L_{\text{extras}}
+\end{aligned}
+$$
+
+com $P_{tx}$ a potência do transmissor em dBm, $G_{tx}$ e $G_{rx}$ os ganhos das antenas do satélite e da estação em dBi, e as perdas em dB. A perda no espaço livre é a mesma da aula de propagação, com $d$ em quilômetros e $f$ em megahertz:
+
+$$
+\begin{aligned}
+L_{\text{espaço livre}} = {} &20\log_{10} d \\
+  &+ 20\log_{10} f + 32{,}44
+\end{aligned}
 $$
 
 As perdas extras juntam a polarização (o dipolo do satélite irradia polarização linear, a antena da estação recebe <Term id="polarizacao-circular">polarização circular</Term> e perde 3 dB, mas não perde tudo quando o satélite gira), o apontamento e a atmosfera. Usamos 3 dB no total.
@@ -63,27 +80,55 @@ As perdas extras juntam a polarização (o dipolo do satélite irradia polariza�
 
 Comece com o padrão: UHF, dipolo no satélite, yagi cruzada na estação, 1 W, satélite a 10° de elevação, 9,6 kbit/s. Depois troque a estação pela antena vertical simples, e leve a elevação a 90°. Volte para a yagi a 10° e suba a taxa para 100 kbit/s. Por fim, escolha a banda X, a antena de placa, a parabólica de 3 m, 2 W e 10 Mbit/s, e procure a elevação em que o enlace fecha.
 
-**O que você deve ter visto.** O padrão fecha com 12 dB de margem: o sinal chega com −110 dBm e o Eb/N0 é de 22 dB. Com a antena vertical, a 10° falta 1 dB; a 90°, a vertical funciona, com quase 10 dB de margem. Com 100 kbit/s na yagi, a margem cai para 1,8 dB: no limite. Na banda X, a 10 Mbit/s, a 10° ainda falta 1 dB, e o enlace só fecha com folga a partir de uns 25° (a 30°, com 4,4 dB de margem). Uma passagem alta na banda X traz centenas de megabytes; em UHF, meio megabyte.
+**O que você deve ter visto.**
+
+- **Padrão:** fecha com 12 dB de margem. O sinal chega com −110 dBm e o Eb/N0 é de 22 dB.
+- **Antena vertical:** a 10°, falta 1 dB; a 90°, funciona, com quase 10 dB de margem.
+- **Yagi a 100 kbit/s:** a margem cai para 1,8 dB, no limite.
+- **Banda X a 10 Mbit/s:** a 10° ainda falta 1 dB. O enlace só fecha a partir de uns 25° (a 30°, com 4,4 dB de margem).
+
+Uma passagem alta na banda X traz centenas de megabytes; em UHF, meio megabyte.
 
 ## Exemplo resolvido: o 3U da universidade
 
 Um CubeSat a 500 km transmite 1 W (30 dBm) em 437 MHz por um dipolo (0 dBi). A estação tem uma yagi cruzada de 13 dBi. Satélite a 10° de elevação, 9,6 kbit/s.
 
-**1. A distância.** $d = \sqrt{6.871^2 - (6.371\cos 10°)^2} - 6.371 \sin 10° \approx 2.801 - 1.106 = 1.695$ km.
+**1. A distância.**
+
+$$
+\begin{aligned}
+d &= \sqrt{6.871^2 - (6.371\cos 10°)^2} \\
+  &\quad - 6.371 \sin 10° \\
+  &\approx 2.801 - 1.106 = 1.695\ \text{km}
+\end{aligned}
+$$
 
 **2. A perda no espaço livre.**
 
 $$
-L = 20\log_{10} 1.695 + 20\log_{10} 437 + 32{,}44 = 64{,}6 + 52{,}8 + 32{,}4 \approx 149{,}8\ \text{dB}
+\begin{aligned}
+L &= 20\log_{10} 1.695 + 20\log_{10} 437 + 32{,}44 \\
+  &= 64{,}6 + 52{,}8 + 32{,}4 \approx 149{,}8\ \text{dB}
+\end{aligned}
 $$
 
 **3. O sinal recebido.** $30 + 0 - 149{,}8 - 3 + 13 = -109{,}8$ dBm.
 
-**4. O Eb/N0.** $-109{,}8 + 171{,}6 - 10\log_{10} 9.600 = -109{,}8 + 171{,}6 - 39{,}8 = 22{,}0$ dB.
+**4. O Eb/N0.** Com $N_0 = -171{,}6$ dBm/Hz e $10\log_{10} 9.600 \approx 39{,}8$:
+
+$$
+\begin{aligned}
+E_b/N_0 &= P_{rx} - N_0 - 10\log_{10} 9.600 \\
+        &= -109{,}8 + 171{,}6 - 39{,}8 \\
+        &= 22{,}0\ \text{dB}
+\end{aligned}
+$$
 
 **5. A margem.** $22 - 10 = 12$ dB. Sobra para o satélite girar, a antena balançar e alguém passar na frente.
 
-**6. Os dados de uma passagem.** Acima de 10°, uma passagem bem alta dura uns 7,4 minutos: $9.600 \cdot 443/8 \approx 530$ kB.
+**6. Os dados de uma passagem.** Acima de 10°, uma passagem bem alta dura uns 7,4 minutos (443 s): $9.600 \cdot 443/8 \approx 530$ kB.
+
+**Conferência.** No explorador, a configuração padrão mostra os mesmos −110 dBm, 22 dB de Eb/N0 e 12 dB de margem.
 
 ## Faixas e antenas
 
@@ -113,8 +158,8 @@ Várias universidades brasileiras montaram <Term id="estacao-terrena">estações
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Qual é a perda no espaço livre até um satélite a 1.000 km, em 437 MHz? Use L = 20 log d + 20 log f + 32,44, com d em km e f em MHz.", answer: 145.2, tolerance: 0.2, unit: "dB", explanation: "60 + 52,8 + 32,44 ≈ 145,2 dB." },
-    { type: 'numerica', prompt: "O sinal chega com −110 dBm, o ruído é de −171,6 dBm/Hz e a taxa é de 1.200 bit/s. Qual é o Eb/N0?", answer: 30.8, tolerance: 0.2, unit: "dB", explanation: "−110 + 171,6 − 10 log 1.200 = −110 + 171,6 − 30,8 = 30,8 dB." },
+    { type: 'numerica', prompt: "Qual é a perda no espaço livre até um satélite a 1.000 km, em 437 MHz? Use L = 20 log d + 20 log f + 32,44, com d em km e f em MHz.", answer: 145.2, tolerance: 0.003, unit: "dB", explanation: "60 + 52,8 + 32,44 ≈ 145,2 dB." },
+    { type: 'numerica', prompt: "O sinal chega com −110 dBm, o ruído é de −171,6 dBm/Hz e a taxa é de 1.200 bit/s. Qual é o Eb/N0?", answer: 30.8, tolerance: 0.01, unit: "dB", explanation: "−110 + 171,6 − 10 log 1.200 = −110 + 171,6 − 30,8 = 30,8 dB." },
     { type: 'multipla', prompt: "Um enlace tem 5 dB de margem a 9,6 kbit/s. O que acontece se a taxa subir para 96 kbit/s?", options: [
       { text: "A margem cai para −5 dB e o enlace deixa de funcionar", correct: true, feedback: "Dez vezes a taxa, 10 dB a menos de Eb/N0." },
       { text: "Nada muda, a potência é a mesma", feedback: "A potência se divide entre dez vezes mais bits." },
@@ -125,7 +170,7 @@ Várias universidades brasileiras montaram <Term id="estacao-terrena">estações
       { text: "Porque a polarização circular tem 10 dB a mais de ganho", feedback: "Ela não cria ganho; troca o risco de perder tudo por 3 dB fixos." },
       { text: "Porque a ionosfera exige", feedback: "A ionosfera gira a polarização um pouco em VHF, o que reforça a escolha, mas o motivo principal é o giro do satélite." },
     ] },
-    { type: 'numerica', prompt: "Uma estação tem temperatura de ruído de 1.000 K. Qual é o N0, em dBm/Hz?", answer: -168.6, tolerance: 0.2, unit: "dBm/Hz", explanation: "−198,6 + 10 log 1.000 = −198,6 + 30 = −168,6 dBm/Hz." },
+    { type: 'numerica', prompt: "Uma estação tem temperatura de ruído de 1.000 K. Qual é o N0, em dBm/Hz?", answer: -168.6, tolerance: 0.002, unit: "dBm/Hz", explanation: "−198,6 + 10 log 1.000 = −198,6 + 30 = −168,6 dBm/Hz." },
   ]}
 />
 
