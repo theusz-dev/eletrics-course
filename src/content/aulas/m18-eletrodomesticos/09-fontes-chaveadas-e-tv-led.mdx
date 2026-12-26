@@ -23,13 +23,8 @@ A TV tem som, troca de canal e obedece ao controle, mas a tela está preta. Apag
 
 Uma TV é uma placa principal, uma tela e uma <Term id="fonte-chaveada">fonte chaveada</Term>. O que você aprender na fonte dela vale para o monitor, o computador, o carregador e a central de portão mais moderna.
 
-<Callout type="seguranca-rede">
-  Metade da fonte está ligada direto à rede. O capacitor grande guarda cerca de 180 V em 127 V, e 311 V em
-  220 V, mesmo fora da tomada. Tire o plugue, deixe-o à vista, meça e descarregue esse capacitor com um
-  resistor antes de tocar na placa. Medir com a TV aberta e ligada é serviço para quem tem treinamento,
-  com transformador isolador e DR. Se for mexer na tomada, desligue o disjuntor, sinalize o quadro e
-  confira a ausência de tensão. Nunca trabalhe sozinho em rede energizada, e chame um profissional
-  habilitado quando não tiver segurança.
+<Callout type="perigo" title="Nesta placa">
+  Metade da fonte está ligada direto à rede. O capacitor grande guarda cerca de 180 V em 127 V, e 311 V em 220 V, mesmo fora da tomada. Tire o plugue, meça e descarregue esse capacitor com um resistor antes de tocar na placa. Medir com a TV aberta e ligada é serviço para quem tem treinamento, com transformador isolador e DR.
 </Callout>
 
 ## Lado quente e lado frio
@@ -37,7 +32,7 @@ Uma TV é uma placa principal, uma tela e uma <Term id="fonte-chaveada">fonte ch
 A fonte faz quatro coisas em seguida:
 
 1. **Retifica** a rede. O capacitor grande fica com a tensão de pico, 180 V em 127 V.
-2. **Pica** essa tensão com um <Term id="mosfet">MOSFET</Term>, dezenas de milhares de vezes por segundo.
+2. **Liga e desliga** essa tensão com um <Term id="mosfet">MOSFET</Term>, dezenas de milhares de vezes por segundo. É isso que dá o nome de "chaveada".
 3. **Transforma** os pulsos num transformador pequeno. A frequência alta é o que permite ele ser pequeno.
 4. **Retifica e filtra** de novo, com capacitores de baixa <Term id="esr">ESR</Term>, para entregar 5 V, 12 V ou 24 V.
 
@@ -87,6 +82,8 @@ Os LEDs da luz de fundo ficam **em série**. Numa barra com 40 LEDs de 3 V, o dr
 Com 5 V firmes e nenhum PS_ON, a fonte está esperando uma ordem que não vem. O defeito é da placa principal.
 
 ## Na bancada: quatro TVs
+
+Para cada TV, olhe primeiro o LED vermelho e diga em voz alta qual foi o último passo da sequência acima que aconteceu. Só então escolha as verificações.
 
 <Diagnostico client:visible aparelho="tv" />
 

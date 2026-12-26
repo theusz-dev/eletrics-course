@@ -23,13 +23,8 @@ O ferro de passar que ontem funcionava hoje não esquenta. A cafeteira ficou esq
 
 Quem entende um deles sabe procurar o defeito nos três. E a maior parte da procura é feita com o aparelho **fora da tomada**, só com o multímetro.
 
-<Callout type="seguranca-rede">
-  Tire o plugue da tomada antes de abrir e espere o aparelho esfriar. Desligar no botão não basta,
-  porque um dos fios continua ligado à rede. Todas as medidas de resistência desta aula são feitas com
-  o plugue na sua mão ou em cima da bancada, à vista. Se for mexer na tomada, desligue o disjuntor,
-  sinalize o quadro e confira a ausência de tensão com um instrumento que você acabou de testar numa
-  tomada energizada. Nunca trabalhe sozinho em rede energizada, e chame um profissional habilitado
-  quando não tiver segurança.
+<Callout type="perigo" title="Neste aparelho">
+  Tire o plugue da tomada e espere esfriar antes de abrir. Todas as medidas desta aula são feitas com o plugue na sua mão ou à vista, em cima da bancada.
 </Callout>
 
 ## Por dentro do ferro
@@ -99,7 +94,10 @@ $$
 em que $V$ é a tensão da etiqueta, em volts, e $P$ é a potência, em watts. O resultado sai em ohms. Para um ferro de 127 V e 1.200 W:
 
 $$
-R = \frac{127^2}{1200} \approx 13{,}4\,\Omega \qquad I = \frac{P}{V} = \frac{1200}{127} \approx 9{,}4\,\text{A}
+\begin{aligned}
+R &= \frac{127^2}{1{.}200} \approx 13{,}4\,\Omega \\
+I &= \frac{P}{V} = \frac{1{.}200}{127} \approx 9{,}4\,\text{A}
+\end{aligned}
 $$
 
 A resistência fria mede um pouco menos do que quente, e a potência real varia de uma peça para outra. Aceite uma diferença de uns 10 % (típico). O que denuncia defeito é outra ordem de grandeza: "OL" (aberta) ou quase zero (em curto).
@@ -109,12 +107,12 @@ A resistência fria mede um pouco menos do que quente, e a potência real varia 
 A base guarda calor. A nossa, com cerca de meio quilo de alumínio, precisa de $C = 450\,\text{J}$ para cada grau. Para ir de 25 °C a 200 °C:
 
 $$
-t \approx \frac{C \cdot \Delta T}{P} = \frac{450 \times 175}{1200} \approx 66\,\text{s}
+t \approx \frac{C \cdot \Delta T}{P} = \frac{450 \times 175}{1{.}200} \approx 66\,\text{s}
 $$
 
 No simulador leva cerca de 80 s, porque parte do calor escapa para o ar enquanto a base esquenta, e a queda na fiação tira um pouco da potência.
 
-Já quente, a base só precisa repor o que perde. Se ela perde 1,5 W por grau acima do ambiente, a 192 °C são $1{,}5 \times 167 \approx 250\,\text{W}$. A resistência de 1.200 W fica ligada cerca de $250 / 1200 \approx 21\,\%$ do tempo. É o termostato que faz essa conta, abrindo e fechando.
+Já quente, a base só precisa repor o que perde. Se ela perde 1,5 W por grau acima do ambiente, a 192 °C são $1{,}5 \times 167 \approx 250\,\text{W}$. A resistência de 1.200 W fica ligada cerca de $250 / 1{.}200 \approx 21\,\%$ do tempo. É o termostato que faz essa conta, abrindo e fechando.
 
 </DeepDive>
 

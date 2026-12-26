@@ -132,6 +132,7 @@ export function Bancada({ appliance, fault, kicker = 'Bancada', after, onAnswer 
   const id = useId();
   const [red, setRed] = useState('P1');
   const [black, setBlack] = useState('P2');
+  const [nextProbe, setNextProbe] = useState<'red' | 'black'>('red');
   const [log, setLog] = useState<string[]>([]);
   const [guess, setGuess] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -139,8 +140,12 @@ export function Bancada({ appliance, fault, kicker = 'Bancada', after, onAnswer 
   const right = guess === fault.id;
   const value = reading(measure(appliance, fault, red, black));
   const note = (text: string) => setLog((l) => (l.includes(text) ? l : [...l, text]));
-  // A click on a point moves the red probe; with the red already there, the black.
-  const pick = (p: string) => (p === red ? setBlack(p) : setRed(p));
+  // Clicks on the drawing alternate: the first moves the red probe, the next the black.
+  const pick = (p: string) => {
+    if (nextProbe === 'red') setRed(p);
+    else setBlack(p);
+    setNextProbe(nextProbe === 'red' ? 'black' : 'red');
+  };
   const probe = (label: string, key: string, current: string, set: (p: string) => void) => (
     <div className="lw__field">
       <label htmlFor={`${id}-${key}`}>{label}</label>
@@ -168,6 +173,10 @@ export function Bancada({ appliance, fault, kicker = 'Bancada', after, onAnswer 
           <strong>O dono conta:</strong> {fault.symptom}
         </p>
         <Drawing appliance={appliance} red={red} black={black} onPick={pick} />
+        <p className="aparelho__dica">
+          Toque num ponto do desenho para levar a ponta {nextProbe === 'red' ? 'vermelha' : 'preta'}{' '}
+          até ele, ou escolha as pontas nas listas.
+        </p>
         <div className="lw__controls lw__controls--cols">
           {probe('Ponta vermelha', 'red', red, setRed)}
           {probe('Ponta preta', 'black', black, setBlack)}

@@ -23,12 +23,8 @@ O prato gira, a luz acende, o ventilador sopra e a comida sai fria. É um defeit
 
 Por isso esta aula é diferente das outras. Você vai entender o forno por inteiro, fazer os testes que dão para fazer **com ele fechado** e parar ali.
 
-<Callout type="seguranca-rede">
-  **Não abra o forno de micro-ondas.** O circuito interno chega a cerca de 4.000 V, com corrente de sobra
-  para matar, e um capacitor pode guardar essa tensão depois de o plugue sair da tomada. Os testes desta
-  aula são todos por fora. Se for mexer na tomada dele, desligue o disjuntor, sinalize o quadro e confira
-  a ausência de tensão com um instrumento que você acabou de testar. O conserto interno é de um técnico
-  com formação e instrumento para medir vazamento de micro-ondas.
+<Callout type="perigo" title="Não abra o forno de micro-ondas">
+  O circuito interno chega a cerca de 4.000 V, com corrente de sobra para matar, e um capacitor pode guardar essa tensão depois que o plugue sai da tomada. Os testes desta aula são todos por fora. O conserto interno é de um técnico com formação e instrumento para medir vazamento de micro-ondas.
 </Callout>
 
 ## Por dentro, sem abrir
@@ -114,22 +110,25 @@ Ele mede a potência que chega à comida, sem abrir nada.
 A potência é o calor recebido dividido pelo tempo:
 
 $$
-P = \frac{m \cdot c \cdot \Delta T}{t} = \frac{1 \times 4186 \times \Delta T}{120} \approx 35 \cdot \Delta T
+\begin{aligned}
+P &= \frac{m \cdot c \cdot \Delta T}{t} \\
+  &= \frac{1 \times 4{.}186 \times \Delta T}{120} \approx 35 \cdot \Delta T
+\end{aligned}
 $$
 
 em que $m$ é a massa da água, em quilos, $c$ é o calor específico dela e $\Delta T$, o quanto a temperatura subiu, em graus. Um forno de 700 W esquenta esse litro perto de 20 °C. O recipiente e o ar ficam com uma parte, então 10 % ou 20 % a menos é normal.
 
 ## O que o sintoma diz
 
-| Sintoma                                   | O que indica                                             | O que fazer             |
-| ----------------------------------------- | -------------------------------------------------------- | ----------------------- |
-| Totalmente morto                          | tomada, ou fusível interno aberto                        | testar a tomada; técnico |
-| Prato gira, mas não esquenta              | alta tensão, magnetron, ou chave da porta                | técnico                 |
-| Morre ao abrir a porta                    | chaves da porta: a monitora queimou o fusível            | técnico, sem insistir   |
-| Zumbido muito forte e não esquenta        | diodo ou capacitor de alta tensão em curto               | desligar; técnico       |
-| Faíscas dentro                            | metal, sujeira, mica queimada, pintura descascada        | limpar ou trocar a mica |
-| O prato não gira, mas esquenta            | roda do prato fora do lugar ou motor do prato            | encaixar; técnico       |
-| Funciona com a porta aberta               | falha grave nas proteções                                | tirar da tomada e não usar mais |
+| Sintoma                            | O que indica e o que fazer                                                     |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| Totalmente morto                   | Tomada ou fusível interno aberto. Teste a tomada; se ela estiver boa, técnico. |
+| Prato gira, mas não esquenta       | Alta tensão, magnetron ou chave da porta. Técnico.                             |
+| Morre ao abrir a porta             | A monitora queimou o fusível: chaves da porta. Técnico, sem insistir.          |
+| Zumbido muito forte, sem aquecer   | Diodo ou capacitor de alta tensão em curto. Desligue e chame o técnico.        |
+| Faíscas dentro                     | Metal, sujeira, mica queimada ou pintura descascada. Limpe ou troque a mica.   |
+| Esquenta, mas o prato não gira     | Roda do prato fora do lugar ou motor do prato. Encaixe; se não resolver, técnico. |
+| Funciona com a porta aberta        | Falha grave nas proteções. Tire da tomada e não use mais.                      |
 
 ## Exemplo resolvido: o forno está fraco?
 
