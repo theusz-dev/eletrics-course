@@ -18,7 +18,9 @@ seguranca: nenhum
 
 import FrequenciaDaRede from '../../../lessons/m33/FrequenciaDaRede.tsx';
 
-Às 21h de um dia de semana, milhões de chuveiros desligam quase juntos e o consumo do país cai alguns milhares de megawatts em poucos minutos. Num outro dia, uma usina inteira desarma por um defeito e some da rede em um décimo de segundo. Nos dois casos, a frequência na tomada da sua casa mal sai de 60 Hz. Ninguém mede o consumo de cada casa em tempo real. Então como as usinas sabem quanto gerar a cada instante? A resposta está na própria frequência.
+Às 21h de um dia de semana, milhões de chuveiros desligam quase juntos e o consumo do país cai alguns milhares de megawatts em poucos minutos. Num outro dia, uma usina inteira desarma por um defeito e some da rede em um décimo de segundo. Nos dois casos, a frequência na tomada da sua casa mal sai de 60 Hz.
+
+Ninguém mede o consumo de cada casa em tempo real. Então como as usinas sabem quanto gerar a cada instante? A resposta está na própria frequência.
 
 ## A frequência é o placar do equilíbrio
 
@@ -68,11 +70,23 @@ Para eliminar o erro, entra o <Term id="controle-automatico-de-geracao">controle
 
 Por cima de tudo isso, o despacho do ONS define, hora a hora, quanto cada usina gera, a partir da previsão de consumo, de chuva, de vento e de sol.
 
+## As camadas do controle, lado a lado
+
+| Camada | Quando age | O que faz |
+| --- | --- | --- |
+| Inércia | No mesmo instante | Freia a queda, sem controle nenhum |
+| Regulação primária | Em segundos | Segura a frequência, com um erro que sobra |
+| CAG (secundária) | Em minutos | Traz de volta aos 60 Hz |
+| Despacho do ONS | Hora a hora | Programa quanto cada usina gera |
+| Alívio de carga | Só em quedas grandes | Corta consumidores para salvar o resto |
+
 ## Explore: uma usina desarma
 
 <FrequenciaDaRede client:visible />
 
-Comece com os valores iniciais e leia a taxa de queda, o nadir e a frequência no fim. Desligue o CAG. Depois religue e mude uma coisa de cada vez: inércia de 4 para 2 s; reserva de 5 % para 2 %; perda de 3.000 para 8.000 MW.
+1. Comece com os valores iniciais e leia a taxa de queda, o ponto mais baixo e a frequência no fim.
+2. Desligue o CAG. Onde a frequência para agora?
+3. Religue o CAG e mude uma coisa de cada vez, voltando ao valor inicial depois: inércia de 4 para 2 s; reserva de 5 % para 2 %; perda de 3.000 para 8.000 MW. Qual delas leva ao corte de carga?
 
 **O que você deve ter visto.** Com 3.000 MW perdidos, a frequência começa a cair a 0,28 Hz/s, chega ao ponto mais baixo, o <Term id="nadir">nadir</Term>, de 59,55 Hz em uns 3,5 s, e volta subindo. Sem o CAG, ela para em 59,89 Hz, os 0,11 Hz da conta do estatismo. Com o CAG, ela continua subindo devagar até 60 Hz. Com metade da inércia, a queda é duas vezes mais rápida e o nadir desce para 59,33 Hz. Com só 2 % de reserva, as máquinas não têm como subir o bastante e o nadir vai a 59,2 Hz. Perder 8.000 MW de uma vez leva a frequência a 58,5 Hz: um estágio de corte de carga atua e segura a queda ali.
 
@@ -84,15 +98,17 @@ Para evitar isso, existe o <Term id="alivio-de-carga">alívio de carga por subfr
 
 ## Exemplo resolvido: o desarme de uma grande unidade
 
-Uma rede tem 60 GW de carga, $H = 5$ s e reguladores com 5 % de estatismo. Uma unidade de 700 MW desarma.
+**Dados:** uma rede tem 60 GW de carga, $H = 5$ s e reguladores com 5 % de estatismo ($1/R = 20$) e $D = 1$. Uma unidade de 700 MW desarma. Com que taxa a frequência começa a cair, e onde ela para?
 
 **1. A perda em pu.** $\Delta P = 700/60.000 = 0{,}0117$.
 
-**2. A taxa de queda inicial.** $df/dt = -0{,}0117 \times 60 / (2 \times 5) = -0{,}07$ Hz/s.
+**2. A taxa de queda inicial.** $df/dt = -0{,}0117 \times 60\,\text{Hz} / (2 \times 5\,\text{s}) = -0{,}07\,\text{Hz/s}$.
 
-**3. O desvio com a regulação primária.** $\Delta f = -0{,}0117 / (20 + 1) \times 60 = -0{,}033$ Hz. A frequência se acomoda perto de 59,97 Hz.
+**3. O desvio com a regulação primária.** $\Delta f = -0{,}0117 / (20 + 1) \times 60\,\text{Hz} \approx -0{,}033\,\text{Hz}$. A frequência se acomoda perto de 59,97 Hz.
 
 **4. O CAG.** Em alguns minutos, ele leva a frequência de volta a 60 Hz, redistribuindo os 700 MW entre as usinas do controle secundário.
+
+**Conferência.** A perda é menos de um terço da do Explore (3.000 MW em 80 GW), e a rede tem mais inércia: faz sentido a queda ser bem mais suave que os 0,28 Hz/s de lá.
 
 <RealCase title="O chuveiro das 21h">
 
@@ -112,7 +128,7 @@ No Brasil, o horário de banho cria um morro no consumo no começo da noite, e o
 <Quiz
   questions={[
     { type: 'numerica', prompt: "Numa rede de 50 GW com H = 5 s, uma usina de 1.000 MW desarma. Qual é a taxa de queda inicial da frequência, em Hz/s? (Use o sinal negativo.)", answer: -0.12, tolerance: 0.005, unit: "Hz/s", explanation: "ΔP = 1.000/50.000 = 0,02. df/dt = −0,02 × 60 / (2 × 5) = −0,12 Hz/s." },
-    { type: 'numerica', prompt: "Um gerador de 200 MW tem estatismo de 5 %. Quantos MW ele sobe se a frequência cai 0,15 Hz?", answer: 10, tolerance: 0.1, unit: "MW", explanation: "0,15/60 = 0,0025 pu. 0,0025/0,05 = 0,05 da potência nominal: 10 MW." },
+    { type: 'numerica', prompt: "Um gerador de 200 MW tem estatismo de 5 %. Quantos MW ele sobe se a frequência cai 0,15 Hz?", answer: 10, tolerance: 0.02, unit: "MW", explanation: "0,15/60 = 0,0025 pu. 0,0025/0,05 = 0,05 da potência nominal: 10 MW." },
     { type: 'multipla', prompt: "O que faz a frequência da rede cair?", options: [
       { text: "O consumo maior que a geração, que freia as máquinas girando", correct: true, feedback: "A diferença sai da energia da rotação." },
       { text: "A tensão baixa num bairro", feedback: "Tensão é assunto local; a frequência é a mesma no país inteiro." },
