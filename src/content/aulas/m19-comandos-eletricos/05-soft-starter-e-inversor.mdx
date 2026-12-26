@@ -21,24 +21,28 @@ rascunho: false
 import Inversor from '../../../lessons/m19/Inversor.tsx';
 import { startCurrentSeries, startSpeedSeries } from '../../../lessons/m19/vf-motor';
 
-<Callout type="seguranca-rede">
+A esteira de uma fábrica de embalagens precisa sair devagar, para as caixas não tombarem. Nos dias de produto frágil, precisa andar mais lenta. Contator nenhum faz isso: ele só liga e desliga. Aqui entram dois aparelhos eletrônicos que se parecem por fora e fazem coisas diferentes.
 
-Inversores e soft-starters são ligados à rede, e o inversor guarda energia em capacitores que **continuam carregados depois de desligado**. Antes de tocar nos bornes: desligue, sinalize e bloqueie, espere o tempo indicado no manual, meça a ausência de tensão na entrada e nos capacitores com um instrumento testado, e nunca trabalhe sozinho. Aqui você aprende no simulador; a instalação é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
+| | Soft-starter | Inversor de frequência |
+| --- | --- | --- |
+| O que muda | A tensão, só na partida e na parada | A frequência e a tensão, o tempo todo |
+| Muda a velocidade de trabalho? | Não | Sim |
+| Pico de partida | Menor que o da direta | Pouco acima da corrente nominal |
 
+<Callout type="perigo" title="Capacitores carregados">
+O inversor guarda energia em capacitores que **continuam carregados depois de desligado**. Antes de tocar nos bornes, espere o tempo indicado no manual e meça a ausência de tensão na entrada e nos capacitores com um instrumento testado. A instalação é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
 </Callout>
-
-A esteira de uma fábrica de embalagens precisa sair devagar, para as caixas não tombarem, e andar mais lenta nos dias de produto frágil. Contator nenhum faz isso: ele só liga e desliga. Aqui entram dois aparelhos eletrônicos que se parecem por fora e fazem coisas diferentes.
 
 ## Soft-starter: a tensão sobe em rampa
 
-O <Term id="soft-starter">soft-starter</Term> (partida suave) usa tiristores em série com as fases. Na partida, ele deixa passar só um pedaço de cada onda e vai aumentando, até entregar a rede inteira. A frequência continua em **60 Hz**.
+O <Term id="soft-starter">soft-starter</Term> (partida suave) usa <Term id="tiristor">tiristores</Term>, chaves eletrônicas em série com as fases. Na partida, ele deixa passar só um pedaço de cada onda e vai aumentando, até entregar a rede inteira. A frequência continua em **60 Hz**.
 
 Você ajusta, em geral:
 
 - **tensão inicial:** de onde a rampa começa;
 - **tempo de rampa:** em quantos segundos chega à tensão plena;
 - **limite de corrente**, em vários modelos;
-- **rampa de parada**, para desacelerar sem tranco (útil em bombas, contra o golpe de água).
+- **rampa de parada**, para desacelerar sem tranco (útil em bombas, contra o <Term id="golpe-de-ariete">golpe de aríete</Term>).
 
 Como o torque cai com o quadrado da tensão, o mesmo cuidado da estrela-triângulo vale aqui: carga pesada pode não sair do lugar. No nosso motor, com 50% da tensão sobra torque para a carga de 2 N·m; com 40%, não. Em muitos modelos, um contator de *bypass* curto-circuita os tiristores depois da partida, para não aquecerem.
 
@@ -75,7 +79,13 @@ Em frequências muito baixas, a resistência do fio das bobinas come boa parte d
 3. Suba para **90 Hz**. Compare o torque máximo com o de 60 Hz.
 4. A 90 Hz, aumente a carga até o motor parar.
 
-O que você deve ver: a 30 Hz a tensão é de 110 V e o eixo gira perto de 863 rpm. A 5 Hz sem boost, o motor não sustenta os 2 N·m; com 5%, gira a cerca de 130 rpm. A 90 Hz o eixo passa de 2.600 rpm, mas o torque máximo cai de cerca de 15,6 para 8,1 N·m. Acima da frequência nominal, confira também se o rolamento, o ventilador e a máquina aguentam a velocidade. Abaixo dela por muito tempo, o ventilador do próprio motor refrigera menos.
+O que você deve ver:
+
+- A 30 Hz, a tensão é de 110 V e o eixo gira perto de 863 rpm.
+- A 5 Hz sem boost, o motor não sustenta os 2 N·m. Com 5%, gira a cerca de 130 rpm.
+- A 90 Hz, o eixo passa de 2.600 rpm, mas o torque máximo cai de cerca de 15,6 para 8,1 N·m.
+
+Acima da frequência nominal, confira se o rolamento, o ventilador e a máquina aguentam a velocidade. Abaixo dela por muito tempo, o ventilador do próprio motor refrigera menos.
 
 O gráfico usa o regime permanente: mostra onde o motor estabiliza depois da rampa.
 
@@ -87,7 +97,7 @@ Os gráficos comparam o mesmo motor, com carga de 2 N·m, em partida direta, com
 
 <Plot data={startSpeedSeries()} title="Rotação na partida" />
 
-O pico é de cerca de 19 A na direta, 11 A no soft-starter e menos de 3 A no inversor. O inversor consegue isso porque o motor nunca vê um campo muito mais rápido que o rotor: o escorregamento fica pequeno o tempo todo. A <Term id="rampa-de-aceleracao">rampa</Term> curta demais pede mais torque, a corrente sobe, e o inversor pode limitar ou desarmar.
+O pico é de cerca de 19 A na direta, 11 A no soft-starter e menos de 3 A no inversor. O inversor consegue isso porque o motor nunca vê um campo muito mais rápido que o rotor: o <Term id="escorregamento">escorregamento</Term> fica pequeno o tempo todo. A <Term id="rampa-de-aceleracao">rampa</Term> curta demais pede mais torque, a corrente sobe, e o inversor pode limitar ou desarmar.
 
 ## Parâmetros básicos de um inversor
 
@@ -118,19 +128,28 @@ Nada disso substitui a parada de emergência nem o bloqueio para manutenção. P
 
 ### Exemplo resolvido: parar em 1 segundo
 
-Motor e máquina com inércia $J = 0{,}04\,\text{kg·m}^2$ giram a 1.764 rpm, ou $\omega \approx 185\,\text{rad/s}$. A energia guardada no movimento é:
+**Dados:** motor e máquina com inércia $J = 0{,}04\,\text{kg·m}^2$ giram a 1.764 rpm, ou $\omega \approx 185\,\text{rad/s}$. A carga e o atrito freiam com cerca de 2,1 N·m.
+
+1. A energia guardada no movimento é:
 
 $$
 E = \frac{J \cdot \omega^2}{2} = \frac{0{,}04 \times 185^2}{2} \approx 682\,\text{J}
 $$
 
-em que $E$ é a energia cinética, $J$ o momento de inércia e $\omega$ a velocidade em rad/s. Deixando por inércia, com a carga de 2 N·m e o atrito (total perto de 2,1 N·m), a parada leva:
+em que $E$ é a energia cinética, $J$ o momento de inércia e $\omega$ a velocidade em rad/s.
+
+2. Deixando parar por inércia, só a carga e o atrito freiam:
 
 $$
 t \approx \frac{J \cdot \omega}{T} = \frac{0{,}04 \times 185}{2{,}1} \approx 3{,}5\,\text{s}
 $$
 
-em que $T$ é o torque que freia. Para parar em 1 s, o conjunto precisa de $0{,}04 \times 185 / 1 \approx 7{,}4\,\text{N·m}$ de torque frenante. A carga e o atrito dão 2,1; o motor, pela rampa, precisa fornecer o resto, cerca de **5,3 N·m**. A energia que sobra volta para o inversor.
+em que $T$ é o torque que freia.
+
+3. Para parar em 1 s, o conjunto precisa de $0{,}04 \times 185 \div 1 \approx 7{,}4\,\text{N·m}$ de torque frenante.
+4. A carga e o atrito dão 2,1 N·m. O motor, pela rampa, precisa fornecer o resto: $7{,}4 - 2{,}1 \approx$ **5,3 N·m**.
+
+**Conferência:** 5,3 N·m está abaixo do torque máximo de cerca de 15,6 N·m a 60 Hz, então o motor consegue frear. A energia que ele tira do movimento volta para os capacitores do inversor, e é por isso que paradas rápidas pedem cuidado.
 
 <RealCase title="O inversor que desarma quando para">
 

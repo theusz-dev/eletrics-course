@@ -17,11 +17,18 @@ seguranca: baixa-tensao
 rascunho: false
 ---
 
-Uma esteira precisa saber que a peça chegou, um tanque precisa saber que encheu, e ninguém vai ficar ali apertando botão. Quem avisa são os sensores. Você instala um sensor novo, o LED dele acende quando a peça passa, e mesmo assim o controlador não percebe nada. Ao fim desta aula você vai saber por quê.
+Uma esteira precisa saber que a peça chegou. Um tanque precisa saber que encheu. Ninguém vai ficar ali apertando botão: quem avisa são os sensores.
+
+Agora imagine: você instala um sensor novo, o LED dele acende quando a peça passa, e mesmo assim o controlador não percebe nada. Ao fim desta aula você vai saber por quê.
 
 ## Por que 24 V
 
-Sensores e <abbr title="Controlador lógico programável">CLPs</abbr> industriais trabalham quase sempre em **24 V em CC**, tirados de uma fonte chaveada dentro do painel. É uma tensão baixa, muito menos perigosa ao toque que os 127 V ou 220 V da rede, e os eletrônicos já trabalham em corrente contínua. Os contatores grandes podem ter bobina em outra tensão: aí uma saída ou um relé faz a ponte entre os dois mundos.
+Sensores e <abbr title="Controlador lógico programável">CLPs</abbr> industriais trabalham quase sempre em **24 V em CC**, tirados de uma fonte chaveada dentro do painel. Há dois motivos:
+
+- é uma tensão baixa, muito menos perigosa ao toque que os 127 V ou 220 V da rede;
+- os circuitos eletrônicos já trabalham em corrente contínua.
+
+Os contatores grandes podem ter bobina em outra tensão. Aí uma saída a relé faz a ponte entre os dois mundos.
 
 Cuidado com um engano: o comando em 24 V não torna o painel todo seguro. Ao lado dele passam a rede e a força do motor.
 
@@ -39,8 +46,10 @@ Um sensor eletrônico precisa de energia para funcionar e de um fio para respond
   part="proximity-sensor"
   props={{ kind: 'indutivo' }}
   annotations
-  caption="Sensor indutivo de rosca, com o LED de indicação e os três fios. Em Ajustar, troque o princípio e ligue a detecção."
+  caption="Sensor indutivo de rosca, com o LED de indicação e os três fios."
 />
+
+Gire o modelo e ache os três fios e o LED. Em **Ajustar**, ligue a detecção: o LED acende. Esse LED mostra que o *sensor* detectou, e não que o CLP recebeu o sinal. Guarde essa diferença para o fim da aula.
 
 ## Qual sensor para qual objeto
 
@@ -81,19 +90,26 @@ Na simulação há quatro sensores e uma boia. Os fios de saída chegam numa ré
 3. Ligue o fio 2 (S2) em I0.0 e ponha metal diante dele. O sensor detecta. A entrada acende?
 4. Agora ligue **Comum das entradas em +24 V**. O que acontece com I0.0? E com as entradas dos sensores PNP?
 
-O que você deve ver: o S2 é NPN. Com o comum no 0 V, ele detecta, mas a entrada fica em 0, porque as duas pontas dela estão no 0 V. Com o comum no +24 V, o NPN funciona e os PNP param de acionar as entradas. É o defeito da abertura desta aula.
+O que você deve ver: o S2 é NPN. Com o comum no 0 V, ele detecta, mas a entrada fica em 0: as duas pontas dela estão no 0 V, e sem diferença de tensão não passa corrente. Com o comum no +24 V, o NPN funciona e os PNP param de acionar as entradas. É o defeito da abertura desta aula.
 
 A boia, por ser um contato seco entre o +24 V e a entrada, também deixa de funcionar com o comum no +24 V. Num painel NPN ela seria ligada entre o 0 V e a entrada.
 
 ### Exemplo resolvido: quanto a fonte entrega
 
-Neste simulador, cada entrada tem resistência de 4,7 kΩ. Com 24 V:
+**Dados:** neste simulador, cada entrada tem resistência de 4,7 kΩ e recebe 24 V. O sensor consome cerca de 10 mA para si (valor típico).
+
+1. A corrente na entrada é:
 
 $$
 I = \frac{V}{R} = \frac{24\,\text{V}}{4{.}700\,\Omega} \approx 0{,}0051\,\text{A} = 5{,}1\,\text{mA}
 $$
 
-em que $I$ é a corrente na entrada, $V$ a tensão e $R$ a resistência dela. O sensor consome ainda cerca de 10 mA para si. Um sensor PNP detectando pede então da fonte uns 10 + 5,1 = **15,1 mA**. São valores típicos; para dimensionar a fonte, some os números das folhas de dados e deixe folga.
+em que $I$ é a corrente na entrada, $V$ a tensão e $R$ a resistência dela.
+
+2. Some o consumo do próprio sensor: 10 mA + 5,1 mA = **15,1 mA** por sensor PNP detectando.
+3. Com dez sensores assim, a fonte entrega cerca de 151 mA. Uma fonte pequena, de 1 A, dá conta com folga.
+
+Para dimensionar uma fonte de verdade, some os números das folhas de dados de tudo que ela alimenta e deixe folga.
 
 <RealCase title="O sensor que acende e o CLP não vê">
 
@@ -130,7 +146,7 @@ Numa manutenção de fim de semana, trocam o sensor de fim de curso de uma prens
       options: [
         { text: 'PNP', correct: true, feedback: 'Ao detectar, ele leva +24 V à entrada, e a corrente volta pelo comum no 0 V.' },
         { text: 'NPN', feedback: 'O NPN liga a entrada ao 0 V: as duas pontas ficariam na mesma tensão.' },
-        { text: 'Qualquer um', feedback: 'Os dois só funcionam trocando o comum das entradas.' },
+        { text: 'Qualquer um', feedback: 'Não: cada tipo pede o comum num lado. Com o comum no 0 V, só o PNP aciona a entrada.' },
       ],
     },
     {

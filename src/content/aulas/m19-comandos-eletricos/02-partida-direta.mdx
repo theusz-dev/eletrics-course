@@ -19,11 +19,13 @@ rascunho: false
 
 import StartStopLadder from '../../../lessons/m05/figures/StartStopLadder.astro';
 
-Uma bomba de poço liga com um botão verde. Você solta o botão e ela continua ligada. Uma hora depois, o sinaleiro amarelo acende e a bomba está parada: alguma coisa fez o painel desligar sozinho. Isso é uma **<Term id="partida-direta">partida direta</Term>**, o comando de motor mais usado que existe, e nesta aula você vai ligá-lo, soltá-lo, sobrecarregá-lo e rearmá-lo.
+Uma bomba de poço liga com um botão verde. Você solta o botão e ela continua ligada. Uma hora depois, o sinaleiro amarelo acende e a bomba está parada: alguma coisa fez o painel desligar sozinho.
 
-## Partida direta: a ideia
+Esse painel é uma **<Term id="partida-direta">partida direta</Term>**, o comando de motor mais usado que existe. Nesta aula você vai ligá-lo, sobrecarregá-lo e rearmá-lo no simulador.
 
-"Direta" quer dizer que o motor recebe a tensão inteira da rede de uma vez. É o jeito mais simples e barato, e o preço é o pico de corrente na partida, de várias vezes a nominal (aula <LinkAula id="m08-motores/03-motor-de-inducao-trifasico" />). Em motores pequenos, a rede aguenta. Em motores grandes, usam-se partidas que reduzem a corrente.
+## A ideia
+
+"Direta" quer dizer que o motor recebe a tensão inteira da rede de uma vez. É o jeito mais simples e barato. O preço é o pico de corrente na partida, de várias vezes a nominal (aula <LinkAula id="m08-motores/03-motor-de-inducao-trifasico" />). Em motores pequenos, a rede aguenta. Em motores grandes, usam-se partidas que reduzem esse pico.
 
 ## Os dois diagramas
 
@@ -41,9 +43,16 @@ No comando, tudo fica em série até a bobina de K1: **proteção → 95-96 do t
 
 ## O selo
 
-Sem o <Term id="contato-de-selo">selo</Term>, o motor só ficaria ligado enquanto você segurasse o botão. Quando você aperta B1, a bobina atrai, e o 13-14 fecha. Soltando B1, a corrente continua chegando à bobina pelo próprio 13-14. Para desligar, B0 interrompe o caminho por cima de tudo.
+Sem o <Term id="contato-de-selo">selo</Term>, o motor só ficaria ligado enquanto você segurasse o botão. Acompanhe na figura:
 
-Se faltar energia, a bobina solta e o selo abre junto. Quando a energia volta, o motor **não** religa sozinho: alguém precisa apertar B1. É uma proteção para quem estiver mexendo na máquina.
+1. Você aperta B1 (liga): a bobina recebe tensão e atrai.
+2. O contato 13-14 de K1 fecha junto com os principais.
+3. Você solta B1: a corrente continua chegando à bobina pelo próprio 13-14.
+4. Para desligar, B0 interrompe o caminho antes de tudo, e o selo abre junto.
+
+<Callout type="dica" title="O selo também protege">
+Se faltar energia, a bobina solta e o selo abre. Quando a energia volta, o motor **não** religa sozinho: alguém precisa apertar B1. Isso protege quem estiver mexendo na máquina.
+</Callout>
 
 ## Explore: ligue, sobrecarregue e rearme
 
@@ -58,29 +67,47 @@ A simulação tem a força à esquerda e o comando à direita, em 127 V entre a 
 5. Volte a carga para 3 N·m, espere o bimetal esfriar, aperte **Rearme do térmico**. O motor liga sozinho?
 6. Com o motor girando, desligue a chave **Fase L3 presente** e acompanhe.
 
-O que você deve ver: na partida a corrente passa de 17 A e, com o motor girando a cerca de 1.746 rpm, cai para uns 2,3 A. Com 8 N·m, a corrente sobe para cerca de 5 A, bem acima dos 3 A do ajuste, e o térmico desarma em cerca de 10 s (mais de 1 min e meio num painel real). O sinaleiro amarelo acende pelo 97-98. Depois de rearmar, o motor **não** volta: o selo abriu junto, e é preciso apertar B1.
+O que você deve ver:
+
+- Na partida, a corrente passa de 17 A. Com o motor girando a cerca de 1.746 rpm, ela cai para uns 2,3 A.
+- Com 8 N·m, a corrente sobe para cerca de 5 A, bem acima dos 3 A do ajuste. O térmico desarma em cerca de 10 s (mais de 1 min e meio num painel real), e o sinaleiro amarelo acende pelo 97-98.
+- Depois de rearmar, o motor **não** volta: o selo abriu junto, e é preciso apertar B1.
 
 Com a fase L3 aberta, o motor continua girando, mas as outras duas fases puxam bem mais corrente, e o térmico desarma. Se o motor estivesse parado, sem uma fase ele nem partiria.
 
 ### Exemplo resolvido: ajustar o térmico
 
-A placa do motor de 1 CV em 220 V diz **3,02 A**. O ajuste do relé é a corrente nominal da placa: 3 A. Agora, se a corrente sobe para 5 A:
+**Dados:** motor de 1 CV em 220 V, com **3,02 A** na placa. Com a carga pesada, ele puxa 5 A.
+
+1. O ajuste do relé é a corrente nominal da placa: cerca de **3 A**.
+2. Compare a corrente medida com o ajuste:
 
 $$
 \frac{I}{I_\text{ajuste}} = \frac{5\,\text{A}}{3\,\text{A}} \approx 1{,}67
 $$
 
-O motor está puxando 67% a mais que o ajustado. O relé térmico de classe 10, a mais comum, não desarma num instante: quanto maior o excesso, mais rápido. Essa folga é o que deixa a partida de alguns segundos passar sem desarme e ainda assim protege o enrolamento de uma sobrecarga longa.
+3. Leia o resultado: o motor está puxando 67% a mais que o ajustado.
+
+O relé térmico não desarma num instante: quanto maior o excesso, mais rápido ele age. No de classe 10, a mais comum, essa folga deixa passar a partida de alguns segundos e ainda protege o enrolamento de uma sobrecarga longa. **Conferência:** no simulador, com 5 A, o térmico desarmou em segundos, e com 2,3 A não desarmou.
 
 ## Rearme: ache a causa antes
 
-O térmico só rearma depois de esfriar, e o motivo do desarme continua lá. Antes de religar:
+O térmico só rearma depois de esfriar, e o motivo do desarme continua lá. Um profissional segue esta ordem:
 
-- Meça a corrente nas três fases e compare com a placa.
-- Verifique se o motor e a máquina giram livres, com o painel desligado.
-- Confira se alguma fase está faltando: fusível queimado, borne frouxo, contato do contator gasto.
-
-Depois de achar e resolver a causa, rearme e ligue com o botão verde.
+<Steps>
+  <Step title="Desligue e bloqueie antes de mexer">
+    Com o painel desligado, bloqueado e sem tensão confirmada, verifique se o motor e a máquina giram livres, sem nada travando.
+  </Step>
+  <Step title="Procure uma fase faltando">
+    Fusível queimado, borne frouxo, contato do contator gasto.
+  </Step>
+  <Step title="Resolva a causa, rearme e ligue">
+    Só então aperte o rearme e depois o botão verde.
+  </Step>
+  <Step title="Meça a corrente nas três fases">
+    Com o motor girando, use o alicate amperímetro e compare com a placa. Se continuar alto, a causa não foi resolvida.
+  </Step>
+</Steps>
 
 <RealCase title="O térmico que desarma toda tarde">
 
@@ -140,11 +167,11 @@ Numa marcenaria, o exaustor desarma sempre depois do almoço. A corrente medida 
     },
     {
       type: 'numerica',
-      prompt: 'Um motor com corrente de placa de 4,0 A puxa 6,0 A. Quantos por cento acima do ajuste ele está?',
+      prompt: 'O térmico está ajustado em 4,0 A, a corrente de placa do motor. O motor puxa 6,0 A. Quantos por cento acima do ajuste ele está?',
       answer: 50,
       tolerance: 0.02,
       unit: '%',
-      explanation: '6,0 ÷ 4,0 = 1,5, ou seja, 50% acima.',
+      explanation: '6,0 A ÷ 4,0 A = 1,5, ou seja, 50% acima do ajuste.',
     },
     {
       type: 'vf',
