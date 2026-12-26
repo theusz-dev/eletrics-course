@@ -1,0 +1,128 @@
+---
+titulo: Painéis solares no espaço
+modulo: m31-eletronica-de-satelites
+ordem: 2
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar por que o sol entrega mais potência no espaço do que no chão
+  - Comparar células de silício e de tripla junção
+  - Calcular a potência de um painel pela área, pela eficiência e pelo ângulo do sol
+  - Estimar a potência média de um satélite numa volta, contando o eclipse e a atitude
+prerequisitos:
+  - m10-fontes/04-energia-solar
+  - m20-energia-solar/01-consumo-e-sol
+  - m31-eletronica-de-satelites/01-o-satelite-por-dentro
+tags: [painel solar, célula de tripla junção, constante solar, eclipse, atitude, CubeSat, balanço de energia]
+seguranca: nenhum
+---
+
+import EnergiaNaOrbita from '../../../lessons/m31/EnergiaNaOrbita.tsx';
+
+Uma equipe de estudantes montou o primeiro CubeSat da universidade. Na bancada, com uma lâmpada forte, tudo funcionava. Em órbita, o satélite ligou, mandou alguns sinais e, dias depois, passou a reiniciar sozinho cada vez que entrava na sombra. A conta de energia que parecia folgada não contava duas coisas: o satélite girava sem controle, e um terço de cada volta acontece no escuro.
+
+## Mais sol lá em cima
+
+Na <LinkAula id="m20-energia-solar/01-consumo-e-sol" /> você viu que o sol entrega perto de 1.000 W/m² ao meio-dia de céu limpo. Acima da atmosfera, sem o ar e as nuvens que espalham e absorvem a luz, chegam em média **1.361 W/m²**: é a <Term id="constante-solar">constante solar</Term>. E não há noite de 12 horas nem nuvem; só o eclipse, que numa órbita baixa dura uns 36 minutos de cada volta.
+
+A potência de uma célula que olha de frente para o sol é a mesma conta do telhado:
+
+$$
+P = S \cdot A \cdot \eta \cdot \cos\theta
+$$
+
+com $S$ a irradiância (1.361 W/m² no espaço), $A$ a área da célula em metros quadrados, $\eta$ a eficiência e $\theta$ o ângulo entre a direção do sol e a perpendicular à célula. Com o sol de lado ($\theta$ = 60°), $\cos\theta$ = 0,5: metade da potência.
+
+## Células de tripla junção
+
+A célula de silício do telhado aproveita bem uma faixa de cores da luz e desperdiça o resto como calor. A <Term id="celula-de-tripla-juncao">célula de tripla junção</Term> empilha três junções PN de materiais diferentes (fosfeto de gálio e índio em cima, arseneto de gálio no meio, germânio embaixo), cada uma ajustada para uma faixa: o azul fica na primeira, o vermelho passa para a segunda e o infravermelho chega à terceira. As três ficam em série, e a tensão em aberto da célula passa de 2,5 V, contra uns 0,6 V do silício.
+
+| | Silício | Tripla junção |
+| --- | --- | --- |
+| Eficiência típica no espaço | 15 % a 17 % | 28 % a 32 % |
+| Tensão em aberto por célula | cerca de 0,6 V | cerca de 2,6 V |
+| Resistência à radiação | Perde mais com os anos | Perde menos |
+| Preço | Baixo | Dezenas de vezes maior |
+
+Num satélite, cada centímetro quadrado de face conta, e o preço do lançamento é muito maior que o da célula. Por isso quase todo satélite usa tripla junção. As células vêm coladas num vidro fino de proteção (o *coverglass*), que segura parte da radiação e controla a temperatura.
+
+## Atitude: girando ou apontado
+
+Um CubeSat sem controle de atitude gira devagar e sem rumo. A cada instante, algumas faces veem o sol, outras não, e quase nunca de frente. Existe um resultado bonito da geometria: um corpo convexo girando em todas as direções mostra ao sol, em média, **um quarto da área total** da superfície. Se as células cobrem as seis faces de um cubo, a média equivale a uma face e meia de frente para o sol.
+
+Com controle de atitude, o satélite aponta os painéis para o sol e aproveita quase tudo. Daí os painéis que abrem em órbita, como asas: mais área, toda virada para o mesmo lado.
+
+## Explore: o sol paga a conta?
+
+<EnergiaNaOrbita client:visible />
+
+Comece com o CubeSat 3U, células de tripla junção, girando solto, a 500 km, gastando 4 W. Depois troque para células de silício. Volte para tripla junção e suba o consumo para 5 W. Por fim, escolha os quatro painéis abertos e aponte para o sol.
+
+**O que você deve ter visto.** O 3U girando dá 7,3 W ao sol e 4,5 W na média da volta, porque passa 38 % do tempo na sombra: com 4 W de consumo, sobra 0,5 W. Com silício, cai para 2,3 W na média e falta energia. Com 5 W de consumo, a conta não fecha nem com tripla junção. Os quatro painéis abertos, apontados para o sol, dão 31,8 W ao sol e 19,8 W na média: mais de quatro vezes o satélite girando.
+
+## Exemplo resolvido: o 3U girando
+
+Um CubeSat 3U com sete células de tripla junção (26,6 cm², 29,5 % de eficiência, típicas) em cada uma das quatro faces compridas e duas em cada ponta: 32 células. Ele gira sem controle a 500 km.
+
+**1. Uma célula de frente para o sol.**
+
+$$
+P_{célula} = 1.361 \cdot 0{,}00266 \cdot 0{,}295 \approx 1{,}07\ \text{W}
+$$
+
+**2. A média girando.** Um quarto das 32 células: 8 células de frente, em média. Com 15 % de perdas (temperatura, fiação e envelhecimento, típico):
+
+$$
+P_{sol} = 8 \cdot 1{,}07 \cdot 0{,}85 \approx 7{,}3\ \text{W}
+$$
+
+**3. A média da volta.** O eclipse leva 35,7 dos 94,5 minutos, 38 % do tempo:
+
+$$
+P_{média} = 7{,}3 \cdot (1 - 0{,}38) \approx 4{,}5\ \text{W}
+$$
+
+**4. A conta.** Se o rádio, o computador e a câmera gastam 4 W em média, sobra 0,5 W para cobrir o envelhecimento das células e as surpresas. É pouco, mas fecha.
+
+<RealCase title="O CubeSat que reiniciava na sombra">
+
+A conta da equipe do começo da aula usava as quatro faces de frente para o sol, 1.361 W/m² o tempo todo e nenhum eclipse. Em órbita, girando, o satélite tinha um quarto disso, e só em 62 % do tempo. A bateria descia a cada volta até o limite de proteção, que desligava tudo na sombra; ao sol, o satélite voltava e reiniciava. A solução veio por comando: desligar a câmera e mandar dados só nas passagens sobre a estação. Na missão seguinte, a equipe pôs painéis que abrem e fez a conta de energia antes de escolher o rádio.
+
+</RealCase>
+
+## Erros comuns
+
+- **Fazer a conta com o sol sempre de frente.** Sem controle de atitude, a média é um quarto da área.
+- **Esquecer o eclipse.** Em órbita baixa, um terço de cada volta é no escuro.
+- **Usar a potência do começo da vida.** A radiação gasta as células: depois de alguns anos, elas dão uns 10 % a 20 % menos. A conta precisa fechar no fim da missão.
+- **Esquecer a temperatura.** Célula quente rende menos. Ao sol, um painel aberto passa de 60 °C.
+- **Testar na bancada com lâmpada comum.** A luz de uma lâmpada não tem as mesmas cores do sol, e a célula de tripla junção depende das três faixas: o teste certo usa um simulador solar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Uma célula de tripla junção de 26,6 cm², com 30 % de eficiência, olha de frente para o sol no espaço (1.361 W/m²). Quantos watts ela entrega, sem perdas?", answer: 1.09, tolerance: 0.02, unit: "W", explanation: "1.361 × 0,00266 × 0,30 ≈ 1,09 W." },
+    { type: 'numerica', prompt: "A mesma célula com o sol a 60° da perpendicular entrega quantos watts?", answer: 0.54, tolerance: 0.02, unit: "W", explanation: "cos 60° = 0,5: 1,09 × 0,5 ≈ 0,54 W." },
+    { type: 'multipla', prompt: "Por que um satélite usa células de tripla junção, muito mais caras?", options: [
+      { text: "Porque cada centímetro quadrado conta e elas rendem quase o dobro, resistindo melhor à radiação", correct: true, feedback: "O preço do lançamento e da área é muito maior que o da célula." },
+      { text: "Porque células de silício não funcionam no vácuo", feedback: "Funcionam; os primeiros satélites usavam silício." },
+      { text: "Porque a tripla junção não esquenta", feedback: "Esquenta, e perde rendimento como qualquer célula." },
+    ] },
+    { type: 'multipla', prompt: "Um CubeSat 1U tem duas células em cada uma das seis faces e gira sem controle. Em média, quantas células ficam de frente para o sol?", options: [
+      { text: "3", correct: true, feedback: "Um quarto das 12 células." },
+      { text: "6", feedback: "Metade valeria para uma placa com células dos dois lados, mas não para um corpo." },
+      { text: "2", feedback: "Seria só uma face de frente, como se ele estivesse apontado." },
+    ] },
+    { type: 'numerica', prompt: "Um satélite dá 10 W ao sol e passa 35 % de cada volta na sombra. Qual é a potência média da volta?", answer: 6.5, tolerance: 0.1, unit: "W", explanation: "10 × (1 − 0,35) = 6,5 W." },
+  ]}
+/>
+
+## Resumo
+
+- No espaço chegam **1.361 W/m²**, sem nuvens e sem noite comprida; só o eclipse.
+- **Tripla junção**: três junções em série, cerca de 30 % de eficiência e mais de 2,5 V por célula.
+- Um satélite girando solto vê, em média, **um quarto** da área com células.
+- A **média da volta** desconta o eclipse: a conta de energia precisa fechar com ela, no fim da vida.
+
+Fora do sol, quem segura o satélite é a bateria: <LinkAula id="m31-eletronica-de-satelites/03-bateria-e-eclipse" />.

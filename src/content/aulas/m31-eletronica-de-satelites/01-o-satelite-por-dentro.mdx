@@ -1,0 +1,144 @@
+---
+titulo: O satélite por dentro
+modulo: m31-eletronica-de-satelites
+ordem: 1
+nivel: B
+duracaoMin: 35
+objetivos:
+  - Listar os subsistemas de um satélite e o que cada um faz
+  - Explicar por que um satélite não cai e por que os baixos dão uma volta a cada hora e meia
+  - Calcular o período de uma órbita circular pela altitude
+  - Reconhecer as partes de um CubeSat e as condições do espaço que a eletrônica enfrenta
+prerequisitos:
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+  - m13-sem-fio/01-ondas-eletromagneticas
+tags: [satélite, CubeSat, órbita baixa, geoestacionário, período orbital, subsistemas, espaço]
+seguranca: nenhum
+---
+
+import Orbitas from '../../../lessons/m31/Orbitas.tsx';
+
+Numa noite sem nuvens, longe das luzes da cidade, você vê um ponto de luz atravessando o céu em silêncio, sem piscar, e sumindo de repente no meio do caminho. É um satélite: ele brilha porque reflete o sol que você já não vê, e some quando entra na sombra da Terra. Lá dentro há uma eletrônica parecida com a que você já estudou neste curso (painel solar, bateria, conversores, microcontrolador, rádio), só que feita para funcionar anos sem ninguém poder apertar um parafuso.
+
+## Por que o satélite não cai
+
+Ele cai, o tempo todo. Imagine jogar uma pedra na horizontal: ela cai uma curva e bate no chão. Jogue mais rápido e ela vai mais longe. A uns 7,6 km/s (mais de 27.000 km/h), a curva da queda acompanha a curvatura da Terra, e a pedra nunca chega ao chão. Isso é uma **órbita**. Não há motor empurrando: o satélite segue caindo em volta da Terra, por inércia, enquanto quase nenhum ar o freia.
+
+Quanto mais alto, mais fraca a gravidade e mais devagar ele precisa andar. E, como a volta é maior, o <Term id="periodo-orbital">período</Term> (o tempo de uma volta) cresce muito com a altitude. Para uma órbita circular de raio $a$:
+
+$$
+T = 2\pi\sqrt{\frac{a^3}{\mu}}
+$$
+
+com $a$ em quilômetros, medido do centro da Terra (o raio da Terra, 6.371 km, mais a altitude), e $\mu = 398.600\ \text{km}^3/\text{s}^2$, a constante gravitacional da Terra. $T$ sai em segundos.
+
+## Os andares do céu
+
+- **Órbita baixa** (<Term id="orbita-baixa">LEO</Term>), de uns 300 km a 2.000 km: estação espacial, satélites de imagem, constelações de internet, quase todos os CubeSats. Uma volta a cada hora e meia, perto da Terra: sinal forte e rápido, mas o satélite passa pelo céu em poucos minutos.
+- **Órbita média**, perto de 20.000 km: os satélites de navegação, como o GPS. Uma volta a cada 12 horas.
+- **Órbita geoestacionária** (<Term id="orbita-geoestacionaria">GEO</Term>), a 35.786 km sobre o equador: uma volta a cada 23 h 56 min, o mesmo tempo que a Terra leva para girar. Visto daqui, o satélite fica parado no céu. É onde estão os satélites de TV e boa parte dos de comunicação: a antena da sua casa aponta uma vez e pronto.
+
+## Explore: a altitude decide tudo
+
+<Orbitas client:visible />
+
+Comece no CubeSat típico, a 500 km. Depois escolha a estação espacial, o GPS e o geoestacionário, e por fim arraste a altitude devagar de 300 km a 2.000 km.
+
+**O que você deve ter visto.** A 500 km, uma volta dura 94,5 minutos, a uns 27.400 km/h, e o satélite passa 35,7 minutos de cada volta na sombra da Terra: são mais de 15 eclipses por dia. Ele fica no máximo uns 7 minutos acima de 10° no céu de uma mesma estação. No GPS, a volta leva perto de 12 horas; no geoestacionário, 23 h 56 min, e o satélite não "passa": fica parado. Em compensação, o sinal leva 0,24 s para ir e voltar dele, contra 3,3 ms do CubeSat.
+
+## Exemplo resolvido: o período de um CubeSat
+
+Um CubeSat a 500 km de altitude.
+
+**1. O raio da órbita.** $a = 6.371 + 500 = 6.871$ km.
+
+**2. O período.**
+
+$$
+T = 2\pi\sqrt{\frac{6.871^3}{398.600}} = 2\pi\sqrt{\frac{3{,}244 \cdot 10^{11}}{398.600}} = 2\pi \cdot 902 \approx 5.668\ \text{s}
+$$
+
+São 94,5 minutos, ou 15,2 voltas por dia.
+
+**3. A velocidade.** $v = \sqrt{\mu/a} = \sqrt{398.600/6.871} \approx 7{,}62$ km/s.
+
+## Os subsistemas
+
+Todo satélite, do CubeSat do tamanho de uma caixa de leite ao satélite de TV do tamanho de um ônibus, tem as mesmas funções:
+
+| Subsistema | O que faz | O que você já viu parecido |
+| --- | --- | --- |
+| Energia (EPS) | Painéis solares, bateria, conversores e chaves que ligam cada equipamento | Sistema solar isolado, BMS, fonte chaveada |
+| Comunicação | Rádio e antenas para mandar dados e receber comandos | Rádio digital, antenas, enlace |
+| Computador de bordo | Microcontrolador que comanda tudo, guarda dados e se recupera de falhas | Microcontrolador, máquina de estados |
+| Atitude | Sensores e atuadores que apontam o satélite (para o sol, para a Terra) | Sensores, motores, controle PID |
+| Térmico | Mantém tudo entre uns −20 °C e +50 °C, com tintas, mantas e aquecedores | Termostato, resistência de aquecimento |
+| Carga útil | O motivo do satélite: câmera, rádio de TV, receptor de GPS, experimento | |
+
+O controle de <Term id="atitude">atitude</Term> merece uma palavra. No espaço não há onde se apoiar, então o satélite gira com **rodas de reação** (um motor que acelera um volante num sentido e faz o corpo girar no outro) ou com **magnetotorquers**: bobinas que, ligadas, viram um ímã e se alinham com o campo magnético da Terra, como uma bússola. Uma bobina de fio esmaltado e um transistor de chaveamento, nada mais.
+
+## O CubeSat
+
+O <Term id="cubesat">CubeSat</Term> é um padrão de satélite pequeno criado por universidades: cada unidade (1U) é um cubo de 10 cm, com até uns 2 kg, e os satélites são feitos de 1, 2, 3, 6 ou 12 unidades. Como o tamanho é padrão, o satélite viaja dentro de um lançador de mola que vai de carona num foguete, e o preço cai muito. O Brasil já lançou vários, de universidades e de institutos de pesquisa.
+
+<Model3D
+  part="cubesat"
+  annotations
+  caption="CubeSat 3U (10 × 10 × 34 cm) com os painéis e as antenas abertos. Na vista explodida, as placas empilhadas: câmera, bateria, energia, computador e rádio."
+/>
+
+Repare nas **chaves de separação** nos pés dos trilhos. Enquanto o CubeSat está dentro do lançador, elas ficam apertadas e mantêm tudo desligado: um satélite não pode ligar o rádio nem abrir antenas dentro do foguete. Quando a mola o empurra para fora, as chaves soltam e a energia entra. Por segurança, o satélite ainda espera uns 30 minutos antes de abrir as antenas e de transmitir, para já estar longe dos outros.
+
+## O que o espaço faz com a eletrônica
+
+- **Vácuo.** Não há ar para levar o calor: um componente que esquenta só perde calor pela placa e por radiação. Eletrolíticos comuns podem perder o eletrólito, e plásticos soltam gases que embaçam lentes.
+- **Temperatura.** Ao sol, uma face passa de 80 °C; na sombra, desce a −40 °C ou menos, a cada volta.
+- **Radiação.** Partículas de alta energia viram bits da memória e, com o tempo, estragam transistores. É assunto de uma aula inteira.
+- **Ninguém para consertar.** Tudo precisa de plano B: duas antenas, dois rádios, um <Term id="watchdog">watchdog</Term> que reinicia o computador se ele travar.
+
+<RealCase title="O primeiro satélite brasileiro">
+
+O SCD-1, satélite de coleta de dados feito no Brasil, foi lançado em 1993 numa órbita baixa, de uns 750 km. Ele recebia os dados de plataformas automáticas espalhadas pelo país (nível de rios, chuva, temperatura) e retransmitia para as estações em terra. Projetado para durar um ano, funcionou por décadas: um exemplo de eletrônica simples, robusta e com folga, que é a escola de quem projeta satélites.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que no espaço "não há gravidade".** A 500 km, a gravidade ainda é uns 86 % da daqui de baixo. Os astronautas flutuam porque estão caindo junto com a nave.
+- **Achar que todo satélite fica parado no céu.** Só os geoestacionários. Os baixos cruzam o céu em minutos, e a antena precisa segui-los.
+- **Achar que altitude maior é sempre melhor.** Mais alto, o satélite vê mais da Terra, mas fica mais longe: sinal mais fraco, imagem com menos detalhe e atraso maior.
+- **Esquecer a sombra.** Mais de 15 eclipses por dia, em órbita baixa: o satélite vive de bateria um terço do tempo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Qual é o período, em minutos, de uma órbita circular a 800 km de altitude? Use T = 2π√(a³/μ), com a = 6.371 + 800 km e μ = 398.600 km³/s².", answer: 100.7, tolerance: 0.5, unit: "min", explanation: "a = 7.171 km; T = 2π√(7.171³/398.600) ≈ 6.043 s ≈ 100,7 min." },
+    { type: 'multipla', prompt: "Por que a antena de TV por satélite não precisa se mexer?", options: [
+      { text: "Porque o satélite de TV está em órbita geoestacionária e dá uma volta no mesmo tempo que a Terra gira", correct: true, feedback: "Visto daqui, ele fica sempre no mesmo ponto do céu." },
+      { text: "Porque o sinal de TV é forte o bastante para chegar de qualquer direção", feedback: "A parabólica é muito direcional: errar poucos graus já perde o sinal." },
+      { text: "Porque o satélite de TV está parado no espaço", feedback: "Ele anda a uns 3 km/s; só parece parado porque acompanha o giro da Terra." },
+    ] },
+    { type: 'multipla', prompt: "Para que servem as chaves de separação nos pés de um CubeSat?", options: [
+      { text: "Para manter o satélite desligado enquanto está no lançador", correct: true, feedback: "Só quando ele sai do lançador as chaves soltam e a energia entra." },
+      { text: "Para medir a temperatura dos trilhos", feedback: "São chaves mecânicas, não sensores de temperatura." },
+      { text: "Para ligar os painéis solares em série", feedback: "Os painéis são ligados pela placa de energia." },
+    ] },
+    { type: 'multipla', prompt: "Qual destas peças um magnetotorquer usa para girar o satélite?", options: [
+      { text: "Uma bobina que vira um ímã e se alinha com o campo magnético da Terra", correct: true, feedback: "Como uma bússola: a corrente na bobina cria o ímã." },
+      { text: "Um pequeno foguete de gás", feedback: "Isso é um propulsor, outra peça." },
+      { text: "Um volante girando muito rápido", feedback: "Isso é a roda de reação." },
+    ] },
+    { type: 'numerica', prompt: "Um satélite a 500 km passa 35,7 minutos de cada volta de 94,5 minutos na sombra. Quantos eclipses ele enfrenta em um dia?", answer: 15.2, tolerance: 0.2, unit: "eclipses", explanation: "1.440 min ÷ 94,5 min ≈ 15,2 voltas, e um eclipse por volta." },
+  ]}
+/>
+
+## Resumo
+
+- Um satélite está **caindo em volta da Terra**: rápido o bastante para a queda acompanhar a curvatura.
+- O **período** cresce com a altitude: 94,5 min a 500 km, 12 h no GPS, 23 h 56 min no geoestacionário.
+- Todo satélite tem **energia, comunicação, computador, atitude, controle térmico e carga útil**.
+- O **CubeSat** é um padrão de cubos de 10 cm que tornou o espaço acessível a universidades.
+- Vácuo, temperatura, radiação e a falta de conserto moldam cada escolha da eletrônica.
+
+A energia vem de onde tudo começa: o sol. Na próxima aula, quanto um painel entrega lá em cima: <LinkAula id="m31-eletronica-de-satelites/02-paineis-solares-no-espaco" />.

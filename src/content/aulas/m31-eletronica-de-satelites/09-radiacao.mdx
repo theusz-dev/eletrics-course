@@ -1,0 +1,121 @@
+---
+titulo: 'Radiação: proteger a eletrônica'
+modulo: m31-eletronica-de-satelites
+ordem: 9
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar de onde vem a radiação que atinge um satélite e o que é a Anomalia do Atlântico Sul
+  - Distinguir dose total, inversão de bit e latch-up
+  - Explicar como EDAC, TMR, varredura e watchdog protegem os dados e o programa
+  - Explicar como o limitador de corrente salva um chip em latch-up
+prerequisitos:
+  - m11-digital/04-flip-flops-contadores-e-memoria
+  - m31-eletronica-de-satelites/04-distribuicao-de-energia
+tags: [radiação, Anomalia do Atlântico Sul, inversão de bit, SEU, latch-up, dose total, EDAC, TMR, watchdog, scrubbing]
+seguranca: nenhum
+---
+
+import MemoriaSobRadiacao from '../../../lessons/m31/MemoriaSobRadiacao.tsx';
+
+Uma equipe brasileira acompanhava a telemetria do seu CubeSat e notou um padrão estranho: o computador de bordo reiniciava sozinho de vez em quando, e quase sempre no mesmo trecho da órbita, quando o satélite passava sobre o sul do Brasil e o Atlântico. Não era defeito de solda nem de programa. Era o céu acima do Brasil: a região do planeta onde a radiação chega mais perto da Terra.
+
+## De onde vem a radiação
+
+O espaço é atravessado por partículas com muita energia:
+
+- **Os cinturões de Van Allen:** prótons e elétrons presos pelo campo magnético da Terra, em duas regiões em forma de rosca em volta do planeta.
+- **O sol:** um fluxo constante de partículas e, nas explosões solares, rajadas muito mais fortes.
+- **Raios cósmicos:** núcleos atômicos pesados vindos de fora do sistema solar, raros mas com energia enorme.
+
+Na maior parte do planeta, o cinturão interno começa bem acima das órbitas baixas. Mas o campo magnético da Terra é mais fraco sobre a América do Sul e o Atlântico Sul, e ali o cinturão desce até algumas centenas de quilômetros de altitude. É a <Term id="anomalia-do-atlantico-sul">Anomalia do Atlântico Sul</Term>: um satélite a 500 km a atravessa várias vezes por dia, por uns 10 minutos de cada vez, e nesse trecho recebe muito mais partículas que no resto da volta. Telescópios espaciais param as observações enquanto a cruzam.
+
+## Três estragos diferentes
+
+**Dose total.** Cada partícula que atravessa um transistor deixa um pouquinho de carga presa no óxido isolante. Com os anos, a tensão de limiar dos MOSFETs muda, as correntes de fuga crescem, e o chip começa a errar ou a consumir mais. É um desgaste lento, medido como a <Term id="dose-total">dose total</Term> absorvida. Alguns milímetros de alumínio em volta da eletrônica seguram boa parte dos elétrons e prótons de baixa energia.
+
+**Inversão de bit.** Uma única partícula pesada que atravessa uma célula de memória deixa um rastro de carga capaz de virar um flip-flop: um 0 vira 1. É a <Term id="inversao-de-bit">inversão de bit</Term> (SEU, do inglês *single event upset*). Nada estraga, mas o dado ou a instrução do programa fica errado. Blindagem pouco ajuda contra partículas tão pesadas.
+
+**Latch-up.** Todo chip CMOS tem, sem querer, uma estrutura PNPN entre a alimentação e o terra: um <Term id="tiristor">tiristor</Term> parasita. Uma partícula pode disparar esse tiristor, e ele passa a conduzir direto da alimentação para o terra, sem desligar sozinho. A corrente sobe de miliampères para centenas de miliampères, o chip esquenta e, se ninguém cortar a energia, queima. É o <Term id="latch-up">latch-up</Term> (SEL, *single event latch-up*).
+
+## Defesas
+
+Contra a inversão de bit, a ideia é sempre a mesma: guardar a informação com redundância e corrigir antes que os erros se acumulem.
+
+- **<Term id="edac">EDAC</Term>** (detecção e correção de erros): cada palavra de 32 bits ganha 7 bits de verificação, calculados por um código de Hamming. Na leitura, o código mostra se um bit mudou, e qual, e o corrige. Dois bits errados na mesma palavra ele detecta, mas não corrige.
+- **<Term id="tmr">TMR</Term>** (redundância modular tripla): três cópias de cada coisa e uma votação bit a bit; vale a maioria. Usado em memórias e na lógica de FPGAs.
+- **Varredura** (*scrubbing*): de tempos em tempos, o programa lê toda a memória, deixa o EDAC ou a votação corrigir e escreve de volta. Sem varredura, os erros corrigíveis se acumulam até virar incorrigíveis.
+- **<Term id="watchdog">Watchdog</Term>:** um temporizador independente que reinicia o computador se o programa parar de "dar sinal de vida". Uma instrução corrompida que trava o programa vira um reinício, não um satélite mudo para sempre.
+
+## Explore: um dia de memória em órbita
+
+<MemoriaSobRadiacao client:visible />
+
+Comece sem proteção. Depois escolha EDAC sem varredura, EDAC com varredura a cada hora e a cada minuto. Por fim, TMR sem varredura e com varredura a cada hora. Repare também na linha do tempo: onde caem as inversões.
+
+**O que você deve ter visto.** As inversões se concentram nas seis passagens pela anomalia. Sem proteção, 159 inversões estragam 118 das 256 palavras: quase metade da memória, e varrer não adianta, porque não há o que corrigir. Com EDAC sem varredura, sobram 32 palavras perdidas: a maioria tinha um bit errado e foi corrigida, mas em 32 caiu um segundo antes da leitura. Varrendo a cada hora, ficam 6, quase todas de passagens pela anomalia; a cada minuto, nenhuma. O TMR usa o triplo de memória e por isso leva quase o triplo de inversões (449), mas só perde um bit quando a mesma posição vira em duas cópias: 7 sem varredura e nenhum com varredura a cada hora.
+
+## Exemplo resolvido: o custo do EDAC
+
+Uma memória de 32 bits por palavra, com EDAC de Hamming que corrige um bit e detecta dois.
+
+**1. Os bits de verificação.** São 7 por palavra: $32 + 7 = 39$ bits guardados para 32 úteis.
+
+**2. O custo.** $7/32 \approx 22$ % de memória a mais. O TMR custa 200 %: três cópias.
+
+**3. A escolha.** Para a memória de dados, EDAC com varredura frequente; para a lógica de controle de uma FPGA, onde não há código de Hamming possível, TMR.
+
+## O limitador de corrente contra o latch-up
+
+O latch-up só some quando a alimentação é cortada. A placa de energia faz isso sozinha: a chave com limite de corrente da aula de distribuição percebe a corrente subindo, desliga aquele equipamento em microssegundos, espera alguns milissegundos e religa. O chip volta inteiro, e o computador registra o evento na telemetria. Sem o limitador, o tiristor parasita aquece o chip até o fio interno ou a junção abrir.
+
+<RealCase title="O computador que reiniciava sobre o Brasil">
+
+A equipe do começo da aula cruzou os horários dos reinícios com a posição do satélite e achou a anomalia. O watchdog estava fazendo o seu trabalho: cada inversão de bit que travava o programa virava um reinício. Por comando, a equipe ativou a varredura da memória a cada minuto e passou a guardar o programa em três cópias na memória flash, com CRC: na partida, o computador confere as três e usa uma que estiver íntegra. Os reinícios ficaram raros, e os dados guardados antes de cada reinício pararam de se perder.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que blindagem resolve tudo.** Ela reduz a dose total, mas as partículas pesadas que invertem bits atravessam qualquer blindagem que caiba num satélite.
+- **Usar EDAC sem varredura.** Os erros simples se acumulam até virar duplos.
+- **Esquecer o watchdog.** Um programa travado em órbita, sem watchdog, é um satélite perdido.
+- **Usar chip comum sem limitador de corrente.** Um latch-up sem corte de energia queima o chip.
+- **Achar que só satélite sofre com isso.** Inversões de bit também acontecem aqui embaixo, por raios cósmicos, mais raramente: servidores usam memória com ECC pelo mesmo motivo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que um satélite em órbita baixa recebe mais radiação sobre o Atlântico Sul?", options: [
+      { text: "Porque ali o campo magnético da Terra é mais fraco e o cinturão de radiação desce até perto das órbitas baixas", correct: true, feedback: "É a Anomalia do Atlântico Sul." },
+      { text: "Porque o sol bate mais forte sobre o oceano", feedback: "A radiação da anomalia vem das partículas presas no cinturão, não da luz do sol." },
+      { text: "Porque há usinas nucleares no litoral", feedback: "A anomalia é um fenômeno do campo magnético do planeta." },
+    ] },
+    { type: 'numerica', prompt: "Uma memória guarda palavras de 64 bits com 8 bits de verificação. Quantos por cento de memória a mais isso custa?", answer: 12.5, tolerance: 0.1, unit: "%", explanation: "8 ÷ 64 = 0,125 = 12,5 %." },
+    { type: 'multipla', prompt: "Um chip entrou em latch-up. O que resolve?", options: [
+      { text: "Cortar a alimentação dele e religar", correct: true, feedback: "O tiristor parasita só desliga sem corrente." },
+      { text: "Reiniciar o programa pelo watchdog", feedback: "O reinício do programa não corta a corrente do tiristor parasita." },
+      { text: "Esperar ele esfriar", feedback: "Enquanto houver alimentação, ele segue conduzindo e esquentando." },
+    ] },
+    { type: 'multipla', prompt: "Com EDAC, por que a varredura da memória é necessária?", options: [
+      { text: "Para corrigir os erros simples antes que um segundo erro caia na mesma palavra", correct: true, feedback: "Dois erros na mesma palavra o EDAC não corrige." },
+      { text: "Para apagar a memória a cada hora", feedback: "A varredura corrige e reescreve, não apaga." },
+      { text: "Para gastar energia e esquentar a placa", feedback: "Ela gasta um pouco de energia, mas não é esse o objetivo." },
+    ] },
+    { type: 'multipla', prompt: "Em TMR, as três cópias de um byte têm 10110010, 10110010 e 10010010. O que a votação entrega?", options: [
+      { text: "10110010", correct: true, feedback: "Bit a bit, a maioria vence: a terceira cópia está errada no terceiro bit." },
+      { text: "10010010", feedback: "Essa é a cópia que levou a inversão." },
+      { text: "Nada, porque as cópias discordam", feedback: "A votação existe justamente para quando uma discorda." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A radiação vem dos **cinturões**, do **sol** e dos **raios cósmicos**; sobre o Brasil fica a **Anomalia do Atlântico Sul**.
+- **Dose total** desgasta aos poucos; **inversão de bit** muda dados; **latch-up** pode queimar o chip.
+- **EDAC** e **TMR** corrigem, a **varredura** impede o acúmulo e o **watchdog** destrava o programa.
+- O **limitador de corrente** corta e religa o chip em latch-up antes que ele queime.
+
+Para fechar, vamos receber um satélite de verdade: <LinkAula id="m31-eletronica-de-satelites/10-oficina-estacao-meteorologica" />.

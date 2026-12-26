@@ -1,0 +1,111 @@
+---
+titulo: Passagens e efeito Doppler
+modulo: m31-eletronica-de-satelites
+ordem: 6
+nivel: A
+duracaoMin: 35
+objetivos:
+  - Descrever uma passagem de satélite em órbita baixa, do nascer ao pôr
+  - Explicar o efeito Doppler e calcular o desvio de frequência
+  - Explicar por que as passagens mudam de horário e de direção a cada dia
+  - Saber o que uma estação precisa para seguir o satélite e corrigir a frequência
+prerequisitos:
+  - m31-eletronica-de-satelites/05-comunicacao-com-a-terra
+tags: [passagem, efeito Doppler, elevação, azimute, órbita polar, heliossíncrona, previsão, rastreamento]
+seguranca: nenhum
+---
+
+import PassagemDoSatelite from '../../../lessons/m31/PassagemDoSatelite.tsx';
+
+Quando uma ambulância passa por você, a sirene soa mais aguda enquanto ela se aproxima e mais grave quando se afasta. O motorista ouve sempre o mesmo som; só quem está parado na calçada ouve a mudança. Com um satélite a 27.000 km/h, acontece o mesmo com o sinal de rádio: a frequência que chega à estação começa acima da transmitida, cruza o valor certo no ponto mais alto da passagem e termina abaixo. Se o receptor não acompanhar, perde o sinal no meio do caminho.
+
+## Uma passagem
+
+Um satélite em órbita baixa aparece no horizonte de um lado (o "nascer", em inglês *AOS*), sobe até uma <Term id="elevacao">elevação</Term> máxima e desce até sumir do outro lado (o "pôr", *LOS*). Quanto mais perto de você o traço da órbita passa no chão, mais alta e mais longa a passagem: a 500 km, uma passagem bem em cima dura uns 11,5 minutos de horizonte a horizonte; uma que mal sobe a 10°, uns 9 minutos, quase toda rente ao horizonte, atrás de prédios e árvores.
+
+A direção, vista do chão, é dada pelo <Term id="azimute">azimute</Term> (o ângulo a partir do norte, no sentido horário) e pela elevação. A estação segue o satélite com um rotor de dois eixos, comandado por um programa que conhece a órbita.
+
+## Por que as passagens mudam
+
+O satélite volta ao mesmo ponto da órbita a cada 94,5 minutos, mas a Terra gira por baixo dele uns 24° nesse tempo. Cada volta passa mais a oeste que a anterior, e de um dia para o outro a sequência de passagens se repete com um pouco de diferença. Os programas de previsão usam os elementos da órbita publicados para cada satélite (um par de linhas de números, o TLE) e calculam com antecedência o horário, a elevação máxima e a direção de cada passagem.
+
+Muitos satélites de imagem e meteorológicos usam uma órbita **polar heliossíncrona**: passam perto dos polos e cruzam cada latitude sempre na mesma hora solar. As imagens de uma região saem sempre com a mesma luz, e a estação sabe que haverá passagens perto do mesmo horário todos os dias.
+
+## O efeito Doppler
+
+O <Term id="efeito-doppler">efeito Doppler</Term> muda a frequência recebida conforme a velocidade com que a distância ao transmissor muda (a velocidade radial, $v_r$, positiva quando ele se afasta):
+
+$$
+\Delta f = -f\,\frac{v_r}{c}
+$$
+
+com $f$ a frequência transmitida, $c$ = 300.000 km/s a velocidade da luz e $v_r$ em km/s. No começo da passagem, o satélite vem quase de frente, a uns 7 km/s: em 437 MHz, $\Delta f \approx 437 \cdot 10^6 \cdot 7/300.000 \approx 10$ kHz acima. No ponto mais alto, ele passa de lado: $v_r$ = 0 e $\Delta f$ = 0. No fim, uns 10 kHz abaixo.
+
+O desvio cresce com a frequência: em 137 MHz são uns 3 kHz, em 2,2 GHz mais de 50 kHz. E a frequência muda mais depressa no ponto mais alto, justo quando o sinal está mais forte.
+
+## Explore: siga o satélite
+
+<PassagemDoSatelite client:visible />
+
+Comece com 437 MHz, 500 km e elevação máxima de 60°. Arraste o momento da passagem do começo ao fim, olhando a frequência que chega. Depois leve a elevação máxima a 90° e a 10°. Troque para 137,9 MHz e para 2,2 GHz.
+
+**O que você deve ter visto.** A 60°, a passagem dura uns 11,5 minutos e a frequência vai de uns 10,2 kHz acima a 10,2 kHz abaixo, passando pelo valor certo no ponto mais alto, onde muda mais depressa: uns 137 Hz por segundo. Na passagem a 90°, a mudança no meio fica ainda mais rápida, perto de 157 Hz/s; na de 10°, bem mais lenta (45 Hz/s), e a passagem encurta para uns 9 minutos. Em 137,9 MHz, o desvio cai para ±3,2 kHz; em 2,2 GHz, passa de ±50 kHz.
+
+## Exemplo resolvido: o desvio de um satélite meteorológico
+
+Um satélite a 800 km transmite em 137,9 MHz. No começo da passagem, ele se aproxima a uns 6,6 km/s.
+
+$$
+\Delta f = 137{,}9 \cdot 10^6 \cdot \frac{6{,}6}{300.000} \approx 3{,}0\ \text{kHz}
+$$
+
+A estação recebe uns 137,903 MHz no começo e 137,897 MHz no fim. O sinal digital desses satélites ocupa uns 120 kHz, então o desvio cabe dentro da faixa que o programa demodula, e o próprio demodulador acompanha a deriva. Já um rádio de radioamador em FM de banda estreita, com canal de 12,5 kHz, em 437 MHz, perde o sinal se ninguém corrigir os 10 kHz.
+
+## Como a estação corrige
+
+- **Pelo programa:** o mesmo programa que aponta o rotor calcula o Doppler a cada segundo e muda a frequência do rádio ou do <Term id="sdr">receptor SDR</Term>.
+- **Pelo demodulador:** em sinais largos, o demodulador acha a portadora sozinho e a segue.
+- **No satélite:** alguns satélites corrigem a própria frequência de transmissão para uma estação de referência, mas é raro em satélites pequenos.
+
+Para transmitir comandos, a estação corrige ao contrário: transmite abaixo da frequência do satélite no começo e acima no fim, para chegar certo lá em cima.
+
+<RealCase title="A primeira órbita calculada pelo Doppler">
+
+Em outubro de 1957, o primeiro satélite artificial transmitia bipes em uns 20 MHz e 40 MHz. Pesquisadores de um laboratório nos Estados Unidos gravaram o sinal e repararam que a frequência descia de um jeito muito preciso durante cada passagem. Pela curva do Doppler, calcularam a órbita do satélite. Logo perceberam que o inverso também valia: conhecendo a órbita de um satélite, dá para calcular onde está o receptor pela curva do Doppler. Daí nasceu o primeiro sistema de navegação por satélite, antecessor do GPS.
+
+</RealCase>
+
+## Erros comuns
+
+- **Sintonizar a frequência do satélite e esperar.** Sem correção, um sinal estreito sai do canal em poucos minutos.
+- **Corrigir o Doppler com o sinal trocado.** Na aproximação, a frequência recebida é **maior**; na transmissão, a estação compensa **abaixo**.
+- **Escolher passagens baixas.** Abaixo de uns 20°, o satélite está longe e atrás dos obstáculos; as passagens altas valem a espera.
+- **Usar previsão velha.** A órbita baixa muda um pouco com o atrito do ar: atualize os elementos da órbita a cada poucos dias.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um satélite se aproxima a 7 km/s e transmite em 145,8 MHz. Quantos kHz acima chega o sinal? Use c = 300.000 km/s.", answer: 3.4, tolerance: 0.05, unit: "kHz", explanation: "145,8 × 10⁶ × 7 ÷ 300.000 ≈ 3.402 Hz ≈ 3,4 kHz." },
+    { type: 'multipla', prompt: "Em que momento da passagem o desvio Doppler é zero?", options: [
+      { text: "No ponto mais próximo, quando o satélite passa de lado", correct: true, feedback: "A distância para de diminuir e começa a aumentar: velocidade radial zero." },
+      { text: "No nascer do satélite", feedback: "No nascer o satélite vem quase de frente: desvio máximo." },
+      { text: "Nunca: o desvio é sempre o mesmo", feedback: "O desvio muda o tempo todo, de positivo para negativo." },
+    ] },
+    { type: 'multipla', prompt: "Por que as passagens de um satélite mudam de direção de um dia para o outro?", options: [
+      { text: "Porque a Terra gira por baixo da órbita", correct: true, feedback: "Uns 24° a cada volta de 94,5 minutos." },
+      { text: "Porque o satélite muda de órbita todo dia", feedback: "A órbita muda muito pouco; é a Terra que gira." },
+      { text: "Porque o sol empurra o satélite", feedback: "A pressão da luz é minúscula." },
+    ] },
+    { type: 'numerica', prompt: "O mesmo satélite transmite em 437 MHz e em 2.200 MHz. Se o desvio máximo em 437 MHz é de 10 kHz, qual é em 2.200 MHz?", answer: 50.3, tolerance: 0.5, unit: "kHz", explanation: "O desvio é proporcional à frequência: 10 × 2.200 ÷ 437 ≈ 50,3 kHz." },
+  ]}
+/>
+
+## Resumo
+
+- Uma passagem em órbita baixa dura **poucos minutos**, e as mais altas são as mais longas.
+- A Terra gira por baixo da órbita: as passagens **mudam** a cada volta e a cada dia; programas as **preveem**.
+- O **Doppler** desloca a frequência em $f\,v_r/c$: ±10 kHz em 437 MHz a 500 km.
+- A estação **segue** o satélite com o rotor e **corrige** a frequência, para receber e para transmitir.
+
+Nem todo satélite passa: alguns ficam parados no céu, e é para eles que aponta a parabólica: <LinkAula id="m31-eletronica-de-satelites/07-tv-por-satelite" />.
