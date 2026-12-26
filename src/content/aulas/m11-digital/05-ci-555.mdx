@@ -37,10 +37,12 @@ Por dentro, o 555 junta peças que você já conhece: um divisor de tensão, doi
 - O **flip-flop** é uma trava SR, como a da aula <LinkAula id="m11-digital/04-flip-flops-contadores-e-memoria" />. Ele lembra qual dos dois comparadores falou por último.
 - Com o flip-flop ligado, a **saída** (pino 3) vai a nível alto. Com ele desligado, a saída vai a 0 V e o **transistor de descarga** liga o pino 7 ao GND.
 
-As duas regras que você precisa guardar:
-
+<Callout type="dica" title="As duas regras do 555">
 1. Disparo **abaixo de 1/3** do VCC → saída **alta**, descarga aberta.
 2. Limiar **acima de 2/3** do VCC → saída **baixa**, descarga ligada ao GND.
+
+Todo circuito com 555 é uma forma de fazer essas duas regras acontecerem na hora certa.
+</Callout>
 
 O pino 4 (**reset**) desliga tudo quando vai a 0 V; ligado ao VCC, não interfere. O pino 5 (**controle**) dá acesso direto à referência de 2/3, e por isso pede um capacitor de 10 nF para o GND, que filtra o ruído.
 
@@ -51,13 +53,18 @@ O pino 4 (**reset**) desliga tudo quando vai a 0 V; ligado ao VCC, não interfer
   caption="O 555 no encapsulamento DIP-8. O pino 1 fica ao lado da marquinha; a contagem segue no sentido anti-horário, e o pino 8 fica do outro lado do pino 1."
 />
 
-A versão original, bipolar (NE555), funciona de 4,5 V a 16 V e a saída aguenta até 200 mA, o bastante para um relé pequeno. A saída em nível alto fica uns 1,7 V abaixo do VCC. Há versões CMOS (como o TLC555 e o ICM7555), que gastam muito menos e funcionam desde 2 V, mas fornecem menos corrente. O 556 tem dois 555 num chip só.
+A versão original, bipolar (NE555), funciona de 4,5 V a 16 V e a saída aguenta até 200 mA, o bastante para um relé pequeno. A saída em nível alto fica tipicamente 1,7 V abaixo do VCC. Há versões CMOS (como o TLC555 e o ICM7555), que gastam muito menos e funcionam desde 2 V, mas fornecem menos corrente. O 556 tem dois 555 num chip só.
 
 ## Monoestável: um pulso de duração certa
 
-Na ligação **monoestável**, o 555 tem um estado estável (saída baixa) e um temporário (saída alta). Um aperto no botão de disparo dá um pulso na saída, com duração definida por R e C.
+Na ligação <Term id="monoestavel">**monoestável**</Term>, o 555 tem um estado estável (saída baixa) e um temporário (saída alta). Um aperto no botão de disparo dá um pulso na saída, com duração definida por R e C.
 
-Ligue um resistor R do VCC aos pinos 7 e 6, juntos, e um capacitor C desses pinos ao GND. Em repouso, a saída está baixa e o transistor de descarga segura o capacitor em 0 V. O botão leva o disparo a 0 V, abaixo de 1/3: a saída sobe e a descarga solta o capacitor, que começa a se carregar por R. Quando a tensão nele chega a 2/3 do VCC, o comparador 1 desliga o flip-flop, a saída volta a 0 e a descarga esvazia o capacitor de novo.
+A ligação: um resistor R vai do VCC aos pinos 7 e 6, juntos, e um capacitor C vai desses pinos ao GND. O botão leva o pino 2 (disparo) ao GND. O ciclo tem quatro tempos:
+
+1. **Repouso.** A saída está baixa, e o transistor de descarga segura o capacitor em 0 V.
+2. **Disparo.** O botão leva o pino 2 abaixo de 1/3 do VCC. A saída sobe, e a descarga solta o capacitor.
+3. **Contagem.** O capacitor se carrega por R.
+4. **Fim.** Quando a tensão nele chega a 2/3 do VCC, o comparador 1 desliga o flip-flop. A saída volta a 0, e a descarga esvazia o capacitor de novo.
 
 A carga de um capacitor por um resistor segue a curva da aula <LinkAula id="m04-passivos/04-circuito-rc" />. Ir de 0 a 2/3 da tensão final leva:
 
@@ -87,7 +94,7 @@ Com 100 kΩ, o LED fica aceso por 1,1 s: $1{,}1 \cdot 100\ \text{k}\Omega \cdot 
 
 ## Astável: um oscilador
 
-Na ligação **astável**, nenhum estado é estável: o 555 dispara a si mesmo, sem parar, e a saída vira uma onda quadrada. Une-se o disparo ao limiar (pinos 2 e 6), e o capacitor fica entre esse ponto e o GND. Do VCC, um resistor R1 vai ao pino 7 e outro, R2, do pino 7 ao capacitor.
+Na ligação <Term id="astavel">**astável**</Term>, nenhum estado é estável: o 555 dispara a si mesmo, sem parar, e a saída vira uma onda quadrada. Une-se o disparo ao limiar (pinos 2 e 6), e o capacitor fica entre esse ponto e o GND. Do VCC, um resistor R1 vai ao pino 7 e outro, R2, do pino 7 ao capacitor.
 
 1. Com a saída alta, o capacitor carrega por R1 + R2 até 2/3 do VCC.
 2. Aí o comparador 1 desliga a saída, e o transistor de descarga liga o pino 7 ao GND. O capacitor descarrega por R2 até 1/3 do VCC.
@@ -96,7 +103,10 @@ Na ligação **astável**, nenhum estado é estável: o 555 dispara a si mesmo, 
 Entre 1/3 e 2/3 do VCC, tanto na carga quanto na descarga, passa $\ln 2 \approx 0{,}693$ constante de tempo. Por isso:
 
 $$
-t_{\text{alto}} = 0{,}693 \cdot (R_1 + R_2) \cdot C \qquad t_{\text{baixo}} = 0{,}693 \cdot R_2 \cdot C
+\begin{aligned}
+t_{\text{alto}} &= 0{,}693 \cdot (R_1 + R_2) \cdot C \\
+t_{\text{baixo}} &= 0{,}693 \cdot R_2 \cdot C
+\end{aligned}
 $$
 
 $$
@@ -131,14 +141,17 @@ Com 68 kΩ, são umas 10 piscadas em 10 s: $f = 1{,}44 / ((10\ \text{k} + 136\ \
 **Passo 1: isolar R.** De $t = 1{,}1 \cdot R \cdot C$:
 
 $$
-R = \frac{t}{1{,}1 \cdot C} = \frac{60\ \text{s}}{1{,}1 \cdot 100 \times 10^{-6}\ \text{F}} \approx 546\ \text{k}\Omega
+\begin{aligned}
+R &= \frac{t}{1{,}1 \cdot C} = \frac{60\ \text{s}}{1{,}1 \cdot 100 \times 10^{-6}\ \text{F}} \\
+&\approx 546\ \text{k}\Omega
+\end{aligned}
 $$
 
-**Passo 2: o valor comercial.** O mais próximo da série E12 é 560 kΩ: $t = 1{,}1 \cdot 560\ \text{k}\Omega \cdot 100\ \mu\text{F} \approx 61{,}5$ s. Um capacitor eletrolítico costuma ter tolerância de ±20 %, então o tempo real pode ficar entre uns 50 s e 75 s. Para um tempo exato, use um trimpot em série com um resistor menor e ajuste com o cronômetro.
+**Passo 2: o valor comercial.** O mais próximo da série E12 é 560 kΩ: $t = 1{,}1 \cdot 560\ \text{k}\Omega \cdot 100\ \mu\text{F} \approx 61{,}6$ s. Um capacitor eletrolítico costuma ter tolerância de ±20 %, então o tempo real pode ficar entre uns 50 s e 75 s. Para um tempo exato, use um trimpot em série com um resistor menor e ajuste com o cronômetro.
 
 **Passo 3: a lâmpada.** O 555 não liga uma lâmpada da rede. A saída aciona um relé de 9 V ou 12 V (até 200 mA, dentro do limite do pino 3), com um <Term id="diodo-de-roda-livre">diodo de roda livre</Term> em paralelo com a bobina para absorver o pico de tensão quando ela desliga (aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />). O contato do relé faz o papel do interruptor da lâmpada.
 
-**Resposta.** 560 kΩ com 100 µF dá cerca de 61,5 s. A lâmpada de 127 V é ligada por um contato de relé, nunca direto no 555.
+**Resposta.** 560 kΩ com 100 µF dá cerca de 61,6 s. A lâmpada de 127 V é ligada por um contato de relé, nunca direto no 555.
 
 <Callout type="perigo" title="O contato do relé está na rede">
 O lado do contato do relé leva a tensão da rede, mesmo numa placa alimentada com 9 V. Monte e mexa com o disjuntor desligado, mantenha a fiação da rede separada da parte de baixa tensão e use bornes com tampa. Veja a aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />.
@@ -148,7 +161,7 @@ O lado do contato do relé leva a tensão da rede, mesmo numa placa alimentada c
 
 **A luz de garagem e a sinaleira do portão.** Na central do automatizador, a luz de garagem fica acesa durante o movimento e mais 60 s (aula <LinkAula id="m16-portao/03-a-central-por-dentro" />). Na CD-1, esse tempo é contado pelo programa do microcontrolador, mas a ideia é a do monoestável. Sinaleiras simples, que piscam sozinhas quando recebem tensão, costumam ter dentro um oscilador do tipo do 555 acionando o LED ou a lâmpada.
 
-**O pisca-alerta do carro.** O relé de pisca dos carros antigos era térmico: uma lâmina que esquentava, entortava e abria o contato. Os relés de pisca eletrônicos trocaram a lâmina por um oscilador, como o astável desta aula, acionando um relé ou um transistor de potência. A norma pede de 60 a 120 piscadas por minuto, e o "tic-tac" no painel é o relé batendo. Quando uma lâmpada queima, a corrente cai e muitos modelos piscam no dobro da velocidade, para avisar o motorista.
+**O pisca-alerta do carro.** O relé de pisca dos carros antigos era térmico: uma lâmina que esquentava, entortava e abria o contato. Os relés de pisca eletrônicos trocaram a lâmina por um oscilador, como o astável desta aula, acionando um relé ou um transistor de potência. As regras de homologação de veículos pedem uma faixa de umas 60 a 120 piscadas por minuto, e o "tic-tac" no painel é o relé batendo. Quando uma lâmpada queima, a corrente cai e muitos modelos piscam no dobro da velocidade, para avisar o motorista.
 
 **Minuterias e temporizadores.** A minuteria de escada de prédio (aperta o botão, a luz fica acesa um tempo e apaga) e os temporizadores de bancada de oficina usam monoestáveis, com 555 ou com um microcontrolador. Muitos módulos prontos vendidos para hobby ("módulo temporizador", "módulo NE555") são exatamente o circuito desta aula com um trimpot e um relé.
 
@@ -237,3 +250,5 @@ O lado do contato do relé leva a tensão da rede, mesmo numa placa alimentada c
 - **Astável:** oscila sozinho, com $f = 1{,}44 / ((R_1 + 2R_2) \cdot C)$, tempo alto $0{,}693 (R_1 + R_2) C$ e baixo $0{,}693 R_2 C$. Com 10 kΩ, 68 kΩ e 10 µF, cerca de 1 Hz.
 - Os tempos não dependem da tensão de alimentação, mas dependem da tolerância do capacitor.
 - Monte com o pino 4 no VCC, 10 nF no pino 5, no máximo 200 mA na saída e diodo na bobina de relés.
+
+Na última aula do módulo, você vai ver as pontes entre o analógico e o digital: <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm">conversão AD/DA e PWM</LinkAula>.

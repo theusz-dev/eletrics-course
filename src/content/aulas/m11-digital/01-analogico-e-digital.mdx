@@ -23,7 +23,7 @@ import LimiarRuido from '../../../lessons/m11/LimiarRuido';
 import NiveisLogicos from '../../../lessons/m11/figures/NiveisLogicos.astro';
 import { getPoster } from '../../../three/catalog';
 
-O fim de curso do portão é um contato que fecha quando o ímã chega perto. No fio que vai até a central, isso aparece como uma tensão: perto de 0 V com o ímã, perto de 5 V sem ele. Só que o fio passa dez metros ao lado dos cabos do motor, e a tensão que chega não é exatamente 0 V nem exatamente 5 V. Mesmo assim a central acerta, todas as vezes, se o portão chegou ou não. Ela não mede a tensão: ela só decide se é "zero" ou "um".
+O fim de curso do portão é um contato que fecha quando o ímã chega perto. No fio que vai até a central, isso aparece como uma tensão: perto de 0 V com o ímã, perto de 5 V sem ele. Só que o fio passa dez metros ao lado dos cabos do motor, e a tensão que chega não é exatamente 0 V nem exatamente 5 V. Mesmo assim a central acerta, todas as vezes, se o portão chegou ou não. O truque: ela não mede a tensão, só decide se é "zero" ou "um".
 
 Esta aula abre o módulo de eletrônica digital. Você vai ver o que separa um sinal analógico de um digital, como contar só com zeros e uns, quais tensões um circuito entende como 0 e como 1, e por que essa escolha de dois níveis torna o digital tão resistente ao ruído.
 
@@ -33,7 +33,9 @@ Um sinal **analógico** pode ter qualquer valor dentro de uma faixa. A tensão d
 
 Um sinal **digital** só pode ter alguns valores bem separados. No caso mais comum, dois: ligado ou desligado, sim ou não, **1 ou 0**. Um interruptor é digital por natureza: a lâmpada está acesa ou apagada. O display de um relógio também: ele salta de 10:59 para 11:00, sem passar por 10:59 e meio.
 
-O mundo físico é quase todo analógico. A eletrônica digital entra porque decidir entre dois estados é muito mais robusto do que medir um valor exato. Um fio que leva "uns 3,7 V" pode ter chegado com 3,6 V ou 3,8 V por causa do caminho, e um circuito analógico não tem como saber qual era o valor original. Um fio que leva "1" continua levando "1" mesmo que chegue com meio volt a menos.
+O mundo físico é quase todo analógico. A eletrônica digital entra porque decidir entre dois estados é muito mais robusto do que medir um valor exato.
+
+Um fio que leva "uns 3,7 V" pode ter chegado com 3,6 V ou 3,8 V por causa do caminho, e um circuito analógico não tem como saber qual era o valor original. Um fio que leva "1" continua levando "1" mesmo que chegue com meio volt a menos.
 
 Muitos equipamentos misturam os dois mundos: um sensor analógico, um conversor que transforma a tensão em número (assunto da aula <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm" />) e um <Term id="microcontrolador">microcontrolador</Term> que trabalha só com números.
 
@@ -87,10 +89,15 @@ Entre VIL e VIH fica uma faixa em que o fabricante **não garante** nada: a entr
 Uma saída boa fica bem longe da faixa sem garantia. A distância entre o que a saída garante e o que a entrada exige é a <Term id="margem-de-ruido">margem de ruído</Term>: quanto de ruído o fio pode somar ao sinal antes de a leitura errar.
 
 $$
-NM_\text{H} = V_\text{OH(min)} - V_\text{IH(min)} \qquad\qquad NM_\text{L} = V_\text{IL(max)} - V_\text{OL(max)}
+\begin{aligned}
+NM_\text{H} &= V_\text{OH(min)} - V_\text{IH(min)} \\
+NM_\text{L} &= V_\text{IL(max)} - V_\text{OL(max)}
+\end{aligned}
 $$
 
-$NM_\text{H}$ é a margem no nível alto e $NM_\text{L}$ no nível baixo. Na folha de dados de uma porta 74HC alimentada com 4,5 V, com a saída quase sem carga, $V_\text{OH(min)} = 4{,}4\,\text{V}$, $V_\text{IH(min)} = 3{,}15\,\text{V}$, $V_\text{IL(max)} = 1{,}35\,\text{V}$ e $V_\text{OL(max)} = 0{,}1\,\text{V}$. As duas margens dão 1,25 V: um ruído de até 1,25 V em qualquer sentido não muda a leitura. Com a saída carregada, VOH cai e VOL sobe, e a margem diminui.
+$NM_\text{H}$ é a margem no nível alto e $NM_\text{L}$ no nível baixo.
+
+Um exemplo com números: na folha de dados de uma porta 74HC alimentada com 4,5 V, com a saída quase sem carga, $V_\text{OH(min)} = 4{,}4\,\text{V}$, $V_\text{IH(min)} = 3{,}15\,\text{V}$, $V_\text{IL(max)} = 1{,}35\,\text{V}$ e $V_\text{OL(max)} = 0{,}1\,\text{V}$. As duas margens dão 1,25 V: um ruído de até 1,25 V em qualquer sentido não muda a leitura. Com a saída carregada, VOH cai e VOL sobe, e a margem diminui.
 
 ## Por que o digital resiste ao ruído
 
@@ -100,11 +107,13 @@ Uma porta digital faz o contrário. A entrada recebe "4,6 V com um pouco de suje
 
 O ponto fraco é a passagem pelo limiar. Quando um sinal lento, como a tensão de um sensor de luz ao entardecer, passa devagar pela faixa de decisão, o ruído por cima dele faz a tensão cruzar o limiar várias vezes para cima e para baixo. A leitura troca de 0 para 1, de 1 para 0, de novo para 1. Para um contador, cada troca é um evento.
 
+No quadro abaixo, deixe o ruído em 0,3 V e conte quantas vezes a leitura muda com um limiar só. Depois escolha a entrada com histerese. Por fim, suba o ruído até a histerese também falhar.
+
 <LimiarRuido client:visible />
 
-Com 0,3 V de ruído e um limiar só, a entrada troca seis vezes, quando o certo seriam duas. Mude para a entrada com histerese: duas trocas.
+Com 0,3 V de ruído e um limiar só, a entrada troca seis vezes, quando o certo seriam duas. Com histerese, são só as duas trocas certas.
 
-A solução está no segundo modo do quadro: dois limiares em vez de um. A entrada só passa a ler 1 quando o sinal sobe acima de 3 V, e só volta a ler 0 quando ele cai abaixo de 2 V. Isso é <Term id="histerese">histerese</Term>, a mesma ideia do termostato da geladeira, que liga o compressor numa temperatura e desliga em outra. Com histerese, o ruído só atrapalha se for maior que a distância entre os dois limiares. No quadro, com o ruído de até uns 0,7 V, a leitura fica limpa; perto de 0,8 V, nem a histerese segura mais.
+A diferença está nos dois limiares em vez de um. A entrada só passa a ler 1 quando o sinal sobe acima de 3 V, e só volta a ler 0 quando ele cai abaixo de 2 V. Isso é <Term id="histerese">histerese</Term>, a mesma ideia do termostato da geladeira, que liga o compressor numa temperatura e desliga em outra. (A comparação vale para a ideia dos dois pontos; o termostato é lento e mecânico, a porta troca em nanossegundos.) Com histerese, o ruído só atrapalha se for maior que a distância entre os dois limiares. No quadro, com o ruído de até uns 0,7 V, a leitura fica limpa; a partir de uns 0,75 V, nem a histerese segura mais.
 
 Uma entrada com histerese se chama **<Term id="schmitt-trigger">Schmitt trigger</Term>**, e existem portas feitas só para isso, como o 74HC14 (seis inversoras com entrada Schmitt trigger). Muitos microcontroladores já têm histerese nas entradas digitais.
 
@@ -131,7 +140,9 @@ Com 2,5 V e 0,4 V de ruído, o sinal vai de 2,1 V a 2,9 V e nunca sai da faixa d
 
 Um projeto liga um Arduino Uno, alimentado com 5 V, a um ESP32, que funciona com 3,3 V. Um fio leva um sinal do Arduino para o ESP32, e outro faz o caminho contrário. Os dois funcionam?
 
-**Do Arduino para o ESP32.** A saída do Arduino em 1 fica perto de 5 V. A Espressif, fabricante do ESP32, não garante que as entradas aguentem mais que a alimentação, e 5 V passam dos 3,3 V com folga. Ligado direto, funciona por um tempo e pode danificar o pino. A solução barata é um <Term id="divisor-de-tensao">divisor de tensão</Term> com 2,2 kΩ em cima e 3,3 kΩ embaixo:
+**Dados.** Arduino Uno: saída em 1 perto de 5 V; exige 0,6 × 5 V = 3,0 V para ler 1. ESP32: alimentação de 3,3 V; lê 1 a partir de 0,75 × 3,3 V; sua saída em 1 garante 0,8 × 3,3 V.
+
+**Passo 1: do Arduino para o ESP32.** A saída do Arduino em 1 fica perto de 5 V. A Espressif, fabricante do ESP32, não garante que as entradas aguentem mais que a alimentação, e 5 V passam dos 3,3 V com folga. Ligado direto, funciona por um tempo e pode danificar o pino. A solução barata é um <Term id="divisor-de-tensao">divisor de tensão</Term> com 2,2 kΩ em cima e 3,3 kΩ embaixo:
 
 $$
 V_\text{ESP32} = 5\,\text{V} \cdot \frac{3{,}3\,\text{k}\Omega}{2{,}2\,\text{k}\Omega + 3{,}3\,\text{k}\Omega} = 3{,}0\,\text{V}
@@ -139,9 +150,13 @@ $$
 
 Confira com os níveis da Figura 1: o ESP32 lê 1 a partir de 0,75 × 3,3 V ≈ 2,48 V. Com 3,0 V, sobra uma margem de pouco mais de 0,5 V. Em 0, o divisor entrega 0 V, abaixo dos 0,83 V de VIL. O divisor puxa 5 V ÷ 5,5 kΩ ≈ 0,9 mA do pino do Arduino, bem pouco.
 
-**Do ESP32 para o Arduino.** A saída do ESP32 em 1 garante só 0,8 × 3,3 V ≈ 2,64 V na folha de dados (sem carga, costuma dar perto de 3,3 V). O Arduino Uno exige 0,6 × 5 V = 3,0 V para ler 1. No caso típico, sobram 0,3 V; no pior caso, falta 0,36 V. Pode funcionar na bancada e falhar num dia frio ou com outro lote de peças. A ligação correta usa um **conversor de nível**, por exemplo um módulo com MOSFETs (os "level shifters" vendidos para Arduino) ou uma porta da família 74HCT, que alimentada com 5 V lê 1 a partir de 2,0 V.
+**Passo 2: do ESP32 para o Arduino.** A saída do ESP32 em 1 garante só 0,8 × 3,3 V ≈ 2,64 V na folha de dados (sem carga, costuma dar perto de 3,3 V). O Arduino Uno exige 0,6 × 5 V = 3,0 V para ler 1. No caso típico, sobram 0,3 V; no pior caso, falta 0,36 V. Pode funcionar na bancada e falhar num dia frio ou com outro lote de peças. A ligação correta usa um **conversor de nível**, por exemplo um módulo com MOSFETs (os "level shifters" vendidos para Arduino) ou uma porta da família 74HCT, que alimentada com 5 V lê 1 a partir de 2,0 V.
 
-A lição vale para qualquer ligação entre placas: compare o que a saída **garante** (VOH, VOL) com o que a entrada **exige** (VIH, VIL), e nunca passe da tensão máxima da entrada.
+**Resposta.** Do Arduino para o ESP32, funciona com o divisor (3,0 V no pino, dentro do limite). Do ESP32 para o Arduino, a ligação direta não tem garantia: use um conversor de nível.
+
+<Callout type="dica" title="A regra para ligar duas placas">
+Compare o que a saída **garante** (VOH, VOL) com o que a entrada **exige** (VIH, VIL), use os valores de pior caso da folha de dados, ligue os GNDs juntos e nunca passe da tensão máxima da entrada.
+</Callout>
 
 <RealCase title="O que a central do portão lê nos fios">
 
@@ -248,4 +263,4 @@ Os níveis lógicos também aparecem na loja. Módulos de relé para Arduino vê
 - Cada porta **regenera** o sinal, e por isso o digital resiste ao ruído. O ponto fraco é a passagem lenta pelo limiar, resolvida com **histerese** (entrada **Schmitt trigger**).
 - Para ligar 5 V a 3,3 V, compare VOH com VIH, respeite a tensão máxima da entrada e use divisor ou conversor de nível.
 
-Na próxima aula, você vai combinar esses zeros e uns para tomar decisões com as [portas lógicas](../02-portas-logicas/).
+Na próxima aula, você vai combinar esses zeros e uns para tomar decisões com as <LinkAula id="m11-digital/02-portas-logicas">portas lógicas</LinkAula>.

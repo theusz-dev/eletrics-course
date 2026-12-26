@@ -39,14 +39,14 @@ Os primeiros computadores eram feitos de relés ligados desse jeito, e os quadro
 
 O comportamento de uma porta cabe numa **<Term id="tabela-verdade">tabela-verdade</Term>**: uma linha para cada combinação das entradas, com a saída que a porta dá. Com duas entradas, são quatro combinações:
 
-| A | B | E (AND) | OU (OR) | OU exclusivo (XOR) | NÃO-E (NAND) | NÃO-OU (NOR) |
+| A | B | E | OU | XOR | NAND | NOR |
 |:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | 0 | 1 | 0 | 1 | 1 | 1 | 0 |
 | 1 | 0 | 0 | 1 | 1 | 1 | 0 |
 | 1 | 1 | 1 | 1 | 0 | 0 | 0 |
 
-Em palavras:
+Na tabela, XOR é o OU exclusivo, NAND é o NÃO-E e NOR é o NÃO-OU. Em palavras, com o nome em inglês que aparece nas folhas de dados:
 
 - **E (AND):** saída 1 só quando **todas** as entradas são 1.
 - **OU (OR):** saída 1 quando **pelo menos uma** entrada é 1.
@@ -78,28 +78,34 @@ Com tudo em 0, acendem só a NÃO-E e a NÃO: as duas portas com bolinha dão 1 
 Para combinar portas sem desenhar tudo, usa-se a <Term id="algebra-booleana">álgebra booleana</Term>, criada pelo matemático inglês George Boole no século XIX. As variáveis só valem 0 ou 1, e as operações têm símbolos próprios:
 
 $$
-\text{E: } A \cdot B \qquad \text{OU: } A + B \qquad \text{NÃO: } \overline{A} \qquad \text{OU exclusivo: } A \oplus B
+\begin{aligned}
+&\text{E: } A \cdot B &\qquad &\text{OU: } A + B \\
+&\text{NÃO: } \overline{A} &\qquad &\text{OU exclusivo: } A \oplus B
+\end{aligned}
 $$
 
 O ponto é o E (muitas vezes omitido: $AB$), o "+" é o OU e a barra em cima é o NÃO. Cuidado: o "+" aqui não é soma. Em lógica, $1 + 1 = 1$, porque "verdadeiro ou verdadeiro" é verdadeiro.
 
 Algumas regras saem direto das tabelas:
 
-| Regra | Em palavras |
-|-------|-------------|
-| $A \cdot 0 = 0$ e $A \cdot 1 = A$ | Um E com 0 dá sempre 0; com 1, repassa a outra entrada |
-| $A + 1 = 1$ e $A + 0 = A$ | Um OU com 1 dá sempre 1; com 0, repassa a outra entrada |
-| $A \cdot \overline{A} = 0$ e $A + \overline{A} = 1$ | Algo não pode ser verdadeiro e falso ao mesmo tempo, e é sempre um dos dois |
-| $\overline{\overline{A}} = A$ | Dois NÃO se anulam |
+- $A \cdot 0 = 0$ e $A \cdot 1 = A$: um E com 0 dá sempre 0; com 1, repassa a outra entrada.
+- $A + 1 = 1$ e $A + 0 = A$: um OU com 1 dá sempre 1; com 0, repassa a outra entrada.
+- $A \cdot \overline{A} = 0$ e $A + \overline{A} = 1$: algo não pode ser verdadeiro e falso ao mesmo tempo, e é sempre um dos dois.
+- $\overline{\overline{A}} = A$: dois NÃO se anulam.
 
-As duas primeiras explicam um truque muito usado: uma entrada de uma porta E funciona como **liberação**. Com ela em 1, o sinal da outra entrada passa; com ela em 0, a saída fica presa em 0. É exatamente o papel da fotocélula no portão.
+<Callout type="dica" title="A porta E como liberação">
+As duas primeiras regras explicam um truque muito usado: uma entrada de uma porta E funciona como **liberação**. Com ela em 1, o sinal da outra entrada passa; com ela em 0, a saída fica presa em 0. É exatamente o papel da fotocélula no portão.
+</Callout>
 
 ### O teorema de De Morgan
 
 O matemático Augustus De Morgan mostrou duas igualdades que aparecem o tempo todo em projetos:
 
 $$
-\overline{A \cdot B} = \overline{A} + \overline{B} \qquad\qquad \overline{A + B} = \overline{A} \cdot \overline{B}
+\begin{aligned}
+\overline{A \cdot B} &= \overline{A} + \overline{B} \\
+\overline{A + B} &= \overline{A} \cdot \overline{B}
+\end{aligned}
 $$
 
 Em palavras: "não (A e B)" é o mesmo que "não A ou não B"; e "não (A ou B)" é o mesmo que "não A e não B". Pense no portão: "não é verdade que (a fotocélula está livre **e** o fim de curso está livre)" quer dizer "a fotocélula está bloqueada **ou** o portão chegou ao fim". Os dois jeitos dizem a mesma coisa, e quem projeta escolhe o que gasta menos portas.
@@ -127,7 +133,7 @@ As portas vêm em chips com várias delas dentro. Os mais comuns são as famíli
   caption="Um 74HC08 no encapsulamento DIP-14: quatro portas E num chip só. O chanfro e a marquinha redonda indicam o pino 1."
 />
 
-<Figure caption="Figura 3. Pinagem dos chips com quatro portas de duas entradas, como o 74HC08. As entradas de cada porta são A e B, a saída é Y, e o número diz qual das quatro portas. A alimentação entra no pino 14 e o GND no 7." alt="Desenho de um chip DIP-14 visto de cima, com o chanfro à esquerda. Pinos de baixo, da esquerda para a direita: 1 1A, 2 1B, 3 1Y, 4 2A, 5 2B, 6 2Y, 7 GND. Pinos de cima, da direita para a esquerda: 8 3Y, 9 3A, 10 3B, 11 4Y, 12 4A, 13 4B, 14 VCC.">
+<Figure caption="Figura 3. Pinagem dos chips com quatro portas de duas entradas, como o 74HC08. As entradas de cada porta são A e B, a saída é Y, e o número diz qual das quatro portas. A alimentação entra no pino 14 e o GND no 7. Vista de cima: o pino 1 fica embaixo, ao lado do chanfro, e a contagem segue no sentido anti-horário." alt="Desenho de um chip DIP-14 visto de cima, com o chanfro à esquerda. Pinos de baixo, da esquerda para a direita: 1 1A, 2 1B, 3 1Y, 4 2A, 5 2B, 6 2Y, 7 GND. Pinos de cima, da direita para a esquerda: 8 3Y, 9 3A, 10 3B, 11 4Y, 12 4A, 13 4B, 14 VCC.">
   <PinagemDip14 />
 </Figure>
 
@@ -163,7 +169,11 @@ As quatro linhas com C = 0 foram juntadas na primeira: sem comando, o resto não
 
 **Passo 4: as portas.** Uma porta NÃO faz $\overline{F}$. Uma porta E de duas entradas faz $C \cdot \overline{F}$, e uma segunda porta E junta o resultado com $L$. Portas E de três entradas também existem (74HC11), mas duas de duas entradas fazem o mesmo.
 
-**Passo 5: os chips.** Uma solução usa um 74HC04 (para a NÃO) e um 74HC08 (para as duas E), e sobram portas. Outra usa só um 74HC00: uma NÃO-E com as entradas juntas faz a NÃO, e cada E vira uma NÃO-E seguida de outra NÃO-E como inversora. São cinco portas, mais do que as quatro de um chip; por isso, na prática, o projetista fica com dois chips ou reescreve a regra.
+**Passo 5: os chips.** A solução direta usa um 74HC04 (para a NÃO) e um 74HC08 (para as duas E), e sobram portas nos dois.
+
+E com um 74HC00 só? A NÃO custa uma NÃO-E (entradas juntas), e cada E custa duas (uma NÃO-E e outra como inversora). São 1 + 2 + 2 = 5 portas, e o chip tem quatro. Por isso, aqui, a solução com dois chips continua sendo a mais simples.
+
+**Conferência.** Na tabela, a única linha com M = 1 é C = 1, F = 0, L = 1. Substituindo na fórmula: $1 \cdot \overline{0} \cdot 1 = 1 \cdot 1 \cdot 1 = 1$.
 
 ## Explore: a regra do portão
 
@@ -290,4 +300,4 @@ Repare num detalhe de segurança do jeito como a fotocélula está ligada. Se o 
 - Na **álgebra booleana**, $A \cdot B$ é E, $A + B$ é OU, $\overline{A}$ é NÃO. **De Morgan**: $\overline{A \cdot B} = \overline{A} + \overline{B}$ e $\overline{A + B} = \overline{A} \cdot \overline{B}$.
 - Uma entrada de porta E serve como **liberação**: é assim que a fotocélula bloqueia o fechamento do portão. Ligue sempre VCC, GND, o capacitor de 100 nF e as entradas que sobram.
 
-Na próxima aula, você vai ver o que acontece com uma entrada que fica solta e com um botão que "quica": [pull-up, pull-down e debounce](../03-pull-up-pull-down-e-debounce/).
+Na próxima aula, você vai ver o que acontece com uma entrada que fica solta e com um botão que "quica": <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce">pull-up, pull-down e debounce</LinkAula>.
