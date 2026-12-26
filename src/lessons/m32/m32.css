@@ -1,0 +1,247 @@
+/* Module 32: artificial intelligence on microcontrollers widgets. */
+
+.m32__tela {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+  font-family: var(--font-sans);
+}
+
+.m32__tela text {
+  fill: #9aa5ad;
+  font-size: 11px;
+}
+
+.m32__tela .m32__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m32__tela .m32__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.m32__tela .m32__curva--b {
+  stroke: #ffb84a;
+  stroke-dasharray: 5 4;
+}
+
+.m32__tela .m32__curva--c {
+  stroke: #8ab4ff;
+}
+
+.m32__tela .m32__raia {
+  stroke: #48d17a;
+  stroke-width: 3;
+}
+
+.m32__tela .m32__raia--b {
+  stroke: #ffb84a;
+}
+
+.m32__tela .m32__raia--c {
+  stroke: #8ab4ff;
+}
+
+.m32__tela .m32__marca {
+  stroke: #ff6a4a;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.m32__tela .m32__faixa {
+  fill: rgb(72 209 122 / 0.14);
+  stroke: rgb(72 209 122 / 0.5);
+}
+
+.m32__tela .m32__chao {
+  fill: #3b2f22;
+}
+
+.m32__tela .m32__ponto {
+  fill: #48d17a;
+  opacity: 0.6;
+}
+
+.m32__tela .m32__ponto--erro {
+  fill: #ff6a4a;
+  opacity: 0.9;
+}
+
+.m32__tela .m32__ideal {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.m32__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m32__numero {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m32__numero span {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m32__numero strong {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m32__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m32__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.m32__passos {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+}
+
+.m32__passos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.m32__passos li span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m32__registro {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m32__tela .m32__classe-a {
+  fill: #48d17a;
+}
+
+.m32__tela .m32__classe-b {
+  fill: #ff6a4a;
+}
+
+.m32__tela .m32__vazio {
+  fill: none;
+  stroke-width: 1.5;
+}
+
+.m32__tela .m32__vazio.m32__classe-a {
+  stroke: #48d17a;
+}
+
+.m32__tela .m32__vazio.m32__classe-b {
+  stroke: #ff6a4a;
+}
+
+.m32__barras {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+
+.m32__barra {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) 3fr 3.5rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.m32__barra-trilho {
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.m32__barra-trilho span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #48d17a;
+}
+
+.m32__barra strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.m32__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m32__tabela th,
+.m32__tabela td {
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.m32__tabela th[scope='row'] {
+  text-align: left;
+  font-weight: 500;
+}
+
+.m32__tabela td.m32__certo {
+  background: rgb(72 209 122 / 0.22);
+}
+
+.m32__tabela td.m32__errado {
+  background: rgb(255 106 74 / 0.22);
+}
+
+.m32__rolagem {
+  overflow-x: auto;
+}
+
+.m32__grades {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.m32__grades figure {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+}

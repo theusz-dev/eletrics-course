@@ -1,0 +1,103 @@
+---
+titulo: Reconhecer gestos
+modulo: m32-ia-em-microcontroladores
+ordem: 5
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Planejar a coleta de exemplos de gestos, com variação de pessoas e de jeitos de fazer
+  - Explicar como um classificador compara as características com o que aprendeu
+  - Ler uma matriz de confusão e descobrir quais classes o modelo confunde
+  - Prever o que acontece quando o sensor, a montagem ou a taxa mudam depois do treino
+prerequisitos:
+  - m32-ia-em-microcontroladores/04-do-sensor-ao-dado
+tags: [gestos, classificação, matriz de confusão, acelerômetro, coleta de dados, classe desconhecida, softmax]
+seguranca: nenhum
+---
+
+import VarinhaDeGestos from '../../../lessons/m32/VarinhaDeGestos.tsx';
+
+Uma clínica de fisioterapia queria uma pulseira barata que contasse as repetições de cada exercício e avisasse quando o paciente fizesse o movimento errado. Nenhum fabricante vendia isso para os exercícios dela. Com um acelerômetro, um ESP32 e uma tarde de gravações, a própria equipe treinou um modelo que reconhece quatro movimentos. Nesta aula, você faz o mesmo com uma "varinha" e quatro gestos.
+
+## Os dados vêm antes do modelo
+
+O modelo só aprende o que os exemplos mostram. Para cada gesto, você grava várias janelas, cada uma com o nome certo (o **rótulo**). As regras que mais fazem diferença:
+
+- **Quantidade.** Dezenas de exemplos por gesto para começar; centenas para um produto.
+- **Variedade.** Várias pessoas, rápido e devagar, grande e pequeno, sentado e em pé. O modelo precisa ver o jeito de cada um, senão aprende o jeito de quem gravou.
+- **Mesmas condições do uso.** O mesmo sensor, montado do mesmo jeito, com a mesma taxa de amostragem e a mesma preparação dos dados.
+- **Uma classe para "nada".** Na vida real, a maior parte do tempo ninguém está fazendo gesto nenhum. Se o modelo não conhece "parado" e "mexendo à toa", ele vai chamar tudo de algum gesto.
+
+## Como o modelo decide
+
+O reconhecedor desta aula guarda, para cada gesto, o **gesto médio**: a média das nove características dos 30 exemplos de treino. Quando chega uma janela nova, ele mede a distância das características dela até cada gesto médio (com cada característica dividida pela sua variação típica, para que nenhuma domine só por ter números maiores) e transforma as distâncias em confianças que somam 100 %: quanto mais perto, maior a confiança. É o **classificador do centroide mais próximo**, mais simples que uma rede, mas com o mesmo comportamento que importa aqui. Num projeto de verdade, uma rede pequena faz esse papel e aprende fronteiras mais finas.
+
+A última camada de uma rede classificadora faz algo parecido, a **softmax**: transforma os números de saída em confianças que somam 1. A resposta é a classe de maior confiança, se ela passar do limiar.
+
+## A matriz de confusão
+
+Acertar 90 % não diz **onde** o modelo erra. A <Term id="matriz-de-confusao">matriz de confusão</Term> diz: cada linha é o gesto que a pessoa fez, cada coluna é o que o modelo entendeu. A diagonal são os acertos; qualquer número fora dela é uma confusão específica, como "sacudir entendido como parado". Ela mostra o que falta nos dados: se dois gestos se confundem, é preciso mais exemplos deles, ou uma característica que os separe.
+
+## Explore: a varinha de gestos
+
+<VarinhaDeGestos client:visible />
+
+O modelo foi treinado com 30 exemplos de cada gesto, a 50 amostras por segundo, com o sensor reto. Faça cada gesto algumas vezes. Depois mude uma coisa de cada vez: a variação para "muita", a amostragem para 10 e para 6 por segundo, e marque o sensor girado 90°.
+
+**O que você deve ter visto.** Nas condições do treino, a matriz é toda diagonal: 100 %. Com muita variação de quem faz, cai para 95 %: alguns gestos feitos fracos demais viram "parado". A 10 amostras por segundo, quase nada muda (99 %); a 6 por segundo, o acerto cai para 81 %, e 15 das 20 sacudidas são confundidas com "parado" ou com o círculo: com o falseamento, a sacudida de 5 Hz vira uma oscilação de 1 Hz, o ritmo do círculo. Com o sensor girado, o acerto despenca para 25 %: a gravidade passa do eixo z para o x, e o modelo entende todos os gestos como "subir e descer".
+
+## Exemplo resolvido: as confianças de uma janela
+
+Uma janela nova fica a distâncias 1,2 do círculo médio, 3,0 do "subir e descer", 4,5 do "parado" e 6,0 do "sacudir". A confiança de cada um é proporcional a $e^{-d}$:
+
+**1. Os pesos.** $e^{-1{,}2} = 0{,}301$; $e^{-3{,}0} = 0{,}050$; $e^{-4{,}5} = 0{,}011$; $e^{-6{,}0} = 0{,}002$. Soma: 0,364.
+
+**2. As confianças.** Círculo $0{,}301/0{,}364 = 83$ %; subir e descer 14 %; parado 3 %; sacudir 0,5 %.
+
+**3. A decisão.** Com limiar de 70 %, o programa aceita "círculo". Se a melhor confiança fosse 50 %, o programa deveria responder "não sei" e esperar a próxima janela.
+
+<RealCase title="A pulseira que só funcionava no braço direito">
+
+Na clínica da abertura, a pulseira contava bem as repetições de quase todos os pacientes, mas errava quase tudo com alguns. Eram os que usavam a pulseira no braço esquerdo: o mesmo movimento, espelhado, inverte o sinal do eixo y. Todas as gravações tinham sido feitas no braço direito. A equipe gravou exemplos nos dois braços e acrescentou, no treino, cópias espelhadas das gravações antigas. O acerto ficou igual nos dois lados.
+
+</RealCase>
+
+## Erros comuns
+
+- **Gravar tudo com uma pessoa só.** O modelo aprende o jeito daquela pessoa. Separe no teste pessoas que não estão no treino.
+- **Esquecer a classe "nada".** Sem ela, qualquer movimento vira gesto.
+- **Mudar a montagem depois do treino.** Girar o sensor, trocar de braço ou de placa exige gravar de novo, ou ensinar o modelo com exemplos girados.
+- **Olhar só o acerto geral.** A matriz de confusão mostra qual par de gestos precisa de atenção.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Na matriz de confusão, o que significa um número fora da diagonal?", options: [
+      { text: "Um gesto feito que o modelo entendeu como outro", correct: true, feedback: "A linha diz o que foi feito; a coluna, o que foi entendido." },
+      { text: "Um acerto", feedback: "Os acertos ficam na diagonal." },
+      { text: "Um gesto que ninguém fez", feedback: "Cada número conta tentativas reais." },
+    ] },
+    { type: 'numerica', prompt: "Uma matriz de 4 gestos com 20 tentativas cada tem 76 acertos na diagonal. Qual é o acerto, em %?", answer: 95, tolerance: 0.1, unit: "%", explanation: "76 / 80 = 0,95 = 95 %." },
+    { type: 'numerica', prompt: "Duas classes ficam a distâncias 1 e 2 da janela. Com confiança proporcional a e^(−d), qual é a confiança da classe mais próxima, em %?", answer: 73.1, tolerance: 0.5, unit: "%", explanation: "e^−1 / (e^−1 + e^−2) = 0,368 / 0,503 = 0,731." },
+    { type: 'multipla', prompt: "O modelo foi treinado com o sensor reto. O que acontece se ele for montado de cabeça para baixo?", options: [
+      { text: "Ele erra muito: a gravidade aparece com o sinal trocado e os números mudam", correct: true, feedback: "É preciso gravar de novo, ou treinar com exemplos invertidos." },
+      { text: "Nada, o modelo se adapta", feedback: "O modelo não aprende depois de pronto." },
+      { text: "Ele passa a acertar mais", feedback: "Não há motivo para isso." },
+    ] },
+    { type: 'multipla', prompt: "Por que gravar uma classe de 'nada' (parado, mexendo à toa)?", options: [
+      { text: "Para o modelo não chamar qualquer movimento de gesto", correct: true, feedback: "Na vida real, quase sempre não há gesto nenhum." },
+      { text: "Para o modelo ficar maior", feedback: "Não é esse o objetivo." },
+      { text: "Não é necessário", feedback: "Sem ela, os falsos positivos disparam." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **Dados** variados, nas **mesmas condições do uso** e com uma classe para **"nada"**, valem mais que um modelo sofisticado.
+- O classificador compara as características com o que aprendeu e dá uma **confiança** para cada classe; a **softmax** faz isso nas redes.
+- A **matriz de confusão** mostra quais classes se confundem.
+- **Amostragem**, **montagem** e **pessoas** diferentes das do treino derrubam o acerto.
+
+Do movimento ao som: <LinkAula id="m32-ia-em-microcontroladores/06-reconhecer-palavras" />.

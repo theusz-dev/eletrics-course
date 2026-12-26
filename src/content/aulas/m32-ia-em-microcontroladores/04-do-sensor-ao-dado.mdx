@@ -1,0 +1,132 @@
+---
+titulo: Do sensor ao dado
+modulo: m32-ia-em-microcontroladores
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como um acelerômetro MEMS mede aceleração e por que ele marca 1 g parado
+  - Ligar um sensor I2C ao microcontrolador e ler os três eixos
+  - Escolher a taxa de amostragem e o tamanho da janela, evitando o falseamento (aliasing)
+  - Resumir uma janela de amostras em características como média, RMS e frequência
+prerequisitos:
+  - m32-ia-em-microcontroladores/03-como-uma-rede-aprende
+  - m11-digital/06-conversao-ad-da-e-pwm
+tags: [acelerômetro, MEMS, I2C, taxa de amostragem, janela, aliasing, características, RMS]
+seguranca: baixa-tensao
+---
+
+import JanelaDoAcelerometro from '../../../lessons/m32/JanelaDoAcelerometro.tsx';
+
+O celular sabe quando você o vira de lado, conta seus passos e gira a tela. O controle do videogame sabe para onde você o inclina. Tudo isso vem de um chip de 3 mm com peças móveis de silício dentro: o **acelerômetro MEMS**. Antes de qualquer inteligência artificial, é preciso tirar desse chip números confiáveis, no ritmo certo, e resumir esses números do jeito que o modelo entende.
+
+## Uma massa presa em molas
+
+<Model3D
+  part="imu-module"
+  annotations
+  caption="Módulo de 6 eixos: um chip MEMS com acelerômetro e giroscópio, regulador de 3,3 V e oito pinos. Na vista explodida, a tampa do chip sobe e mostra a massa de prova entre os pentes de silício."
+/>
+
+Dentro do <Term id="acelerometro">acelerômetro</Term> há uma pequena **massa de prova** de silício, presa por molas finas, com "dedos" que se encaixam entre dedos fixos, como dois pentes. Quando a placa acelera, a massa fica um pouco para trás (inércia), os dedos se aproximam de um lado e se afastam do outro, e a **capacitância** entre eles muda. Um circuito no próprio chip mede essa diferença e entrega um número. São três conjuntos desses, um para cada eixo: x, y e z.
+
+Essa tecnologia de peças mecânicas microscópicas feitas como um chip se chama <Term id="mems">MEMS</Term> (sistemas microeletromecânicos). Os mesmos chips costumam trazer um <Term id="giroscopio">giroscópio</Term>, que mede a velocidade de rotação: daí os módulos de "6 eixos".
+
+Um detalhe que confunde todo mundo: **parado em cima da mesa, o acelerômetro marca 1 g para cima** no eixo z. Ele não sente o movimento, sente a força nas molas, e a gravidade puxa a massa para baixo o tempo todo. Em queda livre, ele marca zero. É por isso que ele sabe qual lado está para cima, e por isso que montar o sensor girado muda tudo para o modelo.
+
+## Falando com o sensor
+
+O módulo conversa com o microcontrolador pelo <Term id="i2c">I2C</Term>, um barramento de dois fios: **SCL**, o relógio, que o microcontrolador comanda, e **SDA**, os dados, nos dois sentidos. Vários sensores podem dividir os mesmos dois fios; cada um tem um **endereço** (o pino AD0 do módulo escolhe entre dois). Os dois fios precisam de resistores de *pull-up* para o 3,3 V, que o módulo já traz, como você viu em <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" />.
+
+A ligação é curta: VCC, GND, SCL e SDA. O programa configura a escala (±2 g, ±4 g…) e a taxa de leitura e, a cada amostra, lê seis bytes: dois para cada eixo, um número de 16 bits com sinal. Na escala de ±2 g, 16.384 corresponde a 1 g.
+
+## A janela e o ritmo
+
+Um gesto não é um número, é um **movimento no tempo**. O microcontrolador lê o sensor num ritmo fixo, a <Term id="taxa-de-amostragem">taxa de amostragem</Term>, e guarda as últimas leituras numa <Term id="janela-de-amostras">janela</Term>: por exemplo, 2 s a 50 leituras por segundo, nos três eixos, são 300 números. A cada nova janela (ou a cada meia janela, sobrepondo), o modelo dá uma resposta.
+
+A taxa tem um limite inferior, que você viu em <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm" />: para capturar uma oscilação de frequência $f$, é preciso amostrar **mais de duas vezes** mais rápido:
+
+$$
+f_a > 2\,f_{máx}
+$$
+
+Abaixo disso, acontece o **falseamento** (*aliasing*): a oscilação rápida aparece nas amostras como uma oscilação lenta que não existe. A frequência falsa é a distância até o múltiplo da taxa mais próximo:
+
+$$
+f_{falsa} = \left|\,f - f_a \cdot \text{arred}\!\left(\frac{f}{f_a}\right)\right|
+$$
+
+## Resumir a janela
+
+Uma rede pode receber os 300 números crus, mas muitas vezes é melhor entregar um resumo. Cada número desse resumo é uma <Term id="caracteristica">característica</Term>. Para movimento, três por eixo já dizem muito:
+
+- **Média:** onde está a gravidade, ou seja, como o objeto está inclinado.
+- **RMS em volta da média:** quanto o eixo se mexe (é o <Term id="valor-eficaz">valor eficaz</Term> da parte que varia).
+- **Frequência:** quantas vezes por segundo o movimento vai e volta, contando os cruzamentos da média.
+
+Nove números no lugar de 300. O modelo fica menor, treina com menos exemplos e roda mais rápido. O preço é que você escolheu o que importa; se escolher mal, o modelo não tem como recuperar.
+
+## Explore: o que cabe numa janela
+
+<JanelaDoAcelerometro client:visible />
+
+Comece com "sacudir", 50 amostras por segundo e janela de 2 s. Anote a frequência do eixo x e quantos números a janela tem. Depois baixe a taxa para 8 e depois para 6 por segundo. Por fim, escolha "parado na mesa" e olhe a média de cada eixo.
+
+**O que você deve ter visto.** A 50 por segundo, os pontos acompanham a sacudida e o eixo x marca 5,0 Hz; a janela tem 300 números, 600 bytes. A 8 por segundo, os pontos desenham uma onda de 3 Hz, e a 6 por segundo, de 1 Hz: o movimento é o mesmo, mas as amostras mentem. Parado, os eixos x e y ficam perto de zero e o z perto de 1 g, a gravidade.
+
+## Exemplo resolvido: a memória da janela
+
+Um projeto de reconhecimento de gestos lê o acelerômetro 100 vezes por segundo, em janelas de 2 s, nos três eixos, com números de 16 bits.
+
+**1. Quantos números.** $100 \times 2 \times 3 = 600$.
+
+**2. Quantos bytes.** $600 \times 2 = 1.200$ bytes. Numa placa de 8 bits com 2 kB de RAM, só a janela já ocupa mais da metade da memória.
+
+**3. A taxa mínima.** Os gestos mais rápidos da mão chegam a uns 10 Hz. A taxa precisa passar de 20 por segundo; 50 por segundo dá folga e ainda gasta metade da memória dos 100 por segundo.
+
+<RealCase title="O contador de passos que contava a viagem de ônibus">
+
+Um aplicativo de corrida feito com um módulo acelerômetro contava centenas de passos a cada viagem de ônibus. O programador tinha configurado o sensor para 10 leituras por segundo, para economizar bateria. A vibração do motor do ônibus, perto de 25 Hz, aparecia nas amostras como uma oscilação de 5 Hz, o ritmo de uma pessoa correndo. Com o filtro passa-baixas interno do sensor ligado (o chip filtra antes de amostrar) e 25 leituras por segundo, os passos fantasmas sumiram.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Esquecer a gravidade.** O eixo que aponta para cima marca 1 g parado. Para medir só o movimento, subtraia a média.
+- **Amostrar devagar demais.** O falseamento não dá erro: ele dá números errados que parecem certos. Use o filtro interno do sensor quando ele existir.
+- **Montar o sensor diferente do treino.** Girado, invertido, ou noutro lugar do corpo, o mesmo gesto gera outros números.
+- **Ligar o módulo no 5 V do I2C de outra placa sem conferir.** A maioria dos módulos tem regulador e aceita 5 V no VCC, mas os pinos SCL e SDA do chip são de 3,3 V. Confira antes de ligar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quantos números tem uma janela de 1,5 s, lida 40 vezes por segundo, nos três eixos?", answer: 180, tolerance: 0.5, explanation: "40 × 1,5 × 3 = 180." },
+    { type: 'numerica', prompt: "Um movimento de 7 Hz é amostrado 10 vezes por segundo. Que frequência aparece nas amostras?", answer: 3, tolerance: 0.01, unit: "Hz", explanation: "|7 − 10 × arred(0,7)| = |7 − 10| = 3 Hz." },
+    { type: 'multipla', prompt: "O que um acelerômetro parado na mesa marca no eixo vertical?", options: [
+      { text: "1 g, por causa da gravidade", correct: true, feedback: "Ele sente a força nas molas, e a gravidade puxa a massa o tempo todo." },
+      { text: "Zero, porque está parado", feedback: "Zero só em queda livre." },
+      { text: "9,8 g", feedback: "1 g já é 9,8 m/s²." },
+    ] },
+    { type: 'multipla', prompt: "Quantos fios de sinal o I2C usa?", options: [
+      { text: "Dois: relógio (SCL) e dados (SDA)", correct: true, feedback: "Além do VCC e do GND." },
+      { text: "Um", feedback: "O I2C precisa de relógio e dados." },
+      { text: "Quatro", feedback: "Quatro fios de sinal é o SPI." },
+    ] },
+    { type: 'multipla', prompt: "Por que resumir a janela em características?", options: [
+      { text: "O modelo fica menor, precisa de menos exemplos e roda mais rápido", correct: true, feedback: "O preço é escolher bem o que importa." },
+      { text: "Porque o modelo não aceita números crus", feedback: "Aceita; muitas redes recebem a janela inteira." },
+      { text: "Para o sensor gastar menos", feedback: "O sensor lê do mesmo jeito." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O acelerômetro **MEMS** mede a força numa massa presa por molas; parado, marca **1 g** para cima.
+- O **I2C** liga o sensor com dois fios, SCL e SDA, e endereços.
+- O programa guarda uma **janela** de amostras; a taxa precisa passar de **duas vezes** a frequência mais alta, ou há **falseamento**.
+- **Média**, **RMS** e **frequência** de cada eixo resumem a janela em poucas **características**.
+- A memória da janela é **taxa × tempo × eixos × bytes**.
+
+Com as características prontas, a próxima aula treina um reconhecedor de gestos: <LinkAula id="m32-ia-em-microcontroladores/05-reconhecer-gestos" />.
