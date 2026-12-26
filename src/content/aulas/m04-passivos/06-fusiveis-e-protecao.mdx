@@ -38,7 +38,7 @@ Ele protege contra dois tipos de problema:
 - **<Term id="curto-circuito">Curto-circuito</Term>**: um caminho quase sem resistência, como um fio desencapado encostando na lataria. A corrente fica dezenas ou centenas de vezes maior que a normal.
 
 <Callout type="atencao" title="O fusível não protege você de choque">
-Um choque perigoso passa pelo corpo com algumas dezenas de miliampères, muito menos do que qualquer fusível ou disjuntor percebe. O fusível protege os fios e os aparelhos. Contra choque, a proteção é o DR, assunto da aula <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" />.
+Um choque perigoso passa pelo corpo com algumas dezenas de miliampères, muito menos do que qualquer fusível ou disjuntor percebe. O fusível protege os fios e os aparelhos. Contra choque, a proteção é o <Term id="dr">DR</Term>, assunto da aula <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" />.
 </Callout>
 
 ## Rápido ou retardado
@@ -56,7 +56,7 @@ $$
 t \approx \frac{(I^2t)_\text{fusão}}{I^2}
 $$
 
-com $t$ em segundos, $(I^2t)_\text{fusão}$ em A²s e a corrente de curto $I$ em ampères. No modelo da simulação abaixo, o fusível rápido de 2 A tem I²t de 3,2 A²s, e o retardado, de 60 A²s (valores típicos usados pelo modelo; o de cada fusível real está na folha de dados). Num curto de 170 A, o rápido derrete em cerca de $3{,}2 / 170^2 \approx 0{,}0001\,\text{s}$, um décimo de milésimo de segundo.
+com $t$ em segundos, $(I^2t)_\text{fusão}$ em A²s e a corrente de curto $I$ em ampères. No modelo da simulação abaixo, o fusível rápido de 2 A tem I²t de 3,2 A²s, e o retardado, de 60 A²s (valores típicos usados pelo modelo; o de cada fusível real está na <Term id="folha-de-dados">folha de dados</Term>). Num curto de 170 A, o rápido derrete em cerca de $3{,}2 / 170^2 \approx 0{,}0001\,\text{s}$, um décimo de milésimo de segundo.
 
 ## Explore: quanto tempo o fusível aguenta
 
@@ -85,7 +85,7 @@ Repare na escala: com a mesma sobrecarga, o retardado demora quase 20 vezes mais
 
 ## Explore: a partida de um motor
 
-Agora a carga é um pequeno motor CC de 12 V, que gira puxando cerca de 1 A. Parado, ele não gera a força contrária que limita a corrente, e na partida puxa bem mais. A simulação roda em câmera lenta.
+Agora a carga é um pequeno motor CC de 12 V, que gira puxando cerca de 1 A. Parado, ele não gera a tensão contrária que limita a corrente (a <Term id="forca-contraeletromotriz">força contraeletromotriz</Term>), e na partida puxa bem mais. A simulação roda em câmera lenta.
 
 <Simulation circuit="m04/fusivel-motor" instruments={['grafico']} autoplay />
 
@@ -97,7 +97,7 @@ Com o rápido, o fusível rompe menos de 0,1 s depois de ligar: o motor nem cheg
 
 É por isso que o manual de um aparelho com motor ou transformador pede fusível retardado. Trocar por um rápido do mesmo valor parece seguro, mas ele queima em toda partida.
 
-Um fusível de 2 A não é a proteção ideal para o motor travado: até romper, o motor já esquentou. Motores costumam ter também um protetor térmico próprio, um interruptor que abre com a temperatura, embutido no enrolamento (muitos técnicos o chamam de klixon, pelo nome de uma marca).
+Um fusível de 2 A não é a proteção ideal para o motor travado: até romper, o motor já esquentou. Motores costumam ter também um <Term id="protetor-termico">protetor térmico</Term> próprio, um interruptor que abre com a temperatura, embutido no enrolamento (muitos técnicos o chamam de klixon, pelo nome de uma marca).
 
 ## Os fusíveis que você vai encontrar
 
@@ -182,7 +182,7 @@ O fusível continua firme em aparelhos e no carro: é pequeno, barato, rápido n
 
 ## Exemplo resolvido: o fusível dos faróis auxiliares
 
-Você vai instalar dois faróis auxiliares de 55 W cada, em 12 V, num circuito novo do carro. Qual fusível usar?
+**Dados:** dois faróis auxiliares de 55 W cada, em 12 V, num circuito novo do carro. **Pergunta:** qual fusível usar?
 
 **Passo 1: corrente normal.**
 
@@ -199,6 +199,8 @@ $$
 **Passo 3: valor comercial.** O valor padronizado logo acima de 11,5 A é **15 A**, o fusível azul.
 
 **Passo 4: o fio.** O fio do circuito precisa aguentar com folga os 15 A do fusível; se não aguentar, use um fio mais grosso, nunca um fusível maior que o fio. A escolha do fio é assunto de <LinkAula id="m07-instalacoes/04-fios-e-cabos" />, e o circuito completo do carro, de <LinkAula id="m17-projetos/05-sistema-eletrico-do-carro" />. O fusível fica o mais perto possível da bateria (ou do ponto de onde sai a alimentação), para proteger o fio inteiro.
+
+**Conferência:** os faróis puxam 9,2 A, cerca de 60 % dos 15 A do fusível, e o pico curto da lâmpada fria não chega a rompê-lo. Num curto, a corrente fica muitas vezes acima dos 15 A, e o fusível abre depressa. É o mesmo fusível F1 da simulação da <LinkAula id="m04-passivos/07-chaves-botoes-e-reles">próxima aula</LinkAula>.
 
 <RealCase title="O fusível que queima de novo">
 

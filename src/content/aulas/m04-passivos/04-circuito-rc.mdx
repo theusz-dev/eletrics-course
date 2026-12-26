@@ -28,7 +28,7 @@ Em muitos aparelhos, quem conta é um capacitor enchendo ou esvaziando através 
 
 Na aula <LinkAula id="m04-passivos/03-capacitores" />, o capacitor carregava quase na hora, porque só um resistor pequeno, de 100 Ω, limitava a corrente. Agora ponha um resistor no caminho. O conjunto, um resistor em série com um capacitor, é um <Term id="circuito-rc">circuito RC</Term>.
 
-Pense em encher um balão de festa com um cilindro de ar por um cano bem fino. No começo, o balão está murcho e o ar entra rápido. Conforme o balão enche, ele empurra de volta, a diferença de pressão diminui e o ar entra cada vez mais devagar. Ele nunca enche "de uma vez": vai chegando perto da pressão do cilindro sem pressa.
+**Uma comparação.** Pense em encher um balão de festa com um cilindro de ar por um cano bem fino. No começo, o balão está murcho e o ar entra rápido. Conforme o balão enche, ele empurra de volta, a diferença de pressão diminui e o ar entra cada vez mais devagar. Ele nunca enche "de uma vez": vai chegando perto da pressão do cilindro sem pressa.
 
 No circuito, a bateria é o cilindro, o resistor é o cano fino e o capacitor é o balão. No primeiro instante, o capacitor vazio tem 0 V, a tensão inteira da bateria fica no resistor e a corrente é a maior possível. Conforme a tensão no capacitor sobe, sobra menos tensão para o resistor, a corrente diminui e a carga entra cada vez mais devagar. Na descarga é igual, ao contrário: rápido no começo, devagar no fim.
 
@@ -64,7 +64,10 @@ O que acontece a cada $\tau$ é sempre o mesmo, qualquer que seja o circuito:
 
 Os números da carga e da descarga somam 100 %: é a mesma curva, de cabeça para baixo. Em teoria, o capacitor nunca chega exatamente ao fim. Na prática, depois de $5\tau$ ele é considerado cheio, ou vazio.
 
-<Figure caption="Figura 1. As duas curvas do circuito RC, em porcentagem e em múltiplos de τ. Na carga, a tensão passa por 63 % em τ e por 99 % em 5τ; na descarga, cai a 37 % em τ. A reta tracejada é a inclinação do começo: se a carga continuasse naquele ritmo, terminaria em exatamente um τ.">
+<Figure
+  caption="Figura 1. Carga e descarga, com o tempo contado em τ. A reta tracejada é o ritmo do começo."
+  alt="Gráfico da tensão no capacitor, em porcentagem, contra o tempo em múltiplos de τ. Na carga, a curva sobe rápido e passa por 63 % em 1τ e por mais de 99 % em 5τ. Na descarga, cai a 37 % em 1τ e chega perto de zero em 5τ. Uma reta tracejada sai do zero com a inclinação inicial da carga e chega a 100 % em exatamente 1τ."
+>
   <TimeConstant />
 </Figure>
 
@@ -144,8 +147,9 @@ em que $\ln$ é o logaritmo natural, a tecla "ln" da calculadora.
 
 $$
 \begin{aligned}
-t &= -10{,}34\,\text{s} \times \ln\!\left(1 - \frac{9}{12}\right) = -10{,}34 \times \ln 0{,}25 \\[4pt]
-&= 10{,}34 \times 1{,}386 \approx 14{,}3\,\text{s}
+t &= -10{,}34\,\text{s} \times \ln\!\left(1 - \frac{9}{12}\right) \\[4pt]
+&= -10{,}34\,\text{s} \times \ln 0{,}25 \\[4pt]
+&= 10{,}34\,\text{s} \times 1{,}386 \approx 14{,}3\,\text{s}
 \end{aligned}
 $$
 
@@ -161,7 +165,7 @@ Esses picos curtos também explicam por que muitos aparelhos usam fusíveis de a
 
 ## Explore: o temporizador de escada
 
-Agora o RC vira um temporizador. O botão da escada carrega um capacitor de 100 µF quase na hora, por um resistor de só 1 kΩ. Solto o botão, o capacitor se descarrega devagar pelo **trimpot do tempo**. Um **comparador** (um circuito integrado que compara duas tensões; por enquanto, pense nele como uma caixa-preta) mantém a luz acesa enquanto a tensão do capacitor estiver acima de uma referência, tirada de um divisor de 17,4 kΩ e 10 kΩ.
+Agora o RC vira um temporizador. O botão da escada carrega um capacitor de 100 µF quase na hora, por um resistor de só 1 kΩ. Solto o botão, o capacitor se descarrega devagar pelo **trimpot do tempo**. Um <Term id="comparador">comparador</Term> (um circuito integrado que compara duas tensões; por enquanto, pense nele como uma caixa-preta) mantém a luz acesa enquanto a tensão do capacitor estiver acima de uma referência, tirada de um divisor de 17,4 kΩ e 10 kΩ.
 
 <Simulation circuit="m04/temporizador-escada" instruments={['grafico', 'multimetro']} />
 
@@ -176,13 +180,19 @@ Por que 30 s? A descarga tem $\tau = 300\,\text{k}\Omega \times 100\,\mu\text{F}
 
 ### Exemplo resolvido: dois minutos de luz
 
-O síndico quer a luz acesa por 2 minutos (120 s). Com o capacitor de 100 µF, o trimpot precisa de
+**Dados:** o síndico quer a luz acesa por 2 minutos (120 s). No temporizador da simulação, o tempo aceso é praticamente $R \cdot C$.
+
+**Passo 1: o trimpot com o capacitor de 100 µF.**
 
 $$
-R = \frac{120\,\text{s}}{0{,}0001\,\text{F}} = 1.200.000\,\Omega = 1{,}2\,\text{M}\Omega
+R = \frac{t}{C} = \frac{120\,\text{s}}{0{,}0001\,\text{F}} = 1{,}2\,\text{M}\Omega
 $$
 
-Fora da faixa do trimpot da simulação, que vai até 1 MΩ. Trocando o capacitor por um de 220 µF, basta $120 / 0{,}000\,22 \approx 545\,\text{k}\Omega$.
+Fora da faixa do trimpot da simulação, que vai até 1 MΩ.
+
+**Passo 2: trocar o capacitor por um de 220 µF.** Agora basta $R = 120 / 0{,}000\,22 \approx 545\,\text{k}\Omega$, dentro da faixa.
+
+**Conferência:** $545\,\text{k}\Omega \times 220\,\mu\text{F} \approx 120.000\,\text{ms} = 120\,\text{s}$, pelo atalho de kΩ vezes µF.
 
 Por que um trimpot, e não um resistor fixo? Porque o eletrolítico tem tolerância larga, ±20 % é típico, e perde capacitância com os anos. Um capacitor de "100 µF" pode ter 85 µF ou 115 µF, e o tempo erra na mesma proporção. O trimpot corrige isso na instalação.
 
@@ -190,7 +200,7 @@ Por que um trimpot, e não um resistor fixo? Porque o eletrolítico tem tolerân
 
 A **minuteria** de prédio faz o que a simulação faz: um toque em qualquer botão acende a luz da escada, que apaga sozinha depois do tempo ajustado. As mais antigas eram eletromecânicas. As eletrônicas simples usam o mesmo RC com um comparador, mas no lugar do LED acionam um relé ou um TRIAC que liga as lâmpadas da rede. O ajuste do tempo, de novo, é um trimpot.
 
-No **portão automático**, o fechamento automático segue a mesma ideia com uma diferença importante. Na central didática do curso, a CD-1, o jumper AUT liga a função e o trimpot PAUSA escolhe a espera, de 0 a 120 s. Quem conta o tempo é o **microcontrolador**, pelo relógio dele: o trimpot é só um divisor de tensão que o microcontrolador lê para saber quanto esperar. Temporizadores mais antigos ou mais simples usam o próprio RC para contar, muitas vezes com o CI 555, que você vai conhecer na aula <LinkAula id="m11-digital/05-ci-555" />.
+No **portão automático**, o fechamento automático segue a mesma ideia com uma diferença importante. Na central didática do curso, a CD-1, o <Term id="jumper">jumper</Term> AUT liga a função e o trimpot PAUSA escolhe a espera, de 0 a 120 s. Quem conta o tempo é o **microcontrolador**, pelo relógio dele: o trimpot é só um divisor de tensão que o microcontrolador lê para saber quanto esperar. Temporizadores mais antigos ou mais simples usam o próprio RC para contar, muitas vezes com o CI 555, que você vai conhecer na aula <LinkAula id="m11-digital/05-ci-555" />.
 
 Para quem ajusta: girar o trimpot com a central ligada e testar o tempo com um cronômetro é o procedimento da aula <LinkAula id="m16-portao/08-ajustes-e-testes" />. Se o tempo variar muito de um dia para o outro numa central antiga, desconfie do capacitor eletrolítico do temporizador.
 
@@ -200,7 +210,7 @@ Para quem ajusta: girar o trimpot com a central ligada e testar o tempo com um c
 
 O circuito RC aparece em muito mais coisas que temporizadores:
 
-- **Botões sem repique.** O contato de um botão "quica" por alguns milissegundos ao fechar. Um RC pequeno suaviza esses pulos antes de o sinal chegar a um circuito digital: <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" />.
+- **Botões sem repique** (<Term id="debounce">debounce</Term>). O contato de um botão "quica" por alguns milissegundos ao fechar. Um RC pequeno suaviza esses pulos antes de o sinal chegar a um circuito digital: <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" />.
 - **Filtros.** Um RC deixa passar as variações lentas e segura as rápidas, ou o contrário, conforme a posição do capacitor. Você já viu um na aula <LinkAula id="m03-medicoes/05-osciloscopio" />, com o capacitor atrasando e diminuindo uma senoide; a teoria fica para <LinkAula id="m06-corrente-alternada/06-ressonancia-e-filtros" />.
 - **Filtro de fonte.** O capacitor grande da saída de uma fonte se descarrega pela carga entre um pico e outro da tensão retificada. Quanto maior o $R \cdot C$ em relação a esse intervalo, menor a ondulação.
 

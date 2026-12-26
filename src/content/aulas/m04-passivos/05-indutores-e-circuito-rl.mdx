@@ -31,7 +31,7 @@ Passe corrente por um fio enrolado e aparece um campo magnético em volta das es
 
 Esse componente é o <Term id="indutor">indutor</Term>, que no dia a dia todo mundo chama de bobina. A propriedade de reagir às mudanças de corrente se chama <Term id="indutancia">indutância</Term>.
 
-Pense num carrinho de supermercado bem carregado: custa a começar a andar e, depois de andando, custa a parar. A corrente numa bobina tem esse tipo de inércia: a bobina não se opõe à corrente, e sim à **mudança** da corrente. A analogia para por aí: no carrinho, a inércia vem da massa de algo que se move; na bobina nada se move, e a "inércia" é a energia guardada no campo magnético.
+**Uma comparação.** Pense num carrinho de supermercado bem carregado: custa a começar a andar e, depois de andando, custa a parar. A corrente numa bobina tem esse tipo de inércia: a bobina não se opõe à corrente, e sim à **mudança** da corrente. A analogia para por aí: no carrinho, a inércia vem da massa de algo que se move; na bobina nada se move, e a "inércia" é a energia guardada no campo magnético.
 
 Na aula <LinkAula id="m04-passivos/03-capacitores" /> você viu o comportamento espelhado: o capacitor não deixa a **tensão** mudar de repente. A bobina não deixa a **corrente** mudar de repente.
 
@@ -185,7 +185,7 @@ Com 200 Ω, a corrente final cai para 60 mA, e a constante de tempo para 5 ms. C
 
 ## Exemplo resolvido: a bobina de um relé
 
-A bobina de um relé de 12 V tem 400 Ω de resistência (medida com o multímetro) e uma indutância de 0,15 H, um valor plausível para um relé pequeno. Ligada em 12 V, qual é a corrente final, quanto tempo ela leva para se estabilizar e quanta energia fica guardada?
+**Dados:** a bobina de um relé de 12 V tem 400 Ω de resistência (medida com o multímetro) e uma indutância de 0,15 H, um valor plausível para um relé pequeno. **Pergunta:** ligada em 12 V, qual é a corrente final, quanto tempo ela leva para se estabilizar e quanta energia fica guardada?
 
 **Passo 1: corrente final.** Com a corrente estável, só a resistência do fio conta:
 
@@ -196,7 +196,7 @@ $$
 **Passo 2: constante de tempo.**
 
 $$
-\tau = \frac{L}{R} = \frac{0{,}15\,\text{H}}{400\,\Omega} = 0{,}000375\,\text{s} = 0{,}375\,\text{ms}
+\tau = \frac{L}{R} = \frac{0{,}15\,\text{H}}{400\,\Omega} = 0{,}375\,\text{ms}
 $$
 
 Em cinco constantes de tempo, $5 \times 0{,}375 \approx 1{,}9\,\text{ms}$, a corrente chegou aos 30 mA.
@@ -212,6 +212,8 @@ $$
 
 É muito pouco: uma pilha AA alcalina guarda uns 10.000 J (típico). O problema da bobina não é quanta energia ela guarda, e sim a pressa com que essa energia sai.
 
+**Passo 4: confira.** A simulação [O pico no contato](#explore-o-pico-no-contato), mais adiante, usa esta mesma bobina: com o botão apertado, a corrente chega aos 30 mA em menos de 2 ms.
+
 <DeepDive title="Quanto tempo até a corrente chegar a 20 mA?">
 
 Isolando $t$ na curva $i(t) = I \cdot (1 - e^{-t/\tau})$, em que $I$ é a corrente final:
@@ -223,7 +225,10 @@ $$
 Para $i = 20\,\text{mA}$ e $I = 30\,\text{mA}$:
 
 $$
-t = 0{,}375\,\text{ms} \times \ln\frac{30}{30 - 20} = 0{,}375\,\text{ms} \times \ln 3 \approx 0{,}41\,\text{ms}
+\begin{aligned}
+t &= 0{,}375\,\text{ms} \times \ln\frac{30}{30 - 20} \\[4pt]
+&= 0{,}375\,\text{ms} \times \ln 3 \approx 0{,}41\,\text{ms}
+\end{aligned}
 $$
 
 Num relé real, os contatos demoram mais para fechar (alguns milissegundos, típico), porque a peça móvel, a armadura, precisa se mover. E a indutância muda um pouco quando ela se move, porque o caminho do campo magnético muda.
@@ -285,7 +290,7 @@ Motores CC com escovas também são bobinas, e os circuitos com transistor que o
 
 ## Quando o pico é o objetivo
 
-O mesmo efeito é usado de propósito. Na **bobina de ignição** do carro, a central do motor (nos carros antigos, o platinado) corta de repente a corrente, e o pico, multiplicado por um segundo enrolamento com muito mais espiras, chega a dezenas de milhares de volts (típico) e faz saltar a faísca na vela. Na **lâmpada fluorescente tubular com reator convencional**, o starter (o cilindrinho encaixado na luminária) abre o circuito, e o pico do reator, que é uma bobina, acende o tubo.
+O mesmo efeito é usado de propósito. Na <Term id="bobina-de-ignicao">bobina de ignição</Term> do carro, a central do motor (nos carros antigos, o platinado) corta de repente a corrente, e o pico, multiplicado por um segundo enrolamento com muito mais espiras, chega a dezenas de milhares de volts (típico) e faz saltar a faísca na vela. Na **lâmpada fluorescente tubular com reator convencional**, o starter (o cilindrinho encaixado na luminária) abre o circuito, e o pico do reator, que é uma bobina, acende o tubo.
 
 <RealCase title="O módulo de relé do Arduino e a central do portão">
 
