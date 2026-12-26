@@ -133,7 +133,17 @@ Lâmpadas são um caso mais interessante, porque a resistência do filamento mud
 
 As respostas surpreendem muita gente. Sem L2, as outras apagam, e os 12 V inteiros aparecem entre os contatos do soquete vazio, como na chave aberta da aula anterior. Com a lâmpada de 4 W, ela quase não acende, e L1 e L2 ficam muito mais fortes que o normal. Com a de 0,5 W, ela recebe tensão demais e queima, e o circuito apaga de novo.
 
-A explicação está na resistência. Uma lâmpada "mais forte" foi feita para puxar mais corrente, então tem resistência **menor**: $R = V^2/P$ dá 16 Ω para a de 1 W, 4 Ω para a de 4 W e 32 Ω para a de 0,5 W. Em série, resistência menor significa uma fatia menor da tensão. A lâmpada de 4 W fica com quase nada e as outras duas dividem quase toda a tensão. A de 0,5 W, com a maior resistência, fica com a maior parte dos 12 V, muito acima dos 4 V que ela aguenta. Os valores exatos da simulação diferem um pouco dessas contas porque o filamento frio tem resistência bem menor que o quente, mas a tendência é exatamente essa.
+A explicação está na resistência. Uma lâmpada "mais forte" foi feita para puxar mais corrente, então tem resistência **menor**. Pela fórmula $R = V^2/P$:
+
+| Lâmpada de 4 V | Resistência acesa |
+|---|---|
+| 0,5 W | 32 Ω |
+| 1 W | 16 Ω |
+| 4 W | 4 Ω |
+
+Em série, resistência menor significa uma fatia menor da tensão. A lâmpada de 4 W fica com quase nada, e as outras duas dividem quase toda a tensão. A de 0,5 W, com a maior resistência, fica com a maior parte dos 12 V, muito acima dos 4 V que ela aguenta.
+
+Os números da simulação diferem um pouco dessas contas, porque o filamento frio tem resistência bem menor que o quente. A tendência, porém, é a mesma.
 
 <RealCase title="O pisca-pisca que apaga inteiro">
 
