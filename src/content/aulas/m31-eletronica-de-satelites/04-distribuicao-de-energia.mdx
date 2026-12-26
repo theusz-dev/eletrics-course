@@ -1,0 +1,119 @@
+---
+titulo: Distribuição de energia a bordo
+modulo: m31-eletronica-de-satelites
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Descrever o caminho da energia do painel à carga num satélite pequeno
+  - Explicar o papel do diodo de bloqueio e o que acontece quando ele falha em curto
+  - Comparar a transferência direta de energia com o MPPT
+  - Explicar como chaves com limite de corrente isolam um equipamento com defeito
+prerequisitos:
+  - m09-semicondutores/02-diodo
+  - m10-fontes/02-fontes-chaveadas
+  - m31-eletronica-de-satelites/03-bateria-e-eclipse
+tags: [EPS, barramento, diodo de bloqueio, Schottky, transferência direta de energia, MPPT, chave de carga, limitador de corrente, telemetria]
+seguranca: baixa-tensao
+---
+
+Numa sala limpa, a equipe testava o CubeSat pela última vez antes de entregá-lo. Alguém encostou a ponta de prova do osciloscópio, sem querer, entre o positivo de um painel e a estrutura. Um estalo, um cheiro de verniz queimado, e a trilha fina da placa de energia abriu. Em órbita, um parafuso solto ou um fio raspado na estrutura faz a mesma coisa, e ninguém vai lá trocar a placa. A placa de energia de um satélite é desenhada para que um defeito num canto não apague o resto.
+
+## O caminho da energia
+
+A placa de energia (EPS, do inglês *electrical power system*) faz quatro trabalhos:
+
+1. **Recolher** a energia dos painéis, cada um pelo seu caminho.
+2. **Carregar e proteger** a bateria, que segura o **barramento**: a linha de tensão de onde todo mundo puxa energia.
+3. **Converter** o barramento nas tensões que cada placa usa (3,3 V, 5 V), com fontes chaveadas.
+4. **Ligar e desligar** cada equipamento por uma chave própria, com limite de corrente, e **medir** tensões e correntes para mandar à Terra.
+
+## O diodo de bloqueio
+
+Entre cada painel e o barramento há um <Term id="diodo-de-bloqueio">diodo de bloqueio</Term>, quase sempre um <Term id="diodo-schottky">Schottky</Term>, que perde só uns 0,3 V. Ele deixa a corrente ir do painel para a bateria e impede a volta. Isso protege em duas situações:
+
+- **No eclipse**, o painel no escuro vira um conjunto de junções PN que a bateria poderia polarizar diretamente. Sem o diodo, a bateria vazaria corrente de volta pelas células a cada sombra.
+- **Num curto** do painel com a estrutura (fio raspado, célula trincada, solda que soltou), o diodo fica polarizado reversamente e isola o defeito. O satélite perde aquele painel, mas não perde a bateria.
+
+## Transferência direta ou MPPT
+
+O jeito mais simples de ligar o painel à bateria é direto, pelo diodo: a <Term id="transferencia-direta-de-energia">transferência direta de energia</Term> (DET). A tensão do painel fica presa à da bateria mais a queda do diodo. Se essa tensão cai perto do ponto de máxima potência do painel, ótimo; se não, o painel rende menos do que poderia.
+
+A alternativa é o rastreador de máxima potência (<Term id="mppt">MPPT</Term>), o mesmo do inversor solar da casa: um conversor chaveado que procura a tensão de máxima potência do painel e entrega o resultado à bateria. Ele aproveita mais o painel, principalmente quando o painel está frio (saindo da sombra, a tensão sobe muito), mas é mais um circuito que pode falhar e consome um pouco.
+
+Quando a bateria enche, alguém precisa jogar fora o que sobra. Satélites usam um **regulador shunt**: transistores que desviam a corrente excedente do painel para um resistor ou de volta para o próprio painel, e a energia vira calor.
+
+## Explore: o barramento de um CubeSat
+
+<Simulation circuit="m31/barramento-do-satelite" />
+
+O painel é uma fileira de quatro células de tripla junção (cerca de 10,8 V em aberto), ligada pelo diodo de bloqueio a uma bateria de lítio de 7,4 V (duas células em série). A carga de 25 Ω representa os equipamentos de bordo.
+
+Comece em pleno sol. Leve o sol a zero, como num eclipse. Volte o sol, ligue o **curto do painel com a estrutura**. Por fim, com o sol a zero e sem o curto, ponha o **diodo em curto**; depois ligue os dois defeitos juntos.
+
+**O que você deve ter visto.** Ao sol, o painel manda cerca de 0,42 A a uns 7,8 V, uns 3,3 W: perto do máximo dele, porque a bateria segura a tensão num bom ponto. A bateria carrega com uns 0,13 A, e os equipamentos recebem 2,2 W. No eclipse, a bateria assume, com 0,3 A. Com o painel em curto, o diodo isola o defeito: a bateria continua alimentando tudo, só não carrega mais. Com o diodo em curto, no escuro, a bateria vaza uns 35 mA de volta pelas células, mais de 10 % do consumo, a cada eclipse. E com os dois defeitos juntos, a bateria despeja **49 A** no curto: na vida real, a trilha abre, a célula de lítio esquenta, e o satélite acaba ali.
+
+## Chaves com limite de corrente
+
+Cada equipamento recebe energia por uma **chave de carga**: um MOSFET comandado pelo computador, com um sensor de corrente (um resistor <Term id="shunt">shunt</Term> pequeno e um amplificador) que desliga a chave quando a corrente passa do limite. São os chamados *eFuses*, fusíveis eletrônicos que rearmam.
+
+Se a câmera entra em curto, só a chave da câmera desliga; o rádio e o computador seguem. O computador lê o evento na telemetria, espera, tenta religar uma vez e, se o curto continuar, deixa a câmera desligada e avisa a Terra. Essa mesma chave é a defesa contra o *latch-up* causado por radiação, que você vai ver adiante.
+
+## Exemplo resolvido: o painel ao sol
+
+Pelo simulador, ao sol: barramento em 7,42 V, painel em 7,78 V e 0,42 A.
+
+**1. A queda no diodo.** $7{,}78 - 7{,}42 = 0{,}36$ V, típica de um Schottky com essa corrente.
+
+**2. A potência perdida no diodo.** $0{,}36 \cdot 0{,}42 \approx 0{,}15$ W. Parece pouco, mas é quase 5 % do que o painel entrega: com um diodo de silício comum (uns 0,7 V), seriam uns 9 %.
+
+**3. O que a carga recebe.** $P = V^2/R = 7{,}42^2/25 \approx 2{,}2$ W.
+
+**4. O que sobra para a bateria.** $0{,}42 - 7{,}42/25 = 0{,}42 - 0{,}30 = 0{,}12$ A, perto dos 0,13 A do simulador (a diferença vem dos arredondamentos).
+
+<RealCase title="O pino que fica até o último minuto">
+
+Todo CubeSat tem um pino vermelho, com uma fita escrita *remove before flight* ("remover antes do voo"): o pino RBF. Enquanto ele está espetado, uma chave mantém a bateria desligada do barramento, e o satélite pode ser montado, transportado e encaixado no lançador sem risco de ligar. Junto com as chaves de separação dos trilhos, ele garante que o satélite só acorda fora do foguete. Na integração com o lançador, retirar o pino é um dos últimos passos da lista, conferido por duas pessoas.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar painéis em paralelo sem um diodo para cada um.** Um painel em curto puxa a corrente dos outros e da bateria.
+- **Usar diodo de silício comum como bloqueio.** A queda maior joga fora potência e esquenta.
+- **Esquecer que a bateria do satélite é uma bateria de lítio de verdade.** Na bancada, um curto no barramento solta dezenas de ampères: use fusível na saída da bateria e trabalhe com ela desligada pelo pino RBF.
+- **Medir com o osciloscópio aterrado em qualquer ponto.** A garra de terra da ponta de prova liga aquele ponto ao terra da tomada: se ele não for o negativo do circuito, é um curto.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que o diodo de bloqueio faz quando o painel entra em curto com a estrutura?", options: [
+      { text: "Fica polarizado reversamente e isola o painel, e a bateria continua alimentando o satélite", correct: true, feedback: "O satélite perde aquele painel, mas não a bateria." },
+      { text: "Queima e desliga o satélite", feedback: "Ele não conduz no sentido reverso; quem estragaria tudo seria a falta dele." },
+      { text: "Passa a corrente do curto para a bateria", feedback: "O curto não gera corrente; ele puxaria corrente da bateria, se o diodo deixasse." },
+    ] },
+    { type: 'numerica', prompt: "Um painel entrega 0,5 A por um diodo Schottky com 0,35 V de queda. Quantos watts o diodo dissipa?", answer: 0.175, tolerance: 0.005, unit: "W", explanation: "P = 0,35 × 0,5 = 0,175 W." },
+    { type: 'numerica', prompt: "O barramento está em 7,4 V e a carga é de 25 Ω. Qual é a corrente da carga?", answer: 0.296, tolerance: 0.005, unit: "A", explanation: "I = 7,4 ÷ 25 = 0,296 A." },
+    { type: 'multipla', prompt: "Qual é a vantagem do MPPT sobre a transferência direta?", options: [
+      { text: "Ele mantém o painel no ponto de máxima potência mesmo quando a tensão da bateria não coincide com esse ponto", correct: true, feedback: "Rende mais, principalmente com o painel frio, ao sair da sombra." },
+      { text: "Ele dispensa a bateria", feedback: "A bateria continua necessária para o eclipse." },
+      { text: "Ele não tem nenhuma perda", feedback: "Todo conversor chaveado perde alguns por cento." },
+    ] },
+    { type: 'multipla', prompt: "A câmera do satélite entra em curto. O que a chave com limite de corrente faz?", options: [
+      { text: "Desliga só a câmera, e os outros equipamentos seguem funcionando", correct: true, feedback: "Cada equipamento tem a sua chave." },
+      { text: "Desliga a bateria inteira", feedback: "Assim o satélite todo apagaria por um defeito de uma placa." },
+      { text: "Aumenta a tensão para vencer o curto", feedback: "Isso só aumentaria a corrente no defeito." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **EPS** recolhe a energia dos painéis, carrega a bateria, converte as tensões e liga cada equipamento por uma chave.
+- O **diodo de bloqueio** impede o vazamento no eclipse e isola um painel em curto.
+- **DET** é simples; **MPPT** aproveita mais o painel. O **regulador shunt** joga fora a sobra quando a bateria enche.
+- **Chaves com limite de corrente** desligam só o equipamento com defeito.
+- O pino **RBF** e as **chaves de separação** mantêm o satélite desligado até ele sair do foguete.
+
+Com energia garantida, o satélite pode conversar com a Terra: <LinkAula id="m31-eletronica-de-satelites/05-comunicacao-com-a-terra" />.

@@ -1,0 +1,139 @@
+---
+titulo: Comunicação com a Terra
+modulo: m31-eletronica-de-satelites
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Calcular a distância até um satélite pela elevação em que ele aparece
+  - Montar a conta de um enlace de descida, do transmissor ao Eb/N0
+  - Explicar por que mais dados por segundo pedem mais sinal
+  - Escolher faixa, antena e taxa de dados para uma estação terrena
+prerequisitos:
+  - m28-radio-e-telecomunicacoes/08-propagacao-e-alcance
+  - m28-radio-e-telecomunicacoes/09-radio-digital-tv-e-celular
+  - m31-eletronica-de-satelites/01-o-satelite-por-dentro
+tags: [enlace, estação terrena, distância oblíqua, perda no espaço livre, Eb/N0, ruído, temperatura de ruído, taxa de dados, UHF, banda S, banda X]
+seguranca: nenhum
+---
+
+import EnlaceDoSatelite from '../../../lessons/m31/EnlaceDoSatelite.tsx';
+
+Um CubeSat de universidade transmite com 1 W, a potência de uma lanterna pequena, por uma antena de fita métrica. A estação na universidade, a centenas de quilômetros, recebe os dados dele todos os dias com uma antena do tamanho de uma vassoura. Já um satélite de imagens manda gigabytes por passagem e precisa de uma parabólica de vários metros. A diferença está numa conta que você já começou na <LinkAula id="m28-radio-e-telecomunicacoes/08-propagacao-e-alcance" />, agora com uma pergunta a mais: quantos bits por segundo o sinal aguenta.
+
+## A distância muda com a elevação
+
+O satélite não está sempre a 500 km de você. Isso só vale quando ele passa bem em cima, a 90° de <Term id="elevacao">elevação</Term>. Perto do horizonte, ele está muito mais longe, e o sinal ainda atravessa mais atmosfera. A <Term id="distancia-obliqua">distância oblíqua</Term> até um satélite numa órbita de raio $a$, visto a uma elevação $\varepsilon$:
+
+$$
+d = \sqrt{a^2 - (R\cos\varepsilon)^2} - R\sin\varepsilon
+$$
+
+com $R$ = 6.371 km, o raio da Terra. A 500 km de altitude ($a$ = 6.871 km), a 10° de elevação, $d \approx 1.695$ km: mais de três vezes a altitude, e uns 10,6 dB a mais de perda no espaço livre do que na vertical.
+
+## O ruído e o Eb/N0
+
+Na aula de rádio digital, o enlace fechava quando o sinal passava da sensibilidade do receptor. Agora vamos abrir essa sensibilidade. Todo receptor tem ruído: os elétrons agitados pelo calor nos resistores, nos transistores e na própria antena, que "vê" o céu e o chão quentes. Esse ruído se mede como uma <Term id="temperatura-de-ruido">temperatura de ruído</Term> $T$, em kelvin, e a potência de ruído em cada hertz de largura de banda é
+
+$$
+N_0 = k\,T
+$$
+
+com $k = 1{,}38 \cdot 10^{-23}$ J/K, a constante de Boltzmann. Em decibéis, $k$ vale $-198{,}6$ dBm/(K·Hz). Uma estação de UHF com um bom pré-amplificador junto da antena tem uns 500 K, típico: $N_0 = -198{,}6 + 10\log_{10}500 \approx -171{,}6$ dBm/Hz.
+
+Para dados, o que importa é quanta energia chega em cada bit, comparada a esse ruído. É o <Term id="eb-n0">Eb/N0</Term>:
+
+$$
+\frac{E_b}{N_0} = P_{rx} - N_0 - 10\log_{10} R_b
+$$
+
+com tudo em decibéis, $P_{rx}$ o sinal recebido em dBm e $R_b$ a taxa em bits por segundo. Cada vez que a taxa multiplica por 10, cada bit recebe 10 vezes menos energia, e o Eb/N0 cai 10 dB. Modulações simples, com um pouco de correção de erros, funcionam bem a partir de uns 10 dB, típico. E, como sempre, com margem: aqui, pelo menos 3 dB.
+
+## A conta inteira
+
+$$
+P_{rx} = P_{tx} + G_{tx} - L_{espaço\ livre} - L_{extras} + G_{rx}
+$$
+
+As perdas extras juntam a polarização (o dipolo do satélite irradia polarização linear, a antena da estação recebe <Term id="polarizacao-circular">polarização circular</Term> e perde 3 dB, mas não perde tudo quando o satélite gira), o apontamento e a atmosfera. Usamos 3 dB no total.
+
+## Explore: os dados chegam à estação?
+
+<EnlaceDoSatelite client:visible />
+
+Comece com o padrão: UHF, dipolo no satélite, yagi cruzada na estação, 1 W, satélite a 10° de elevação, 9,6 kbit/s. Depois troque a estação pela antena vertical simples, e leve a elevação a 90°. Volte para a yagi a 10° e suba a taxa para 100 kbit/s. Por fim, escolha a banda X, a antena de placa, a parabólica de 3 m, 2 W e 10 Mbit/s, e procure a elevação em que o enlace fecha.
+
+**O que você deve ter visto.** O padrão fecha com 12 dB de margem: o sinal chega com −110 dBm e o Eb/N0 é de 22 dB. Com a antena vertical, a 10° falta 1 dB; a 90°, a vertical funciona, com quase 10 dB de margem. Com 100 kbit/s na yagi, a margem cai para 1,8 dB: no limite. Na banda X, a 10 Mbit/s, a 10° ainda falta 1 dB, e o enlace só fecha com folga a partir de uns 25° (a 30°, com 4,4 dB de margem). Uma passagem alta na banda X traz centenas de megabytes; em UHF, meio megabyte.
+
+## Exemplo resolvido: o 3U da universidade
+
+Um CubeSat a 500 km transmite 1 W (30 dBm) em 437 MHz por um dipolo (0 dBi). A estação tem uma yagi cruzada de 13 dBi. Satélite a 10° de elevação, 9,6 kbit/s.
+
+**1. A distância.** $d = \sqrt{6.871^2 - (6.371\cos 10°)^2} - 6.371 \sin 10° \approx 2.801 - 1.106 = 1.695$ km.
+
+**2. A perda no espaço livre.**
+
+$$
+L = 20\log_{10} 1.695 + 20\log_{10} 437 + 32{,}44 = 64{,}6 + 52{,}8 + 32{,}4 \approx 149{,}8\ \text{dB}
+$$
+
+**3. O sinal recebido.** $30 + 0 - 149{,}8 - 3 + 13 = -109{,}8$ dBm.
+
+**4. O Eb/N0.** $-109{,}8 + 171{,}6 - 10\log_{10} 9.600 = -109{,}8 + 171{,}6 - 39{,}8 = 22{,}0$ dB.
+
+**5. A margem.** $22 - 10 = 12$ dB. Sobra para o satélite girar, a antena balançar e alguém passar na frente.
+
+**6. Os dados de uma passagem.** Acima de 10°, uma passagem bem alta dura uns 7,4 minutos: $9.600 \cdot 443/8 \approx 530$ kB.
+
+## Faixas e antenas
+
+| Faixa | Uso típico | Antena do satélite | Estação |
+| --- | --- | --- | --- |
+| VHF e UHF (145 e 435 MHz) | Radioamador, CubeSats, telemetria e comandos | Dipolo ou monopolo de fita métrica | Yagi cruzada com rotor |
+| Banda S (2 a 2,3 GHz) | Telemetria e comandos de satélites maiores, dados de CubeSats | Antena de placa (*patch*) | Parabólica de 2 a 5 m |
+| Banda X (8 a 8,4 GHz) | Imagens de satélites de observação | *Patch* ou corneta | Parabólica de 3 a 13 m |
+
+Quanto mais alta a frequência, mais perda no espaço livre, mas também mais ganho numa antena do mesmo tamanho: uma parabólica de 3 m tem 20 dBi em 437 MHz e 46 dBi em 8,2 GHz. E há mais espaço no espectro para taxas altas.
+
+<RealCase title="A estação terrena da universidade">
+
+Várias universidades brasileiras montaram <Term id="estacao-terrena">estações terrenas</Term> para os próprios CubeSats: duas yagis cruzadas (uma para 145 MHz, outra para 435 MHz) num rotor que gira em azimute e elevação, pré-amplificadores junto das antenas, um rádio e um computador que prevê as passagens, aponta o rotor e corrige o Doppler. Para transmitir comandos ao satélite numa faixa de radioamador, a estação precisa de um operador com licença de radioamador da Anatel. Receber, qualquer pessoa pode, e muitas estações amadoras pelo mundo ajudam a baixar a telemetria dos satélites universitários.
+
+</RealCase>
+
+## Erros comuns
+
+- **Fazer a conta com a altitude em vez da distância oblíqua.** Perto do horizonte, o satélite está três vezes mais longe.
+- **Pedir mais taxa sem pagar em sinal.** Cada vez que a taxa multiplica por 10, o enlace precisa de 10 dB a mais.
+- **Esquecer a polarização.** O satélite gira, e uma antena linear na estação perde o sinal sempre que os dois ficam cruzados. Polarização circular perde 3 dB, mas nunca tudo.
+- **Pôr o pré-amplificador junto do rádio, no fim do cabo.** O cabo perde antes do pré-amplificador e soma o ruído dele: o pré vai junto da antena.
+- **Transmitir para um satélite sem licença.** Até nas faixas de radioamador, transmitir exige licença.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Qual é a perda no espaço livre até um satélite a 1.000 km, em 437 MHz? Use L = 20 log d + 20 log f + 32,44, com d em km e f em MHz.", answer: 145.2, tolerance: 0.2, unit: "dB", explanation: "60 + 52,8 + 32,44 ≈ 145,2 dB." },
+    { type: 'numerica', prompt: "O sinal chega com −110 dBm, o ruído é de −171,6 dBm/Hz e a taxa é de 1.200 bit/s. Qual é o Eb/N0?", answer: 30.8, tolerance: 0.2, unit: "dB", explanation: "−110 + 171,6 − 10 log 1.200 = −110 + 171,6 − 30,8 = 30,8 dB." },
+    { type: 'multipla', prompt: "Um enlace tem 5 dB de margem a 9,6 kbit/s. O que acontece se a taxa subir para 96 kbit/s?", options: [
+      { text: "A margem cai para −5 dB e o enlace deixa de funcionar", correct: true, feedback: "Dez vezes a taxa, 10 dB a menos de Eb/N0." },
+      { text: "Nada muda, a potência é a mesma", feedback: "A potência se divide entre dez vezes mais bits." },
+      { text: "A margem dobra", feedback: "É o contrário: cada bit recebe menos energia." },
+    ] },
+    { type: 'multipla', prompt: "Por que a estação usa polarização circular para um CubeSat com dipolo?", options: [
+      { text: "Porque o satélite gira, e uma antena linear perderia o sinal quando ficasse cruzada com o dipolo", correct: true, feedback: "A circular perde 3 dB, mas nunca o sinal todo." },
+      { text: "Porque a polarização circular tem 10 dB a mais de ganho", feedback: "Ela não cria ganho; troca o risco de perder tudo por 3 dB fixos." },
+      { text: "Porque a ionosfera exige", feedback: "A ionosfera gira a polarização um pouco em VHF, o que reforça a escolha, mas o motivo principal é o giro do satélite." },
+    ] },
+    { type: 'numerica', prompt: "Uma estação tem temperatura de ruído de 1.000 K. Qual é o N0, em dBm/Hz?", answer: -168.6, tolerance: 0.2, unit: "dBm/Hz", explanation: "−198,6 + 10 log 1.000 = −198,6 + 30 = −168,6 dBm/Hz." },
+  ]}
+/>
+
+## Resumo
+
+- A distância até o satélite depende da **elevação**: a 10°, um satélite a 500 km está a quase 1.700 km.
+- O ruído vem do **calor** e vale $N_0 = kT$; o que conta para dados é o **Eb/N0**.
+- **Dez vezes a taxa, 10 dB a mais** de sinal.
+- UHF com yagi basta para os dados de um CubeSat; imagens pedem **banda X e parabólica**.
+
+O satélite passa pelo céu em minutos, e a frequência que chega muda durante a passagem: <LinkAula id="m31-eletronica-de-satelites/06-passagens-e-doppler" />.

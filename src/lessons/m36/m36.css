@@ -1,0 +1,211 @@
+/* Module 36: from the power plant to the outlet. */
+
+.m36__tela {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0d1114;
+  font-family: var(--font-sans);
+}
+
+.m36__tela text {
+  fill: #a3adb5;
+  font-size: 11px;
+}
+
+.m36__tela .m36__forte {
+  fill: #e8edf0;
+  font-weight: 600;
+}
+
+.m36__tela .m36__grade {
+  stroke: #2a3137;
+  stroke-width: 1;
+  fill: none;
+}
+
+.m36__tela .m36__curva {
+  fill: none;
+  stroke: #5ad08a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m36__tela .m36__curva--b {
+  stroke: #ffb84a;
+}
+
+.m36__tela .m36__curva--c {
+  stroke: #8ab4ff;
+}
+
+.m36__tela .m36__faixa {
+  fill: rgb(90 208 138 / 0.12);
+  stroke: rgb(90 208 138 / 0.45);
+  stroke-dasharray: 4 4;
+}
+
+.m36__tela .m36__marca {
+  stroke: #ff6a4a;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.m36__tela .m36__solo {
+  fill: #2b2a22;
+}
+
+.m36__tela .m36__torre {
+  stroke: #9aa4ab;
+  stroke-width: 2;
+  fill: none;
+}
+
+.m36__tela .m36__arvore {
+  fill: #2f6b3a;
+}
+
+.m36__tela .m36__ponto {
+  fill: #ffb84a;
+}
+
+.m36__tela .m36__perigo {
+  fill: #ff6a4a;
+}
+
+.m36__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m36__numero {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m36__numero span {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m36__numero strong {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m36__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m36__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.m36__registro {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m36__passos {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+}
+
+.m36__passos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.m36__passos li span:last-child,
+.m36__passos li strong:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m36__barra {
+  display: flex;
+  height: 1.75rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.m36__barra span {
+  display: block;
+  min-width: 2px;
+}
+
+.m36__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  font-size: 0.875rem;
+}
+
+.m36__legenda span::before {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  border-radius: 0.2rem;
+  background: var(--cor);
+  content: '';
+  vertical-align: -0.1rem;
+}
+
+.m36__chaves {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m36__chave {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.625rem;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.m36__chave strong {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.m36__chave[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.m36__chave:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}

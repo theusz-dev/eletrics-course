@@ -1,0 +1,220 @@
+/* Module 28: radio and telecommunications widgets. */
+
+.m31__tela {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+  font-family: var(--font-sans);
+}
+
+.m31__tela text {
+  fill: #9aa5ad;
+  font-size: 11px;
+}
+
+.m31__tela .m31__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m31__tela .m31__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.m31__tela .m31__curva--b {
+  stroke: #ffb84a;
+  stroke-dasharray: 5 4;
+}
+
+.m31__tela .m31__curva--c {
+  stroke: #8ab4ff;
+}
+
+.m31__tela .m31__raia {
+  stroke: #48d17a;
+  stroke-width: 3;
+}
+
+.m31__tela .m31__raia--b {
+  stroke: #ffb84a;
+}
+
+.m31__tela .m31__raia--c {
+  stroke: #8ab4ff;
+}
+
+.m31__tela .m31__marca {
+  stroke: #ff6a4a;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.m31__tela .m31__faixa {
+  fill: rgb(72 209 122 / 0.14);
+  stroke: rgb(72 209 122 / 0.5);
+}
+
+.m31__tela .m31__chao {
+  fill: #3b2f22;
+}
+
+.m31__tela .m31__ponto {
+  fill: #48d17a;
+  opacity: 0.6;
+}
+
+.m31__tela .m31__ponto--erro {
+  fill: #ff6a4a;
+  opacity: 0.9;
+}
+
+.m31__tela .m31__ideal {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.m31__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m31__numero {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m31__numero span {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m31__numero strong {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m31__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m31__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.m31__passos {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.9375rem;
+}
+
+.m31__passos li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.m31__passos li span:last-child {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.m31__registro {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.m31__tela .m31__terra {
+  fill: #1d4f7a;
+  stroke: #5fa3d9;
+  stroke-width: 1;
+}
+
+.m31__tela .m31__sombra {
+  fill: rgb(0 0 0 / 0.55);
+}
+
+.m31__tela .m31__orbita {
+  fill: none;
+  stroke: #9aa5ad;
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+
+.m31__tela .m31__sat {
+  fill: #ffb84a;
+}
+
+.m31__tela .m31__sol {
+  fill: #ffd84a;
+}
+
+.m31__tela .m31__eclipse {
+  fill: rgb(138 180 255 / 0.14);
+}
+
+.m31__memoria {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 2px;
+  max-width: 24rem;
+}
+
+.m31__palavra {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: #48d17a;
+  opacity: 0.35;
+}
+
+.m31__palavra--corrigida {
+  background: #ffb84a;
+  opacity: 0.9;
+}
+
+.m31__palavra--perdida {
+  background: #ff6a4a;
+  opacity: 1;
+}
+
+.m31__legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+}
+
+.m31__legenda span::before {
+  content: '';
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 2px;
+  vertical-align: -0.05rem;
+  background: var(--cor);
+}
