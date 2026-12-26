@@ -181,7 +181,7 @@ export const meta: PartMeta = {
     frequencyMHz: {
       kind: 'number',
       label: 'Frequência',
-      min: 300,
+      min: 50,
       max: 2500,
       step: 0.01,
       log: true,

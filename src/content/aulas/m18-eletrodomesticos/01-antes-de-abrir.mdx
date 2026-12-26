@@ -212,8 +212,8 @@ Um liquidificador volta à oficina porque a dona levou um choque. O motor tinha 
       { text: "Que o ferro está bom", feedback: "Um curto também acenderia a lâmpada com força." },
       { text: "Sozinho, nada: é preciso medir a resistência", correct: true, feedback: "Em curto ou bom, a lâmpada acende forte. O ohmímetro separa os 13 Ω de um ferro bom de um curto." },
     ] },
-    { type: 'numerica', prompt: "Do pino do plugue até a carcaça você mede 2,5 kΩ. Em 127 V, quantos miliampères passariam por uma falha dessas?", answer: 51, tolerance: 2, unit: "mA", explanation: "I = 127/2.500 = 0,051 A, ou 51 mA. É mais que os 30 mA do DR, e o aparelho não pode ser usado." },
-    { type: 'numerica', prompt: "Com um resistor de 2,2 kΩ e um capacitor de 220 µF, quanto tempo levam cinco constantes de tempo?", answer: 2.4, tolerance: 0.1, unit: "s", explanation: "τ = 2.200 × 0,00022 = 0,484 s. Cinco vezes isso dá 2,4 s." },
+    { type: 'numerica', prompt: "Do pino do plugue até a carcaça você mede 2,5 kΩ. Em 127 V, quantos miliampères passariam por uma falha dessas?", answer: 51, tolerance: 0.039, unit: "mA", explanation: "I = 127/2.500 = 0,051 A, ou 51 mA. É mais que os 30 mA do DR, e o aparelho não pode ser usado." },
+    { type: 'numerica', prompt: "Com um resistor de 2,2 kΩ e um capacitor de 220 µF, quanto tempo levam cinco constantes de tempo?", answer: 2.4, tolerance: 0.042, unit: "s", explanation: "τ = 2.200 × 0,00022 = 0,484 s. Cinco vezes isso dá 2,4 s." },
     { type: 'vf', prompt: "Se o multímetro mostra OL entre a rede e a carcaça, mas o DR desarma, o DR está com defeito.", answer: false, explanation: "O multímetro testa com poucos volts. Uma falha pequena na isolação pode só aparecer com a tensão da rede. Desconfie do aparelho." },
   ]}
 />

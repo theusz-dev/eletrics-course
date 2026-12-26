@@ -13,8 +13,10 @@ interface Props {
   /** Uses the whole content column instead of the reading width. */
   wide?: boolean;
   /**
-   * The drawing keeps a minimum width and scrolls sideways on phones: the
-   * scroll area takes keyboard focus so it can be scrolled with the arrows.
+   * The drawing keeps a minimum width (34rem, or the figure's own
+   * `--figure-min-width`) and scrolls sideways on phones, so its labels stay
+   * readable. The scroll area takes keyboard focus so it can be scrolled
+   * with the arrows.
    */
   scroll?: boolean;
 }
@@ -38,7 +40,7 @@ const url = typeof src === 'string' ? (src.startsWith('/') ? withBase(src) : src
 <figure class:list={['figure', { breakout: wide }]}>
   {src === undefined ? (
     <div
-      class="figure__media"
+      class:list={['figure__media', { 'figure__media--scroll': scroll }]}
       role={alt ? 'img' : undefined}
       aria-label={alt}
       tabindex={scroll ? 0 : undefined}
@@ -81,6 +83,22 @@ const url = typeof src === 'string' ? (src.startsWith('/') ? withBase(src) : src
   .figure__media :global(svg) {
     max-width: 100%;
     height: auto;
+  }
+
+  /* Wide drawings with a lot of text: below the minimum width they scroll
+     instead of shrinking until the labels are unreadable. "safe" keeps the
+     left edge reachable while the drawing is wider than the frame. */
+  .figure__media--scroll {
+    place-items: safe center;
+  }
+
+  .figure__media--scroll > :global(svg) {
+    min-width: var(--figure-min-width, 34rem);
+  }
+
+  .figure__media--scroll:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .figure__media :global(img) {

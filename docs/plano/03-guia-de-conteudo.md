@@ -27,6 +27,13 @@ A ordem pode variar quando fizer sentido, mas toda aula tem estes elementos:
 
 Tamanho: 1.200 a 3.000 palavras de texto. Partes matemáticas pesadas vão em `<DeepDive>` para quem quiser pular.
 
+Detalhes que valem para todas as aulas:
+
+- `<Steps>` já numera os passos: o `title` de cada `<Step>` não começa com número.
+- Em `<Quiz>`, `tolerance` é relativa (`0.02` = ±2 %). Valores como `1` ou `0.5` aceitam quase qualquer resposta.
+- Fórmulas longas em `\begin{aligned}` para caber em 390 px; figuras largas com muito texto usam `<Figure scroll>` em vez de encolher.
+- "R$" no texto corrido precisa de escape (`R\$`), senão o par vira fórmula.
+
 ## 3. Números, unidades e notação
 
 - Vírgula decimal e ponto de milhar: `1,5 V`, `4,7 kΩ`, `1.000 W`. No LaTeX, use `{,}` para a vírgula: `$1{,}5\,\text{V}$`.
@@ -37,7 +44,7 @@ Tamanho: 1.200 a 3.000 palavras de texto. Partes matemáticas pesadas vão em `<
 
 ## 4. Segurança (obrigatório)
 
-- Toda aula com `seguranca: rede` no frontmatter abre com `<Callout type="seguranca-rede">`, que lembra: desligar o disjuntor, testar a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, sinalizar o quadro, nunca trabalhar sozinho em rede energizada, e chamar um eletricista habilitado quando não tiver segurança.
+- Toda aula com `seguranca: rede` no frontmatter abre com `<Callout type="seguranca-rede">`, inserido automaticamente pelo layout (`src/layouts/LessonLayout.astro`); não escreva esse callout no MDX, senão ele aparece duas vezes. Riscos próprios da aula vão num `<Callout type="perigo">` curto. O callout lembra: desligar o disjuntor, testar a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, sinalizar o quadro, nunca trabalhar sozinho em rede energizada, e chamar um eletricista habilitado quando não tiver segurança.
 - Procedimentos práticos sempre na ordem segura, e a simulação/bancada reforça isso (o exercício de ligação não deixa soltar fio com disjuntor ligado).
 - Não ensinar a anular dispositivos de segurança. Quando um equipamento real permite isso (ex.: jumper que dispensa a fotocélula), explicar o que faz, por que existe e por que não deve ser usado.
 - Capacitores grandes podem guardar carga: ensinar a descarregar com segurança antes de mexer.

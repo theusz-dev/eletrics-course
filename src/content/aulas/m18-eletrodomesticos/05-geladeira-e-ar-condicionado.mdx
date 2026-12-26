@@ -172,13 +172,13 @@ Uma geladeira de dez anos zumbe e desiste. O primeiro orçamento é de compresso
       { text: "O protetor térmico abrindo pela corrente alta", correct: true, feedback: "O motor não partiu, a corrente ficou alta e o protetor o desligou." },
       { text: "O relé PTC mudando de posição", feedback: "O PTC é uma pastilha sem partes móveis. Ele não faz clique." },
     ] },
-    { type: 'numerica', prompt: "Num compressor, C e R medem 12 Ω, e C e S medem 28 Ω. Quanto deve medir entre S e R?", answer: 40, tolerance: 1, unit: "Ω", explanation: "Os dois enrolamentos ficam em série: 12 + 28 = 40 Ω." },
+    { type: 'numerica', prompt: "Num compressor, C e R medem 12 Ω, e C e S medem 28 Ω. Quanto deve medir entre S e R?", answer: 40, tolerance: 0.025, unit: "Ω", explanation: "Os dois enrolamentos ficam em série: 12 + 28 = 40 Ω." },
     { type: 'multipla', prompt: "Por que a geladeira religada logo depois de desligar costuma não partir?", options: [
       { text: "O gás acabou de se gastar", feedback: "O gás circula num circuito fechado e não se gasta." },
       { text: "O PTC está quente e as pressões ainda não se igualaram", correct: true, feedback: "Quente, o PTC não alimenta o enrolamento de partida, e o pistão encontra pressão alta." },
       { text: "A tensão da rede cai depois de cada partida", feedback: "A queda dura só o tempo da partida." },
     ] },
-    { type: 'numerica', prompt: "Uma geladeira consome 80 W e fica ligada metade do tempo. Quantos kWh ela gasta em 30 dias?", answer: 28.8, tolerance: 0.5, unit: "kWh", explanation: "0,080 kW × 24 h × 0,5 × 30 = 28,8 kWh." },
+    { type: 'numerica', prompt: "Uma geladeira consome 80 W e fica ligada metade do tempo. Quantos kWh ela gasta em 30 dias?", answer: 28.8, tolerance: 0.017, unit: "kWh", explanation: "0,080 kW × 24 h × 0,5 × 30 = 28,8 kWh." },
     { type: 'multipla', prompt: "O compressor mede certo entre os três pinos, mas mostra 5 kΩ do pino C para a carcaça. O que fazer?", options: [
       { text: "Usar, porque os enrolamentos estão bons", feedback: "A corrente passaria para a carcaça, e quem encostasse poderia levar um choque." },
       { text: "Trocar o relé de partida", feedback: "O relé não tem ligação com essa medida. A falha é na isolação dentro do compressor." },

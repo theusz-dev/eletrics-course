@@ -1,15 +1,16 @@
 ---
 interface Props {
-  title: string;
+  /** Short title, without a number: the list already numbers the steps. */
+  title?: string;
 }
 
 const { title } = Astro.props;
 ---
 
 <li class="step">
-  <p class="step__title">{title}</p>
+  {title && <p class="step__title">{title}</p>}
   {Astro.slots.has('default') && (
-    <div class="step__body">
+    <div class:list={['step__body', { 'step__body--untitled': !title }]}>
       <slot />
     </div>
   )}
@@ -61,7 +62,19 @@ const { title } = Astro.props;
     color: var(--fg);
   }
 
+  .step__body--untitled {
+    margin-top: 0;
+  }
+
   .step__body > :global(* + *) {
     margin-top: 0.75em;
+  }
+
+  /* The step column is narrower than the text column: long display
+     formulas scroll inside the step instead of overflowing it. */
+  .step__body :global(.katex-display) {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25em 0;
   }
 </style>
