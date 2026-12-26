@@ -34,7 +34,7 @@ Por isso **todo** veículo elétrico tem freio de atrito comum, e ele precisa es
 
 ## A energia do movimento
 
-A energia guardada no movimento é a <Term id="energia-eletrica">energia</Term> cinética:
+A energia guardada no movimento é a <Term id="energia-cinetica">energia cinética</Term>:
 
 $$
 E_c = \tfrac{1}{2}\, m\, v^2
@@ -53,17 +53,31 @@ A velocidade entra **ao quadrado**. Dobrar a velocidade quadruplica a energia. A
 3. No carro, suba a velocidade para 120 km/h. A energia dobrou ou quadruplicou?
 4. Suba a carga da bateria para **95 %** e depois **100 %**. Quem faz a frenagem?
 
-Uma parada da bicicleta devolve menos de meio watt-hora, perto de um milésimo da bateria. Parando 50 vezes num trajeto, são uns 25 Wh, pouco mais de um quilômetro de autonomia, e o motor de cubo com regeneração costuma ter mais atrito quando gira sem força. Uma parada do carro a 60 km/h devolve uns 45 Wh. No trânsito de cidade, com dezenas de paradas por hora, isso faz diferença: é por isso que carros elétricos gastam menos na cidade do que na estrada, o contrário dos carros a combustão.
+O que você deve ver:
+
+- **Bicicleta:** uma parada devolve menos de meio watt-hora, perto de um milésimo da bateria. Parando 50 vezes num trajeto, são uns 25 Wh, uns 2 km de autonomia. E o motor de cubo com regeneração costuma ter mais atrito quando gira sem força.
+- **Carro a 60 km/h:** uma parada devolve uns 45 Wh. No trânsito de cidade, com dezenas de paradas por hora, isso faz diferença. É por isso que carros elétricos gastam menos na cidade do que na estrada, o contrário dos carros a combustão.
+- **Carro a 120 km/h:** a energia do movimento **quadruplica** (de uns 69 Wh para uns 278 Wh). Mas frear isso em 8 s pede mais corrente do que a bateria aceita: o motor faz só metade da frenagem, e o freio de atrito faz o resto.
+- **95 % e 100 %:** com a bateria quase cheia, a corrente aceita cai, e a parte do motor diminui. Com 100 %, ela vai a zero: quem freia é só o freio de atrito.
 
 ## Exemplo resolvido: a descida da serra
 
-Um carro de 1.800 kg desce 800 m de altitude, a velocidade constante. A energia potencial que ele perde é:
+**Dados:** um carro de 1.800 kg desce 800 m de altitude, a velocidade constante. Metade da energia vai para o atrito com o ar e com a estrada; a outra metade precisa ser freada. A regeneração devolve uns 65 % do que freia. O carro gasta 16 kWh a cada 100 km.
+
+1. **Energia potencial perdida**, com $g = 9{,}81$ m/s² (a aceleração da gravidade) e $h$ a altura:
 
 $$
-E_p = m\, g\, h = 1800 \times 9{,}81 \times 800 \approx 14{,}1\,\text{MJ} \approx 3{,}9\,\text{kWh}
+\begin{aligned}
+E_p &= m\, g\, h = 1.800 \times 9{,}81 \times 800 \\
+&\approx 14{,}1\,\text{MJ} \approx 3{,}9\,\text{kWh}
+\end{aligned}
 $$
 
-Aqui $g = 9{,}81$ m/s² é a aceleração da gravidade e $h$ a altura. Parte dessa energia vai para o atrito com o ar e com a estrada; o que sobrar para frear, a regeneração devolve com uns 65 % de rendimento. Se metade dos 3,9 kWh precisar ser freada, voltam $1{,}95 \times 0{,}65 \approx 1{,}3$ kWh, perto de 8 km de autonomia num carro que gasta 16 kWh a cada 100 km. É assim que o indicador sobe na serra.
+2. **Parte que precisa ser freada:** metade, uns 1,95 kWh.
+3. **Parte que volta para a bateria:** $1{,}95\,\text{kWh} \times 0{,}65 \approx 1{,}3\,\text{kWh}$.
+4. **Em autonomia:** $1{,}3 \div 16 \times 100 \approx 8\,\text{km}$.
+
+**Conferência:** 1,3 kWh é perto de um terço da energia potencial, abaixo dela, como tinha de ser. É assim que o indicador de autonomia sobe na serra.
 
 Agora imagine o mesmo carro saindo do alto da serra com a bateria a 100 %. O BMS não aceita carga, o motor não freia, e todo o trabalho vai para as pastilhas. Muitos carros avisam isso e reduzem a regeneração quando a bateria está cheia. Se você mora no alto de um morro, carregar até 80 % é também uma questão de freio.
 

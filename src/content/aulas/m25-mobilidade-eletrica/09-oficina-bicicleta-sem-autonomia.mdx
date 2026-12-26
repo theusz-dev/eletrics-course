@@ -47,6 +47,14 @@ São quatro casos, um de cada causa, na ordem em que aparecem na oficina. Para c
 
 Tente resolver cada caso com no máximo três medidas. Um bom começo quase sempre é a tensão da bateria cheia, porque ela é rápida e já aponta para o carregador ou para os grupos. Depois, a leitura dos grupos com carga diz quem está fraco.
 
+<DeepDive title="Gabarito: a medida que entrega cada caso">
+  Tente antes de abrir. O primeiro caso, do grupo fraco, está resolvido passo a passo mais abaixo.
+
+  - **Carregador:** a bateria cheia fica em uns 39,5 V, com todos os grupos iguais (3,95 V). O carregador sem a bateria dá 40,1 V, e não 42 V.
+  - **Desbalanceamento:** um grupo fica uns 0,24 V abaixo dos outros em repouso, mas, puxando 25 A, cai o mesmo que eles.
+  - **Mecânico:** o teste de capacidade dá uns 430 Wh, quase a etiqueta, e a roda para depois de meia volta quando você a gira com a mão.
+</DeepDive>
+
 ## Lendo o teste de capacidade
 
 A etiqueta diz 36 V e 12 Ah: $36 \times 12 = 432$ Wh. Uma bateria nova entrega perto disso numa descarga a corrente moderada, até o BMS cortar. Com o tempo, a capacidade cai, e o número que importa é a **porcentagem da etiqueta**:
@@ -59,14 +67,16 @@ A autonomia também depende do consumo. Numa bicicleta em plano, com assistênci
 
 ## Exemplo resolvido: o caso do grupo fraco
 
-As medidas do primeiro caso da bancada:
+**Dados:** as medidas do primeiro caso da bancada, numa bateria 10S de 36 V e 12 Ah (432 Wh). Cheia, ela deveria marcar 42 V.
 
 1. **Carregador sem carga:** 42,0 V. O carregador está bom.
 2. **Bateria cheia:** 38,7 V, bem abaixo de 42 V. Com o carregador bom, isso quer dizer que a carga parou antes: o BMS cortou quando **um** grupo chegou ao topo.
 3. **Grupos em repouso:** o grupo 7 em 4,15 V e os outros em 3,84 V. O grupo 7 encheu primeiro e travou a carga dos outros.
 4. **Grupos com 25 A:** o grupo 7 cai 0,68 V; os outros, 0,22 V. Resistência três vezes maior.
 
-Diagnóstico: **grupo 7 fraco**, com menos capacidade e mais resistência. O teste de capacidade daria perto de 245 Wh, uns 57 % da etiqueta, e nem precisaria ser feito.
+**Diagnóstico:** **grupo 7 fraco**, com menos capacidade e mais resistência.
+
+**Conferência:** o teste de capacidade daria perto de 245 Wh, uns 57 % da etiqueta. Com 11 Wh/km, são uns 22 km: bate com o "não passa de 20" do dono.
 
 O conserto possível é trocar as quatro células do grupo por células novas **iguais às outras** em modelo e, idealmente, em capacidade, com solda a ponto e balanceamento depois. É serviço de oficina especializada em baterias, com equipamento, e o resultado costuma ser uma bateria que ainda tem nove grupos velhos: o próximo grupo a enfraquecer não demora. Muitas vezes a decisão certa, com base no custo, é a bateria nova, e o que você ganhou com o diagnóstico foi a certeza de que o carregador, o motor e o controlador estão bons.
 
