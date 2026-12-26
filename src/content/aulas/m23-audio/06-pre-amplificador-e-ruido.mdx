@@ -26,13 +26,23 @@ $$
 v = i \cdot R
 $$
 
-em que $i$ é a variação de corrente e $R$ o resistor. Com 5 µA e 4,7 kΩ saem cerca de 23 mV de pico. Há também uma tensão contínua no mesmo ponto, que um capacitor em série bloqueia.
+em que $v$ é a variação de tensão, $i$ a variação de corrente e $R$ o resistor. Com 5 µA e 4,7 kΩ saem cerca de 23 mV de pico.
+
+No mesmo ponto há também uma tensão contínua, a da polarização. Um **capacitor de acoplamento** em série deixa passar só a parte que varia (o som) e bloqueia a contínua, que de outro jeito seria amplificada junto.
 
 ## O pré-amplificador
 
-Alguns milivolts são pouco. O **pré-amplificador** leva o sinal ao <Term id="nivel-de-linha">nível de linha</Term>. Aqui é um não inversor com 47 kΩ e 1 kΩ: ganho 48. Ele amplifica tudo o que chega, inclusive o que não é voz. Por isso o ruído se combate **antes** do ganho.
+Alguns milivolts são pouco. O **pré-amplificador** leva o sinal ao <Term id="nivel-de-linha">nível de linha</Term>. Aqui é um não inversor com 47 kΩ e 1 kΩ: ganho $1 + 47/1 = 48$. Os 23 mV de pico do microfone saem com cerca de 1,1 V.
+
+O pré não sabe o que é voz e o que é zumbido: amplifica tudo o que chega, 48 vezes. Por isso o ruído se combate **antes** do ganho, e não depois.
+
+<Callout type="dica" title="A regra do ruído">
+Cada milivolt de zumbido que entra no pré sai como quase 50 mV. Limpe o sinal o mais perto possível do microfone.
+</Callout>
 
 ## Três caminhos para o zumbido
+
+O zumbido quase sempre tem uma de três origens. A frequência dele é a primeira pista:
 
 | Causa | Frequência | O que resolve |
 |---|---|---|
@@ -40,7 +50,9 @@ Alguns milivolts são pouco. O **pré-amplificador** leva o sinal ao <Term id="n
 | Dois terras formando um laço | 60 Hz | um terra só, ou isolação |
 | Ondulação da fonte | 120 Hz (retificador de onda completa) | filtro e desacoplamento |
 
-A <Term id="blindagem">blindagem</Term> é uma malha ligada ao terra em volta do fio de sinal. O <Term id="laco-de-terra">laço de terra</Term> aparece quando dois aparelhos se ligam ao terra por dois caminhos. O <Term id="desacoplamento">desacoplamento</Term> é o resistor e o capacitor que limpam a alimentação do microfone.
+- A <Term id="blindagem">blindagem</Term> é uma malha de fios finos, ligada ao terra, em volta do fio de sinal. O campo da rede induz tensão na malha, e não no sinal.
+- O <Term id="laco-de-terra">laço de terra</Term> aparece quando dois aparelhos se ligam ao terra por dois caminhos (o cabo de áudio e o fio terra das tomadas). Uma pequena diferença de tensão entre os dois terras faz correr corrente pela malha do cabo, e ela entra no sinal.
+- O <Term id="desacoplamento">desacoplamento</Term> é o resistor e o capacitor que limpam a alimentação do microfone. Como o eletreto é alimentado pelo resistor de polarização, qualquer ondulação da fonte chega direto ao sinal.
 
 ## Explore: caça ao zumbido
 
@@ -48,30 +60,38 @@ O circuito começa com os três defeitos. Cada chave resolve um.
 
 <Simulation circuit="m23/zumbido-no-microfone" instruments={[{ kind: 'osciloscopio', series: ['VOUT', 'VMIC'] }]} />
 
-Aperte o play, escolha **Silêncio** no microfone e "Ouvir o alto-falante". Anote o "Nível a 1 m" em cada passo.
+As três chaves são:
+
+- **Filtrar a alimentação** (S1): ligada, põe o filtro RC na alimentação do microfone.
+- **Cabo sem blindagem** (S2): começa ligada. Desligue para usar o cabo blindado.
+- **Um terra só** (S3): ligada, desfaz o laço de terra.
+
+Aperte o play, escolha **Silêncio** em "O que o microfone ouve" e toque em "Ouvir o alto-falante". Anote o "Nível a 1 m" em cada passo.
 
 1. Com tudo como está, qual o nível?
-2. Feche só S1 (filtrar a alimentação). Quanto caiu?
-3. Volte S1 e desligue só S2 (cabo sem blindagem). Caiu tanto quanto?
-4. Agora resolva os três e depois escolha a voz.
+2. Ligue só "Filtrar a alimentação". Quanto caiu?
+3. Desligue de novo o filtro e, agora, desligue só "Cabo sem blindagem". Caiu tanto quanto?
+4. Resolva os três (filtro ligado, cabo blindado, um terra só) e depois escolha a voz.
 
-Com os três defeitos o nível fica perto de 73 dB. Resolvendo só o cabo, quase nada muda, porque a ondulação continua por cima: é o defeito dominante. Com os três resolvidos, cai para perto de 49 dB, e a voz aparece limpa.
+O que você deve encontrar: com os três defeitos o nível fica perto de 73 dB. Resolvendo só o cabo, quase nada muda, porque a ondulação da fonte continua por cima: é o defeito dominante. Com os três resolvidos, cai para perto de 49 dB, e a voz aparece limpa.
 
 A lição vale para qualquer bancada: resolver um defeito pequeno não se percebe enquanto o grande está lá. Troque **uma coisa de cada vez** e meça.
 
-<Callout type="dica">
+<Callout type="dica" title="Ouça e olhe">
 No alto-falante pequeno, 60 Hz sai fraco. No osciloscópio ele aparece inteiro. Use os dois.
 </Callout>
 
-## Exemplo resolvido
+## Exemplo resolvido: quanto o filtro limpa
 
-Quanto o filtro de 1 kΩ e 22 µF reduz a ondulação de 120 Hz?
+Dados: filtro RC de 1 kΩ e 22 µF na alimentação do microfone, ondulação de 20 mV a 120 Hz. Quanto sobra depois do filtro?
 
 **Passo 1: o corte.** $f_c = 1/(2\pi \cdot 1.000 \cdot 22 \cdot 10^{-6}) = 7{,}2\,\text{Hz}$.
 
 **Passo 2: a distância até 120 Hz.** $120 / 7{,}2 \approx 17$.
 
-**Passo 3:** bem acima do corte, um RC divide o sinal por essa razão. Os 20 mV de ondulação viram cerca de 1,2 mV.
+**Passo 3: a ondulação que sobra.** Bem acima do corte, um RC divide o sinal por essa razão: $20\,\text{mV} / 17 \approx 1{,}2\,\text{mV}$.
+
+**Conferindo em decibéis.** Dividir por 17 é cerca de −25 dB, uma redução grande. Por isso ligar o filtro foi o passo que mais mudou o nível no Explore: a ondulação era o defeito dominante.
 
 <RealCase title="O zumbido do computador na caixa de som">
 O notebook ligado na tomada, conectado por cabo a uma caixa também ligada na tomada, forma um laço. Se o zumbido some quando o notebook fica só na bateria, é isso. Ligar os dois na mesma régua costuma reduzir; um isolador de áudio (um pequeno transformador no cabo) resolve. **Nunca** arranque o pino de terra do plugue: ele protege contra choque.
@@ -104,6 +124,15 @@ O notebook ligado na tomada, conectado por cabo a uma caixa também ligada na to
         { text: 'No alto-falante', feedback: 'Ele reproduz o que recebe.' },
         { text: 'Na frequência da rede, que dobrou', feedback: 'A rede continua em 60 Hz.' },
       ],
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'Pré-amplificador não inversor com R2 = 47 kΩ e R1 = 1 kΩ. Entra 2 mV de zumbido junto com o sinal. Quanto zumbido sai?',
+      answer: 96,
+      tolerance: 0.02,
+      unit: 'mV',
+      explanation: 'Ganho 1 + 47/1 = 48. O zumbido é amplificado como o sinal: 2 mV × 48 = 96 mV.',
     },
     {
       type: 'vf',

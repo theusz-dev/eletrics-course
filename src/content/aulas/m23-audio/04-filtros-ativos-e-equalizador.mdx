@@ -33,39 +33,59 @@ $$
 
 em que $R$ é a resistência em ohms e $C$ a capacitância em farads.
 
-O <Term id="diagrama-de-bode">diagrama de Bode</Term> mostra o ganho em <Term id="decibel">decibéis</Term> contra a frequência, com o eixo de frequência em escala logarítmica.
+Para ver um filtro inteiro de uma vez, usa-se o <Term id="diagrama-de-bode">diagrama de Bode</Term>: um gráfico do ganho em <Term id="decibel">decibéis</Term> (eixo vertical) contra a frequência (eixo horizontal). O eixo da frequência é logarítmico: 20 Hz, 200 Hz, 2 kHz e 20 kHz ficam igualmente espaçados. Como ler:
+
+- **0 dB** quer dizer que o sinal passa inteiro.
+- **−3 dB** marca a frequência de corte (71 % da tensão).
+- **−20 dB** é um décimo da tensão; **−40 dB**, um centésimo.
 
 ## O que o operacional acrescenta
 
-O filtro só com R e C tem dois problemas: o que se liga depois dele muda o resultado, e a queda é suave, 20 dB por década (dez vezes em frequência). Um **filtro ativo** usa um operacional para isolar a saída e para combinar duas seções sem que uma atrapalhe a outra. Com duas seções, a queda vai a 40 dB por década.
+O filtro só com R e C tem dois problemas:
 
-A montagem mais comum se chama **Sallen-Key**. Para o passa-baixa com dois resistores iguais:
+- **O que vem depois muda o resultado.** Ligar uma entrada de baixa resistência na saída puxa corrente do capacitor e desloca o corte.
+- **A queda é suave:** 20 dB por <Term id="decada">década</Term>. Década é multiplicar a frequência por dez. Um RC com corte em 1 kHz ainda deixa passar um décimo da tensão em 10 kHz.
+
+Um **filtro ativo** usa um operacional para isolar a saída e para combinar duas seções sem que uma atrapalhe a outra. Com duas seções, a queda vai a 40 dB por década: em 10 kHz sobra só um centésimo.
+
+A montagem mais comum se chama **Sallen-Key** (o nome vem dos dois engenheiros que a publicaram). Para o passa-baixa com dois resistores iguais:
 
 $$
 f_c = \frac{1}{2 \pi R \sqrt{C_1 C_2}}
 $$
 
+em que $R$ é o valor de cada resistor e $C_1$ e $C_2$ os dois capacitores. A raiz quadrada faz uma "média" dos dois capacitores: com $C_1 = C_2 = C$, a fórmula volta a ser a do RC simples.
+
 ## Explore: compare as duas curvas
 
 <Simulation circuit="m23/passa-baixa-ativo" instruments={[{ kind: 'bode', series: ['VOUT', 'VRC'] }]} />
 
-Os dois filtros cortam perto de 1,1 kHz.
+As duas curvas são de filtros que cortam perto de 1,1 kHz: VOUT é o ativo (Sallen-Key) e VRC é o RC simples.
 
 1. Em 2 kHz, qual deles já atenuou mais? E em 10 kHz?
 2. Antes do corte, qual curva fica mais plana?
 3. Aumente R1 e R2 juntos para 20 kΩ. Para onde vai o corte?
 
-Em 10 kHz o filtro ativo está perto de −38 dB, pouco mais de 1 % da entrada, e o RC simples perto de −20 dB, ou 10 %.
+O que você deve encontrar: em 10 kHz o filtro ativo está perto de −38 dB, pouco mais de 1 % da entrada, e o RC simples perto de −20 dB, ou 10 %. Antes do corte, a curva do ativo fica plana até mais perto de 1 kHz; a do RC começa a descer antes. Com 20 kΩ, as duas curvas se deslocam para a esquerda e o corte cai à metade, perto de 540 Hz.
 
-## Exemplo resolvido
+## Exemplo resolvido: o corte do Sallen-Key
 
-Com $R = 10\,\text{k}\Omega$, $C_1 = 22\,\text{nF}$ e $C_2 = 10\,\text{nF}$:
+Dados: $R = 10\,\text{k}\Omega$, $C_1 = 22\,\text{nF}$ e $C_2 = 10\,\text{nF}$, os valores da simulação.
 
-**Passo 1:** $\sqrt{22 \cdot 10} = 14{,}8\,\text{nF}$.
+**Passo 1: a "média" dos capacitores.** $\sqrt{22\,\text{nF} \cdot 10\,\text{nF}} = 14{,}8\,\text{nF}$.
 
-**Passo 2:** $f_c = 1 / (2\pi \cdot 10.000 \cdot 14{,}8 \cdot 10^{-9}) = 1.073\,\text{Hz}$.
+**Passo 2: o corte.**
 
-**Passo 3:** dobrando os dois resistores, o corte cai à metade: cerca de 540 Hz.
+$$
+\begin{aligned}
+f_c &= \frac{1}{2\pi \cdot 10.000\,\Omega \cdot 14{,}8 \cdot 10^{-9}\,\text{F}} \\
+&\approx 1.073\,\text{Hz}
+\end{aligned}
+$$
+
+**Passo 3: dobrando os dois resistores,** o corte cai à metade: cerca de 540 Hz.
+
+**Conferindo.** É o "perto de 1,1 kHz" da curva VOUT, e os 540 Hz que você viu no passo 3 do Explore.
 
 ## Graves e agudos
 
@@ -73,11 +93,13 @@ Um equalizador simples separa o som em faixas, regula cada uma e soma tudo outra
 
 <Simulation circuit="m23/equalizador" instruments={[{ kind: 'osciloscopio', series: ['VIN', 'VOUT'] }]} />
 
-Aperte o play e "Ouvir o alto-falante", com a bateria.
+Aperte o play e "Ouvir o alto-falante", com a bateria. Repare que **resistor menor quer dizer mais daquela faixa**: no somador, menos resistência deixa entrar mais corrente.
 
 1. Leve os graves ao máximo (resistor em 5 kΩ). Que instrumento aparece mais?
-2. Agora os graves ao mínimo (200 kΩ) e os agudos ao máximo.
+2. Agora os graves ao mínimo (200 kΩ) e os agudos ao máximo (5 kΩ).
 3. Troque o som para a voz e procure a combinação em que ela fica mais clara.
+
+O que você deve encontrar: com os graves no máximo, o bumbo ganha corpo e a onda de saída fica mais "lenta". Com os agudos no máximo, os pratos ficam em primeiro plano, e a onda ganha detalhes finos. A voz costuma ficar mais clara com os graves baixos e um pouco de agudo.
 
 O efeito no alto-falante pequeno é menor nos graves do que nos agudos: ele mesmo já é um filtro, que rende pouco abaixo da sua ressonância.
 
@@ -105,6 +127,16 @@ Caixas com dois alto-falantes usam um <Term id="divisor-de-frequencias">divisor 
       explanation: '1 ÷ (2π × 10.000 × 0,00000001) ≈ 1.592 Hz.',
     },
     {
+      type: 'numerica',
+      prompt:
+        'Sallen-Key passa-baixa com dois resistores de 10 kΩ e dois capacitores de 10 nF. Qual a frequência de corte?',
+      answer: 1592,
+      tolerance: 0.02,
+      unit: 'Hz',
+      explanation:
+        'Com C1 = C2 = 10 nF, a raiz de C1·C2 é 10 nF, e a conta fica igual à do RC: 1 ÷ (2π × 10.000 × 10 nF) ≈ 1.592 Hz. A diferença está na queda depois do corte, que é o dobro.',
+    },
+    {
       type: 'multipla',
       prompt: 'Um filtro cai 40 dB por década. O que isso quer dizer?',
       options: [
@@ -121,7 +153,7 @@ Caixas com dois alto-falantes usam um <Term id="divisor-de-frequencias">divisor 
     },
     {
       type: 'associar',
-      prompt: 'Associe.',
+      prompt: 'Associe cada bloco ao que ele faz.',
       pairs: [
         ['Passa-baixa', 'deixa o bumbo e tira os pratos'],
         ['Passa-alta', 'deixa os pratos e tira o bumbo'],

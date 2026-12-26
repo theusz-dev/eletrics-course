@@ -44,9 +44,11 @@ Aperte o play e "Ouvir o alto-falante".
 2. Troque o som para "Tom puro" e olhe os topos da onda de saída.
 3. Ache a maior posição do potenciômetro sem achatamento.
 
-Com o tom e o celular em 0,4 V, o potenciômetro em 0,3 dá cerca de 0,35 W limpos. Em 0,6 a distorção já passa de 5 %, e no máximo passa de 20 %, com o topo cortado.
+O que você deve encontrar: com o tom e o celular em 0,4 V, o potenciômetro em 0,3 dá cerca de 0,35 W limpos. Em 0,6 a distorção já passa de 5 %, e no máximo passa de 20 %, com o topo cortado.
 
 ## Exemplo resolvido: até onde dá para subir
+
+Dados: fonte de 9 V, módulo com ganho 20 e saída referida ao meio da fonte, celular entregando 0,4 V de pico, alto-falante de 8 Ω. A saída perde cerca de 0,8 V até cada trilho (valor típico; confira na folha de dados do seu módulo).
 
 **Passo 1: quanto a saída alcança.** Com 9 V e saída referida ao meio da fonte, cerca de $9/2 - 0{,}8 = 3{,}7\,\text{V}$ de pico.
 
@@ -56,15 +58,31 @@ Com o tom e o celular em 0,4 V, o potenciômetro em 0,3 dá cerca de 0,35 W limp
 
 **Passo 4: a potência.** $3{,}7^2 / (2 \cdot 8) = 0{,}86\,\text{W}$.
 
+**Conferindo.** No Explore, a posição 0,3 ficou limpa e a 0,6 já distorcia: o limite de 0,46 fica entre as duas. A potência de 0,86 W cabe com folga num alto-falante de 3 W.
+
 Quer mais volume? Fonte maior (dentro do limite do módulo), módulo em ponte ou alto-falante mais sensível. Aumentar só o ganho antecipa o corte.
 
 ## Na bancada, em etapas
 
-1. **Fonte sozinha.** Meça os 9 V e a polaridade antes de ligar o módulo.
-2. **Módulo sem alto-falante,** com limite de corrente na fonte de bancada, se tiver. Nada deve esquentar.
-3. **Alto-falante.** Ligue com a fonte desligada. Religue: deve haver silêncio ou um chiado leve.
-4. **Sinal,** com o volume no zero e o celular baixo. Suba devagar.
-5. **Meça** a tensão na saída em <Term id="corrente-alternada">CA</Term> com um tom e calcule $P = V^2/R$.
+Monte um bloco de cada vez e só passe ao próximo quando o anterior estiver certo. Toda ligação nova se faz com a fonte desligada.
+
+<Steps>
+  <Step title="Teste a fonte sozinha">
+    Meça os 9 V e confira qual fio é o positivo antes de ligar qualquer coisa nela.
+  </Step>
+  <Step title="Ligue o módulo, sem alto-falante">
+    Se a fonte de bancada tiver limite de corrente, deixe-o baixo. Ligue e espere um minuto: nada deve esquentar.
+  </Step>
+  <Step title="Ligue o alto-falante">
+    Desligue a fonte, ligue o alto-falante e religue. Deve haver silêncio ou um chiado leve.
+  </Step>
+  <Step title="Ligue o sinal com o volume no zero">
+    Com o potenciômetro no zero e o celular baixo, ligue o cabo. Suba o volume devagar.
+  </Step>
+  <Step title="Meça a potência">
+    Toque um tom, meça a tensão na saída com o multímetro em <Term id="corrente-alternada">CA</Term> e calcule $P = V^2/R$. Com 2 V medidos em 8 Ω, por exemplo, são 0,5 W.
+  </Step>
+</Steps>
 
 <Callout type="dica">
 Use um cabo que você possa cortar e um adaptador de fone, sem abrir o celular. Um cabo estéreo tem dois sinais: junte-os com um resistor de 1 kΩ em cada, nunca direto.
@@ -86,11 +104,11 @@ Muitas caixas de computador param por causa do cabo partido ou da fonte, com o a
 
 ## Erros comuns e segurança
 
-- **Inverter a alimentação** do módulo. Costuma queimar na hora.
-- **Aterrar uma saída em ponte.**
+- **Inverter a alimentação** do módulo. Costuma queimar na hora. Confira a polaridade com o multímetro antes de ligar.
+- **Aterrar uma saída em ponte.** Nela, os dois fios do alto-falante carregam sinal. Ligar um deles ao terra (ou ao chassi) põe a saída em curto.
 - **Usar bateria de lítio sem proteção.** Para começar, use fonte pronta.
 - **Improvisar fonte ligada direto na rede.** Use uma fonte fechada e certificada.
-- **Encostar os fios da saída** com tudo ligado.
+- **Encostar os fios da saída** com tudo ligado. O curto pode queimar o módulo; desligue a fonte antes de mexer nas ligações.
 
 ## Exercícios
 
@@ -111,6 +129,14 @@ Muitas caixas de computador param por causa do cabo partido ou da fonte, com o a
       tolerance: 0.02,
       unit: 'W',
       explanation: '2² ÷ 8 = 0,5 W.',
+    },
+    {
+      type: 'numerica',
+      prompt:
+        'O celular entrega 0,5 V de pico e o módulo aceita no máximo 0,185 V de pico sem cortar. Até que posição (de 0 a 1) você pode girar um potenciômetro linear?',
+      answer: 0.37,
+      tolerance: 0.03,
+      explanation: '0,185 ÷ 0,5 = 0,37. Passando disso, os topos da onda começam a achatar.',
     },
     {
       type: 'multipla',

@@ -27,7 +27,9 @@ $$
 V_\text{saída} = -\frac{R_F}{R} \cdot V_\text{entrada}
 $$
 
-O sinal de menos diz que a onda sai **de cabeça para baixo**. Num som sozinho você não ouve diferença.
+em que $R_F$ é o resistor de realimentação (da saída à entrada −) e $R$ o resistor de entrada. O sinal de menos diz que a onda sai **de cabeça para baixo**: quando a entrada sobe, a saída desce. Num som sozinho você não ouve diferença.
+
+**As duas montagens lado a lado**
 
 | Montagem | Ganho | Resistência que a fonte enxerga |
 |---|---|---|
@@ -38,7 +40,7 @@ O não inversor é o preferido quando a fonte é fraca, como um sensor. O invers
 
 ## O somador
 
-Como a entrada − fica presa em 0 V, você pode ligar várias fontes a ela, cada uma com o seu resistor. Uma não enxerga a outra, e as correntes simplesmente se somam em $R_F$:
+Como a entrada − fica presa em 0 V, você pode ligar várias fontes a ela, cada uma com o seu resistor. Cada fonte só "vê" o próprio resistor e um ponto em 0 V; ela não enxerga as outras. As correntes de todas se juntam e passam por $R_F$:
 
 $$
 V_\text{saída} = -R_F \left( \frac{V_1}{R_1} + \frac{V_2}{R_2} + \frac{V_3}{R_3} \right)
@@ -62,11 +64,17 @@ Aperte o play e "Ouvir o alto-falante".
 3. Leve RF a 100 kΩ. O que acontece com o som e com os picos?
 4. Volte RF a 10 kΩ e zere a melodia. Os outros canais mudaram?
 
+O que você deve encontrar:
+
+- **Passo 2:** a entrada inversora fica perto de 0 V o tempo todo. É o terra virtual: a saída se ajusta para mantê-la ali.
+- **Passo 3:** com RF de 100 kΩ o ganho vai de −1 para −10. O som fica mais forte, mas os picos da saída batem perto de ±10,5 V e achatam: o som rasga.
+- **Passo 4:** zerar a melodia não muda a bateria nem a voz. Cada canal tem o seu caminho até o terra virtual.
+
 ## Os dois limites
 
 **Saturação.** A soma dos picos vezes o ganho precisa caber na alimentação. Com ±12 V, sobram cerca de ±10,5 V. Passou, corta.
 
-**Banda.** O ganho interno do operacional cai quando a frequência sobe. Os fabricantes resumem isso no **produto ganho-banda** (GBW): ganho vezes a maior frequência é aproximadamente constante.
+**Banda.** O ganho interno do operacional cai quando a frequência sobe. A folha de dados resume isso no **produto ganho-banda** (GBW, do inglês *gain-bandwidth*): ganho vezes a maior frequência útil dá, aproximadamente, sempre o mesmo número.
 
 $$
 f_\text{máx} \approx \frac{\text{GBW}}{1 + R_F/R}
@@ -74,15 +82,19 @@ $$
 
 em que o denominador é o ganho visto pelo operacional. Com GBW de 1 MHz, típico de um modelo simples, um ganho 10 vai até cerca de 100 kHz. Um ganho 1.000 só vai até 1 kHz, e os agudos somem. A saída é fazer dois estágios de ganho menor.
 
-## Exemplo resolvido
+## Exemplo resolvido: a mesa cabe na alimentação?
 
-Três sinais de 0,5 V de pico, resistores de 10 kΩ, $R_F = 10\,\text{k}\Omega$.
+Dados: três sinais de 0,5 V de pico, resistores de entrada de 10 kΩ, $R_F = 10\,\text{k}\Omega$, alimentação de ±12 V (saída até cerca de ±10,5 V).
 
 **Passo 1: o ganho de cada canal.** $-10/10 = -1$.
 
 **Passo 2: o pior caso,** com os três picos no mesmo instante: $0{,}5 \cdot 3 = 1{,}5\,\text{V}$. Folga grande.
 
-**Passo 3: com RF de 100 kΩ,** o ganho é −10 e o pior caso vai a 15 V. Não cabe: nos trechos mais fortes a saída corta.
+**Passo 3: com RF de 100 kΩ,** o ganho é −10 e o pior caso vai a $1{,}5 \cdot 10 = 15\,\text{V}$. Não cabe em 10,5 V: nos trechos mais fortes a saída corta.
+
+**Passo 4: qual o maior RF sem cortar?** O ganho pode ir até $10{,}5 / 1{,}5 = 7$, ou seja, $R_F$ até cerca de 70 kΩ.
+
+**Conferindo.** Foi o que o passo 3 do Explore mostrou: com 100 kΩ, os picos achatam. Na prática os três picos raramente coincidem, mas quem projeta conta com o pior caso.
 
 <RealCase title="O canal que distorce sozinho">
 Numa mesa de som, a luz vermelha de um canal avisa que ele está perto de saturar. Baixar só o volume geral não resolve, porque o corte já aconteceu antes. Ajusta-se o **ganho** de entrada daquele canal, e depois o volume geral. A ordem importa: cada estágio precisa ficar longe do limite.
@@ -101,7 +113,7 @@ Numa mesa de som, a luz vermelha de um canal avisa que ele está perto de satura
   questions={[
     {
       type: 'numerica',
-      prompt: 'Inversor com R = 4,7 kΩ e RF = 47 kΩ. Entrada de 0,2 V. Qual o valor da saída, sem o sinal?',
+      prompt: 'Inversor com R = 4,7 kΩ e RF = 47 kΩ. Entrada de 0,2 V. Qual o tamanho da saída (ignore o sinal de menos)?',
       answer: 2,
       tolerance: 0.02,
       unit: 'V',
@@ -125,6 +137,15 @@ Numa mesa de som, a luz vermelha de um canal avisa que ele está perto de satura
       explanation: '1.000 kHz ÷ 50 = 20 kHz.',
     },
     {
+      type: 'numerica',
+      prompt:
+        'Somador com RF = 20 kΩ e três entradas de 10 kΩ. Os três sinais têm 1 V de pico e podem coincidir. Qual o pior pico na saída, sem contar o sinal?',
+      answer: 6,
+      tolerance: 0.02,
+      unit: 'V',
+      explanation: 'Ganho de cada canal: 20 ÷ 10 = 2. Pior caso: 3 × 1 V × 2 = 6 V. Cabe em ±10,5 V.',
+    },
+    {
       type: 'vf',
       prompt: 'O ganho do amplificador não inversor pode ser menor que 1.',
       answer: false,
@@ -138,6 +159,6 @@ Numa mesa de som, a luz vermelha de um canal avisa que ele está perto de satura
 - Inversor: ganho $-R_F/R$, com a entrada − em terra virtual.
 - Somador: várias entradas no mesmo ponto, cada uma com o seu resistor.
 - A saída satura perto da alimentação.
-- Quanto maior o ganho, menor a faixa de frequências.
+- Quanto maior o ganho, menor a faixa de frequências: para muito ganho, use dois estágios.
 
 Na próxima aula, <LinkAula id="m23-audio/04-filtros-ativos-e-equalizador">filtros ativos e equalizador</LinkAula>, o ganho passa a depender da frequência.

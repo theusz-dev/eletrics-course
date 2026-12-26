@@ -18,7 +18,7 @@ seguranca: baixa-tensao
 
 Um sensor de luz precisa decidir se é dia ou noite. Um microfone precisa que os seus poucos milivolts virem um volt. São tarefas bem diferentes, e a mesma peça de oito pinos faz as duas. O que muda é um fio que volta da saída para a entrada.
 
-## A peça
+## As entradas, a saída e a alimentação
 
 O <Term id="amplificador-operacional">amplificador operacional</Term> tem cinco ligações que importam:
 
@@ -79,9 +79,14 @@ Aperte o play (▶) e "Ouvir o alto-falante".
 3. Volte a amplitude a 0,3 V e mude R2 para 200 kΩ, depois 10 kΩ. Anote o pico de saída.
 4. Com R2 em 100 kΩ, suba a amplitude para 1 V. O que acontece com os picos?
 
-No passo 1 a saída é uma onda quadrada, não importa o tamanho do tom: o som fica áspero. No passo 2 ela volta a ser uma senoide, 11 vezes maior que a entrada.
+O que você deve encontrar:
 
-## Exemplo resolvido
+- **Passo 1:** a saída é uma onda quadrada, encostada nos extremos, não importa o tamanho do tom. O som fica áspero. É o comparador.
+- **Passo 2:** a saída volta a ser uma senoide, 11 vezes maior que a entrada.
+- **Passo 3:** com 200 kΩ o ganho vira 21, e o pico vai a cerca de 6,3 V. Com 10 kΩ o ganho cai para 2, e o pico fica em 0,6 V.
+- **Passo 4:** a conta pede 11 V, mas a saída para perto de 10,5 V. Os picos ficam achatados, e o som ganha um chiado áspero. O exemplo resolvido abaixo faz essa conta.
+
+## Exemplo resolvido: cabe ou corta?
 
 Com $R_1 = 10\,\text{k}\Omega$ e $R_2 = 100\,\text{k}\Omega$, o tom de 0,3 V de pico sai com que tamanho?
 
@@ -92,6 +97,8 @@ Com $R_1 = 10\,\text{k}\Omega$ e $R_2 = 100\,\text{k}\Omega$, o tom de 0,3 V de 
 **Passo 3: cabe na alimentação?** 3,3 V é bem menor que 10,5 V, então não satura e o curto virtual vale.
 
 **Passo 4: e com 1 V na entrada?** A conta pede 11 V, mais do que o operacional alcança: o topo da onda é cortado. É o <Term id="ceifamento">ceifamento</Term>.
+
+**Conferindo.** No simulador, com R2 em 100 kΩ e 0,3 V, o pico de VOUT fica perto de 3,3 V. Com 1 V, a curva para numa linha reta perto de 10,5 V.
 
 <RealCase title="A luz que acende ao escurecer">
 Num relé fotoelétrico, um sensor de luz e um resistor formam um divisor de tensão. O comparador olha esse ponto e uma referência fixa, e liga o relé quando a luz cai abaixo do limite. Na prática, um resistor de realimentação **positiva** cria dois limites separados (<Term id="histerese">histerese</Term>), para a lâmpada não ficar piscando no fim da tarde.
@@ -137,6 +144,26 @@ O ganho em malha aberta varia muito de uma peça para outra, muda com a temperat
       tolerance: 0.02,
       unit: 'V',
       explanation: '0,2 × 11 = 2,2 V.',
+    },
+    {
+      type: 'multipla',
+      prompt:
+        'Ganho 11, alimentação de ±12 V (saída até cerca de ±10,5 V). Qual é a maior entrada de pico que passa sem cortar?',
+      options: [
+        {
+          text: 'Cerca de 0,95 V',
+          correct: true,
+          feedback: 'Isso: 10,5 ÷ 11 ≈ 0,95 V. Acima disso, os picos achatam.',
+        },
+        {
+          text: '12 V',
+          feedback: 'Essa é a alimentação. A entrada é multiplicada por 11 antes de chegar à saída.',
+        },
+        {
+          text: 'Qualquer valor, porque a realimentação corrige tudo',
+          feedback: 'A realimentação só funciona enquanto a saída não satura.',
+        },
+      ],
     },
     {
       type: 'vf',
