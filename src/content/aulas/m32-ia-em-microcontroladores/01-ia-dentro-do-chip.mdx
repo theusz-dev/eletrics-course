@@ -55,7 +55,10 @@ Todo projeto de IA embarcada tem as mesmas quatro etapas, que vão aparecer em t
 3. **Modelo.** Uma rede neural pequena faz milhares a milhões de multiplicações e somas e devolve uma confiança para cada resposta possível: "liga: 0,94; desliga: 0,03; ruído: 0,03".
 4. **Decisão.** O programa comum, aquele que você já sabe escrever, decide o que fazer: só aceita a resposta se a confiança passar de um <Term id="limiar">limiar</Term>, liga o relé, manda uma mensagem.
 
-A etapa 4 continua sendo sua. O modelo não aciona nada sozinho; ele só dá um palpite com um grau de confiança.
+<Callout type="dica" title="O modelo palpita; o seu programa decide">
+  O modelo não aciona nada sozinho: ele só dá um palpite com um grau de confiança. A etapa 4, a
+  decisão, continua sendo um programa comum, escrito por você.
+</Callout>
 
 ## Onde a conta acontece
 
@@ -83,7 +86,17 @@ onde $N_{MAC}$ é o número de multiplicações e somas do modelo, $f_{clock}$ a
 
 <CabeNoChip client:visible />
 
-Comece pela palavra de comando no ESP32 comum e anote o tempo de cada resposta. Depois troque a placa para a de 8 bits. Teste as quatro tarefas nela. Por fim, ponha a pessoa na imagem em cada uma das outras três placas.
+<Steps>
+  <Step title="Comece pelo ESP32 comum">
+    Escolha a palavra de comando e anote o tempo de cada resposta e quanto do processador sobra.
+  </Step>
+  <Step title="Troque para a placa de 8 bits">
+    Teste as quatro tarefas nela. Qual cabe? E qual memória falta nas outras?
+  </Step>
+  <Step title="Compare as placas de 32 bits">
+    Escolha a pessoa na imagem e passe pelas outras três placas, anotando o tempo de cada resposta.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** A palavra de comando leva cerca de 104 ms no ESP32 comum, quatro vezes por segundo: o processador fica com 58 % do tempo livre. Na placa de 8 bits, ela não cabe nem na flash: são 60 kB de pesos para 24 kB livres. A única tarefa que a placa de 8 bits roda é a vibração do motor: 1 kB de RAM, 6 kB de pesos e 156 ms por resposta, uma vez por segundo. A pessoa na imagem cabe nas três placas de 32 bits, de 243 ms no ESP32 comum a 29 ms no ESP32-S3.
 
@@ -94,7 +107,10 @@ Um modelo de palavra de comando faz 3 milhões de MAC por resposta e precisa de 
 **1. O tempo de uma resposta.**
 
 $$
-t = \frac{3 \times 10^{6}}{240 \times 10^{6} \cdot 0{,}12} = \frac{3 \times 10^{6}}{28{,}8 \times 10^{6}} \approx 0{,}104\,\text{s}
+\begin{aligned}
+t &= \frac{3 \times 10^{6}}{240 \times 10^{6} \cdot 0{,}12} \\
+  &= \frac{3 \times 10^{6}}{28{,}8 \times 10^{6}} \approx 0{,}104\,\text{s}
+\end{aligned}
 $$
 
 **2. O tempo por segundo.** $4 \times 0{,}104 = 0{,}42$ s: o modelo ocupa 42 % do processador.
@@ -123,7 +139,7 @@ Um condomínio trocou as fechaduras das áreas comuns por modelos com reconhecim
       { text: "São a mesma coisa, só muda o nome", feedback: "O treinamento precisa de muito mais dados e de muito mais conta." },
       { text: "A inferência acontece na nuvem e o treinamento no chip", feedback: "É o contrário, na IA embarcada." },
     ] },
-    { type: 'numerica', prompt: "Um modelo faz 2 milhões de MAC por resposta. Uma placa de 80 MHz faz 0,5 MAC por ciclo. Quantos milissegundos leva cada resposta?", answer: 50, tolerance: 1, unit: "ms", explanation: "t = 2 × 10⁶ / (80 × 10⁶ × 0,5) = 0,05 s = 50 ms." },
+    { type: 'numerica', prompt: "Um modelo faz 2 milhões de MAC por resposta. Uma placa de 80 MHz faz 0,5 MAC por ciclo. Quantos milissegundos leva cada resposta?", answer: 50, tolerance: 0.02, unit: "ms", explanation: "t = 2 × 10⁶ / (80 × 10⁶ × 0,5) = 0,05 s = 50 ms." },
     { type: 'multipla', prompt: "Onde ficam os pesos de um modelo num microcontrolador?", options: [
       { text: "Na memória flash, junto com o programa", correct: true, feedback: "Os pesos não mudam durante o uso, então ficam na flash." },
       { text: "Na RAM", feedback: "A RAM guarda os dados e os resultados intermediários da conta, que mudam a cada resposta." },

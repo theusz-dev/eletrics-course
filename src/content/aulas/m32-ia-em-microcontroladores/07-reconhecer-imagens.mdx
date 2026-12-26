@@ -56,15 +56,30 @@ Empilhando camadas, cada uma olha para o resultado da anterior: bordas viram can
 
 <Convolucao client:visible />
 
-Escolha a janela e passe o filtro de bordas verticais. Depois o de bordas horizontais. Desligue a ReLU e veja os valores negativos. Por fim, troque para a pessoa e para a escada com cada filtro.
+<Steps>
+  <Step title="Bordas verticais e horizontais">
+    Escolha a janela e passe o filtro de bordas verticais. Depois o de bordas horizontais. Onde cada um
+    acende?
+  </Step>
+  <Step title="Sem a ReLU">
+    Desligue a ReLU e procure os valores negativos.
+  </Step>
+  <Step title="Outras imagens">
+    Troque para a escada e use o filtro diagonal. Depois experimente a pessoa com cada filtro.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** Na janela, o filtro vertical acende ao longo das três barras verticais e ignora as horizontais; o horizontal faz o contrário. Sem a ReLU, cada barra aparece duas vezes: positiva de um lado e negativa do outro, onde a borda vai do claro para o escuro. Depois do agrupamento, o mapa de 10 × 10 vira 5 × 5 e ainda mostra onde estão as barras. Na escada, o filtro diagonal responde ao longo dos degraus e quase nada fora deles. Cada filtro fez 900 multiplicações.
 
 ## Classificar, detectar e contar
 
-- **Classificar:** "tem pessoa nesta imagem?" Uma resposta por foto. É o que cabe com folga num microcontrolador: modelos de cerca de 250 kB e 7 milhões de multiplicações, uma resposta por segundo num ESP32 comum (aula 32.1).
-- **Detectar:** "onde está cada pessoa?" Uma caixa em volta de cada uma. Modelos maiores, mais lentos; cabem nas placas com aceleração para redes, como o ESP32-S3.
-- **Contar ou acompanhar:** detectar quadro a quadro e ligar as caixas. Já é tarefa de processador maior.
+| Tarefa | A pergunta | Onde roda |
+| --- | --- | --- |
+| Classificar | "Tem pessoa nesta imagem?" Uma resposta por foto. | Com folga num microcontrolador |
+| Detectar | "Onde está cada pessoa?" Uma caixa em volta de cada uma. | Placas com aceleração para redes, como o ESP32-S3 |
+| Contar ou acompanhar | Detectar quadro a quadro e ligar as caixas. | Processador maior |
+
+Um classificador de pessoa típico tem cerca de 250 kB e faz 7 milhões de multiplicações por foto: dá uma resposta por segundo num ESP32 comum, como você viu na aula 32.1. Os detectores são maiores e mais lentos.
 
 ## Exemplo resolvido: a memória da câmera da garagem
 
@@ -96,9 +111,9 @@ Um sítio instalou câmeras com detecção de pessoa no chip, para não receber 
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Quantos bytes tem uma imagem de 160 × 120 em tons de cinza (1 byte por pixel)?", answer: 19200, tolerance: 1, unit: "bytes", explanation: "160 × 120 × 1 = 19.200 bytes." },
-    { type: 'numerica', prompt: "Um filtro de 3 × 3 passa por uma imagem de 12 × 12 sem bordas. Quantas posições ele ocupa?", answer: 100, tolerance: 0.5, explanation: "(12 − 2) × (12 − 2) = 100 posições, cada uma com 9 multiplicações." },
-    { type: 'numerica', prompt: "Um mapa de 10 × 10 passa por um agrupamento pelo máximo de 2 × 2. Quantos valores sobram?", answer: 25, tolerance: 0.5, explanation: "O mapa vira 5 × 5 = 25 valores." },
+    { type: 'numerica', prompt: "Quantos bytes tem uma imagem de 160 × 120 em tons de cinza (1 byte por pixel)?", answer: 19200, tolerance: 0.01, unit: "bytes", explanation: "160 × 120 × 1 = 19.200 bytes." },
+    { type: 'numerica', prompt: "Um filtro de 3 × 3 passa por uma imagem de 12 × 12 sem bordas. Quantas posições ele ocupa?", answer: 100, tolerance: 0.01, explanation: "(12 − 2) × (12 − 2) = 100 posições, cada uma com 9 multiplicações." },
+    { type: 'numerica', prompt: "Um mapa de 10 × 10 passa por um agrupamento pelo máximo de 2 × 2. Quantos valores sobram?", answer: 25, tolerance: 0.01, explanation: "O mapa vira 5 × 5 = 25 valores." },
     { type: 'multipla', prompt: "Quem escolhe os números dos filtros de uma rede convolucional?", options: [
       { text: "O treinamento, como os outros pesos", correct: true, feedback: "As redes descobrem sozinhas filtros de bordas, cantos e texturas." },
       { text: "O programador, um por um", feedback: "Só em exemplos didáticos como o da aula." },

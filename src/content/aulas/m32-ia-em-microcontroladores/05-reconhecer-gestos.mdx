@@ -30,9 +30,14 @@ O modelo só aprende o que os exemplos mostram. Para cada gesto, você grava vá
 
 ## Como o modelo decide
 
-O reconhecedor desta aula guarda, para cada gesto, o **gesto médio**: a média das nove características dos 30 exemplos de treino. Quando chega uma janela nova, ele mede a distância das características dela até cada gesto médio (com cada característica dividida pela sua variação típica, para que nenhuma domine só por ter números maiores) e transforma as distâncias em confianças que somam 100 %: quanto mais perto, maior a confiança. É o **classificador do centroide mais próximo**, mais simples que uma rede, mas com o mesmo comportamento que importa aqui. Num projeto de verdade, uma rede pequena faz esse papel e aprende fronteiras mais finas.
+O reconhecedor desta aula guarda, para cada gesto, o **gesto médio**: a média das nove características dos 30 exemplos de treino. Quando chega uma janela nova, ele:
 
-A última camada de uma rede classificadora faz algo parecido, a **softmax**: transforma os números de saída em confianças que somam 1. A resposta é a classe de maior confiança, se ela passar do limiar.
+1. mede a distância das características dela até cada gesto médio, com cada característica dividida pela sua variação típica (assim nenhuma domina só por ter números maiores);
+2. transforma as distâncias em confianças que somam 100 %: quanto mais perto, maior a confiança.
+
+É o **classificador do centroide mais próximo**. Ele é mais simples que uma rede, mas se comporta do jeito que importa aqui. Num projeto de verdade, uma rede pequena faz esse papel e aprende fronteiras mais finas.
+
+A última camada de uma rede classificadora faz algo parecido, a <Term id="softmax">softmax</Term>: transforma os números de saída em confianças que somam 1. A resposta é a classe de maior confiança, se ela passar do limiar.
 
 ## A matriz de confusão
 
@@ -42,7 +47,22 @@ Acertar 90 % não diz **onde** o modelo erra. A <Term id="matriz-de-confusao">ma
 
 <VarinhaDeGestos client:visible />
 
-O modelo foi treinado com 30 exemplos de cada gesto, a 50 amostras por segundo, com o sensor reto. Faça cada gesto algumas vezes. Depois mude uma coisa de cada vez: a variação para "muita", a amostragem para 10 e para 6 por segundo, e marque o sensor girado 90°.
+O modelo foi treinado com 30 exemplos de cada gesto, a 50 amostras por segundo, com o sensor reto. Mude **uma coisa de cada vez** e volte ao padrão antes da próxima:
+
+<Steps>
+  <Step title="Nas condições do treino">
+    Faça cada gesto algumas vezes e olhe a matriz de confusão.
+  </Step>
+  <Step title="Pessoas diferentes">
+    Ponha a variação em "muita". Quais gestos começam a ser confundidos?
+  </Step>
+  <Step title="Amostragem mais lenta">
+    Baixe a amostragem para 10 e depois para 6 por segundo. Qual gesto sofre mais?
+  </Step>
+  <Step title="Sensor girado">
+    Marque o sensor girado 90°. O que acontece com o acerto?
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** Nas condições do treino, a matriz é toda diagonal: 100 %. Com muita variação de quem faz, cai para 95 %: alguns gestos feitos fracos demais viram "parado". A 10 amostras por segundo, quase nada muda (99 %); a 6 por segundo, o acerto cai para 81 %, e 15 das 20 sacudidas são confundidas com "parado" ou com o círculo: com o falseamento, a sacudida de 5 Hz vira uma oscilação de 1 Hz, o ritmo do círculo. Com o sensor girado, o acerto despenca para 25 %: a gravidade passa do eixo z para o x, e o modelo entende todos os gestos como "subir e descer".
 
@@ -50,9 +70,9 @@ O modelo foi treinado com 30 exemplos de cada gesto, a 50 amostras por segundo, 
 
 Uma janela nova fica a distâncias 1,2 do círculo médio, 3,0 do "subir e descer", 4,5 do "parado" e 6,0 do "sacudir". A confiança de cada um é proporcional a $e^{-d}$:
 
-**1. Os pesos.** $e^{-1{,}2} = 0{,}301$; $e^{-3{,}0} = 0{,}050$; $e^{-4{,}5} = 0{,}011$; $e^{-6{,}0} = 0{,}002$. Soma: 0,364.
+**1. Os pesos.** $e^{-1{,}2} = 0{,}301$; $e^{-3{,}0} = 0{,}050$; $e^{-4{,}5} = 0{,}011$; $e^{-6{,}0} = 0{,}0025$. Soma: 0,364.
 
-**2. As confianças.** Círculo $0{,}301/0{,}364 = 83$ %; subir e descer 14 %; parado 3 %; sacudir 0,5 %.
+**2. As confianças.** Círculo $0{,}301/0{,}364 = 83$ %; subir e descer 14 %; parado 3 %; sacudir 0,7 %. Conferência: $83 + 14 + 3 + 0{,}7 \approx 100$ %.
 
 **3. A decisão.** Com limiar de 70 %, o programa aceita "círculo". Se a melhor confiança fosse 50 %, o programa deveria responder "não sei" e esperar a próxima janela.
 
@@ -78,8 +98,8 @@ Na clínica da abertura, a pulseira contava bem as repetições de quase todos o
       { text: "Um acerto", feedback: "Os acertos ficam na diagonal." },
       { text: "Um gesto que ninguém fez", feedback: "Cada número conta tentativas reais." },
     ] },
-    { type: 'numerica', prompt: "Uma matriz de 4 gestos com 20 tentativas cada tem 76 acertos na diagonal. Qual é o acerto, em %?", answer: 95, tolerance: 0.1, unit: "%", explanation: "76 / 80 = 0,95 = 95 %." },
-    { type: 'numerica', prompt: "Duas classes ficam a distâncias 1 e 2 da janela. Com confiança proporcional a e^(−d), qual é a confiança da classe mais próxima, em %?", answer: 73.1, tolerance: 0.5, unit: "%", explanation: "e^−1 / (e^−1 + e^−2) = 0,368 / 0,503 = 0,731." },
+    { type: 'numerica', prompt: "Uma matriz de 4 gestos com 20 tentativas cada tem 76 acertos na diagonal. Qual é o acerto, em %?", answer: 95, tolerance: 0.01, unit: "%", explanation: "76 / 80 = 0,95 = 95 %." },
+    { type: 'numerica', prompt: "Duas classes ficam a distâncias 1 e 2 da janela. Com confiança proporcional a e^(−d), qual é a confiança da classe mais próxima, em %?", answer: 73.1, tolerance: 0.02, unit: "%", explanation: "e^−1 / (e^−1 + e^−2) = 0,368 / 0,503 = 0,731." },
     { type: 'multipla', prompt: "O modelo foi treinado com o sensor reto. O que acontece se ele for montado de cabeça para baixo?", options: [
       { text: "Ele erra muito: a gravidade aparece com o sinal trocado e os números mudam", correct: true, feedback: "É preciso gravar de novo, ou treinar com exemplos invertidos." },
       { text: "Nada, o modelo se adapta", feedback: "O modelo não aprende depois de pronto." },
