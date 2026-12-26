@@ -29,7 +29,9 @@ Nesta aula você vai fazer o projeto completo: escolher a fita, calcular a fonte
 
 Uma fita de LED é uma placa flexível comprida com **segmentos** repetidos. Numa fita de 12 V, cada segmento tem tipicamente **três LEDs em série com um resistor**; numa de 24 V, seis LEDs e um resistor. Os segmentos ficam **em paralelo**, ligados a duas trilhas de cobre que correm a fita inteira (o + e o −). É por isso que a fita pode ser cortada nas marcas: cada segmento funciona sozinho.
 
-Você já viu essa conta na aula <LinkAula id="m09-semicondutores/04-leds" />: com três LEDs brancos (uns 3 V cada) em 12 V, sobram uns 3 V para o resistor, que define a corrente. Isso tem uma consequência importante: se a tensão no segmento cai de 12 V para 11 V, a tensão no resistor cai de 3 V para 2 V, e a corrente (e o brilho) cai **um terço**. Pequenas quedas de tensão fazem uma grande diferença no brilho.
+Você já viu essa conta na aula <LinkAula id="m09-semicondutores/04-leds" />: com três LEDs brancos (uns 3 V cada) em 12 V, sobram uns 3 V para o resistor, que define a corrente.
+
+A tensão nos LEDs quase não muda; quem absorve qualquer queda é o resistor. Se o segmento recebe 11 V em vez de 12 V, o resistor fica com 2 V em vez de 3 V, e a corrente (e o brilho) cai **um terço**. Uma queda de só 8 % na tensão rouba um terço do brilho.
 
 ## A conta da fonte
 
@@ -62,7 +64,12 @@ E há uma segunda queda: **ao longo da própria fita**. As trilhas de cobre são
 3. Agora troque a fita para 24 V, com o mesmo comprimento e a mesma potência por metro. O que acontece com a corrente e com o brilho no fim?
 4. Baixe o dimmer para 25 %. Quanto a fita consome em média? A fonte pode ser menor?
 
-Com 12 V e 5 m, a fita tem 72 W e pede uma fonte de 100 W ($72 \times 1{,}2 = 86{,}4$ W, e o tamanho comercial seguinte é 100 W). Com o cabo fino, o fim da fita fica com uns 10,5 V e perto da **metade** do brilho do começo: dá para ver a diferença. O cabo grosso ajuda pouco, porque a maior queda está na própria fita; alimentar pelas duas pontas ajuda muito. Com 24 V, a corrente cai pela metade e as quedas, em proporção à tensão, caem para um quarto: o brilho fica bem mais parelho, uns 94 % no começo e 83 % no fim. Com o dimmer em 25 %, a média cai para 18 W, mas a fonte continua a de 100 W: nos instantes ligados, a corrente é a de 100 %.
+**O que você deve ver:**
+
+1. **Fonte:** a fita tem 72 W; com 20 % de folga, $72 \times 1{,}2 = 86{,}4$ W, e o tamanho comercial seguinte é **100 W**. Com o cabo fino, o fim da fita recebe uns 10,5 V e fica com perto de **metade** do brilho nominal (o começo já fica em uns 82 %). Dá para ver a diferença a olho.
+2. **Cabo grosso:** ajuda pouco, porque a maior queda está na própria fita. Alimentar **pelas duas pontas** ajuda muito.
+3. **24 V:** a corrente cai pela metade, e as quedas, em proporção à tensão, caem para um quarto. O brilho fica bem mais parelho: uns 94 % no começo e 83 % no fim.
+4. **Dimmer em 25 %:** a média cai para 18 W, mas a fonte continua a de 100 W. Nos instantes ligados, a fita puxa a corrente toda.
 
 <Callout type="nota" title="Uma estimativa">
 A calculadora usa valores típicos: segmentos de três LEDs (12 V) ou seis LEDs (24 V), e trilhas com uns 0,1 Ω por metro (ida e volta). Fitas reais variam com a largura da trilha e a qualidade do cobre. O fabricante costuma indicar o comprimento máximo por alimentação; na falta dele, 5 m em 12 V é o limite usual.
@@ -70,7 +77,7 @@ A calculadora usa valores típicos: segmentos de três LEDs (12 V) ou seis LEDs 
 
 ## O dimmer: PWM
 
-Os dimmers de fita de LED não baixam a tensão: eles fazem <Term id="pwm">PWM</Term>, ligando e desligando a fita centenas ou milhares de vezes por segundo com um <Term id="mosfet">MOSFET</Term> (aula <LinkAula id="m09-semicondutores/08-mosfet" />). O olho vê a média: ligada 25 % do tempo, a fita parece com um quarto do brilho. Baixar a tensão não funcionaria: abaixo de uns 9 V (em 12 V), os LEDs simplesmente apagam, e o controle ficaria todo concentrado numa faixa pequena.
+Os dimmers de fita de LED não baixam a tensão: eles fazem <Term id="pwm">PWM</Term>, ligando e desligando a fita centenas ou milhares de vezes por segundo com um <Term id="mosfet">MOSFET</Term> (aula <LinkAula id="m09-semicondutores/08-mosfet" />). O olho vê a média: ligada 25 % do tempo, a fita parece com um quarto do brilho. Baixar a tensão não funcionaria bem: numa fita de 12 V, abaixo de uns 9 V os LEDs apagam, e todo o controle ficaria espremido numa faixa pequena de tensão.
 
 <Simulation circuit="m09/pwm-fita" instruments={['osciloscopio', 'multimetro']} height={420} />
 
@@ -82,19 +89,28 @@ O dimmer de parede de lâmpada incandescente (aula <LinkAula id="m09-semiconduto
 
 ## Exemplo resolvido: o painel da sala
 
-Uma sanca de gesso precisa de 8 m de fita de 9,6 W/m. A fonte fica num armário a 4 m da sanca.
+**Dados:** uma sanca de gesso leva 8 m de fita de 9,6 W/m. A fonte fica num armário a 4 m da sanca.
 
-**Fita de 12 V ou 24 V?** Potência: $9{,}6 \times 8 = 76{,}8$ W. Em 12 V, a corrente seria $76{,}8 / 12 = 6{,}4$ A; em 24 V, 3,2 A. Para 8 m alimentados por uma ponta só, 24 V é a escolha: metade da corrente, um quarto da perda em proporção.
+<Steps>
+  <Step title="Calcule a potência e escolha a tensão">
+    $P = 9{,}6\,\text{W/m} \times 8\,\text{m} = 76{,}8\,\text{W}$. Em 12 V, a corrente seria $76{,}8 / 12 = 6{,}4\,\text{A}$; em 24 V, 3,2 A. Para 8 m alimentados por uma ponta só, **24 V** é a escolha: metade da corrente e um quarto da perda em proporção.
+  </Step>
+  <Step title="Escolha a fonte">
+    $76{,}8\,\text{W} \times 1{,}2 \approx 92\,\text{W}$: fonte de **24 V e 100 W**.
+  </Step>
+  <Step title="Confira o cabo">
+    Com fios de 1,0 mm²: $R_{cabo} = 2 \times 0{,}0172 \times 4 / 1 \approx 0{,}138\,\Omega$ e $\Delta V = 0{,}138\,\Omega \times 3{,}2\,\text{A} \approx 0{,}44\,\text{V}$. É menos de 2 % de 24 V: serve.
+  </Step>
+  <Step title="Escolha o dimmer">
+    Um dimmer PWM de 24 V para pelo menos 3,2 A (com folga, 5 A), ligado entre a fonte e a fita.
+  </Step>
+</Steps>
 
-**Fonte.** $76{,}8 \times 1{,}2 = 92$ W: fonte de 24 V e 100 W.
-
-**Cabo.** Com 1,0 mm², $R_{cabo} = 2 \times 0{,}0172 \times 4 / 1 = 0{,}138\,\Omega$ e $\Delta V = 0{,}138 \times 3{,}2 = 0{,}44$ V, menos de 2 % de 24 V. Serve.
-
-**Dimmer.** Um dimmer PWM de 24 V para pelo menos 3,2 A (com folga, 5 A), entre a fonte e a fita.
+**Conferência:** a fonte de 100 W trabalha a uns 77 % da capacidade, e a fita recebe mais de 23,5 V na entrada.
 
 <RealCase title="A fonte que esquenta demais">
 
-A fonte do kit de 5 m tinha 60 W, para uma fita de 72 W. Ela entrava em proteção depois de meia hora, a fita piscava, e o cliente achou que a fita estava com defeito. A conta mostrou a fonte 20 % abaixo da carga, sem folga nenhuma. Trocada por uma de 100 W, montada fora da sanca fechada (fontes precisam de ventilação), o problema acabou.
+A fonte do kit de 5 m tinha 60 W, para uma fita de 72 W. Ela entrava em proteção depois de meia hora, a fita piscava, e o cliente achou que a fita estava com defeito. A conta mostrou o problema: a fonte tinha uns 17 % a menos do que a fita pedia, quando deveria ter 20 % a mais (86,4 W). Trocada por uma de 100 W, montada fora da sanca fechada (fontes precisam de ventilação), o problema acabou.
 
 </RealCase>
 

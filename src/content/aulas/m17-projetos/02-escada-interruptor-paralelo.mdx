@@ -26,9 +26,18 @@ Você já viu as peças separadas nas aulas <LinkAula id="m07-instalacoes/06-int
 
 ## O projeto em uma frase
 
-A lâmpada acende quando **os interruptores concordam** (o caminho fase → viajante → retorno está fechado) **ou** quando **o sensor vê alguém** (o contato do sensor liga a fase direto ao retorno). Os dois caminhos ficam em **paralelo**, entre a fase e o retorno da lâmpada. Nenhum dos dois toca o neutro, por isso eles podem fechar ao mesmo tempo sem curto.
+A lâmpada acende por dois caminhos:
 
-Para o sensor, a lógica é um "OU" (aula <LinkAula id="m11-digital/02-portas-logicas" />): lâmpada = interruptores OU sensor. Só não dá para **apagar** pelos interruptores enquanto o sensor está contando o tempo: ele continua ligando a fase ao retorno até o tempo acabar.
+- quando **os interruptores concordam**: o caminho fase → viajante → retorno está fechado;
+- **ou** quando **o sensor vê alguém**: o contato dele liga a fase direto ao retorno.
+
+Os dois caminhos ficam em **paralelo**, entre a fase e o retorno da lâmpada. Nenhum deles toca o neutro, por isso podem fechar ao mesmo tempo sem curto.
+
+É um "OU" lógico (aula <LinkAula id="m11-digital/02-portas-logicas" />): lâmpada = interruptores OU sensor. A consequência: enquanto o sensor conta o tempo, os interruptores **não apagam** a lâmpada. O sensor continua ligando a fase ao retorno até o tempo acabar.
+
+<Callout type="dica" title="A regra que evita curto">
+Tudo o que comanda a lâmpada (interruptor, sensor, relé, minuteria) fica **entre a fase e o retorno**. O neutro vai direto à lâmpada e nunca passa por um comando.
+</Callout>
 
 ## Explore: o circuito completo
 
@@ -39,7 +48,7 @@ Para o sensor, a lógica é um "OU" (aula <LinkAula id="m11-digital/02-portas-lo
 3. Com a lâmpada acesa pelos interruptores, ligue também o sensor. O disjuntor desarma? Por quê?
 4. Qual é a corrente na lâmpada de 12 W? Compare com a de 60 W da aula 7.6.
 
-Com o sensor desligado, os interruptores funcionam como na aula 7.6. Com a lâmpada apagada pelos interruptores, o sensor a acende sozinho. Com os dois fechados, nada desarma: os dois caminhos levam a mesma fase ao mesmo retorno. A corrente da lâmpada de 12 W é de uns 0,09 A ($I = P / V = 12 / 127$), um quinto da de 60 W.
+**O que você deve ver:** com o sensor desligado, qualquer interruptor troca o estado da lâmpada, como na aula 7.6. Com a lâmpada apagada pelos interruptores, o sensor a acende sozinho. Com os dois fechados, nada desarma: os dois caminhos levam a mesma fase ao mesmo retorno. A lâmpada de 12 W puxa uns 0,09 A ($I = P / V = 12 / 127$), um quinto da de 60 W.
 
 ## Planejar: a lista de material
 
@@ -56,7 +65,7 @@ Antes de comprar, conte os fios de cada trecho de eletroduto. Cada trecho leva s
 2. Aumente para 3 pontos de comando. O que muda na lista de peças? E nos fios?
 3. Qual trecho tem mais condutores? Por que isso importa na escolha do eletroduto?
 
-Com 2 pontos, os viajantes somam 10 m (dois fios de 5 m), e com a sobra de 15 % você compra 12 m. Com 3 pontos entra um <Term id="interruptor-intermediario">interruptor intermediário</Term>, e há dois trechos de viajantes em vez de um. O trecho entre interruptores tem 4 condutores (dois viajantes, neutro e terra): o eletroduto precisa comportá-los com folga, e com mais fios ele esquenta mais e fica mais difícil puxar.
+**Respostas:** com 2 pontos, os viajantes somam 10 m (dois fios de 5 m); com a sobra de 15 %, você compra 12 m. Com 3 pontos entra um <Term id="interruptor-intermediario">interruptor intermediário</Term>, e há dois trechos de viajantes em vez de um. O trecho entre interruptores é o mais cheio, com 4 condutores (dois viajantes, neutro e terra). O eletroduto precisa comportá-los com folga: com mais fios, eles esquentam mais e ficam mais difíceis de puxar.
 
 ## Montar: a ligação dos interruptores
 
@@ -66,21 +75,26 @@ Antes de ir para a parede, monte a ligação no exercício abaixo, o mesmo da au
 
 ## Exemplo resolvido: o sensor certo e o tempo certo
 
-**O sensor.** Para a escada, um sensor de **3 fios** (fase, neutro e carga) é a escolha segura: ele se alimenta pela fase e pelo neutro, e o contato dele (um relé ou um <Term id="rele-de-estado-solido">relé de estado sólido</Term>) liga a carga. Os sensores de **2 fios** ficam em série com a lâmpada, como um interruptor, e "vazam" uma pequena corrente para se manter vivos: lâmpadas LED de baixa potência podem piscar ou ficar com um brilho fraco com eles apagados. Em paralelo com interruptores, um sensor de 2 fios não funciona direito: quando os interruptores estão fechados, eles ficam em paralelo com o sensor, que fica sem tensão nenhuma e se desliga.
+**Dados:** lâmpada LED de 12 W em 127 V, uns 10 s para subir o lance de escada e umas 20 passagens por dia.
 
-**O tempo.** Uma pessoa leva uns 10 s para subir um lance de escada. Com o TIME do sensor em 30 s, a luz fica acesa uns 40 s contando a subida: sobra tempo e não desperdiça. Com 5 min, a luz fica acesa à toa a maior parte do tempo.
-
-**A energia.** Uma lâmpada LED de 12 W acesa 40 s por passagem, 20 passagens por dia:
-
-$$
-E = 12\,\text{W} \times (40 \times 20)\,\text{s} = 9.600\,\text{J} \approx 2{,}7\,\text{Wh por dia}
-$$
-
-São uns 80 Wh por mês, menos de 0,1 kWh. Acesa a noite inteira (8 h), a mesma lâmpada gastaria 96 Wh **por dia**.
+<Steps>
+  <Step title="Escolha o tipo de sensor">
+    Use um sensor de **3 fios** (fase, neutro e carga). Ele se alimenta pela fase e pelo neutro, e o contato dele (um relé ou um <Term id="rele-de-estado-solido">relé de estado sólido</Term>) liga a carga. O sensor de **2 fios** fica em série com a lâmpada, como um interruptor, e "vaza" uma pequena corrente para se manter ligado. Em paralelo com os interruptores, ele falha: com os interruptores fechados, fica sem tensão e desliga. E lâmpadas LED de baixa potência podem piscar com ele.
+  </Step>
+  <Step title="Ajuste o tempo">
+    Com o TIME do sensor em 30 s, a luz fica acesa uns 40 s por passagem (30 s depois do último movimento, mais os 10 s da subida). Sobra tempo sem desperdício. Com 5 min, a luz fica acesa à toa a maior parte do tempo.
+  </Step>
+  <Step title="Calcule a energia do dia">
+    Acesa 40 s × 20 passagens = 800 s por dia: $E = 12\,\text{W} \times 800\,\text{s} = 9.600\,\text{J}$. Como 1 Wh = 3.600 J, isso dá uns **2,7 Wh por dia**.
+  </Step>
+  <Step title="Confira com a alternativa">
+    Em 30 dias, uns 80 Wh: menos de 0,1 kWh por mês. Acesa a noite inteira (8 h), a mesma lâmpada gastaria 12 W × 8 h = 96 Wh **por dia**. O sensor compensa.
+  </Step>
+</Steps>
 
 <RealCase title="O sensor que liga o neutro">
 
-Na reforma, alguém liga o fio de carga do sensor ao neutro em vez do retorno. Na primeira vez que o sensor aciona, o contato dele liga a fase ao neutro: curto, e o disjuntor desarma (ou o sensor queima). A regra para não errar: **tudo o que comanda a lâmpada fica do lado da fase**. Interruptores, sensores, relés e minuterias interrompem a fase ou o retorno, nunca o neutro.
+Na reforma, alguém liga o fio de carga do sensor ao neutro em vez do retorno. Na primeira vez que o sensor aciona, o contato dele liga a fase ao neutro: curto, e o disjuntor desarma (ou o sensor queima). É a regra do começo da aula: comandos ficam **do lado da fase**, nunca no neutro.
 
 </RealCase>
 
