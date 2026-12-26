@@ -59,21 +59,23 @@ O carregador, o controlador e o BMS são feitos para **um** desses números. Uma
 1. Monte **10S4P com 18650**. Confira 36 V, 12 Ah e 432 Wh.
 2. Ponha um motor de **500 W**. Quanto cada célula entrega no pico?
 3. Suba o motor para **1.000 W** sem mudar a bateria. O que aparece?
-4. Resolva só mudando o P, ou trocando para 21700. Qual sai mais leve para a mesma energia?
+4. Resolva só aumentando o P, ou trocando para 21700. Qual sai mais leve por watt-hora?
+
+O que você deve ver: com 500 W, cada célula entrega uns 8,3 A no pico, perto do limite de 10 A da 18650. Com 1.000 W, são 16,7 A, e o aviso fica vermelho. Com 18650, só 7P resolve (9,5 A por célula). Com 21700, que aguenta 15 A, 5P já basta, e ela pesa menos por watt-hora.
 
 O pico de corrente acontece com a bateria quase vazia e o motor no máximo, numa subida: a tensão está baixa, então a corrente para a mesma potência é maior. Uma bateria com P pequeno demais funciona no plano e "morre" nas subidas, mesmo com carga sobrando. É o primeiro sintoma que a oficina da aula 9 investiga.
 
 ## Exemplo resolvido: uma bateria de 48 V
 
-Uma bicicleta de 48 V precisa de uns 900 Wh. Com células 21700 de 5 Ah, 3,6 V e 15 A:
+**Dados:** uma bicicleta de 48 V com motor de 1.000 W precisa de uns 900 Wh. As células são 21700 de 5 Ah, 3,6 V, 15 A e 69 g.
 
-1. **Série:** 48 V pede **13S** (13 × 3,6 = 46,8 V nominais; 54,6 V cheia).
-2. **Energia por grupo em paralelo:** um grupo de P células tem $46{,}8 \times 5P$ Wh. Para 900 Wh: $P = 900 \div (46{,}8 \times 5) \approx 3{,}8$. Arredonde para **4P**.
-3. **Resultado:** 13S4P, 52 células, 20 Ah, $46{,}8 \times 20 = 936$ Wh.
-4. **Corrente:** $4 \times 15 = 60$ A contínuos. Com o controlador de 1.000 W puxando no pico cerca de 2.000 W, com 39 V (vazia), são uns 51 A: cabe, mas perto do limite. Com 5P sobraria folga.
-5. **Massa das células:** $52 \times 69$ g $\approx 3{,}6$ kg, sem contar caixa, BMS e fios.
+1. **Série:** 48 V pede **13S** (13 × 3,6 V = 46,8 V nominais; 54,6 V cheia).
+2. **Paralelo:** cada célula em paralelo acrescenta $46{,}8\,\text{V} \times 5\,\text{Ah} = 234\,\text{Wh}$. Para 900 Wh: $P = 900 \div 234 \approx 3{,}8$. Arredonde para **4P**.
+3. **Resultado:** 13S4P, 52 células, 20 Ah e $46{,}8\,\text{V} \times 20\,\text{Ah} = 936\,\text{Wh}$.
+4. **Corrente:** as células aguentam $4 \times 15\,\text{A} = 60\,\text{A}$ contínuos. No pico, o motor de 1.000 W pode puxar o dobro, 2.000 W. Com a bateria quase vazia ($13 \times 3{,}0 = 39\,\text{V}$), são $2.000 \div 39 \approx 51\,\text{A}$. Cabe, mas perto do limite; com 5P sobraria folga.
+5. **Massa das células:** $52 \times 69\,\text{g} \approx 3{,}6\,\text{kg}$, sem contar caixa, BMS e fios.
 
-<Model3D part="ebike-pack" props={{ weakGroup: 0 }} explode annotations caption="Bateria 10S4P de bicicleta. Na vista explodida, o termorretrátil sobe e aparecem as tiras de níquel, os fios de balanceamento e o BMS." />
+**Conferência:** 936 Wh passa dos 900 Wh pedidos, e 51 A fica abaixo dos 60 A. A bateria serve.
 
 ## Explore: duas células com cargas diferentes
 
@@ -84,7 +86,7 @@ Antes de soldar um grupo em paralelo, as células precisam estar com a **mesma t
 1. Feche a chave com a **tira de níquel**. Quanto passa entre as células?
 2. Troque a ligação para **10 Ω** e feche de novo.
 
-Com a tira, cerca de **10 A** passam da célula cheia para a vazia no instante em que elas se tocam, limitados só pelas resistências internas (30 mΩ cada) e pela tira (20 mΩ):
+O que você deve ver: com a tira, cerca de **10 A** passam da célula cheia para a vazia no instante em que elas se tocam, limitados só pelas resistências internas (30 mΩ cada) e pela tira (20 mΩ):
 
 $$
 I = \frac{4{,}1 - 3{,}3}{0{,}03 + 0{,}02 + 0{,}03} = \frac{0{,}8}{0{,}08} = 10\,\text{A}
@@ -94,7 +96,9 @@ Com células de 1 Ah e tensões ainda mais distantes, a corrente passa do que el
 
 ## Como as células são ligadas de verdade
 
-Numa bateria aberta você vê:
+<Model3D part="ebike-pack" props={{ weakGroup: 0 }} explode annotations caption="Bateria 10S4P de bicicleta. A vista explodida mostra as tiras, os fios de balanceamento e o BMS." />
+
+Abra a vista explodida e procure cada item da lista abaixo: as tiras que unem as quatro células de um grupo, as que ligam um grupo ao seguinte e os fios finos que vão ao BMS. Numa bateria aberta você vê:
 
 - **Tiras de níquel** (ou de aço niquelado) cobrindo as pontas das células de um grupo, e outras ligando um grupo ao seguinte. A largura e a espessura da tira definem quanta corrente ela leva sem esquentar.
 - **Pontinhos** em cada célula: a <Term id="solda-a-ponto">solda a ponto</Term>, feita com um pulso de corrente muito alta que funde a tira na lata em milissegundos.
@@ -135,7 +139,7 @@ O ferro de solda comum não serve para ligar células. Ele precisa ficar segundo
     { type: 'numerica', prompt: 'Quantas células tem uma bateria 13S5P?', answer: 65, tolerance: 0.001, unit: 'células', explanation: '13 × 5 = 65.' },
     { type: 'numerica', prompt: 'Qual a energia de uma bateria 10S3P com células de 3,6 V e 3,5 Ah?', answer: 378, tolerance: 0.01, unit: 'Wh', explanation: '36 V × 10,5 Ah = 378 Wh.' },
     { type: 'numerica', prompt: 'Com que tensão termina a carga de uma bateria 13S de NMC?', answer: 54.6, tolerance: 0.01, unit: 'V', explanation: '13 × 4,2 = 54,6 V.' },
-    { type: 'multipla', prompt: 'Uma bateria 10S2P com células de 10 A alimenta um motor que puxa 30 A numa subida. O que acontece?', options: [{ text: 'Cada célula entrega 15 A, acima do limite: esquenta e a tensão afunda', correct: true, feedback: 'Isso: 30 A ÷ 2 = 15 A por célula.' }, { text: 'Nada, porque a tensão é 36 V', feedback: 'A tensão não diz quanto de corrente cada célula aguenta.' }, { text: 'Cada célula entrega 3 A', feedback: 'A corrente divide-se só entre as células em paralelo, não entre as em série.' }] },
+    { type: 'multipla', prompt: 'Uma bateria 10S2P com células de 10 A alimenta um motor que puxa 30 A numa subida. O que acontece?', options: [{ text: 'Cada célula entrega 15 A, acima do limite: esquenta e a tensão afunda', correct: true, feedback: 'Isso: 30 A ÷ 2 = 15 A por célula.' }, { text: 'Nada, porque a tensão é 36 V', feedback: 'A tensão não diz quanto de corrente cada célula aguenta. Divida a corrente pelo P: 30 A ÷ 2 = 15 A.' }, { text: 'Cada célula entrega 3 A', feedback: 'Isso seria dividir por 10, o S. A corrente só se divide entre as células em paralelo: 30 A ÷ 2 = 15 A.' }] },
     { type: 'vf', prompt: 'Pode-se ligar em paralelo uma célula com 4,1 V e outra com 3,3 V se a tira for grossa.', answer: false, explanation: 'Quanto mais grossa a tira, maior a corrente entre elas. Iguale as tensões antes.' },
     { type: 'vf', prompt: 'Numa bateria 10S4P, cada grupo de quatro células em paralelo se comporta como uma célula de capacidade quatro vezes maior.', answer: true, explanation: 'A tensão é a mesma e as capacidades somam.' },
   ]}

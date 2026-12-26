@@ -27,7 +27,7 @@ Uma célula de lítio não pode passar da tensão máxima (4,2 V numa NMC). O ca
 1. **Corrente constante (CC).** O carregador entrega uma corrente fixa, e a tensão da célula vai subindo conforme ela enche.
 2. **Tensão constante (CV).** Quando a tensão chega ao limite, o carregador para de subir e segura a tensão. A corrente cai sozinha, porque a diferença entre a tensão do carregador e a da célula diminui. A carga termina quando a corrente fica bem pequena.
 
-Na primeira fase entra a maior parte da energia. A segunda completa os últimos 15 a 25 % devagar. A luz do carregador de bicicleta que fica vermelha por horas e verde no final está mostrando isso.
+Na primeira fase entra a maior parte da energia. A segunda completa o resto devagar: quanto maior a corrente, mais cedo ela começa. A luz do carregador de bicicleta que fica vermelha por horas e verde no final está mostrando isso.
 
 ## Corrente em "C"
 
@@ -48,7 +48,12 @@ Aqui $I$ é a corrente em ampères, $Q$ a capacidade em ampère-hora e $C_{\text
 3. Volte a 0,5 C e escolha **4,10 V**. Quanta carga você deixa de pôr? Quanto a vida estimada muda?
 4. Na parte de vida útil, compare **100 % a 25 °C** com **60 % a 25 °C** e com **100 % a 45 °C**.
 
-Com 2 C, a carga até 80 % cai para uns 20 minutos, mas os últimos 20 % levam quase o mesmo tempo. A fase de tensão constante começa mais cedo, porque a corrente alta empurra a tensão para cima (a resistência interna de novo). É por isso que todo carregador rápido anuncia o tempo "até 80 %". Parar em 4,1 V deixa uns 7 % de fora e, nesta estimativa, quase dobra os ciclos.
+O que você deve ver:
+
+- **0,5 C:** quase toda a carga entra em corrente constante; a fase de tensão constante só aparece nos últimos minutos. Até o fim, perto de 2 h.
+- **2 C:** até 80 % leva uns 20 minutos, mas os últimos 20 % levam quase o mesmo tempo. A fase de tensão constante começa mais cedo, porque a corrente alta empurra a tensão para cima (a resistência interna de novo). É por isso que todo carregador rápido anuncia o tempo "até 80 %".
+- **4,10 V:** deixa uns 7 % de carga de fora e, nesta estimativa, dobra os ciclos.
+- **Vida útil:** usar 60 % por ciclo quase dobra os ciclos em relação a 100 %. A 45 °C, eles caem para um quarto.
 
 ## O que gasta uma bateria
 
@@ -61,12 +66,16 @@ Os números do simulador são uma **tendência típica**, não a promessa de um 
 
 ## Exemplo resolvido: o tempo de carga
 
-Uma bateria de 36 V e 12 Ah chega em casa com 20 %. O carregador é de 2 A. Quanto demora?
+**Dados:** bateria de 36 V e 12 Ah, chegando em casa com 20 %. Carregador de 2 A. Num carregador de bicicleta típico, uns 80 % da carga que falta entram na fase CC. Quanto demora?
 
-1. **Carga que falta:** $12 \times 0{,}8 = 9{,}6$ Ah.
-2. **Fase CC:** leva uns 80 % disso, $7{,}7 \div 2 \approx 3{,}8$ h.
-3. **Fase CV:** os últimos 1,9 Ah entram com a corrente caindo, em média menos da metade; conte mais 1,5 a 2 h.
-4. **Total:** perto de 5,5 h. Com um carregador de 4 A, a fase CC cai pela metade, mas a fase CV quase não muda: o total fica perto de 3,5 h.
+1. **Carga que falta:** $12\,\text{Ah} \times 0{,}8 = 9{,}6\,\text{Ah}$.
+2. **Fase CC:** 80 % disso são 7,7 Ah. Com 2 A: $7{,}7\,\text{Ah} \div 2\,\text{A} \approx 3{,}8\,\text{h}$.
+3. **Fase CV:** os últimos 1,9 Ah entram com a corrente caindo, em média menos de 1 A. Conte mais 1,5 a 2 h.
+4. **Total:** perto de 5,5 h.
+
+**Conferência:** se toda a carga entrasse com 2 A, seriam $9{,}6 \div 2 = 4{,}8\,\text{h}$. O total real tem de ser maior que isso, e é.
+
+Com um carregador de 4 A, a fase CC cai pela metade, mas a fase CV quase não muda: o total fica perto de 3,5 h, e não 2,75 h.
 
 <DeepDive title="Por que os carros limitam a carga em 80 % e esquentam a bateria antes">
   Muitos carros elétricos sugerem carregar até 80 % no dia a dia e 100 % só antes de viagem. É o mesmo raciocínio do simulador: tensão alta parada por horas gasta as células, e os últimos 20 % são os mais lentos. Carros com bateria LFP costumam pedir o contrário, uma carga completa de vez em quando, porque a curva plana da LFP faz o BMS perder a conta da carga e ele precisa ver a bateria cheia para recalibrar.
@@ -95,7 +104,7 @@ Uma bateria de 36 V e 12 Ah chega em casa com 20 %. O carregador é de 2 A. Quan
   questions={[
     { type: 'numerica', prompt: 'Quanto é 0,5 C para uma bateria de 14 Ah?', answer: 7, tolerance: 0.01, unit: 'A', explanation: '0,5 × 14 = 7 A.' },
     { type: 'numerica', prompt: 'Uma bateria de 10 Ah recebe 2 A em corrente constante. Quantas horas leva para pôr 6 Ah?', answer: 3, tolerance: 0.01, unit: 'h', explanation: '6 Ah ÷ 2 A = 3 h.' },
-    { type: 'multipla', prompt: 'Na fase de tensão constante da carga, o que acontece?', options: [{ text: 'A tensão fica fixa e a corrente cai até quase zero', correct: true, feedback: 'Isso.' }, { text: 'A corrente fica fixa e a tensão sobe', feedback: 'Essa é a fase de corrente constante.' }, { text: 'O carregador desliga e religa', feedback: 'Isso é outro tipo de carregador, de chumbo-ácido barato.' }] },
+    { type: 'multipla', prompt: 'Na fase de tensão constante da carga, o que acontece?', options: [{ text: 'A tensão fica fixa e a corrente cai até quase zero', correct: true, feedback: 'Isso: a diferença entre o carregador e a célula diminui, e a corrente cai sozinha.' }, { text: 'A corrente fica fixa e a tensão sobe', feedback: 'Essa é a fase de corrente constante.' }, { text: 'O carregador desliga e religa', feedback: 'Isso é outro tipo de carregador, de chumbo-ácido barato.' }] },
     { type: 'multipla', prompt: 'Qual destes hábitos mais encurta a vida da bateria?', options: [{ text: 'Guardá-la cheia num lugar quente', correct: true, feedback: 'Calor e tensão alta juntos são o pior caso.' }, { text: 'Carregar até 80 % no dia a dia', feedback: 'Isso ajuda a durar mais.' }, { text: 'Carregar com corrente baixa', feedback: 'Corrente baixa gasta menos.' }] },
     { type: 'vf', prompt: 'Dobrar a corrente do carregador corta pela metade o tempo total de carga.', answer: false, explanation: 'Só a fase de corrente constante encurta; a de tensão constante quase não muda.' },
   ]}
