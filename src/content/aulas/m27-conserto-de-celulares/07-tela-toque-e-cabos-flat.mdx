@@ -27,12 +27,12 @@ Uma tela **LCD** não produz luz. Os cristais líquidos funcionam como persianas
 
 Uma tela **OLED** produz a própria luz: cada ponto é um LED orgânico minúsculo. Não há luz de fundo. Em compensação, o painel precisa de um par de alimentações próprias, uma positiva e uma negativa, geradas por um conversor na placa ou no próprio cabo da tela.
 
-| | LCD | OLED |
+| Item | LCD | OLED |
 | --- | --- | --- |
 | Luz | LEDs atrás, sempre acesos com a tela ligada | Cada ponto acende sozinho |
 | Preto | Cinza escuro, a persiana deixa vazar | Preto de verdade, o ponto apagado |
 | Alimentação especial | Elevador da luz de fundo, cerca de 20 V | Par positivo e negativo do painel |
-| Teste da lanterna | Funciona: com a luz de fundo apagada, a imagem aparece fraca sob uma lanterna | Não funciona: sem energia, não há imagem |
+| Teste da lanterna | Funciona: sem luz de fundo, a imagem aparece fraca sob uma lanterna | Não funciona: ponto sem energia não mostra nada |
 
 ## A luz de fundo
 
@@ -60,7 +60,7 @@ O **toque fantasma** vem daí. Qualquer coisa que mude a capacitância ou injete
 
 ## Os cabos flat
 
-A tela se liga à placa por um <Term id="cabo-flat">cabo flat</Term>: trilhas de cobre num filme de poliimida, cor de âmbar, com um <Term id="conector-placa-a-placa">conector placa a placa</Term> na ponta. Por ele passam a imagem, em pares de fios de alta velocidade, as alimentações e o toque.
+A tela se liga à placa por um <Term id="cabo-flat">cabo flat</Term>: trilhas de cobre num filme de poliimida, cor de âmbar, com um <Term id="conector-placa-a-placa">conector placa a placa</Term> na ponta. Por ele passam a imagem, em pares de fios de alta velocidade, as alimentações e o toque. Gire o modelo e siga o cabo da tela: onde ele dobra e onde encaixa na placa? Esses dois pontos são onde quase todo defeito de cabo acontece.
 
 <Model3D
   part="smartphone"
@@ -81,11 +81,11 @@ Os defeitos de cabo e de conector têm assinaturas próprias:
 O erro mais caro da troca de tela é encaixar o conector com a bateria ligada. No instante do encaixe, os contatos não tocam todos juntos: o pino da tensão alta pode encostar antes do terra, e o pulso queima o filtro ou o diodo da luz de fundo na placa. A tela nova acende sem luz, e o técnico acha que ela veio com defeito.
 
 <Steps>
-  <Step>**Desconecte a bateria** antes de qualquer conector.</Step>
-  <Step>**Teste a tela nova sem colar**: encaixe, conecte a bateria e ligue. Confira imagem, brilho, toque nos quatro cantos e a câmera frontal.</Step>
-  <Step>**Desconecte a bateria de novo**, solte a tela de teste e prepare a cola ou o adesivo.</Step>
-  <Step>**Encaixe com cuidado**, pressionando o conector com o dedo até sentir o clique, sem apoiar a espátula na placa.</Step>
-  <Step>**Só então conecte a bateria** e feche o aparelho.</Step>
+  <Step title="Desconecte a bateria">Antes de qualquer outro conector.</Step>
+  <Step title="Teste a tela nova sem colar">Encaixe a tela, conecte a bateria e ligue. Confira imagem, brilho, toque nos quatro cantos e a câmera frontal.</Step>
+  <Step title="Desconecte a bateria de novo">Solte a tela de teste e prepare a cola ou o adesivo.</Step>
+  <Step title="Encaixe a tela com cuidado">Pressione o conector com o dedo até sentir o clique, sem apoiar a espátula na placa.</Step>
+  <Step title="Só então conecte a bateria">E feche o aparelho.</Step>
 </Steps>
 
 ## Exemplo resolvido: a tela nova sem luz
@@ -123,8 +123,8 @@ As telas de reposição vêm em qualidades diferentes. A original (ou retirada d
       { text: "Não, porque o OLED não tem luz de fundo", correct: true, feedback: "O teste da lanterna só vale para LCD." },
       { text: "Só com lanterna de luz ultravioleta", feedback: "Nenhuma lanterna revela imagem num OLED apagado." },
     ] },
-    { type: 'numerica', prompt: "A luz de fundo tem 8 LEDs de 3,1 V em série. Que tensão o elevador precisa entregar?", answer: 24.8, tolerance: 0.2, unit: "V", explanation: "8 × 3,1 = 24,8 V." },
-    { type: 'numerica', prompt: "Um eletrodo de toque tem 10 pF e é carregado por 1 MΩ. Com o dedo, soma 5 pF. Qual é a nova constante de tempo?", answer: 15, tolerance: 0.2, unit: "µs", explanation: "τ = R × C = 1 MΩ × 15 pF = 15 µs." },
+    { type: 'numerica', prompt: "A luz de fundo tem 8 LEDs de 3,1 V em série. Que tensão o elevador precisa entregar?", answer: 24.8, tolerance: 0.02, unit: "V", explanation: "8 × 3,1 = 24,8 V." },
+    { type: 'numerica', prompt: "Um eletrodo de toque tem 10 pF e é carregado por 1 MΩ. Com o dedo, soma 5 pF. Qual é a nova constante de tempo?", answer: 15, tolerance: 0.02, unit: "µs", explanation: "τ = R × C = 1 MΩ × 15 pF = 15 µs." },
     { type: 'multipla', prompt: "O que fazer antes de encaixar o conector da tela nova?", options: [
       { text: "Ligar o celular para conferir a placa", feedback: "Com energia, o encaixe pode queimar a luz de fundo." },
       { text: "Desconectar a bateria", correct: true, feedback: "Os contatos não tocam todos juntos no encaixe." },
@@ -147,4 +147,4 @@ As telas de reposição vêm em qualidades diferentes. A original (ou retirada d
 - **Cabos flat e conectores** causam linhas, piscadas e telas apagadas.
 - **Bateria desconectada** antes de encaixar ou soltar a tela. **Teste antes de colar.**
 
-Bobinas e capacitores trocados nesta aula e na anterior pedem uma habilidade: <LinkAula id="m27-conserto-de-celulares/08-microsolda" />.
+Trocar a bobina desta aula ou o capacitor da aula de curto pede uma habilidade própria: <LinkAula id="m27-conserto-de-celulares/08-microsolda" />.

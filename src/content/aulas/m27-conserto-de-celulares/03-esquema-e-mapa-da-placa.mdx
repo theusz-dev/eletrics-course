@@ -39,25 +39,13 @@ Cada fio de um esquema pertence a uma <Term id="linha-de-alimentacao">linha</Ter
 
 - **PP** ou **VDD** na frente quer dizer alimentação: `PP1V8` é uma linha de 1,8 V; `PP1V1`, de 1,1 V. O `V` faz o papel da vírgula.
 - **AON**, **ALW** ou **ALWAYS**: linha sempre ligada, que existe desde que a bateria é conectada.
-- **_N**, **_L** ou uma barra em cima do nome: sinal ativo em nível baixo. `RESET_N` é um reset que age quando vai a 0 V.
+- `_N`, `_L` ou uma barra em cima do nome: sinal ativo em nível baixo. `RESET_N` é um reset que age quando vai a 0 V.
 - **SW** costuma ser o nó chaveado de um conversor, entre o chip e a bobina.
 - **VBUS** é a tensão que chega pelo USB. **VBAT**, a da bateria.
 
 A linha principal, que sai do carregador e alimenta quase tudo, tem nomes como `VDD_MAIN`, `VPH_PWR` ou `VSYS`, conforme o fabricante. Nesta trilha usamos `VDD_MAIN`.
 
 As peças têm um <Term id="designador-de-referencia">designador</Term>: **C** para capacitor, **L** para bobina, **R** para resistor, **U** para circuito integrado, **J** para conector, **FL** para filtro, **Q** para transistor. Em placas grandes os números são longos, como `C4521`, e o número quase sempre ajuda a achar a página do esquema.
-
-## Explore: o mapa da placa de estudo
-
-<MapaDaPlaca client:visible />
-
-Faça as quatro tarefas da lista. Depois responda:
-
-1. Quantos capacitores tem a `VDD_MAIN`? Por que tantos, espalhados pela placa toda?
-2. A `VDD_CPU` mostra uma leitura de modo diodo muito baixa, perto de 0,05 V. Isso é defeito?
-3. Que peças você poderia usar para medir a `PP1V8` sem tocar no processador?
-
-**O que você deve ter visto.** A `VDD_MAIN` tem nove capacitores, perto de cada chip que ela alimenta: cada um guarda energia junto do consumo, para os picos de corrente. A leitura baixa da `VDD_CPU` é normal: essa linha alimenta os núcleos do processador, que juntos têm resistência baixa. Por isso cada linha tem o *seu* valor de referência. Para a `PP1V8`, os pontos mais fáceis são o capacitor C16 e a bobina L4.
 
 ## O modo diodo invertido
 
@@ -83,11 +71,25 @@ O que vale é a **comparação**. Os valores de referência vêm de uma placa bo
 
 A pergunta mais comum na bancada é: "quero medir o pino tal do PMIC, mas ele está embaixo do chip". A resposta é seguir a linha no mapa:
 
-1. No esquema, ache o nome da linha ligada ao pino.
-2. No mapa, clique nesse nome. Todas as peças da linha acendem.
-3. Escolha a mais acessível: um capacitor grande, fora da blindagem, ou uma bobina.
+<Steps>
+  <Step title="Ache o nome da linha no esquema">Veja qual linha está ligada ao pino que você quer medir.</Step>
+  <Step title="Clique nesse nome no mapa">Todas as peças da linha acendem.</Step>
+  <Step title="Escolha a peça mais acessível">Um capacitor grande, fora da blindagem, ou uma bobina.</Step>
+</Steps>
 
 Medir no capacitor é medir no pino, porque o cobre liga os dois.
+
+## Explore: o mapa da placa de estudo
+
+<MapaDaPlaca client:visible />
+
+Agora use o que viu nas três seções acima. Faça as quatro tarefas da lista do mapa e depois responda:
+
+1. Quantos capacitores tem a `VDD_MAIN`? Por que tantos, espalhados pela placa toda?
+2. A `VDD_CPU` mostra uma leitura de modo diodo muito baixa, perto de 0,05 V. Isso é defeito?
+3. Que peças você poderia usar para medir a `PP1V8` sem tocar no processador?
+
+**O que você deve ter visto.** A `VDD_MAIN` tem nove capacitores, perto de cada chip que ela alimenta: cada um guarda energia junto do consumo, para os picos de corrente. A leitura baixa da `VDD_CPU` é normal: essa linha alimenta os núcleos do processador, que juntos têm resistência baixa. Por isso cada linha tem o *seu* valor de referência. Para a `PP1V8`, os pontos mais fáceis são o capacitor C16 e a bobina L4.
 
 ## Exemplo resolvido: a linha da memória
 
