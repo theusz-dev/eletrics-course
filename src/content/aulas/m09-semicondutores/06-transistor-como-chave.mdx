@@ -72,11 +72,11 @@ Os transistores pequenos vêm no **TO-92**, o corpinho preto com uma face plana,
 
 Um transistor trabalha em três situações, as **regiões de operação**:
 
-| Região | Base | Coletor | Como se comporta |
-|--------|------|---------|------------------|
-| Corte | Sem corrente (VBE abaixo de uns 0,5 V) | Quase nada passa; VCE fica com a tensão da fonte | Chave aberta |
-| Ativa | Corrente moderada | IC = β × IB; VCE fica no meio do caminho | Amplificador |
-| Saturação | Corrente de sobra | A carga limita a corrente; VCE cai para 0,05 a 0,3 V | Chave fechada |
+| Região | Base | Coletor | Papel |
+|--------|------|---------|-------|
+| Corte | Sem corrente (VBE abaixo de uns 0,5 V) | Quase nada passa; VCE ≈ tensão da fonte | Chave aberta |
+| Ativa | Corrente moderada | IC = β × IB; VCE no meio do caminho | Amplificador |
+| Saturação | Corrente de sobra | A carga limita IC; VCE de 0,05 a 0,3 V | Chave fechada |
 
 O <Term id="corte-e-saturacao">corte e a saturação</Term> são os dois estados de uma chave. A região ativa é a do amplificador, assunto da próxima aula. Para uma chave, ela é um problema por causa do calor. A potência dissipada no transistor é:
 
@@ -90,27 +90,45 @@ em que $V_\text{CE}$ é a tensão entre coletor e emissor. No corte, $I_\text{C}
 
 Saturar quer dizer dar à base mais corrente do que a carga precisa dividida por β. O roteiro:
 
-1. **Corrente da carga**, com o transistor saturado (VCE de uns 0,2 V):
+<Steps>
+  <Step title="Calcule a corrente da carga">
+
+Com o transistor saturado (VCE de uns 0,2 V):
 
 $$
 I_\text{C} = \frac{V_\text{CC} - V_\text{CE(sat)}}{R_\text{carga}}
 $$
 
-2. **Corrente mínima de base**, com o menor β da folha de dados (o β varia muito de peça para peça):
+  </Step>
+  <Step title="Calcule a corrente mínima de base">
+
+Use o menor β da folha de dados, porque o β varia muito de peça para peça:
 
 $$
 I_\text{B(min)} = \frac{I_\text{C}}{\beta_\text{min}}
 $$
 
-3. **Folga.** Use pelo menos duas a três vezes esse mínimo. Uma regra prática muito usada, quando não se quer depender do β, é $I_\text{B} \approx I_\text{C} / 10$.
+  </Step>
+  <Step title="Dê folga">
 
-4. **Resistor de base**, descontando os cerca de 0,7 V da junção base-emissor:
+Use pelo menos duas a três vezes esse mínimo. Uma regra prática muito usada, quando não se quer depender do β, é $I_\text{B} \approx I_\text{C} / 10$.
+
+  </Step>
+  <Step title="Calcule o resistor de base">
+
+Desconte os cerca de 0,7 V da junção base-emissor:
 
 $$
 R_\text{B} = \frac{V_\text{pino} - V_\text{BE}}{I_\text{B}}
 $$
 
-5. **Conferir o pino.** A corrente $I_\text{B}$ sai do pino do microcontrolador e precisa ficar bem abaixo do limite dele.
+  </Step>
+  <Step title="Confira o pino">
+
+A corrente $I_\text{B}$ sai do pino do microcontrolador e precisa ficar bem abaixo do limite dele.
+
+  </Step>
+</Steps>
 
 ## Explore: o transistor como chave
 
@@ -217,7 +235,7 @@ Na central de um portão eletrônico, os relés que escolhem o sentido do motor 
 - **Esquecer o negativo comum.** O emissor, o negativo da fonte da carga e o GND do microcontrolador precisam estar ligados.
 - **Calcular RB no limite.** Use o β mínimo da folha de dados e dê folga. Um transistor de chave que esquenta não está saturado.
 - **Trocar os terminais.** C B E num modelo, E B C no outro. Um transistor ligado ao contrário até conduz um pouco, com β muito baixo, e engana quem testa.
-- **Ultrapassar os limites da peça.** O BC548 aguenta 100 mA e 30 V; para cargas maiores, use um transistor maior (como o BC337, de 800 mA) ou um MOSFET, assunto da aula 9.8.
+- **Ultrapassar os limites da peça.** O BC548 aguenta 100 mA e 30 V; para cargas maiores, use um transistor maior (como o BC337, de 800 mA) ou um [MOSFET](../08-mosfet/).
 - **Comandar a rede elétrica.** O contato do relé pode ligar uma carga de 127 V ou 220 V, e aí todo o lado do contato segue as regras de segurança da rede: desligue o disjuntor antes de mexer, isole os bornes e mantenha a fiação da rede longe da parte de baixa tensão da placa.
 
 ## Exercícios

@@ -39,7 +39,7 @@ O <Term id="diodo-zener">diodo zener</Term> é feito para trabalhar justamente a
 
 É essa parede que interessa. Com a corrente indo de poucos miliampères até dezenas de miliampères, a tensão no zener muda só alguns centésimos ou décimos de volt. Ligado do jeito certo, o zener se comporta como uma referência de tensão.
 
-Pense no ladrão de uma caixa d'água, o cano de saída que fica perto da borda. Entre a água que entrar, o nível não passa da altura do ladrão: o excesso escorre por ele. O zener faz o mesmo com a tensão: ele desvia a corrente que sobra e não deixa a tensão passar de $V_Z$. A analogia também mostra o limite do zener. O ladrão não enche a caixa: se o consumo for maior que a água que entra, o nível cai abaixo do ladrão. O zener também não cria tensão; ele só absorve o excesso.
+Pense no ladrão de uma caixa-d'água, o cano de saída que fica perto da borda. Não importa quanta água entre: o nível não passa da altura do ladrão, e o excesso escorre por ele. O zener faz o mesmo com a tensão: ele desvia a corrente que sobra e não deixa a tensão passar de $V_Z$. A analogia também mostra o limite do zener. O ladrão não enche a caixa: se o consumo for maior que a água que entra, o nível cai abaixo do ladrão. O zener também não cria tensão; ele só absorve o excesso.
 
 <DeepDive title="Efeito zener, avalanche e temperatura">
 Há dois mecanismos de ruptura, e os dois aparecem nos diodos vendidos como "zener":
@@ -84,10 +84,14 @@ $$
 I_Z = I_S - I_L
 $$
 
-O zener esquenta com a potência $P_Z = V_Z \cdot I_Z$, e o resistor, com $P_{R_S} = (V_\text{entrada} - V_Z) \cdot I_S$. Para o regulador funcionar, duas condições valem o tempo todo:
+O zener esquenta com a potência $P_Z = V_Z \cdot I_Z$, e o resistor, com $P_{R_S} = (V_\text{entrada} - V_Z) \cdot I_S$.
+
+<Callout type="dica" title="As duas condições do regulador com zener">
 
 1. **Sempre sobra corrente para o zener.** Ele precisa de alguns miliampères para ficar na parede da curva; a folha de dados informa a tensão de zener numa corrente de teste, muitas vezes 5 mA. Se $I_Z$ chegar a zero, ele para de regular.
-2. **O zener não passa da potência máxima.** A folha de dados dá o máximo; trabalhar com uns 50% dele é uma boa margem.
+2. **O zener não passa da potência máxima.** A folha de dados dá o máximo; trabalhar com uns 50 % dele é uma boa margem.
+
+</Callout>
 
 Repare que $I_S$ não depende da carga: o resistor fixa quanta corrente chega, e o zener e a carga dividem essa corrente. Esse tipo de regulador, que absorve a sobra, é chamado de regulador **paralelo**, e é o <Term id="regulador-de-tensao">regulador de tensão</Term> mais simples que existe.
 

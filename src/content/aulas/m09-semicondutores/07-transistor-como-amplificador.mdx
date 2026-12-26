@@ -23,7 +23,7 @@ import AmplificadorClasses from '../../../lessons/m09/figures/AmplificadorClasse
 
 O microfone de um interfone entrega poucos milivolts. A captação de uma guitarra, algumas centenas. O alto-falante do outro lado precisa de volts e de corrente. Entre o sinal pequeno e o alto-falante existe um <Term id="amplificador">amplificador</Term>, e dentro dele, na versão mais simples, está o mesmo transistor da aula anterior. Só que agora ele não liga nem desliga: trabalha no meio do caminho, onde uma variação pequena na base vira uma variação grande no coletor.
 
-Esta aula é de nível avançado: polarização, ganho, distorção e as classes de amplificador. As contas mais pesadas ficam num quadro que você pode abrir ou pular.
+Esta aula é de nível avançado: polarização, ganho, distorção e classes de amplificador. As contas mais pesadas ficam num quadro opcional.
 
 ## Da chave ao amplificador
 
@@ -37,7 +37,7 @@ $$
 
 em que $V_\text{CC}$ é a tensão da fonte. Quando a base sobe um pouco, $I_\text{C}$ aumenta, a queda em RC aumenta e o coletor **desce**. A saída sai maior e de cabeça para baixo: invertida.
 
-Pense no registro de uma caixa d'água: um movimento pequeno da mão controla uma vazão grande, e a água vem da caixa, não da mão. No amplificador, a energia a mais vem da fonte; o sinal só controla quanto dela passa. A analogia para aqui: o registro abre assim que você o gira, e a junção base-emissor só conduz depois de uns 0,6 V.
+Pense no registro de uma caixa-d'água: um movimento pequeno da mão controla uma vazão grande, e a água vem da caixa, não da mão. No amplificador, a energia a mais vem da fonte; o sinal só controla quanto dela passa. A analogia para aqui: o registro abre assim que você o gira, e a junção base-emissor só conduz depois de uns 0,6 V.
 
 ## Polarização: o ponto de repouso
 
@@ -54,12 +54,18 @@ A saída é dar ao transistor uma **<Term id="polarizacao">polarização</Term>*
 O jeito mais usado de polarizar é o da simulação desta aula: um <Term id="divisor-de-tensao">divisor de tensão</Term> (R1 e R2) fixa a tensão da base, e um resistor no emissor, o **RE**, fixa a corrente. As contas, quando a corrente do divisor é bem maior que a da base (dez vezes ou mais), são estas:
 
 $$
-V_\text{B} \approx V_\text{CC} \cdot \frac{R_2}{R_1 + R_2} \qquad V_\text{E} = V_\text{B} - 0{,}7\,\text{V} \qquad I_\text{C} \approx I_\text{E} = \frac{V_\text{E}}{R_\text{E}}
+\begin{aligned}
+V_\text{B} &\approx V_\text{CC} \cdot \frac{R_2}{R_1 + R_2} \\[4pt]
+V_\text{E} &= V_\text{B} - 0{,}7\,\text{V} \\[4pt]
+I_\text{C} &\approx I_\text{E} = \frac{V_\text{E}}{R_\text{E}}
+\end{aligned}
 $$
 
 em que $V_\text{B}$ e $V_\text{E}$ são as tensões da base e do emissor em relação ao negativo (o terra), e $I_\text{E}$ a corrente do emissor, quase igual à do coletor. Depois, $V_\text{C} = V_\text{CC} - R_\text{C} \cdot I_\text{C}$.
 
-Repare que β não aparece em nenhuma conta. Esse é o mérito do RE. O β varia muito de peça para peça (de 110 a 800 num BC548) e com a temperatura. Se a corrente de coletor tentar subir, a tensão em RE sobe junto, sobra menos tensão para a junção base-emissor e a corrente volta. É uma **realimentação negativa**: o circuito se corrige sozinho.
+<Callout type="dica" title="Por que o RE é tão importante">
+Repare que β não aparece em nenhuma conta. O β varia muito de peça para peça (de 110 a 800 num BC548) e com a temperatura. Com RE, se a corrente de coletor tentar subir, a tensão em RE sobe junto, sobra menos tensão para a junção base-emissor e a corrente volta. É uma **realimentação negativa**: o circuito se corrige sozinho.
+</Callout>
 
 ## Exemplo resolvido: polarizando o amplificador da simulação
 
@@ -93,7 +99,11 @@ O sinal de menos é a inversão. Uma carga ligada na saída por um capacitor, co
 
 **Com o capacitor de desvio.** Um capacitor grande em paralelo com RE, o **CE**, segura a tensão do emissor parada para o sinal: para a corrente contínua ele é um circuito aberto, e a polarização continua a mesma; para o sinal de 1 kHz, ele é quase um curto. Agora o sinal inteiro cai sobre a própria junção base-emissor, e o ganho passa a depender da resistência dela, que, em 1,1 mA, é de uns 23 Ω (veja o quadro abaixo). O ganho fica perto de $3{,}2\,\text{k}\Omega / 23\,\Omega \approx 137$. O simulador mostra cerca de 130.
 
-A troca é esta: com CE, muito ganho, mas ele depende da corrente do transistor, que varia com o próprio sinal, e a saída distorce cedo. Sem CE, pouco ganho, mas estável e limpo.
+| Capacitor CE | Desligado | Ligado |
+| ------------ | --------- | ------ |
+| Ganho (nesta simulação) | cerca de 3 | cerca de 130 |
+| Depende de | só RC e RE | da corrente do transistor |
+| Distorção | baixa | aparece cedo |
 
 <DeepDive title="De onde vêm os 23 Ω, e o ganho em decibéis">
 A corrente de coletor cresce de forma exponencial com a tensão da junção:
@@ -180,7 +190,7 @@ No simulador, a corrente de repouso fica parada. Num amplificador real, a tensã
 <RealCase title="Do pedal de guitarra à caixinha de som">
 Os pedais de distorção de guitarra fazem de propósito o que você viu com 50 mV na entrada: empurram estágios de transistor até o ceifamento. O som "rasgado" é a senoide achatada.
 
-No resto do áudio, o ceifamento é defeito. Quem instala som automotivo ajusta o ganho do módulo amplificador para que, no volume máximo do rádio, a saída ainda não ceife: com um tom de teste e um osciloscópio na saída, sobe o ganho até a senoide começar a achatar e volta um pouco.
+No resto do áudio, o ceifamento é defeito. Quem instala som automotivo ajusta o ganho do módulo com um tom de teste e um osciloscópio na saída: sobe o ganho até a senoide começar a achatar e volta um pouco.
 
 Os aparelhos de som com dissipadores grandes no fundo são classe AB. Muitos têm um relé que estala alguns segundos depois de ligar: um transistor só liga os alto-falantes depois que a polarização se acomoda, e os desliga se aparecer tensão contínua na saída. É o transistor como chave cuidando do transistor como amplificador.
 
