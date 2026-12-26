@@ -1,0 +1,136 @@
+---
+titulo: 'Oficina: portas CMOS na protoboard'
+modulo: m35-fabricacao-de-chips
+ordem: 10
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Montar as redes de transistores de uma porta NAND e de uma NOR em CMOS
+  - Montar um inversor e uma porta NAND com chips CMOS da série 4000 e medir o comportamento deles
+  - Observar a corrente que só aparece na troca de estado
+  - Reconhecer e evitar o defeito da entrada CMOS solta
+prerequisitos:
+  - m35-fabricacao-de-chips/02-o-transistor-do-chip
+  - m11-digital/02-portas-logicas
+  - m11-digital/03-pull-up-pull-down-e-debounce
+tags: [oficina, CMOS, porta NAND, porta NOR, "4011", "4069", protoboard, entrada flutuante, estática]
+seguranca: baixa-tensao
+---
+
+import RedeCmos from '../../../lessons/m35/RedeCmos.tsx';
+
+Não dá para fabricar um chip em casa: as aulas anteriores mostraram por quê. Mas dá para segurar na mão os mesmos circuitos que a fábrica repete bilhões de vezes. Os chips CMOS da série 4000, lançados no fim dos anos 1960 e fabricados até hoje, têm dentro deles portas feitas com pares de transistores exatamente como os da aula <LinkAula id="m35-fabricacao-de-chips/02-o-transistor-do-chip" />, só que grandes o bastante para aguentar 5 V a 15 V e serem montados na protoboard. Nesta oficina você projeta uma porta com quatro transistores, confere no simulador e monta de verdade.
+
+<Callout type="atencao" title="Estática e alimentação">
+  Os chips CMOS são sensíveis à eletricidade estática: toque numa parte de metal aterrada antes de
+  pegá-los e segure pelo corpo. Use só pilhas ou uma fonte de 5 V; nada desta oficina vai à tomada.
+  Nunca deixe uma entrada CMOS solta.
+</Callout>
+
+## Portas com mais de uma entrada
+
+O inversor tem um transistor em cima (canal P, para a alimentação) e um embaixo (canal N, para o terra). Uma porta com duas entradas, A e B, tem dois de cada, e a pergunta é como ligá-los. Há duas regras simples:
+
+- Transistores **em série** conduzem só se os dois estiverem ligados: é um "E".
+- Transistores **em paralelo** conduzem se qualquer um estiver ligado: é um "OU".
+
+Lembre que o canal N liga com 1 na porta e o canal P liga com 0. Numa porta CMOS correta, para cada combinação de entradas, **exatamente uma** das duas redes conduz: a de cima puxa a saída para 1, a de baixo puxa para 0. Se as duas conduzirem juntas, é curto da alimentação ao terra; se nenhuma conduzir, a saída fica solta.
+
+## Explore: monte a porta
+
+<RedeCmos client:visible />
+
+Tente montar uma NAND (a saída só é 0 quando A e B são 1). Depois, uma NOR (a saída só é 1 quando A e B são 0). Em cada caso, comece pela rede de baixo: quando a saída precisa ir a 0?
+
+**O que você deve ter visto.** Na NAND, a saída vai a 0 só com A **e** B em 1: os dois canais N ficam em série. A rede de cima é o "espelho": os dois canais P em paralelo, para qualquer entrada em 0 levar a saída a 1. Na NOR é o contrário: canais N em paralelo e canais P em série. Com as duas redes em paralelo, aparece curto em duas combinações; com as duas em série, a saída fica solta. Toda porta CMOS segue essa regra do espelho: o que está em série embaixo fica em paralelo em cima.
+
+## A NAND no simulador
+
+<Simulation circuit="m35/porta-nand" />
+
+Passe pelas quatro combinações das entradas e confira a saída e a corrente da alimentação. Em qual combinação a corrente passa pelos dois transistores de canal N?
+
+**O que você deve ter visto.** A saída fica em 3,3 V em três combinações e cai a 0 V só com A = 1 e B = 1, quando os dois canais N em série conduzem. Em nenhuma combinação parada passa corrente da alimentação ao terra: alguns picoampères de fuga, como no inversor. Note que, com A = 1 e B = 0, o canal N de cima está ligado, mas o de baixo está desligado e interrompe o caminho.
+
+A preferência dos projetistas pela NAND tem um motivo físico. Os elétrons, que conduzem no canal N, andam umas duas vezes mais fácil que as lacunas, que conduzem no canal P. Na NAND, os transistores em série, que somam resistência, são os de canal N, os mais rápidos. Na NOR, são os de canal P, os mais lentos, e eles precisam ser desenhados mais largos para compensar. Por isso, nas bibliotecas de células, a NAND é menor e mais rápida que a NOR.
+
+## A oficina
+
+Agora com chips de verdade: um 4069, com seis inversores, e um 4011, com quatro NAND. Cada inversor do 4069 é um único par CMOS, como o da simulação da aula do transistor; cada NAND do 4011 é a porta que você acabou de montar, com saída reforçada.
+
+<Workshop id="portas-cmos" />
+
+## Exemplo resolvido: a curva do inversor
+
+Na montagem do 4069 com 5 V, uma pessoa anotou a saída para cada tensão na entrada:
+
+| Entrada | 0 V | 1,0 V | 2,0 V | 2,5 V | 3,0 V | 4,0 V | 5,0 V |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Saída | 5,0 V | 4,9 V | 4,3 V | 2,4 V | 0,6 V | 0,1 V | 0,0 V |
+
+O que dá para tirar dessa tabela?
+
+**1. Os extremos.** Com 0 V e 5 V na entrada, a saída vai até os trilhos: 5,0 V e 0,0 V. É típico de CMOS sem carga, porque o transistor ligado não tem corrente para criar queda de tensão.
+
+**2. O ponto de virada.** A saída passa pela metade da alimentação, 2,5 V, com a entrada perto de 2,5 V. Os dois transistores do par são equilibrados.
+
+**3. A inclinação.** Entre 2,0 V e 3,0 V na entrada, a saída cai de 4,3 V para 0,6 V: um ganho de cerca de $3{,}7 / 1{,}0 = 3{,}7$. É uma virada suave porque o 4069 não tem saída reforçada; dentro de um chip moderno, uma porta seguida de outra deixa a virada quase vertical.
+
+**4. A margem.** Uma entrada até 1,0 V é lida como 0 com folga (saída em 4,9 V), e acima de 4,0 V como 1. Ruídos de quase 1 V não mudam a saída: é a <Term id="margem-de-ruido">margem de ruído</Term> na prática.
+
+<RealCase title="O controle que ligava sozinho">
+
+Um técnico recebeu um controle de portão montado por um hobbista, com um chip 4011 fazendo a lógica de um botão de segurança. O portão às vezes abria sozinho, principalmente em dias secos, e mais ainda quando alguém passava a mão perto da caixa. O 4011 tinha uma entrada sobrando, de uma porta que não era usada, solta no ar. Essa entrada flutuava, a porta ficava no meio do caminho, puxando corrente e oscilando, e o ruído passava pela alimentação para a porta vizinha. Prender a entrada sobrando no negativo resolveu. É o mesmo defeito da <Term id="entrada-flutuante">entrada flutuante</Term> que aparece nos microcontroladores, só que dentro de um chip lógico.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Deixar entradas CMOS sem uso soltas.** Prenda cada uma no positivo ou no negativo. Saídas sem uso, ao contrário, ficam soltas.
+- **Esquecer o capacitor de desacoplamento.** Sem os 100 nF perto do chip, a corrente das trocas faz a alimentação balançar, e o chip pode trocar de estado sozinho.
+- **Ligar um LED direto na saída.** Ponha sempre um resistor, como o de 1 kΩ da montagem; a saída CMOS limita a corrente, mas esquenta e a tensão cai.
+- **Inverter a alimentação.** Pino 14 no positivo e pino 7 no negativo. Ao contrário, os diodos de proteção internos conduzem e o chip esquenta até queimar.
+- **Montar sem tirar a alimentação.** Desligue antes de trocar chips ou mover fios.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Numa porta NAND CMOS de duas entradas, como ficam os dois transistores de canal N?", options: [
+      { text: "Em série, entre a saída e o terra", correct: true, feedback: "A saída só vai a 0 com os dois ligados." },
+      { text: "Em paralelo, entre a saída e o terra", feedback: "Isso é a rede de baixo da NOR." },
+      { text: "Em série, entre a alimentação e a saída", feedback: "Os canais N ficam do lado do terra." },
+    ] },
+    { type: 'multipla', prompt: "O que acontece se as duas redes de uma porta CMOS conduzirem juntas?", options: [
+      { text: "Curto da alimentação ao terra, com corrente alta e calor", correct: true, feedback: "Uma porta correta nunca deixa isso acontecer parada." },
+      { text: "A saída fica em 1", feedback: "Fica num valor intermediário, e o problema é a corrente." },
+      { text: "Nada", feedback: "É um curto." },
+    ] },
+    { type: 'multipla', prompt: "Por que os projetistas preferem a NAND à NOR?", options: [
+      { text: "Na NAND, os transistores em série são os de canal N, mais rápidos", correct: true, feedback: "Os elétrons andam umas duas vezes mais fácil que as lacunas." },
+      { text: "A NAND usa menos transistores", feedback: "As duas usam quatro." },
+      { text: "A NOR não funciona em CMOS", feedback: "Funciona, só é maior ou mais lenta." },
+    ] },
+    { type: 'numerica', prompt: "A entrada de um inversor sobe de 2,2 V para 2,8 V e a saída cai de 4,0 V para 1,0 V. Qual é o ganho (em módulo)?", answer: 5, tolerance: 0.1, unit: "V/V", explanation: "3,0 V / 0,6 V = 5." },
+    { type: 'multipla', prompt: "O que fazer com as entradas das portas que sobram num 4011?", options: [
+      { text: "Ligar no positivo ou no negativo", correct: true, feedback: "Entrada CMOS nunca fica solta." },
+      { text: "Deixar soltas, porque não são usadas", feedback: "Soltas, elas flutuam e causam consumo e ruído." },
+      { text: "Ligar umas nas outras e deixar no ar", feedback: "Continuam flutuando juntas." },
+    ] },
+    { type: 'multipla', prompt: "Uma NAND com as duas entradas ligadas juntas funciona como:", options: [
+      { text: "Uma porta NOT (inversor)", correct: true, feedback: "A = B: 0 vira 1 e 1 vira 0." },
+      { text: "Uma porta AND", feedback: "Para a AND, é preciso inverter a saída da NAND." },
+      { text: "Um fio", feedback: "A saída é o inverso da entrada." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Transistores em **série** fazem "E"; em **paralelo**, "OU". Numa porta CMOS, a rede de cima é o **espelho** da de baixo.
+- **NAND**: canais N em série e canais P em paralelo. **NOR**: o contrário. A NAND é menor e mais rápida.
+- Os chips **4069** e **4011** têm, por dentro, os mesmos pares CMOS dos processadores, em tamanho grande.
+- O CMOS só puxa corrente **na troca**; a saída vai até os trilhos e tem boa **margem de ruído**.
+- **Entrada CMOS nunca fica solta**, e o capacitor de 100 nF vai junto de cada chip.
+
+Você fez o caminho inteiro: da areia ao wafer, do desenho com luz ao transistor de porta envolvente, do teste no wafer às portas na protoboard. Para voltar à base com outros olhos, releia <LinkAula id="m11-digital/02-portas-logicas" />: cada porta daquela aula é um punhado de transistores desenhados com luz.
