@@ -49,17 +49,26 @@ $$
 
 **Tarefa:** anote a tensão com a água a 20 °C e a 90 °C. Depois escolha **Fio interrompido** e, em seguida, volte o fio e encoste-o na massa. Que tensão aparece em cada defeito?
 
-O sensor deste exemplo tem 10 kΩ a 25 °C. Esse valor muda de carro para carro (muitos usam sensores de 2 a 3 kΩ), então compare sempre com a tabela do manual. Frio, o sinal fica perto de **2,75 V**; quente, perto de **0,55 V**. Com o fio interrompido aparecem **5 V** (nada puxa o sinal para baixo), e com o fio em curto aparecem **0 V**. A central reconhece esses dois extremos como falha, porque um motor de verdade não produz nenhum deles. O defeito traiçoeiro é o sensor que mede errado **dentro** da faixa: marca motor frio para sempre, e a central injeta combustível demais.
+O que você deve ter visto:
 
-### Exemplo resolvido
+| Situação | Sinal |
+| --- | --- |
+| Frio (20 °C) | cerca de 2,75 V |
+| Quente (90 °C) | cerca de 0,55 V |
+| Fio interrompido | 5 V (nada puxa o sinal para baixo) |
+| Fio em curto com a massa | 0 V |
 
-Com a água a 20 °C, o sensor da simulação tem cerca de 12,2 kΩ:
+O sensor deste exemplo tem 10 kΩ a 25 °C. Esse valor muda de carro para carro (muitos usam sensores de 2 a 3 kΩ), então compare sempre com a tabela do manual. A central reconhece esses dois extremos como falha, porque um motor de verdade não produz nenhum deles. O defeito traiçoeiro é o sensor que mede errado **dentro** da faixa: marca motor frio para sempre, e a central injeta combustível demais.
+
+### Exemplo resolvido: o sinal do motor frio
+
+**Dados:** água a 20 °C; o sensor da simulação tem cerca de 12,2 kΩ; resistor da central de 10 kΩ ligado a 5 V.
 
 $$
-V = 5 \cdot \frac{12{,}2}{12{,}2 + 10} \approx 2{,}75\,\text{V}
+V = 5\,\text{V} \cdot \frac{12{,}2\,\text{k}\Omega}{12{,}2\,\text{k}\Omega + 10\,\text{k}\Omega} \approx 2{,}75\,\text{V}
 $$
 
-Se você medir 2,75 V no fio com o motor quente, o sensor (ou o fio) está contando que o motor está frio. Compare com um termômetro ou com o outro indicador de temperatura do carro antes de decidir.
+**Conferência:** o simulador mostra os mesmos 2,75 V. Se você medir 2,75 V no fio com o motor quente, o sensor (ou o fio) está contando que o motor está frio. Compare com um termômetro ou com o outro indicador de temperatura do carro antes de decidir.
 
 ## Rotação: indutivo ou Hall
 
@@ -68,10 +77,14 @@ Uma roda dentada presa ao virabrequim passa diante do <Term id="sensor-de-rotaca
 A frequência dos dentes é:
 
 $$
-f = \frac{n \cdot 60}{60} = n
+f = \frac{n}{60} \cdot Z
 $$
 
-com $n$ em rpm e $f$ em hertz. Na roda de 60 posições os dois números coincidem: a 850 rpm, 850 dentes por segundo, contando os vazios.
+- $f$: dentes por segundo, em hertz (Hz);
+- $n$: rotação do motor, em rpm (o $\div 60$ converte para voltas por segundo);
+- $Z$: número de posições de dente na roda (60 na roda 60-2).
+
+Com $Z = 60$, os dois números coincidem: a 850 rpm passam 850 dentes por segundo, contando os vazios.
 
 ### O indutivo gera a própria tensão
 
@@ -129,12 +142,20 @@ Existe também a sonda de **banda larga**, comum antes do catalisador em carros 
 
 <RealCase title="Antes de comprar o sensor">
 
-1. Leia o código e os **dados ao vivo** no scanner. A temperatura mostrada com o motor frio deve ser parecida com a do ambiente.
-2. Olhe o conector: pino torto, verde, folgado, fio mordido ou derretido.
-3. Com a chave ligada, confira no conector a **alimentação** (perto de 5 V) e a **massa** (quase 0 V de queda para o negativo da bateria).
-4. Meça o **sinal** com o sensor ligado, sem furar a isolação: use ponta própria para conector ou uma caixa de derivação.
-5. Sacuda o chicote enquanto observa o sinal. Falha que aparece assim é fio ou contato.
-6. Só então troque o sensor.
+<Steps>
+  <Step title="Leia o código e os dados ao vivo">
+    No scanner, a temperatura mostrada com o motor frio deve ser parecida com a do ambiente.
+  </Step>
+  <Step title="Olhe o conector">Pino torto, verde, folgado, fio mordido ou derretido.</Step>
+  <Step title="Confira alimentação e massa">
+    Com a chave ligada, no conector: alimentação perto de 5 V e massa com quase 0 V de queda até o negativo da bateria.
+  </Step>
+  <Step title="Meça o sinal com o sensor ligado">
+    Sem furar a isolação: use ponta própria para conector ou uma caixa de derivação.
+  </Step>
+  <Step title="Sacuda o chicote olhando o sinal">Falha que aparece assim é fio ou contato.</Step>
+  <Step title="Só então troque o sensor" />
+</Steps>
 
 </RealCase>
 

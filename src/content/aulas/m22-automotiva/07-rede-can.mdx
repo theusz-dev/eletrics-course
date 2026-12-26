@@ -31,7 +31,7 @@ A <Term id="rede-can">rede CAN</Term> resolve isso com um **barramento**: um par
 
 Os fios se chamam **CANH** (CAN High) e **CANL** (CAN Low) e formam um <Term id="par-diferencial">par diferencial</Term>, trançado. Cada <Term id="bit">bit</Term> é um destes dois estados (valores típicos da CAN de alta velocidade):
 
-| Estado do barramento | Bit | CANH | CANL | Diferença |
+| Estado | Bit | CANH | CANL | Diferença |
 | --- | --- | --- | --- | --- |
 | **Recessivo** (ninguém puxa) | 1 | 2,5 V | 2,5 V | 0 V |
 | **Dominante** (alguém puxa) | 0 | 3,5 V | 1,5 V | 2 V |
@@ -123,19 +123,23 @@ Se duas centrais começam ao mesmo tempo, a <Term id="arbitragem-can">arbitragem
 
 **Tarefa:** com Motor, Painel e Ar-condicionado marcados, avance bit a bit e anote em que bit cada um desiste. Depois marque os Freios. Em que bit a disputa entre freios e motor se resolve?
 
-## Exemplo resolvido
+## Exemplo resolvido: a duração de um quadro
 
-Quanto tempo ocupa um quadro com 8 bytes de dados a 500 kbit/s? Somando a tabela, sem os bits de enchimento:
+**Dados:** quadro com 8 bytes de dados, a 500 kbit/s. Quanto tempo ele ocupa o barramento?
+
+**1. Bits do quadro**, somando a tabela, sem os bits de enchimento:
 
 $$
 1 + 11 + 3 + 4 + 64 + 16 + 2 + 7 = 108\,\text{bits}
 $$
 
+**2. Tempo:**
+
 $$
-t = \frac{108}{500.000} = 0{,}000216\,\text{s} \approx 0{,}22\,\text{ms}
+t = \frac{108\,\text{bits}}{500.000\,\text{bits/s}} = 0{,}000216\,\text{s} \approx 0{,}22\,\text{ms}
 $$
 
-Cabem milhares de mensagens por segundo, e por isso a mesma informação é repetida o tempo todo.
+**3. Conferência:** cada bit dura 2 µs, e 108 × 2 µs = 216 µs. Cabem milhares de mensagens por segundo, e por isso a mesma informação é repetida o tempo todo.
 
 ## Na prática
 
@@ -143,11 +147,17 @@ Cabem milhares de mensagens por segundo, e por isso a mesma informação é repe
 
 Depois da instalação de um rastreador, o painel passa a acender luzes de vez em quando. O roteiro:
 
-1. Perguntar o que foi mexido. Emendas recentes são o primeiro lugar a olhar.
-2. Com o carro sem energia, medir entre os pinos 6 e 14, se o esquema confirmar que a rede está ali. Perto de 60 Ω: a terminação está inteira, mas pode haver mau contato intermitente.
-3. Balançar o chicote enquanto mede e olhar se a leitura salta.
-4. Desligar o acessório e apagar os códigos. Rodar e ver se voltam.
-5. Com a rede energizada, um osciloscópio mostra o formato do sinal. Um multímetro em tensão mostra só uma média, pouco acima de 2,5 V no CANH e pouco abaixo no CANL, o que serve apenas de indício.
+<Steps>
+  <Step title="Pergunte o que foi mexido">Emendas recentes são o primeiro lugar a olhar.</Step>
+  <Step title="Meça a terminação sem energia">
+    Entre os pinos 6 e 14, se o esquema confirmar que a rede está ali. Perto de 60 Ω: a terminação está inteira, mas ainda pode haver mau contato intermitente.
+  </Step>
+  <Step title="Balance o chicote enquanto mede">Veja se a leitura salta.</Step>
+  <Step title="Desligue o acessório">Apague os códigos, rode com o carro e veja se voltam.</Step>
+  <Step title="Se preciso, olhe o sinal com a rede energizada">
+    Um osciloscópio mostra o formato do sinal. Um multímetro em tensão mostra só uma média, pouco acima de 2,5 V no CANH e pouco abaixo no CANL, o que serve apenas de indício.
+  </Step>
+</Steps>
 
 </RealCase>
 
@@ -168,7 +178,7 @@ Depois da instalação de um rastreador, o painel passa a acender luzes de vez e
       type: 'numerica',
       prompt: 'Com o carro sem energia e o barramento em ordem, quanto o ohmímetro lê entre CANH e CANL, em ohms?',
       answer: 60,
-      tolerance: 3,
+      tolerance: 0.05,
       unit: 'Ω',
       explanation: 'São dois terminadores de 120 Ω em paralelo: 60 Ω.',
     },

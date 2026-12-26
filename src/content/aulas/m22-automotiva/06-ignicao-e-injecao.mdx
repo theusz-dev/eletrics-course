@@ -70,15 +70,29 @@ A tensão num indutor é $v = L \cdot \dfrac{di}{dt}$: quanto mais rápido a cor
 
 </DeepDive>
 
-### Exemplo resolvido
+### Exemplo resolvido: a corrente e a energia no corte
 
-Na simulação, a bateria tem 14 V, o primário 0,7 Ω e 5 mH, e a carga dura 3 ms:
+**Dados** (os da simulação): bateria de 14 V; primário com 0,7 Ω e 5 mH; carga de 3 ms.
+
+**1. Constante de tempo:**
 
 $$
-\tau = \frac{0{,}005}{0{,}7} \approx 7{,}1\,\text{ms} \qquad i = 20 \cdot \left(1 - e^{-3/7{,}1}\right) \approx 6{,}9\,\text{A}
+\tau = \frac{L}{R} = \frac{0{,}005\,\text{H}}{0{,}7\,\Omega} \approx 7{,}1\,\text{ms}
 $$
 
-A resistência do transistor é pequena e a simulação mostra cerca de **6,8 A**. A energia é $\tfrac12 \cdot 0{,}005 \cdot 6{,}8^2 \approx 0{,}115\,\text{J}$: pouca, mas entregue em poucos milésimos de segundo, o bastante para inflamar a mistura.
+**2. Corrente no corte.** Sem limite de tempo, ela chegaria a $V/R = 14 / 0{,}7 = 20\,\text{A}$. Em 3 ms, chega a:
+
+$$
+i = 20\,\text{A} \cdot \left(1 - e^{-3/7{,}1}\right) \approx 6{,}9\,\text{A}
+$$
+
+**3. Energia guardada:**
+
+$$
+E = \tfrac12 \cdot 0{,}005\,\text{H} \cdot (6{,}8\,\text{A})^2 \approx 0{,}115\,\text{J}
+$$
+
+**4. Conferência:** a simulação mostra cerca de **6,8 A**, um pouco menos, porque o transistor também tem uma pequena resistência. São pouco mais de 0,1 J, mas entregues em poucos milésimos de segundo: o bastante para inflamar a mistura.
 
 ## Explore: a bobina disparando a vela
 
@@ -91,7 +105,12 @@ Dê play e olhe os três canais: o terminal 1, a tensão na vela e a corrente.
 3. Volte a 3 ms e escolha **vela gasta**. A tensão necessária sobe ou desce?
 4. Teste **vela suja** e **espiras em curto**.
 
-Com tudo em ordem, o terminal 1 fica quase em 0 V durante a carga, salta para perto de **390 V** no corte e fica em torno de **29 V** enquanto a faísca queima, por cerca de **2 ms**. A vela rompe a **12 kV**. Com a folga grande, são precisos quase **22 kV**: a bobina ainda consegue aqui, mas trabalha no limite e pode falhar em aceleração forte. Com carga curta, fuligem ou espiras em curto, a tensão não chega lá e o cilindro **falha**.
+O que você deve ter visto:
+
+1. O terminal 1 fica quase em 0 V durante a carga, salta para perto de **390 V** no corte e fica em torno de **29 V** enquanto a faísca queima, por cerca de **2 ms**. A vela rompe a **12 kV**.
+2. Não: com 0,6 ms a bobina não junta energia e o cilindro **falha**.
+3. Sobe: com a folga grande são precisos quase **22 kV**. A bobina ainda consegue aqui, mas trabalha no limite e pode falhar em aceleração forte.
+4. Com fuligem ou espiras em curto, a tensão não chega lá e o cilindro falha.
 
 O simulador simplifica: não mostra as oscilações no fim da faísca que um osciloscópio real mostra, e os valores variam de motor para motor. A central de verdade também ajusta o tempo de carga conforme a tensão da bateria e escolhe **quando** cortar, o chamado avanço da ignição, a partir da rotação, da carga e da temperatura.
 
@@ -105,24 +124,40 @@ Como na ignição, o positivo chega ao bico pela fiação do carro e a central l
 
 **Tarefa:** com 850 rpm e pulso de 3 ms, olhe o fio de comando e a corrente. Depois mude o pulso para 10 ms e teste cada defeito do bico.
 
-No repouso o fio de comando está em **14 V** (não há corrente, então não há queda na bobina). Ligado, vai a quase **0 V**, e a corrente sobe até cerca de **0,94 A**. No corte aparece um pico de cerca de **60 V**. A agulha demora a levantar: o pulso é de 3 ms, mas o bico fica aberto cerca de **2,2 ms** e entrega uns **6,6 mm³**. Com 10 ms, fica aberto cerca de 9,2 ms e entrega quase 28 mm³.
+O que você deve ter visto:
+
+- **Repouso:** o fio de comando está em **14 V** (sem corrente, não há queda na bobina).
+- **Comando ligado:** o fio vai a quase **0 V** e a corrente sobe até cerca de **0,94 A**.
+- **Corte:** aparece um pico de cerca de **60 V**.
+- **Pulso de 3 ms:** a agulha demora a levantar, então o bico fica aberto só cerca de **2,2 ms** e entrega uns **6,6 mm³**.
+- **Pulso de 10 ms:** fica aberto cerca de 9,2 ms e entrega quase 28 mm³.
 
 Repare nos defeitos **entupido** e **agulha travada**: o sinal elétrico fica **igual**. O osciloscópio confirma o comando e a bobina, não o combustível que sai. Para isso existem os testes de vazão em bancada. Já a bobina interrompida zera a corrente, e o multímetro em ohms acha o defeito com o conector solto.
 
 ### Quando cada um acontece
 
-Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A 850 rpm isso dá cerca de 7 ciclos por segundo, um a cada 141 ms; a 6.000 rpm, um a cada 20 ms. Um pulso de 10 ms ocupa 7% do ciclo em marcha lenta e metade dele a 6.000 rpm. A central calcula o pulso com o que leu nos sensores (MAP, rotação, temperatura) e corrige com a sonda lambda.
+Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A 850 rpm isso dá cerca de 7 ciclos por segundo, um a cada 141 ms; a 6.000 rpm, um a cada 20 ms. Um pulso de 10 ms ocupa 7 % do ciclo em marcha lenta e metade dele a 6.000 rpm. A central calcula o pulso com o que leu nos sensores (MAP, rotação, temperatura) e corrige com a sonda lambda.
 
 ## Na prática
 
 <RealCase title="O cilindro que falha">
 
-1. Leia os códigos. Um código de falha num cilindro específico já reduz a busca.
-2. Com o motor **desligado e frio**, troque a bobina (ou o cabo) com a de outro cilindro. Se a falha mudar junto, achou.
-3. Faça o mesmo com a vela e olhe os eletrodos: fuligem, óleo, desgaste, folga fora do manual, isolador trincado.
-4. Para testar faísca, use um **centelhador de teste** ligado a um bom ponto de massa, conforme o manual, e siga a instrução de desativar a injeção. Não encoste a vela no motor segurando com a mão.
-5. Se a faísca está boa, confira o bico: resistência, comando (há uma lâmpada de teste própria, a "noid") e, se preciso, vazão.
-6. Faísca e combustível certos e o cilindro ainda falha: meça a compressão. O defeito é mecânico.
+<Steps>
+  <Step title="Leia os códigos">Um código de falha num cilindro específico já reduz a busca.</Step>
+  <Step title="Troque a bobina de lugar">
+    Com o motor **desligado e frio**, troque a bobina (ou o cabo) com a de outro cilindro. Se a falha mudar junto, achou.
+  </Step>
+  <Step title="Faça o mesmo com a vela">
+    E olhe os eletrodos: fuligem, óleo, desgaste, folga fora do manual, isolador trincado.
+  </Step>
+  <Step title="Teste a faísca com centelhador">
+    Use um **centelhador de teste** ligado a um bom ponto de massa, conforme o manual, e siga a instrução de desativar a injeção. Não encoste a vela no motor segurando com a mão.
+  </Step>
+  <Step title="Se a faísca está boa, confira o bico">
+    Resistência, comando (há uma lâmpada de teste própria, a "noid") e, se preciso, vazão.
+  </Step>
+  <Step title="Ainda falha? Meça a compressão">Com faísca e combustível certos, o defeito é mecânico.</Step>
+</Steps>
 
 </RealCase>
 
@@ -133,7 +168,7 @@ Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A
 - **Ligar a ponta do osciloscópio na saída de alta tensão.** Nunca. Para o secundário existem sensores capacitivos próprios, que não tocam o condutor. No primário, o pico de centenas de volts exige ponta atenuadora adequada.
 - **Soltar uma linha de combustível sem aliviar a pressão.** Siga o manual, sem chama nem faísca por perto, com extintor à mão.
 - **Vela com a especificação errada**, ou apertada sem torque: pode estragar a rosca do cabeçote.
-- **Bobina ligada com a chave e motor parado** por muito tempo, em sistemas antigos sem proteção, esquenta e queima.
+- **Deixar a chave ligada com o motor parado por muito tempo** em sistemas antigos, sem proteção: a bobina fica energizada, esquenta e queima.
 
 ## Exercícios
 
@@ -152,7 +187,7 @@ Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A
       type: 'numerica',
       prompt: 'Uma bobina de 5 mH é cortada com 6 A. Quanta energia ela guardava, em milijoules?',
       answer: 90,
-      tolerance: 1,
+      tolerance: 0.02,
       unit: 'mJ',
       explanation: 'E = ½ × 0,005 × 6² = 0,09 J = 90 mJ.',
     },
@@ -175,7 +210,7 @@ Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A
       type: 'numerica',
       prompt: 'Num motor de quatro tempos a 3.000 rpm, quantos milissegundos dura o ciclo de um cilindro (duas voltas)?',
       answer: 40,
-      tolerance: 0.5,
+      tolerance: 0.02,
       unit: 'ms',
       explanation: '3.000 rpm são 50 voltas por segundo; duas voltas levam 2/50 = 0,04 s = 40 ms.',
     },
@@ -199,4 +234,4 @@ Num motor de quatro tempos, cada cilindro faz um ciclo a cada **duas voltas**. A
 - Sinal elétrico bom não garante vazão boa.
 - Ignição é alta tensão: chave desligada para mexer, nada na mão durante a partida.
 
-Na aula seguinte, a rede CAN leva essas informações de uma central a outra, e o scanner as mostra para você.
+Na aula seguinte, <LinkAula id="m22-automotiva/07-rede-can" />, você vê como essas informações viajam de uma central a outra.
