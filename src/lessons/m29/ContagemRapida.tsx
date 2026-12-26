@@ -57,7 +57,7 @@ export default function ContagemRapida() {
         id={titleId}
         kicker="Encoder e contagem rápida"
         title="Quantos pulsos o programa consegue contar"
-        lead="Um encoder numa roda de 200 mm mede a correia. Em 1 segundo, compare os pulsos que existiram com os que o programa contou lendo a entrada a cada varredura e com os do contador rápido."
+        lead="Um encoder num rolo de 200 mm de circunferência mede a correia. Em 1 segundo, compare os pulsos que existiram com os que o programa contou lendo a entrada a cada varredura e com os do contador rápido."
       />
       <div className="lw__body">
         <Slider

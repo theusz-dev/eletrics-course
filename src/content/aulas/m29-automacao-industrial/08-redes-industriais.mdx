@@ -22,7 +22,7 @@ Uma linha tem seis inversores. O supervisório quer ver a corrente de cada motor
 
 ## O par de fios: RS-485
 
-O <Term id="rs-485">RS-485</Term> é o padrão elétrico mais usado para isso. Ele manda cada bit como a **diferença** de tensão entre dois fios, A e B, num par trançado. O ruído de um motor ao lado entra igual nos dois fios e some na diferença, a mesma ideia da <LinkAula id="m22-automotiva/07-rede-can">rede CAN do carro</LinkAula>.
+O <Term id="rs-485">RS-485</Term> é o padrão elétrico mais usado para isso. Ele manda cada bit como a **diferença** de tensão entre dois fios, A e B, num <Term id="par-trancado">par trançado</Term>. O ruído de um motor ao lado entra igual nos dois fios e some na diferença, a mesma ideia da <LinkAula id="m22-automotiva/07-rede-can">rede CAN do carro</LinkAula>.
 
 As regras de montagem:
 
@@ -33,7 +33,7 @@ As regras de montagem:
 
 ## A conversa: Modbus RTU
 
-Por cima do RS-485 vai um protocolo, as regras de quem fala e o que cada byte quer dizer. O mais simples e aberto é o <Term id="modbus">Modbus</Term>. Ele funciona por pergunta e resposta:
+O RS-485 só leva os bits. Falta combinar quem fala, quando, e o que cada byte quer dizer: isso é o protocolo. O mais simples e aberto é o <Term id="modbus">Modbus</Term>. Ele funciona por pergunta e resposta, como uma chamada na sala de aula: o professor chama um nome, só aquele aluno responde, e ninguém fala sem ser chamado. (A comparação para aí: um aparelho que recebe uma pergunta embaralhada não levanta a mão para reclamar, fica quieto, como você vai ver no CRC.)
 
 - Um **cliente** (o CLP; nos manuais antigos, "mestre") pergunta.
 - Cada **servidor** ("escravo") tem um **endereço** de 1 a 247 e só responde quando a pergunta é para ele.
@@ -55,7 +55,7 @@ O CRC é um número de 16 bits calculado com todos os bytes anteriores. O invers
 
 ### Exemplo resolvido: ler a frequência do inversor 3
 
-O CLP manda `03 03 00 02 00 01 24 28`. O inversor responde:
+**Dados:** o manual do inversor diz que o registrador 2 guarda a frequência de saída em décimos de hertz. O CLP manda `03 03 00 02 00 01 24 28`. O inversor responde:
 
 ```
 03 03 02 01 C2 41 85
@@ -66,10 +66,11 @@ O CLP manda `03 03 00 02 00 01 24 28`. O inversor responde:
 3. `02`: seguem 2 bytes de dados.
 4. `01 C2`: o valor, em hexadecimal, é $1 \cdot 256 + 194 = 450$.
 5. `41 85`: CRC da resposta.
+6. Em décimos de hertz: $450 \div 10 =$ **45,0 Hz**.
 
-O manual diz que o registrador 2 está em décimos de hertz: **45,0 Hz**.
+**Conferência:** a resposta tem 7 bytes, como deve ter uma leitura de 1 registrador (endereço, função, contagem, 2 bytes de dado e 2 de CRC), e começa com o mesmo endereço e a mesma função da pergunta.
 
-A 9.600 bit/s, cada byte ocupa 11 bits na linha (início, 8 de dados, paridade ou segundo bit de parada, parada). A pergunta leva cerca de 9,2 ms e a resposta, 8,0 ms. Com seis inversores, ler e escrever em todos leva bem mais que uma varredura do CLP. Por isso a rede serve para velocidade de referência e leituras, não para o sensor que manda parar a caixa.
+A 9.600 bit/s, cada byte ocupa 11 bits na linha (início, 8 de dados, paridade ou segundo bit de parada, parada). A pergunta, de 8 bytes, leva $8 \cdot 11 \div 9.600 \approx 9{,}2$ ms; a resposta, de 7 bytes, uns 8,0 ms. Com seis inversores, ler e escrever em todos leva bem mais que uma varredura do CLP. Por isso a rede serve para velocidade de referência e leituras, não para o sensor que manda parar a caixa.
 
 ### Escrever e as exceções
 
@@ -131,13 +132,13 @@ Numa estação de tratamento de água, quatro inversores em Modbus RTU perdiam a
       { text: "Descarta e não responde", correct: true, feedback: "O CLP percebe pela falta de resposta." },
       { text: "Corrige o erro e responde", feedback: "O CRC do Modbus só detecta, não corrige." },
     ] },
-    { type: 'numerica', prompt: "A resposta traz os bytes de dados 02 58. O registrador está em décimos de hertz. Qual a frequência?", answer: 60, tolerance: 0.05, unit: "Hz", explanation: "02 58 em hexadecimal = 2 × 256 + 88 = 600 → 60,0 Hz." },
+    { type: 'numerica', prompt: "A resposta traz os bytes de dados 02 58. O registrador está em décimos de hertz. Qual a frequência?", answer: 60, tolerance: 0.02, unit: "Hz", explanation: "02 58 em hexadecimal = 2 × 256 + 88 = 600 → 60,0 Hz." },
     { type: 'multipla', prompt: "Na mensagem 05 06 00 01 01 F4 …, o que o CLP pede?", options: [
       { text: "Ler o registrador 1 do aparelho 5", feedback: "A função 06 escreve." },
       { text: "Escrever 500 no registrador 1 do aparelho 5", correct: true, feedback: "01 F4 = 500." },
       { text: "Escrever 1 no registrador 500", feedback: "O registrador vem antes do valor." },
     ] },
-    { type: 'numerica', prompt: "A 19.200 bit/s, com 11 bits por byte, quanto tempo leva uma mensagem de 8 bytes?", answer: 4.6, tolerance: 0.1, unit: "ms", explanation: "8 × 11 ÷ 19.200 ≈ 0,0046 s = 4,6 ms." },
+    { type: 'numerica', prompt: "A 19.200 bit/s, com 11 bits por byte, quanto tempo leva uma mensagem de 8 bytes?", answer: 4.6, tolerance: 0.02, unit: "ms", explanation: "8 × 11 ÷ 19.200 ≈ 0,0046 s = 4,6 ms." },
     { type: 'vf', prompt: "O IO-Link permite que um sensor mande o valor medido e o diagnóstico pelo mesmo cabo de três fios.", answer: true, explanation: "É uma ligação ponto a ponto com um módulo mestre." },
   ]}
 />

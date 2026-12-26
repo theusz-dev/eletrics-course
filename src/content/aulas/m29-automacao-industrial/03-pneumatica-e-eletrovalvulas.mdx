@@ -29,9 +29,15 @@ Numa linha de embalagem, uma caixa chega, um braço empurra a caixa para a outra
 
 ## De onde vem o ar
 
-Um compressor enche um reservatório, tipicamente a 8 ou 10 bar. Na entrada de cada máquina há uma **unidade de preparação de ar**: um filtro (tira água e sujeira), um regulador com manômetro (baixa para a pressão de trabalho, muitas vezes perto de 6 bar) e, em algumas, um lubrificador. Depois vem a válvula geral, que deve poder ser trancada com cadeado.
+Um compressor enche um reservatório, tipicamente a 8 ou 10 bar. Na entrada de cada máquina, o ar passa por uma **unidade de preparação de ar**:
 
-O bar é uma unidade de pressão: 1 bar é aproximadamente a pressão do ar ao nível do mar, e é igual a 0,1 N/mm². O manômetro mostra a pressão **acima** da atmosfera.
+- um **filtro**, que tira água e sujeira;
+- um **regulador com manômetro**, que baixa para a pressão de trabalho (muitas vezes perto de 6 bar);
+- em algumas, um **lubrificador**.
+
+Depois vem a **válvula geral**, que deve poder ser trancada com cadeado.
+
+O bar é uma unidade de pressão: 1 bar é aproximadamente a pressão do ar ao nível do mar, e é igual a 0,1 N/mm². O manômetro mostra a pressão **acima** da atmosfera: "6 bar" no manômetro são uns 7 bar de pressão total.
 
 ## O cilindro de dupla ação
 
@@ -39,10 +45,12 @@ O bar é uma unidade de pressão: 1 bar é aproximadamente a pressão do ar ao n
   part="pneumatic-cylinder"
   annotations
   explode
-  caption="Cilindro de dupla ação aberto: êmbolo com vedações e anel de ímã, haste, tampas com os dois pórticos e sensores magnéticos nos rasgos da camisa."
+  caption="Cilindro de dupla ação aberto: êmbolo com anel de ímã, haste, os dois pórticos e os sensores magnéticos."
 />
 
-Um tubo (a camisa), um êmbolo com vedações e uma haste. Ar entrando pelo pórtico de trás empurra o êmbolo e a haste sai; ar entrando pela frente faz a haste voltar. Enquanto um lado recebe ar, o outro precisa **escapar** para a atmosfera, senão o ar preso segura o êmbolo.
+Separe as peças no modelo e ache o anel de ímã do êmbolo e os dois sensores na camisa. Repare que cada sensor fica perto de uma ponta do curso: é assim que o CLP sabe se a haste está toda recolhida ou toda para fora.
+
+O cilindro é um tubo (a camisa), um êmbolo com vedações e uma haste. Ar entrando pelo pórtico (a entrada de ar) de trás empurra o êmbolo e a haste sai; ar entrando pela frente faz a haste voltar. Enquanto um lado recebe ar, o outro precisa **escapar** para a atmosfera, senão o ar preso segura o êmbolo.
 
 O êmbolo tem um anel de ímã. Presos nos rasgos da camisa, dois **sensores magnéticos** (reed ou Hall, como na <LinkAula id="m05-magnetismo/05-sensores-magneticos" />) percebem o ímã e dizem ao CLP: "recuado" ou "avançado". Eles são os <Term id="fim-de-curso">fins de curso</Term> do cilindro, e o programa só passa para o próximo passo quando o sensor confirma o movimento.
 
@@ -58,17 +66,26 @@ onde $F$ é a força em newtons, $p$ a pressão em N/mm² (1 bar = 0,1 N/mm²) e
 
 ### Exemplo resolvido: Ø 32 mm a 6 bar
 
-$$
-A = \frac{\pi \cdot 32^2}{4} = 804\,\text{mm}^2
-\qquad
-F = 0{,}6\,\tfrac{\text{N}}{\text{mm}^2} \cdot 804\,\text{mm}^2 \approx 482\,\text{N}
-$$
+**Dados:** êmbolo de 32 mm de diâmetro, haste de 12 mm, 6 bar (0,6 N/mm²).
 
-Cerca de 48 kgf para avançar. Com haste de 12 mm, a área do recuo é $804 - 113 = 691\,\text{mm}^2$, e a força, cerca de 415 N. Na prática, o atrito e a velocidade comem uma parte. É comum escolher o cilindro para que a força necessária fique em torno de 70 % da teórica (valor típico de projeto).
+1. Área do êmbolo: $A = \pi \cdot 32^2 \div 4 \approx 804\,\text{mm}^2$.
+2. Força de avanço: $F = 0{,}6\,\text{N/mm}^2 \cdot 804\,\text{mm}^2 \approx 482\,\text{N}$, cerca de 48 kgf.
+3. Área da haste: $\pi \cdot 12^2 \div 4 \approx 113\,\text{mm}^2$. No recuo sobram $804 - 113 = 691\,\text{mm}^2$.
+4. Força de recuo: $0{,}6 \cdot 691 \approx 415\,\text{N}$.
+
+**Conferência:** o recuo dá menos força que o avanço, como esperado, e a diferença (cerca de 14 %) é a fração da área ocupada pela haste.
+
+Na prática, o atrito e a velocidade comem uma parte. É comum escolher o cilindro para que a força necessária fique em torno de 70 % da teórica (valor típico de projeto).
 
 ### O ar que ele gasta
 
-Cada ida e volta enche os dois lados da camisa. Para o Ø 32 mm, curso de 100 mm, são cerca de 0,15 L de volume a 6 bar, o que equivale a uns **1,04 L de ar livre** (na pressão da atmosfera) por ciclo. Com 30 ciclos por minuto, são mais de 30 L/min só desse cilindro. Vazamento e cilindro superdimensionado aparecem na conta de luz do compressor.
+Cada ida e volta enche os dois lados da camisa. Para o Ø 32 mm com curso de 100 mm:
+
+- avanço: $804\,\text{mm}^2 \cdot 100\,\text{mm} \approx 0{,}080\,\text{L}$;
+- recuo: $691\,\text{mm}^2 \cdot 100\,\text{mm} \approx 0{,}069\,\text{L}$;
+- total: cerca de 0,15 L, cheio de ar a 6 bar no manômetro.
+
+Esse ar está comprimido. Na pressão da atmosfera ele ocupa umas 7 vezes mais (6 bar do manômetro + 1 da atmosfera): cerca de **1,04 L de ar livre** por ciclo. Com 30 ciclos por minuto, são mais de 30 L/min só desse cilindro. Vazamento e cilindro grande demais aparecem na conta de luz do compressor.
 
 ## A válvula 5/2
 
@@ -76,8 +93,10 @@ Cada ida e volta enche os dois lados da camisa. Para o Ø 32 mm, curso de 100 mm
   part="solenoid-valve"
   annotations
   cutaway
-  caption="Válvula 5/2 de simples solenoide, em corte: o carretel liga a via 1 à 2 ou à 4. A bobina empurra para um lado; a mola traz de volta."
+  caption="Válvula 5/2 de simples solenoide, em corte: a bobina empurra o carretel; a mola traz de volta."
 />
+
+No corte, ache o carretel (a peça comprida que desliza no meio), a bobina numa ponta e a mola na outra. Em **Ajustar**, ligue a bobina Y1: o carretel corre para o lado da mola. Desligue: a mola o empurra de volta. É esse vaivém que troca o lado do cilindro que recebe ar.
 
 A <Term id="valvula-direcional">válvula direcional</Term> 5/2 tem **5 vias** e **2 posições**:
 
@@ -138,7 +157,7 @@ Numa célula de solda, uma garra pneumática segurava um suporte de aço de 12 k
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Qual a força teórica de avanço de um cilindro de Ø 50 mm a 6 bar?", answer: 1178, tolerance: 15, unit: "N", explanation: "A = π × 50² ÷ 4 = 1.963 mm². F = 0,6 × 1.963 ≈ 1.178 N." },
+    { type: 'numerica', prompt: "Qual a força teórica de avanço de um cilindro de Ø 50 mm a 6 bar?", answer: 1178, tolerance: 0.02, unit: "N", explanation: "A = π × 50² ÷ 4 = 1.963 mm². F = 0,6 × 1.963 ≈ 1.178 N." },
     { type: 'multipla', prompt: "Numa válvula 5/2, para onde vão as vias 3 e 5?", options: [
       { text: "Para os dois lados do cilindro", feedback: "Essas são as vias 2 e 4." },
       { text: "Para o escape", correct: true, feedback: "É por elas que o lado sem pressão do cilindro esvazia." },
@@ -155,7 +174,7 @@ Numa célula de solda, uma garra pneumática segurava um suporte de aço de 12 k
       { text: "Na bobina ou no conector", correct: true, feedback: "A parte pneumática funciona pelo manual; falta a parte elétrica empurrar o carretel." },
       { text: "No ar comprimido", feedback: "Com o manual ele avança: o ar está lá." },
     ] },
-    { type: 'numerica', prompt: "Um cilindro gasta 1 L de ar livre por ciclo e faz 40 ciclos por minuto. Quantos litros de ar livre por minuto?", answer: 40, tolerance: 0.5, unit: "L/min", explanation: "1 × 40 = 40 L/min." },
+    { type: 'numerica', prompt: "Um cilindro gasta 1 L de ar livre por ciclo e faz 40 ciclos por minuto. Quantos litros de ar livre por minuto?", answer: 40, tolerance: 0.02, unit: "L/min", explanation: "1 × 40 = 40 L/min." },
   ]}
 />
 

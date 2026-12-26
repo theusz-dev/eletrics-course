@@ -35,15 +35,17 @@ $$
 
 onde $I$ é a corrente no laço e $h$ é o nível da água. O <Term id="sinal-4-20-ma">sinal de 4 a 20 mA</Term> é o padrão da indústria por três motivos.
 
+### Por que corrente, e não tensão
+
 **1. A corrente é a mesma em todo o laço.** Num circuito em série, a corrente que sai é a que volta, como você viu no <LinkAula id="m02-circuitos-cc/02-associacao-em-serie">circuito série</LinkAula>. O cabo pode ter 300 m e alguma resistência: o transmissor ajusta a própria tensão para manter a corrente certa. Um sinal de tensão perderia um pedaço no cabo.
 
-**2. O zero é vivo.** A medida começa em 4 mA, não em 0. Se o fio rompe, a corrente vai a 0 mA, um valor que nunca aparece com o transmissor funcionando. O programa sabe que é defeito. Uma recomendação muito usada na indústria (a NAMUR NE 43) trata abaixo de 3,6 mA ou acima de 21 mA como falha.
+**2. O zero é vivo.** A medida começa em 4 mA, não em 0. Se o fio rompe, a corrente vai a 0 mA, um valor que nunca aparece com o transmissor funcionando. Assim o programa sabe que é defeito. Uma recomendação muito usada na indústria (a NAMUR NE 43) trata como falha qualquer valor abaixo de 3,6 mA ou acima de 21 mA.
 
 **3. Os mesmos dois fios alimentam o transmissor.** No transmissor **de dois fios**, os 4 mA do zero são suficientes para a eletrônica dele funcionar. A fonte de 24 V do painel, o transmissor, o cabo e a entrada do CLP ficam todos em série.
 
 ## Da corrente para a tensão: o resistor de 250 Ω
 
-A entrada do CLP precisa de uma tensão para converter. Dentro do cartão de corrente (ou por fora, num cartão de tensão) há um resistor de **250 Ω**. Pela lei de Ohm:
+O conversor do CLP mede tensão, não corrente. Por isso a corrente passa por um resistor de **250 Ω**, que fica dentro do cartão de entrada de corrente (ou é ligado por fora, nos bornes de um cartão de tensão). Pela lei de Ohm, com 20 mA:
 
 $$
 U = R \cdot I = 250\,\Omega \cdot 0{,}020\,\text{A} = 5\,\text{V}
@@ -61,7 +63,13 @@ Comece com 12 mA e 20 Ω de cabo. Depois:
 2. Com 20 mA, aumente a resistência do cabo. A tensão na entrada do CLP muda? E a tensão nos terminais do transmissor?
 3. Com que resistência de cabo sobram só 12 V para o transmissor?
 
-**O que você deve ter visto.** A entrada lê 1 V, 3 V e 5 V, e **não muda com o cabo**: a corrente é a mesma. O que o cabo come é a tensão do transmissor: com 20 mA, sobram $24 - 0{,}02 \cdot (250 + R_\text{cabo})$ volts. Com 350 Ω de cabo, sobram 12 V.
+**O que você deve ter visto.** A entrada lê 1 V (4 mA), 3 V (12 mA) e 5 V (20 mA), e **não muda com o cabo**: a corrente é a mesma. O que o cabo come é a tensão do transmissor. Com 20 mA e 20 Ω de cabo, sobram 18,6 V nos terminais dele. Em geral:
+
+$$
+U_\text{transmissor} = 24\,\text{V} - 0{,}020\,\text{A} \cdot (250\,\Omega + R_\text{cabo})
+$$
+
+Com 350 Ω de cabo, sobram 12 V.
 
 ### A folga do laço
 
@@ -87,11 +95,13 @@ $$
 
 ### Exemplo resolvido: 19.660 contagens
 
-O CLP lê 19.660 contagens nesse cartão.
+**Dados:** cartão em que 0 a 20 mA vira 0 a 32.767 contagens; transmissor de 0 a 4 m em 4 a 20 mA; o CLP lê 19.660 contagens.
 
-1. Corrente: $19.660 \div 32.767 \cdot 20 = 12{,}0\,\text{mA}$.
-2. Fora da faixa de falha? 12 mA está entre 3,6 e 21 mA: é medida válida.
-3. Nível: $(12 - 4) \div 16 \cdot 4 = 2{,}0\,\text{m}$.
+1. Corrente: $19.660 \div 32.767 \cdot 20\,\text{mA} = 12{,}0\,\text{mA}$.
+2. Fora da faixa de falha? 12 mA está entre 3,6 mA e 21 mA: é medida válida.
+3. Nível: $(12 - 4)\,\text{mA} \div 16\,\text{mA} \cdot 4\,\text{m} = 2{,}0\,\text{m}$.
+
+**Conferência:** 12 mA fica no meio da faixa de 4 a 20 mA, e 2 m é o meio da caixa de 4 m. Bate.
 
 ### A resolução
 
@@ -111,7 +121,7 @@ Um cartão de 12 bits tem 4.095 passos para 0 a 20 mA. Como só 16 dos 20 mA car
 
 O sinal de tensão continua muito comum, principalmente em distâncias curtas dentro do painel: a referência de velocidade de um inversor, um potenciômetro na porta, um sensor de umidade de sala. Ele é simples e barato. Os cuidados:
 
-- **O cabo tira tensão quando há corrente.** A entrada do CLP puxa pouco, mas o ruído que entra no cabo soma direto no sinal.
+- **O ruído soma direto no sinal.** A entrada do CLP puxa pouca corrente, então o cabo quase não tira tensão. Mas qualquer ruído induzido no cabo muda a tensão lida, e o programa não tem como separar ruído de medida.
 - **O zero é morto.** Fio rompido e início da faixa são iguais. Se o 0 V tem significado perigoso, prefira 4 a 20 mA ou trate no programa (por exemplo, exigindo que o valor não caia de repente).
 - **Não confunda os bornes.** Ligar um laço de corrente numa entrada configurada para tensão, sem o resistor, pode danificar a entrada ou dar leitura sem sentido. A configuração fica em chaves, jumpers ou no software do cartão.
 
@@ -137,21 +147,21 @@ Numa estação de bombeamento, a leitura do nível caía para zero algumas vezes
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um transmissor de pressão de 0 a 10 bar manda 4 a 20 mA. Que corrente ele manda com 2,5 bar?", answer: 8, tolerance: 0.01, unit: "mA", explanation: "I = 4 + 16 × 2,5/10 = 4 + 4 = 8 mA." },
-    { type: 'numerica', prompt: "Que tensão aparece num resistor de 250 Ω com 16 mA?", answer: 4, tolerance: 0.01, unit: "V", explanation: "U = 250 × 0,016 = 4 V." },
+    { type: 'numerica', prompt: "Um transmissor de pressão de 0 a 10 bar manda 4 a 20 mA. Que corrente ele manda com 2,5 bar?", answer: 8, tolerance: 0.02, unit: "mA", explanation: "I = 4 + 16 × 2,5/10 = 4 + 4 = 8 mA." },
+    { type: 'numerica', prompt: "Que tensão aparece num resistor de 250 Ω com 16 mA?", answer: 4, tolerance: 0.02, unit: "V", explanation: "U = 250 × 0,016 = 4 V." },
     { type: 'multipla', prompt: "O programa lê 0,2 mA num transmissor de nível de 4 a 20 mA. O que fazer?", options: [
       { text: "Mostrar caixa vazia e ligar a bomba", feedback: "Abaixo de 3,6 mA não é medida: é defeito." },
       { text: "Alarmar falha do instrumento e levar a bomba para o estado seguro", correct: true, feedback: "É a grande vantagem do zero vivo." },
       { text: "Ignorar, porque é ruído", feedback: "0,2 mA parado é fio rompido ou transmissor sem alimentação." },
     ] },
-    { type: 'numerica', prompt: "Fonte de 24 V, transmissor que precisa de 11 V, entrada de 250 Ω. Qual a maior resistência de cabo para chegar a 20 mA?", answer: 400, tolerance: 1, unit: "Ω", explanation: "R total = (24 − 11) ÷ 0,02 = 650 Ω. Tirando 250 Ω da entrada, sobram 400 Ω." },
+    { type: 'numerica', prompt: "Fonte de 24 V, transmissor que precisa de 11 V, entrada de 250 Ω. Qual a maior resistência de cabo para chegar a 20 mA?", answer: 400, tolerance: 0.02, unit: "Ω", explanation: "R total = (24 − 11) ÷ 0,02 = 650 Ω. Tirando 250 Ω da entrada, sobram 400 Ω." },
     { type: 'vf', prompt: "No laço de 4 a 20 mA, aumentar a resistência do cabo diminui a tensão lida na entrada do CLP.", answer: false, explanation: "A corrente continua a mesma; quem perde tensão é o transmissor." },
     { type: 'multipla', prompt: "Por que um sinal de 0 a 10 V esconde o fio rompido?", options: [
       { text: "Porque 0 V também é o início da faixa", correct: true, feedback: "Fio rompido e medida zero ficam iguais." },
       { text: "Porque a tensão não passa por fios longos", feedback: "Passa, mas perde mais com o ruído." },
       { text: "Porque o cartão não lê 0 V", feedback: "Lê, e esse é justamente o problema." },
     ] },
-    { type: 'numerica', prompt: "Num cartão em que 0 a 20 mA dá 0 a 32.767 contagens, quantas contagens dá a caixa cheia (20 mA)?", answer: 32767, tolerance: 1, unit: "contagens", explanation: "20 mA é o fim da faixa do cartão: 32.767 contagens." },
+    { type: 'numerica', prompt: "Num cartão em que 0 a 20 mA dá 0 a 32.767 contagens, quantas contagens dá a caixa cheia (20 mA)?", answer: 32767, tolerance: 0.001, unit: "contagens", explanation: "20 mA é o fim da faixa do cartão: 32.767 contagens." },
   ]}
 />
 
