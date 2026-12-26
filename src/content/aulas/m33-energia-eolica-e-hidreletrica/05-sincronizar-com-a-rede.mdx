@@ -1,0 +1,127 @@
+---
+titulo: Sincronizar o gerador com a rede
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 5
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Listar as quatro condições para ligar um gerador a uma rede energizada
+  - Ler um sincronoscópio e o método das lâmpadas apagadas
+  - Calcular a tensão sobre o disjuntor aberto e a corrente de um fechamento fora de fase
+  - Explicar o papel do relé de verificação de sincronismo
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/04-gerador-sincrono
+  - m06-corrente-alternada/03-fase-e-fasores
+tags: [sincronismo, sincronoscópio, paralelismo, disjuntor, fase, frequência, gerador síncrono]
+seguranca: nenhum
+---
+
+import Sincronoscopio from '../../../lessons/m33/Sincronoscopio.tsx';
+
+A unidade 3 terminou a manutenção. A turbina já gira, o gerador já tem tensão, e do outro lado do disjuntor aberto está a rede, girando a 60 Hz com milhares de outras máquinas. Na sala de controle, um ponteiro gira devagar num mostrador redondo. O operador espera o ponteiro chegar quase ao topo e, nessa fração de segundo, fecha o disjuntor. Se errar o momento, a rede puxa o rotor de centenas de toneladas para a posição certa de uma vez só.
+
+## As quatro condições
+
+Para ligar um gerador a uma rede que já está energizada, os dois lados do disjuntor precisam ser praticamente iguais. São quatro coisas:
+
+1. **Mesma sequência de fases.** L1, L2 e L3 do gerador na mesma ordem das da rede. Isso é conferido uma vez, na montagem ou depois de mexer nos cabos, com um indicador de sequência de fases. Invertida, o fechamento é um curto-circuito.
+2. **Mesma tensão.** Ajustada pela corrente de campo.
+3. **Mesma frequência.** Ajustada pela abertura da turbina, que muda a rotação.
+4. **Mesmo ângulo de fase.** As duas senoides precisam passar pelo zero juntas no instante do fechamento.
+
+Se as frequências são um pouco diferentes, o ângulo entre as duas tensões gira devagar, uma volta inteira a cada $1/\Delta f$ segundos. Com 0,1 Hz de diferença, uma volta a cada 10 s. O operador espera o ângulo passar por zero.
+
+## A tensão sobre o disjuntor aberto
+
+Com o disjuntor aberto, cada polo dele fica entre a tensão do gerador e a da rede. Pense nas duas como fasores (aula <LinkAula id="m06-corrente-alternada/03-fase-e-fasores" />): $V_g\angle\theta$ e $V\angle 0$. A tensão sobre o disjuntor é a diferença:
+
+$$
+\Delta V = \left| V_g\angle\theta - V\angle 0 \right|
+$$
+
+Com as duas tensões iguais, $\Delta V = 2V\,\text{sen}(\theta/2)$: zero em fase, igual à própria tensão com 60° de diferença e o **dobro** dela com 180°.
+
+No instante do fechamento, essa diferença aparece de uma vez sobre a reatância do gerador. Nos primeiros ciclos, quem limita a corrente é a reatância subtransitória $X''_d$, perto de 0,25 pu:
+
+$$
+I_{fechamento} \approx \frac{\Delta V}{X''_d}
+$$
+
+Em fase, quase nada. Com 180°, $2/0{,}25 = 8$ vezes a corrente nominal, e um torque no eixo maior que o de um curto-circuito nos terminais.
+
+## O sincronoscópio e as lâmpadas
+
+O <Term id="sincronoscopio">sincronoscópio</Term> tem um ponteiro que mostra o ângulo entre as duas tensões. Ele gira no sentido horário se o gerador está mais rápido que a rede e anti-horário se está mais lento. Parado no topo, os dois estão em fase e na mesma frequência.
+
+O jeito antigo, ainda usado em geradores pequenos, são as **lâmpadas de sincronismo**: uma lâmpada (ou duas em série, para aguentar a tensão) ligada sobre cada polo do disjuntor aberto. Ela acende com $\Delta V$: pisca no ritmo da diferença de frequência e apaga quando as tensões estão em fase. O operador fecha no meio do apagado.
+
+A regra prática: deixe o gerador um pouco mais **rápido** que a rede, para o ponteiro girar devagar no sentido horário. Assim, logo depois do fechamento, o gerador já entrega um pouco de potência, em vez de puxar da rede e funcionar como motor. E feche um pouco antes do topo, porque o disjuntor leva alguns centésimos de segundo para fechar os contatos.
+
+## Explore: feche o disjuntor na hora certa
+
+<Sincronoscopio client:visible />
+
+Tente fechar logo de cara e veja o que acontece. Depois iguale a tensão em 100 %, baixe a frequência até o ponteiro girar devagar, uma volta a cada 10 s ou mais, e feche quando ele passar pela faixa verde.
+
+**O que você deve ter visto.** Com o ponteiro longe do topo, a corrente salta para várias vezes a nominal: com 150°, perto de 7,5 vezes. Com 60,25 Hz o ponteiro dá uma volta em 4 s e é difícil acertar, e mesmo acertando o escorregamento passa do limite. Com 60,05 Hz, ele leva 20 s por volta e dá tempo de fechar dentro dos limites típicos: menos de 10° de diferença, menos de 0,1 Hz e menos de 5 % de tensão. A lâmpada sobre o disjuntor apaga exatamente quando o ponteiro passa pelo topo.
+
+## O relé de verificação de sincronismo
+
+Hoje o fechamento é feito por um **sincronizador automático**, que ajusta a rotação e a tensão sozinho e manda fechar no instante certo, já descontando o tempo do disjuntor. Por cima dele, um **relé de verificação de sincronismo** só deixa o disjuntor fechar quando tensão, frequência e ângulo estão dentro dos limites. Mesmo que o operador aperte o botão na hora errada, o relé bloqueia.
+
+Os limites exatos dependem da máquina e do fabricante; valores típicos ficam perto de 10° de ângulo, 0,1 Hz de escorregamento e 5 % de tensão.
+
+## Exemplo resolvido: o fechamento com 30°
+
+Um gerador com tensão igual à da rede é ligado com 30° de diferença de fase. $X''_d = 0{,}25$ pu.
+
+**1. Tensão sobre o disjuntor.** $\Delta V = 2 \times 1 \times \text{sen}(15°) = 2 \times 0{,}259 = 0{,}52$ pu.
+
+**2. Corrente no fechamento.** $0{,}52/0{,}25 \approx 2{,}1$ vezes a nominal.
+
+**3. Comparação.** Com 10°, $\Delta V = 0{,}17$ pu e a corrente seria 0,7 vez a nominal: um terço. Com 180°, 8 vezes. O ângulo pesa muito mais do que uma pequena diferença de tensão: 5 % de tensão em fase dá só 0,2 vez a nominal.
+
+<RealCase title="O acoplamento que torceu">
+
+Numa pequena central hidrelétrica, depois da troca de um painel, o gerador foi sincronizado e ligou com um estrondo, a proteção abriu o disjuntor e a máquina parou. Na inspeção, os parafusos do acoplamento entre a turbina e o gerador estavam deformados. A investigação achou dois cabos de sinal de tensão trocados no painel novo: o sincronizador comparava uma fase do gerador com outra fase da rede, e "em fase" para ele era 120° de diferença de verdade. O fechamento aconteceu com perto de sete vezes a corrente nominal. Desde então, o procedimento da usina exige conferir a sequência de fases e fazer um teste de sincronismo com o disjuntor isolado da rede depois de qualquer mexida na fiação.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Fechar com o ponteiro girando rápido.** Mesmo acertando o topo, o escorregamento grande dá um tranco e a máquina pode não "pegar".
+- **Deixar o gerador mais lento que a rede.** Ao fechar, ele puxa potência e vira motor por instantes; a proteção de potência reversa pode desligá-lo.
+- **Esquecer a sequência de fases.** Fase trocada é curto-circuito no fechamento.
+- **Ligar um gerador portátil na tomada de casa.** É um fechamento sem sincronismo nenhum, com a rede da rua do outro lado, e ainda energiza a rede quando falta luz. Gerador de emergência se liga por chave reversora, que nunca deixa as duas fontes juntas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um gerador está a 60,2 Hz e a rede a 60,0 Hz. Quantos segundos o ponteiro do sincronoscópio leva para dar uma volta?", answer: 5, tolerance: 0.05, unit: "s", explanation: "Uma volta a cada 1/Δf = 1/0,2 = 5 s." },
+    { type: 'numerica', prompt: "Gerador e rede com a mesma tensão (1 pu), defasados 60°. Qual é a tensão sobre o disjuntor aberto, em pu?", answer: 1, tolerance: 0.01, unit: "pu", explanation: "2 × sen(30°) = 1 pu: a própria tensão." },
+    { type: 'numerica', prompt: "Com X″d = 0,25 pu, qual é a corrente de um fechamento a 180°, em vezes a nominal?", answer: 8, tolerance: 0.1, explanation: "ΔV = 2 pu; 2/0,25 = 8 vezes a nominal." },
+    { type: 'multipla', prompt: "Por que se deixa o gerador um pouco mais rápido que a rede antes de fechar?", options: [
+      { text: "Para ele já entregar potência logo depois do fechamento, sem virar motor", correct: true, feedback: "E o ponteiro gira devagar no sentido horário." },
+      { text: "Para compensar a perda no transformador", feedback: "O motivo é o sentido da potência logo após o fechamento." },
+      { text: "Para a tensão subir", feedback: "A tensão é ajustada pelo campo." },
+    ] },
+    { type: 'ordenar', prompt: "Coloque na ordem a sincronização manual de um gerador.", items: [
+      'Conferir a sequência de fases (uma vez, depois de mexer na fiação)',
+      'Abrir a turbina e levar o gerador perto da rotação síncrona',
+      'Ajustar o campo até a tensão do gerador igualar a da rede',
+      'Ajustar a rotação até o ponteiro girar devagar no sentido horário',
+      'Fechar o disjuntor um pouco antes de o ponteiro chegar ao topo',
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Para ligar à rede: mesma **sequência de fases**, **tensão**, **frequência** e **ângulo**.
+- O **sincronoscópio** mostra o ângulo; as **lâmpadas** apagam quando os dois lados estão em fase.
+- A tensão sobre o disjuntor aberto vai de zero, em fase, ao **dobro** da tensão, a 180°.
+- Fechar fora de fase dá corrente de **várias vezes a nominal** e um tranco no eixo.
+- O **relé de verificação de sincronismo** bloqueia fechamentos fora dos limites.
+
+Com todas as máquinas presas à rede, quem decide a frequência? <LinkAula id="m33-energia-eolica-e-hidreletrica/06-o-controle-dos-60-hz" />.

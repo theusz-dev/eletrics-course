@@ -1,0 +1,137 @@
+---
+titulo: A potência da água
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 2
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Calcular a potência de uma usina a partir da vazão, da queda e do rendimento
+  - Diferenciar queda bruta de queda líquida e estimar a perda no conduto forçado
+  - Calcular a energia guardada num reservatório
+  - Explicar o golpe de aríete e por que as válvulas das usinas fecham devagar
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/01-da-agua-e-do-vento-a-usina
+  - m01-eletricidade-do-zero/05-potencia-e-energia
+tags: [hidrelétrica, vazão, queda, potência hidráulica, conduto forçado, perda de carga, golpe de aríete, reservatório]
+seguranca: nenhum
+---
+
+import UsinaHidreletrica from '../../../lessons/m33/UsinaHidreletrica.tsx';
+
+Uma caixa d'água de 1.000 litros no telhado, a 5 m do chão, guarda a energia de uma lâmpada de LED de 10 W acesa por menos de uma hora e meia. Itaipu passa por cada uma das suas turbinas quase 700 mil litros por segundo, caindo mais de 100 m, e cada turbina dá cerca de 700 MW. A conta que liga uma coisa à outra é a mesma, e é o assunto desta aula.
+
+## A energia de um litro que cai
+
+Levantar uma massa $m$ a uma altura $H$ custa a energia $m\,g\,H$, com $g = 9{,}81\,\text{m/s}^2$. Quando ela desce, devolve essa mesma energia. A água de um reservatório é água que a chuva e o sol já levantaram de graça.
+
+Um metro cúbico de água tem 1.000 kg. Caindo 1 m, ele libera
+
+$$
+E = 1.000\,\text{kg} \times 9{,}81\,\text{m/s}^2 \times 1\,\text{m} = 9.810\,\text{J}
+$$
+
+Se passa um metro cúbico por segundo, são 9.810 J a cada segundo: 9,81 kW por metro de queda e por m³/s de vazão. Daí a fórmula da potência de uma usina:
+
+$$
+P = \rho \, g \, Q \, H \, \eta
+$$
+
+em que $\rho = 1.000\,\text{kg/m}^3$ é a densidade da água, $Q$ é a vazão em m³/s, $H$ é a queda em metros e $\eta$ é o rendimento do conjunto turbina e gerador. Com $\rho\,g \approx 9.810$, fica fácil de lembrar: **P (kW) ≈ 9,81 × Q × H × η**.
+
+Turbinas grandes chegam a 93 % ou 95 % de rendimento; geradores grandes, a 98 %. Uma microcentral de sítio fica entre 60 % e 70 % no conjunto todo.
+
+## Queda bruta e queda líquida
+
+A **queda bruta** é a diferença entre o nível do reservatório e o nível da água na saída da turbina. Mas a água perde energia no caminho: na grade da tomada d'água, nas curvas e, principalmente, por atrito no conduto forçado. O que sobra para a turbina é a <Term id="queda-liquida">queda líquida</Term>.
+
+A perda por atrito num tubo cheio segue a fórmula de Darcy-Weisbach:
+
+$$
+h_f = f \, \frac{L}{D} \, \frac{v^2}{2g}
+$$
+
+com $L$ e $D$ o comprimento e o diâmetro do tubo, $v$ a velocidade da água e $f$ um fator de atrito, perto de 0,015 para um tubo de aço liso. O ponto mais importante está no $v^2$: a velocidade é a vazão dividida pela área do tubo, então **um tubo com metade do diâmetro deixa a água quatro vezes mais rápida e perde dezesseis vezes mais**, por metro. Por isso os condutos das usinas são enormes: os de Itaipu têm mais de 10 m de diâmetro.
+
+## Explore: a pequena central
+
+<UsinaHidreletrica client:visible />
+
+Comece com 60 m de queda, 20 m³/s, conduto de 2,5 m e 300 m. Anote a perda e a potência. Depois reduza o diâmetro para 1,5 m. Por fim, volte o diâmetro e dobre a vazão.
+
+**O que você deve ter visto.** Com o conduto de 2,5 m, a água anda a 4,1 m/s, perde só 1,5 m da queda (2,5 %) e a usina dá cerca de 10,2 MW. Com 1,5 m, a velocidade passa de 11 m/s, o atrito come 19,6 m (um terço da queda) e a potência cai para 7,1 MW. Dobrar a vazão no tubo de 2,5 m quadruplica a perda: o tubo que serve para uma vazão pode ser estreito para o dobro.
+
+## O reservatório guarda energia
+
+A energia guardada num volume $V$ de água a uma altura $H$ é $\rho\,g\,V\,H$. Para um reservatório com 1 bilhão de m³ úteis (1 km³) a 100 m de queda, com 90 % de rendimento:
+
+$$
+E = \frac{1.000 \times 9{,}81 \times 10^9 \times 100 \times 0{,}9}{3{,}6 \times 10^9} \approx 245.000\,\text{MWh}
+$$
+
+Os 3,6 × 10⁹ convertem joules em megawatts-hora. São 245 GWh, o consumo de um mês de cerca de 1,5 milhão de casas. Os grandes reservatórios do Brasil guardam dezenas de vezes isso, e é essa água que segura o país na estação seca.
+
+## O golpe de aríete
+
+Um conduto de 300 m com água a 4 m/s leva centenas de toneladas em movimento. Se uma válvula fecha de repente, essa massa é freada de uma vez e a pressão sobe muito acima da estática, numa onda que corre pelo tubo de ponta a ponta. É o <Term id="golpe-de-ariete">golpe de aríete</Term>, o mesmo que faz a tubulação de casa bater quando uma torneira de fechamento rápido fecha.
+
+Numa usina, ele pode estourar o conduto ou a caixa da turbina. Por isso:
+
+- as palhetas que regulam a água fecham em vários segundos, nunca de uma vez;
+- condutos longos têm uma **chaminé de equilíbrio**, um poço aberto no alto, onde a água sobe e desce e absorve a onda;
+- turbinas Pelton têm um defletor que desvia o jato em instantes, enquanto a agulha fecha devagar.
+
+O lado ruim: a regulação da usina não pode ser muito rápida. A aula 6 mostra como isso entra no controle da frequência.
+
+## Exemplo resolvido: a unidade de Itaipu
+
+Cada unidade de Itaipu recebe cerca de 690 m³/s com queda nominal de 113 m. Turbina e gerador juntos têm perto de 93 % de rendimento.
+
+**1. Potência da água.** $9{,}81 \times 690 \times 113 \approx 765.000$ kW, ou 765 MW.
+
+**2. Potência elétrica.** $765 \times 0{,}93 \approx 711$ MW. A placa da unidade diz 700 MW de potência nominal.
+
+**3. Água por kWh.** Em uma hora passam $690 \times 3.600 = 2{,}48$ milhões de m³ e saem 711 MWh: cerca de 3,5 m³ de água para cada kWh, ou 3.500 litros. Uma casa de 160 kWh por mês usa a água de umas 560 mil litros, que passaram pela turbina e seguiram rio abaixo.
+
+<RealCase title="A microcentral que perdia metade da queda">
+
+Num sítio da Serra da Mantiqueira, uma microcentral de 30 m de queda nunca passava de 2 kW, quando a conta dava mais de 4 kW. O dono tinha usado cano de 75 mm, que sobrou de outra obra, nos 150 m de tubulação. Com um manômetro na entrada da turbina, a pressão parada dava 2,9 bar (a queda inteira) e, rodando, só 1,4 bar: metade da queda ficava no atrito. A troca para cano de 150 mm baixou a velocidade da água a um quarto, a perda caiu para cerca de 1 m e a potência chegou perto de 4 kW.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Usar a queda bruta na conta.** A turbina só recebe a queda líquida; num tubo mal dimensionado, a diferença é grande.
+- **Esquecer o rendimento.** A potência da água não é a potência elétrica. Use de 0,6 a 0,7 numa microcentral e perto de 0,9 numa usina grande.
+- **Dimensionar o tubo pela vazão de hoje.** A perda cresce com o quadrado da vazão: se a usina pode crescer, o tubo precisa de folga.
+- **Fechar registro de uma vez.** O golpe de aríete estoura tubo e conexão. Abra e feche sempre devagar.
+- **Mexer em tomada d'água, grade ou tubo com a água correndo.** A sucção da grade prende uma pessoa ou um braço com força que ninguém vence. Feche a água antes e trabalhe com outra pessoa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Uma pequena central tem 40 m³/s de vazão e 25 m de queda líquida, com rendimento de 90 %. Qual é a potência elétrica?", answer: 8.83, tolerance: 0.1, unit: "MW", explanation: "9,81 × 40 × 25 × 0,9 ≈ 8.829 kW, ou 8,8 MW." },
+    { type: 'numerica', prompt: "Um riacho dá 20 litros por segundo numa queda de 50 m. Com rendimento de 0,65, quantos kW a microcentral entrega?", answer: 6.38, tolerance: 0.1, unit: "kW", explanation: "20 L/s = 0,02 m³/s. 9,81 × 0,02 × 50 × 0,65 ≈ 6,4 kW." },
+    { type: 'numerica', prompt: "Num conduto, a perda é de 2 m com uma certa vazão. Quanto será com o dobro da vazão, no mesmo tubo?", answer: 8, tolerance: 0.1, unit: "m", explanation: "A velocidade dobra e a perda cresce com o quadrado: 2 × 4 = 8 m." },
+    { type: 'multipla', prompt: "Por que os condutos forçados das grandes usinas têm diâmetro tão grande?", options: [
+      { text: "Para a água andar devagar e perder pouca queda por atrito", correct: true, feedback: "A perda cresce com o quadrado da velocidade." },
+      { text: "Para caber mais pressão", feedback: "A pressão depende da queda, não do diâmetro." },
+      { text: "Para a turbina girar mais rápido", feedback: "A rotação é fixada pela frequência e pelos polos do gerador." },
+    ] },
+    { type: 'multipla', prompt: "O que é a chaminé de equilíbrio?", options: [
+      { text: "Um poço aberto no alto do conduto que absorve o golpe de aríete", correct: true, feedback: "A água sobe e desce nele quando a turbina muda de vazão." },
+      { text: "A saída de ar quente do gerador", feedback: "O gerador é resfriado por ar ou água, mas não é isso." },
+      { text: "A comporta do vertedouro", feedback: "O vertedouro solta a água que sobra no reservatório." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A potência de uma hidrelétrica é **P = ρ·g·Q·H·η**: cerca de **9,81 kW por m³/s e por metro**, vezes o rendimento.
+- A turbina recebe a **queda líquida**: a bruta menos as perdas, principalmente o atrito no **conduto forçado**.
+- A perda cresce com o **quadrado da velocidade**; tubo estreito come a queda.
+- Um **reservatório** guarda energia: ρ·g·V·H.
+- Freio brusco da água dá **golpe de aríete**; válvulas e palhetas fecham devagar.
+
+A seguir, a máquina que transforma essa água em giro: <LinkAula id="m33-energia-eolica-e-hidreletrica/03-turbinas-hidraulicas" />.

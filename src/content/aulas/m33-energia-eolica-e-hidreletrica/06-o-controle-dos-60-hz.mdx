@@ -1,0 +1,142 @@
+---
+titulo: O controle que mantém os 60 Hz
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 6
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar por que a frequência mede o equilíbrio entre geração e consumo
+  - Calcular a taxa de queda inicial da frequência a partir da inércia
+  - Descrever a regulação primária com estatismo, a secundária (CAG) e o despacho
+  - Explicar o alívio de carga por subfrequência e quando ele atua
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/05-sincronizar-com-a-rede
+  - m08-motores/06-redutores-torque-e-potencia
+tags: [frequência, 60 Hz, inércia, estatismo, regulador de velocidade, CAG, reserva girante, alívio de carga, ERAC, ONS]
+seguranca: nenhum
+---
+
+import FrequenciaDaRede from '../../../lessons/m33/FrequenciaDaRede.tsx';
+
+Às 21h de um dia de semana, milhões de chuveiros desligam quase juntos e o consumo do país cai alguns milhares de megawatts em poucos minutos. Num outro dia, uma usina inteira desarma por um defeito e some da rede em um décimo de segundo. Nos dois casos, a frequência na tomada da sua casa mal sai de 60 Hz. Ninguém mede o consumo de cada casa em tempo real. Então como as usinas sabem quanto gerar a cada instante? A resposta está na própria frequência.
+
+## A frequência é o placar do equilíbrio
+
+Todas as máquinas síncronas da rede giram presas umas às outras (aula <LinkAula id="m33-energia-eolica-e-hidreletrica/04-gerador-sincrono" />). Juntas, elas são como um único volante gigante, girando na velocidade que dá 60 Hz.
+
+As turbinas empurram esse volante; o consumo freia. Quando a potência das turbinas é igual à que os consumidores puxam, a rotação fica constante. Se o consumo é maior, a diferença sai da energia guardada na rotação, e o volante desacelera: **a frequência cai**. Se a geração é maior, ele acelera: **a frequência sobe**. A frequência é a mesma em todo o país, e qualquer usina pode medi-la. Ela é o placar do equilíbrio entre geração e consumo.
+
+## A inércia segura os primeiros segundos
+
+Quanto mais pesado o volante, mais devagar ele muda de rotação. A energia guardada nas massas girando de uma máquina, dividida pela potência dela, dá a <Term id="constante-de-inercia">constante de inércia</Term> $H$, em segundos: perto de 2 a 8 s nas máquinas síncronas. Logo depois de perder uma potência $\Delta P$ (em pu da carga), a frequência começa a cair com a taxa
+
+$$
+\frac{df}{dt} = -\frac{\Delta P\, f_0}{2H}
+$$
+
+É a <Term id="rocof">taxa de variação da frequência</Term>. Numa rede de 80 GW com $H = 4$ s, perder 3.000 MW ($\Delta P = 0{,}0375$) faz a frequência começar a cair a
+
+$$
+\frac{df}{dt} = -\frac{0{,}0375 \times 60}{2 \times 4} \approx -0{,}28\,\text{Hz/s}
+$$
+
+A inércia não segura a frequência, só dá tempo para os controles agirem.
+
+## Regulação primária: o estatismo
+
+Cada máquina tem um <Term id="regulador-de-velocidade">regulador de velocidade</Term> que mede a rotação e abre a água quando ela cai. Mas ele não tenta trazer de volta os 60 Hz exatos: ele responde na proporção do desvio, com uma inclinação chamada <Term id="estatismo">estatismo</Term> $R$:
+
+$$
+\Delta P_{máquina} = -\frac{1}{R}\,\frac{\Delta f}{f_0}\,P_{nominal}
+$$
+
+Com $R = 5\,\%$, uma queda de 5 % da frequência (3 Hz) leva a máquina de vazio a plena carga; uma queda de 0,1 Hz, a 3,3 % da potência dela a mais. Por que não corrigir tudo? Porque, se cada máquina tentasse trazer a frequência exatamente a 60 Hz, elas brigariam entre si. Com o estatismo, todas reagem juntas e dividem a perda na proporção do tamanho de cada uma.
+
+O preço é um erro que sobra. Com regulação primária e a carga que diminui um pouco com a frequência (motores giram mais devagar e puxam menos, um efeito $D$ perto de 1 pu/pu), a frequência para em
+
+$$
+\Delta f = -\frac{\Delta P}{1/R + D}\,f_0 = -\frac{0{,}0375}{20 + 1} \times 60 \approx -0{,}11\,\text{Hz}
+$$
+
+A regulação primária só funciona se as máquinas tiverem folga para subir: é a <Term id="reserva-girante">reserva girante</Term>, potência que as usinas em operação deixam livre de propósito.
+
+Nas hidrelétricas há um detalhe: quando as palhetas abrem, a água do conduto ainda não acelerou e a pressão cai por um instante. A potência primeiro **diminui** e só depois sobe. Por isso os reguladores de hidrelétricas são ajustados para agir com mais calma.
+
+## Regulação secundária: de volta aos 60 Hz
+
+Para eliminar o erro, entra o <Term id="controle-automatico-de-geracao">controle automático de geração</Term> (CAG). No centro de operação, ele mede a frequência e as trocas de energia entre regiões e manda algumas usinas escolhidas subirem a potência devagar, em minutos, até a frequência voltar a 60 Hz. Com a frequência de volta, os reguladores primários voltam à posição inicial e a reserva fica livre de novo para o próximo susto.
+
+Por cima de tudo isso, o despacho do ONS define, hora a hora, quanto cada usina gera, a partir da previsão de consumo, de chuva, de vento e de sol.
+
+## Explore: uma usina desarma
+
+<FrequenciaDaRede client:visible />
+
+Comece com os valores iniciais e leia a taxa de queda, o nadir e a frequência no fim. Desligue o CAG. Depois religue e mude uma coisa de cada vez: inércia de 4 para 2 s; reserva de 5 % para 2 %; perda de 3.000 para 8.000 MW.
+
+**O que você deve ter visto.** Com 3.000 MW perdidos, a frequência começa a cair a 0,28 Hz/s, chega ao ponto mais baixo, o <Term id="nadir">nadir</Term>, de 59,55 Hz em uns 3,5 s, e volta subindo. Sem o CAG, ela para em 59,89 Hz, os 0,11 Hz da conta do estatismo. Com o CAG, ela continua subindo devagar até 60 Hz. Com metade da inércia, a queda é duas vezes mais rápida e o nadir desce para 59,33 Hz. Com só 2 % de reserva, as máquinas não têm como subir o bastante e o nadir vai a 59,2 Hz. Perder 8.000 MW de uma vez leva a frequência a 58,5 Hz: um estágio de corte de carga atua e segura a queda ali.
+
+## O último recurso: cortar carga
+
+Se a perda for maior que a reserva, ou rápida demais, a frequência continua caindo. Abaixo de uns 57 Hz, turbinas térmicas e outras máquinas começam a desligar para se proteger, o que tira mais geração e acelera a queda: é o caminho do apagão total.
+
+Para evitar isso, existe o <Term id="alivio-de-carga">alívio de carga por subfrequência</Term>, que no Brasil se chama **ERAC** (Esquema Regional de Alívio de Carga). Relés nas subestações das distribuidoras medem a frequência e desligam blocos de consumidores em estágios, cada um num limite mais baixo. Num estudo típico, o primeiro estágio fica em 58,5 Hz e corta uns 7 % da carga. Os ajustes oficiais são definidos pelo ONS e mudam com os estudos. Desligar alguns bairros de propósito, por minutos, salva o resto do país.
+
+## Exemplo resolvido: o desarme de uma grande unidade
+
+Uma rede tem 60 GW de carga, $H = 5$ s e reguladores com 5 % de estatismo. Uma unidade de 700 MW desarma.
+
+**1. A perda em pu.** $\Delta P = 700/60.000 = 0{,}0117$.
+
+**2. A taxa de queda inicial.** $df/dt = -0{,}0117 \times 60 / (2 \times 5) = -0{,}07$ Hz/s.
+
+**3. O desvio com a regulação primária.** $\Delta f = -0{,}0117 / (20 + 1) \times 60 = -0{,}033$ Hz. A frequência se acomoda perto de 59,97 Hz.
+
+**4. O CAG.** Em alguns minutos, ele leva a frequência de volta a 60 Hz, redistribuindo os 700 MW entre as usinas do controle secundário.
+
+<RealCase title="O chuveiro das 21h">
+
+No Brasil, o horário de banho cria um morro no consumo no começo da noite, e o fim dele é uma descida rápida. O ONS conhece esse desenho de cor: o despacho já programa usinas para subir e descer, e as hidrelétricas, que mudam de potência em segundos ou minutos, seguem a curva. O CAG cuida das diferenças entre a previsão e o que acontece de fato. Por isso, quem mede a frequência de casa com um bom frequencímetro quase nunca vê mais de alguns centésimos de hertz de desvio, mesmo nos horários mais agitados.
+
+</RealCase>
+
+## Erros comuns
+
+- **Achar que cada usina segue o consumo da sua região.** Todas veem a mesma frequência e reagem juntas, onde quer que tenha sido o desequilíbrio.
+- **Achar que a inércia corrige a frequência.** Ela só freia a queda; quem traz a frequência de volta são os reguladores e o CAG.
+- **Achar que o estatismo é um defeito.** Ele é o que deixa milhares de máquinas dividirem a carga sem brigar.
+- **Achar que cortar carga é falha do sistema.** É uma proteção planejada para evitar um apagão muito maior.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Numa rede de 50 GW com H = 5 s, uma usina de 1.000 MW desarma. Qual é a taxa de queda inicial da frequência, em Hz/s? (Use o sinal negativo.)", answer: -0.12, tolerance: 0.005, unit: "Hz/s", explanation: "ΔP = 1.000/50.000 = 0,02. df/dt = −0,02 × 60 / (2 × 5) = −0,12 Hz/s." },
+    { type: 'numerica', prompt: "Um gerador de 200 MW tem estatismo de 5 %. Quantos MW ele sobe se a frequência cai 0,15 Hz?", answer: 10, tolerance: 0.1, unit: "MW", explanation: "0,15/60 = 0,0025 pu. 0,0025/0,05 = 0,05 da potência nominal: 10 MW." },
+    { type: 'multipla', prompt: "O que faz a frequência da rede cair?", options: [
+      { text: "O consumo maior que a geração, que freia as máquinas girando", correct: true, feedback: "A diferença sai da energia da rotação." },
+      { text: "A tensão baixa num bairro", feedback: "Tensão é assunto local; a frequência é a mesma no país inteiro." },
+      { text: "O excesso de geração", feedback: "Geração demais acelera as máquinas: a frequência sobe." },
+    ] },
+    { type: 'multipla', prompt: "Depois da regulação primária, a frequência para abaixo de 60 Hz. Quem a traz de volta?", options: [
+      { text: "O controle automático de geração (CAG), em minutos", correct: true, feedback: "É a regulação secundária." },
+      { text: "A inércia das máquinas", feedback: "A inércia só freia a variação." },
+      { text: "O alívio de carga", feedback: "Ele só atua em quedas grandes, como último recurso." },
+    ] },
+    { type: 'multipla', prompt: "Por que menos reserva girante deixa o nadir mais baixo?", options: [
+      { text: "Porque as máquinas não têm de onde subir para cobrir a perda", correct: true, feedback: "Sem folga, a regulação primária satura." },
+      { text: "Porque a inércia diminui", feedback: "A inércia depende das máquinas girando, não da folga delas." },
+      { text: "Porque o estatismo aumenta", feedback: "O ajuste do estatismo não muda." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **frequência** mede o equilíbrio: cai quando falta geração, sobe quando sobra.
+- A **inércia** das máquinas girando dá a **taxa de queda** inicial: ΔP·f₀/(2H).
+- A **regulação primária**, com **estatismo**, segura a queda em segundos, se houver **reserva girante**.
+- O **CAG** traz a frequência de volta a 60 Hz em minutos.
+- O **alívio de carga** (ERAC) desliga consumidores em estágios para salvar o resto da rede.
+
+Agora a outra fonte desta trilha: <LinkAula id="m33-energia-eolica-e-hidreletrica/07-a-potencia-do-vento" />.

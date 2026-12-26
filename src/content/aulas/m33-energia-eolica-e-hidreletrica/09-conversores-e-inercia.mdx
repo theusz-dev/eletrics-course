@@ -1,0 +1,119 @@
+---
+titulo: Conversores, rede e a inércia que falta
+modulo: m33-energia-eolica-e-hidreletrica
+ordem: 9
+nivel: A
+duracaoMin: 35
+objetivos:
+  - Explicar por que usinas com conversor não dão inércia à rede por conta própria
+  - Calcular a inércia efetiva de uma rede com muita geração eólica e solar
+  - Descrever a resposta rápida de frequência (inércia sintética) e os conversores formadores de rede
+  - Explicar o que a rede exige dos parques durante um curto-circuito
+prerequisitos:
+  - m33-energia-eolica-e-hidreletrica/06-o-controle-dos-60-hz
+  - m33-energia-eolica-e-hidreletrica/08-aerogerador-por-dentro
+tags: [inércia, inércia sintética, conversor, grid forming, suportabilidade, LVRT, renováveis, frequência, apagão]
+seguranca: nenhum
+---
+
+import InerciaSintetica from '../../../lessons/m33/InerciaSintetica.tsx';
+
+Num domingo de sol e vento no Nordeste, mais da metade da energia da região chega pelos conversores de parques eólicos e solares. As hidrelétricas estão quase paradas, guardando água. É ótimo para o reservatório e para a conta de luz, mas o operador olha um número com atenção: quanta máquina síncrona está girando. Se uma grande usina desarmar agora, a frequência vai cair bem mais rápido do que cairia num dia nublado.
+
+## Por que o conversor não tem inércia
+
+Na aula <LinkAula id="m33-energia-eolica-e-hidreletrica/06-o-controle-dos-60-hz" />, a inércia vinha das massas girando presas à rede: quando a frequência cai, elas desaceleram e entregam a energia da rotação na hora, sem nenhum controle.
+
+Um aerogerador também tem massa girando, e muita. Mas, com <Term id="conversor-pleno">conversor pleno</Term>, essa massa não está presa à rede: o gerador gira na rotação que o vento manda, e o inversor injeta na rede a potência que o controle calcula. O inversor comum segue a tensão da rede com um circuito que mede a fase (é um conversor "seguidor de rede"). Se a frequência cai, ele continua entregando a mesma potência: não dá nada a mais por conta própria. O mesmo vale para as usinas solares e as baterias. No gerador duplamente alimentado acontece algo parecido, porque o conversor do rotor desacopla boa parte da rotação.
+
+Resultado: quando parte da geração vem por conversores, a inércia efetiva da rede encolhe. De forma simples:
+
+$$
+H_{ef} \approx H_{síncronas} \times (1 - s)
+$$
+
+em que $s$ é a parte da geração que vem por conversores.
+
+## Explore: a inércia que falta
+
+<InerciaSintetica client:visible />
+
+Comece com 60 % da geração por conversores e compare com a linha tracejada, a rede só com máquinas girando. Suba para 80 %. Depois ligue a resposta rápida dos conversores e repita.
+
+**O que você deve ter visto.** Com 60 %, a inércia efetiva cai de 4 para 1,6 s: a frequência começa a cair a 0,70 Hz/s, duas vezes e meia mais rápido, e o nadir desce para 58,9 Hz, contra 59,55 Hz na rede só de máquinas. Com 80 %, a queda é tão rápida e a reserva nas máquinas tão pequena que a frequência chega a 58,5 Hz e o corte de carga atua. Ligando a resposta rápida, os conversores injetam potência extra em frações de segundo e o nadir volta para perto de 59,5 Hz, mesmo com 80 %.
+
+## A inércia sintética
+
+A <Term id="inercia-sintetica">inércia sintética</Term>, ou resposta rápida de frequência, é um controle no conversor que mede a frequência e, quando ela cai, injeta potência extra por alguns segundos. De onde vem essa energia?
+
+- **No aerogerador**, da própria rotação do rotor: o controle puxa mais potência do que o vento entrega, e o rotor perde um pouco de velocidade. Depois, a máquina precisa recuperar a rotação, e entrega um pouco menos por um tempo.
+- **Na usina solar**, só se ela estiver trabalhando abaixo do máximo, com folga guardada de propósito.
+- **Na bateria**, de sobra: ela responde em milissegundos, nos dois sentidos.
+
+Um passo além são os conversores **formadores de rede** (grid forming), que, em vez de seguir a tensão da rede, se comportam como uma fonte de tensão com a sua própria referência de frequência, como uma máquina síncrona virtual. Eles respondem no mesmo instante em que a frequência muda e conseguem até energizar uma rede vazia. Outra solução, bem antiga, é o **compensador síncrono**: um gerador síncrono sem turbina, girando solto ligado à rede, que entrega inércia e potência reativa. Usinas térmicas desativadas às vezes têm o gerador reaproveitado assim.
+
+## O que a rede pede dos parques
+
+Os procedimentos de rede do ONS definem o que um parque eólico ou solar precisa fazer para se ligar ao sistema. Três exigências se destacam:
+
+- **Ficar ligado durante um afundamento de tensão.** Um curto-circuito numa linha derruba a tensão por algumas centenas de milissegundos, até a proteção isolar o defeito. Se cada parque se desligasse nesse instante, um curto perto de uma região com muitos parques viraria a perda de milhares de megawatts. Por isso eles precisam ter <Term id="suportabilidade-a-afundamentos">suportabilidade a afundamentos de tensão</Term>: aguentar o afundamento sem desligar.
+- **Ajudar a tensão.** Durante o afundamento, o conversor injeta corrente reativa para segurar a tensão, como um gerador sobre-excitado.
+- **Controlar a tensão e a potência no ponto de conexão**, seguindo os ajustes do ONS.
+
+E os modelos de simulação que cada parque entrega ao ONS precisam representar de verdade o que os conversores fazem, porque é com esses modelos que o operador decide quanto a rede aguenta.
+
+<RealCase title="O apagão de 15 de agosto de 2023">
+
+Às 8h31 de 15 de agosto de 2023, uma linha de transmissão no Ceará desligou. Numa rede saudável, isso seria absorvido. Mas, segundo o relatório de análise do ONS, os controles de tensão de vários parques eólicos e solares da região responderam pior do que diziam os modelos entregues pelas usinas. A tensão oscilou, outras linhas desligaram em cascata, o Norte e o Nordeste se separaram do resto do país e o corte de carga atuou. Cerca de um quarto do consumo do Brasil, perto de 19 mil MW em 25 estados e no Distrito Federal, ficou sem energia por minutos a horas. O relatório pediu centenas de providências, de ajustes nos conversores a testes de campo, e o ONS passou a limitar a geração e as trocas de energia do Nordeste até que elas fossem cumpridas.
+
+</RealCase>
+
+## Exemplo resolvido: a rede do domingo
+
+Uma rede tem 80 GW de carga; as máquinas síncronas têm $H = 4$ s. Num domingo, 70 % da geração vem por conversores. Uma usina de 3.000 MW desarma.
+
+**1. Inércia efetiva.** $4 \times (1 - 0{,}7) = 1{,}2$ s.
+
+**2. Taxa de queda inicial.** $\Delta P = 3.000/80.000 = 0{,}0375$. $df/dt = -0{,}0375 \times 60/(2 \times 1{,}2) \approx -0{,}94$ Hz/s.
+
+**3. Comparação.** Com só máquinas síncronas, 0,28 Hz/s. A frequência cai mais de três vezes mais rápido. Proteções que medem a taxa de variação da frequência, comuns em geração distribuída, podem desligar ainda mais usinas se o ajuste delas for apertado demais.
+
+## Erros comuns
+
+- **Achar que o aerogerador não tem inércia porque é leve.** O rotor é pesado; o que falta é a ligação direta com a rede. O conversor desacopla a massa.
+- **Achar que renovável deixa a rede instável por natureza.** Com controle adequado, conversores respondem mais rápido do que qualquer turbina. O problema é exigir e testar esse controle.
+- **Confundir a resposta rápida de frequência com a regulação primária.** A resposta rápida age em frações de segundo e por pouco tempo; a primária age em segundos e se mantém.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Máquinas síncronas com H = 5 s; 40 % da geração vem por conversores sem resposta de frequência. Qual é a inércia efetiva, em s?", answer: 3, tolerance: 0.01, unit: "s", explanation: "5 × (1 − 0,4) = 3 s." },
+    { type: 'numerica', prompt: "Com a inércia efetiva da questão anterior, quanto vale a taxa de queda inicial após perder 2 % da carga, em Hz/s? (Use o sinal negativo.)", answer: -0.2, tolerance: 0.005, unit: "Hz/s", explanation: "−0,02 × 60 / (2 × 3) = −0,2 Hz/s." },
+    { type: 'multipla', prompt: "De onde vem a energia da inércia sintética de um aerogerador?", options: [
+      { text: "Da rotação do próprio rotor, que perde um pouco de velocidade", correct: true, feedback: "Depois ele precisa recuperar a rotação." },
+      { text: "De uma bateria dentro da nacele", feedback: "As baterias do cubo servem para levar as pás à bandeira." },
+      { text: "Da rede", feedback: "A ideia é entregar à rede, não tirar dela." },
+    ] },
+    { type: 'multipla', prompt: "Por que um parque eólico precisa ficar ligado durante um afundamento de tensão?", options: [
+      { text: "Para um curto passageiro não virar a perda de milhares de megawatts de uma vez", correct: true, feedback: "É a suportabilidade a afundamentos." },
+      { text: "Para proteger o gerador", feedback: "O desligamento seria a proteção mais simples para o gerador." },
+      { text: "Para medir o vento", feedback: "Não tem relação com o vento." },
+    ] },
+    { type: 'multipla', prompt: "O que é um compensador síncrono?", options: [
+      { text: "Um gerador síncrono sem turbina, girando ligado à rede, que dá inércia e reativo", correct: true, feedback: "Uma solução antiga que voltou a ser usada." },
+      { text: "Um inversor solar com bateria", feedback: "Bateria com inversor formador de rede faz um papel parecido, mas não é isso." },
+      { text: "Um banco de capacitores", feedback: "Capacitores dão reativo, mas não inércia." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O **conversor** desacopla a massa girando da rede: sem controle especial, eólicas e solares **não dão inércia**.
+- Com muita geração por conversores, a **inércia efetiva** cai, e a frequência despenca mais rápido e mais fundo.
+- A **inércia sintética**, os conversores **formadores de rede**, as baterias e os **compensadores síncronos** devolvem essa resposta.
+- A rede exige que os parques **fiquem ligados** durante afundamentos e **ajudem a tensão**.
+- Modelos que não batem com a máquina real podem transformar um defeito pequeno num **apagão**.
+
+Para fechar a trilha, uma usina que cabe num sítio: <LinkAula id="m33-energia-eolica-e-hidreletrica/10-oficina-microcentral" />.
