@@ -20,15 +20,14 @@ import GridDay from '../../../lessons/m20/GridDay.tsx';
 
 Ao meio-dia a casa está vazia e o telhado produz a todo vapor. À noite todo mundo chega, liga o chuveiro e o telhado não produz nada. No sistema ligado à rede, chamado de **on-grid**, a rua resolve esse desencontro: recebe o que sobra de dia e devolve o que falta à noite.
 
-<Callout type="seguranca-rede">
-  A conexão à rede envolve o padrão de entrada e a rede da rua. Quem projeta, instala e pede a conexão é profissional habilitado. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
-  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
-  um eletricista habilitado se não tiver segurança.
-</Callout>
-
 ## Para onde vai cada quilowatt-hora
 
-A energia gerada tem dois destinos. A parte usada na hora, o **autoconsumo**, nem passa pelo medidor. O resto é **injetado** na rede. O que a casa puxa quando o sol não basta é contado em separado. Por isso a distribuidora troca o medidor por um **bidirecional**, que registra os dois sentidos.
+A energia gerada tem dois destinos:
+
+- a parte usada na hora, o **autoconsumo**, vai direto para os aparelhos e nem passa pelo medidor;
+- o resto é **injetado** na rede.
+
+O que a casa puxa quando o sol não basta é contado em separado. Por isso a distribuidora troca o medidor por um **bidirecional**, que registra os dois sentidos.
 
 O que foi injetado vira **crédito** em kWh e abate o consumo do mesmo mês ou dos próximos, por até 60 meses. Não vira dinheiro na conta bancária.
 
@@ -43,42 +42,65 @@ A tarifa que você paga tem várias parcelas. Uma delas, o <Term id="fio-b">Fio 
 | 2027 | 75 % |
 | 2028 | 90 % |
 
-Sistemas pedidos até aquela data mantêm a regra antiga até 2045. Depois de 2028, a forma de cobrança segue a regulamentação da ANEEL, que vale conferir antes de fechar negócio (dados conferidos em dezembro de 2026). Sistemas de até 75 kW, como o de uma casa, são **microgeração**.
+Sistemas pedidos até aquela data mantêm a regra antiga até 2045. Depois de 2028, a forma de cobrança segue a regulamentação da ANEEL, que vale conferir antes de fechar negócio (dados conferidos em dezembro de 2026). Essas regras valem para a **microgeração**, sistemas de até 75 kW, como o de uma casa.
 
-Na prática, a energia consumida na hora vale mais que a injetada: sobre ela não há Fio B. Ligar a máquina de lavar ou a bomba da piscina de dia melhora a conta.
+<Callout type="dica">
+  A energia consumida na hora vale mais que a injetada, porque sobre ela não há Fio B. Ligar a máquina de
+  lavar ou a bomba da piscina de dia melhora a conta.
+</Callout>
 
 ## Explore: um dia e um mês
 
 <GridDay client:visible />
 
-1. Com oito painéis, compare o usado na hora, o enviado e o puxado. A maior parte da geração vai para a rede.
-2. Note a conta: sem painéis, cerca de R$ 297; com eles, o mínimo de R$ 50. O custo de disponibilidade cobre o Fio B deste exemplo.
-3. Reduza para 4 painéis e veja a conta voltar a subir.
-4. Marque **Faltou energia na rua**.
+1. Com oito painéis, compare o usado na hora, o enviado e o puxado. Dos 10 kWh gerados no dia, só 3,9 kWh são usados na hora; 6,2 kWh vão para a rede.
+2. Note a conta: sem painéis, cerca de R$ 297; com eles, o mínimo de R$ 50. Neste exemplo, o Fio B dá menos que o custo de disponibilidade, e a conta simplificada cobra o maior dos dois.
+3. Reduza para 4 painéis. A conta volta a subir, para cerca de R$ 156: agora a casa puxa mais do que injeta, e a diferença paga a tarifa cheia.
+4. Marque **Faltou energia na rua**. A geração vai a zero na hora, mesmo com sol. A próxima seção explica por quê.
 
 ## Anti-ilhamento: sem rua, sem solar
 
-Quando falta energia, o inversor on-grid desliga em instantes, mesmo com sol forte. A proteção se chama <Term id="anti-ilhamento">anti-ilhamento</Term>. O motivo é a vida do eletricista da distribuidora: ele desliga o trecho para consertar um cabo, e um telhado continuar injetando deixaria o cabo energizado. Se você quer luz no apagão, precisa de bateria e de um inversor **híbrido**, assunto da próxima aula. Um gerador ou inversor ligado numa tomada para "alimentar a casa" é perigoso e proibido.
+Quando falta energia, o inversor on-grid desliga em instantes, mesmo com sol forte. A proteção se chama <Term id="anti-ilhamento">anti-ilhamento</Term>, porque impede que a casa vire uma "ilha" energizada no meio de uma rede desligada. O motivo é a vida do eletricista da distribuidora: ele desliga o trecho para consertar um cabo, e um telhado que continuasse injetando deixaria esse cabo energizado. Se você quer luz no apagão, precisa de bateria e de um inversor **híbrido**, assunto da próxima aula. Um gerador ou inversor ligado numa tomada para "alimentar a casa" é perigoso e proibido.
 
 ## Da proposta à primeira geração
 
-1. **Visita técnica:** telhado, sombra, estrutura, quadro e <Term id="padrao-de-entrada">padrão de entrada</Term>.
-2. **Projeto** assinado por profissional habilitado, com ART ou TRT.
-3. **Pedido de conexão** à distribuidora, antes de ligar qualquer coisa.
-4. **Instalação**, com proteções CC e CA e aterramento.
-5. **Vistoria e troca do medidor.** Só depois disso o sistema pode injetar.
+Quem projeta, instala e pede a conexão é profissional habilitado. O seu papel é saber as etapas e cobrar cada uma:
+
+<Steps>
+  <Step title="Visita técnica">
+    Telhado, sombra, estrutura, quadro e <Term id="padrao-de-entrada">padrão de entrada</Term>.
+  </Step>
+  <Step title="Projeto">
+    Assinado por profissional habilitado, com ART ou TRT (o registro de responsabilidade técnica).
+  </Step>
+  <Step title="Pedido de conexão à distribuidora">
+    Feito antes de ligar qualquer coisa.
+  </Step>
+  <Step title="Instalação">
+    Com proteções CC e CA e aterramento.
+  </Step>
+  <Step title="Vistoria e troca do medidor">
+    Só depois disso o sistema pode injetar.
+  </Step>
+</Steps>
 
 Ligar antes da aprovação é irregular: o medidor antigo pode até somar a energia injetada como consumo.
 
 ## Exemplo resolvido: a conta de 2026
 
-A casa puxa 181 kWh e injeta 185 kWh no mês. Compensam-se 181 kWh. Com o Fio B de exemplo, R$ 0,30 por kWh, e 60 %:
+**Dados:** a casa dos oito painéis puxa 181 kWh e injeta 185 kWh no mês. Ligação bifásica, tarifa de exemplo de R$ 1,00 por kWh, Fio B de exemplo de R$ 0,30 por kWh, cobrado a 60 % em 2026.
+
+1. **Energia compensada:** o menor dos dois, 181 kWh.
+2. **Fio B sobre ela:**
 
 $$
 181 \times 0{,}30 \times 0{,}6 \approx 32{,}60 \text{ reais}
 $$
 
-Como o custo de disponibilidade da ligação bifásica, $50 \times 1{,}00 = 50$ reais, é maior, a conta fica em R$ 50, fora impostos e iluminação pública. Os 4 kWh que sobraram viram crédito. Os valores de tarifa e Fio B são de exemplo: use os da sua distribuidora.
+3. **Custo de disponibilidade:** $50 \times 1{,}00 = 50$ reais.
+4. **Conta:** nesta conta simplificada vale o maior dos dois, R$ 50, fora impostos e iluminação pública. Os 4 kWh que sobraram viram crédito.
+
+**Conferência:** é a mesma conta de R$ 50 que a figura mostra com oito painéis em 2026. Os valores de tarifa e Fio B são de exemplo: use os da sua distribuidora.
 
 <DeepDive title="Créditos, outras unidades e outros modelos">
   Os créditos podem abater a conta de **outra unidade** do mesmo titular atendida pela mesma distribuidora, o chamado **autoconsumo remoto**: o telhado de uma casa de praia paga parte da conta do apartamento. Há também a **geração compartilhada**, em que várias pessoas se juntam numa cooperativa, consórcio ou associação e dividem a energia de uma usina. É o que está por trás de anúncios de "energia solar por assinatura", sem nada no seu telhado. Nesses casos vale ler o contrato: desconto prometido sobre qual parte da conta, prazo de fidelidade e o que acontece se a usina gerar menos.
@@ -106,8 +128,10 @@ Como o custo de disponibilidade da ligação bifásica, $50 \times 1{,}00 = 50$ 
   questions={[
     { type: 'numerica', prompt: 'No mês você puxou 200 kWh e injetou 150 kWh, sem créditos anteriores. Quantos kWh ficam sem compensação?', answer: 50, tolerance: 0.02, unit: 'kWh', explanation: '200 − 150 = 50 kWh, cobrados pela tarifa cheia.' },
     { type: 'numerica', prompt: 'Qual a fração do Fio B cobrada em 2027, em %, para um sistema pedido em 2024?', answer: 75, tolerance: 0.001, unit: '%', explanation: 'Em 2027 cobram-se 75 %.' },
-    { type: 'vf', prompt: 'Um sistema on-grid comum, sem bateria, mantém a casa acesa num apagão de dia.', answer: false, explanation: 'O anti-ilhamento desliga o inversor quando a rede some.' },
+    { type: 'numerica', prompt: 'No mês foram compensados 200 kWh. O Fio B é de R$ 0,30 por kWh e, no ano, cobra-se 60 % dele. Quanto o Fio B soma na conta, em reais?', answer: 36, tolerance: 0.02, unit: 'R$', explanation: '200 × 0,30 × 0,6 = R$ 36. Se o custo de disponibilidade for maior, vale ele.' },
+    { type: 'vf', prompt: 'Um sistema on-grid comum, sem bateria, mantém a casa acesa num apagão de dia.', answer: false, explanation: 'O anti-ilhamento desliga o inversor quando a rede some, para não energizar o cabo em que o eletricista da distribuidora vai trabalhar.' },
     { type: 'multipla', prompt: 'Qual energia costuma valer mais para quem tem um sistema novo?', options: [{ text: 'A consumida na hora em que é gerada', correct: true, feedback: 'Isso: ela não paga Fio B.' }, { text: 'A injetada ao meio-dia', feedback: 'Ela paga parte do Fio B quando é compensada.' }, { text: 'A puxada à noite', feedback: 'Essa é a que se paga ou se compensa.' }] },
+    { type: 'multipla', prompt: 'O sistema está instalado, mas a distribuidora ainda não fez a vistoria. O que fazer?', options: [{ text: 'Esperar a vistoria e a troca do medidor para ligar', correct: true, feedback: 'Isso: injetar antes da aprovação é irregular e o medidor antigo pode contar errado.' }, { text: 'Ligar para ir acumulando créditos', feedback: 'Sem medidor bidirecional, a energia injetada não vira crédito e pode até ser somada como consumo.' }, { text: 'Ligar só nos fins de semana', feedback: 'A regra não muda com o dia: só depois da aprovação.' }] },
   ]}
 />
 
