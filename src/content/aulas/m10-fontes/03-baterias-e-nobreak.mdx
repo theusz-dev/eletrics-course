@@ -36,7 +36,7 @@ import CargaLitio from '../../../lessons/m10/figures/CargaLitio.astro';
 import NobreakBlocos from '../../../lessons/m10/figures/NobreakBlocos.astro';
 import OndaNobreak from '../../../lessons/m10/figures/OndaNobreak.astro';
 
-Falta luz às dez da noite, e o portão da garagem não abre. A central tem uma bateria de backup, que devia aguentar horas, mas ela durou dez minutos. No escritório, o nobreak do computador começa a apitar e desliga tudo antes de dar tempo de salvar o arquivo, embora a caixa prometesse "600 VA". As duas histórias têm a mesma explicação: a conta simples de capacidade dividida por corrente esconde perdas que dobram ou triplicam o consumo real, e a bateria envelhece sem avisar.
+Falta luz às dez da noite, e o portão da garagem não abre. A central tem uma bateria de backup, que devia aguentar horas, mas durou dez minutos. No escritório, o nobreak do computador começa a apitar e desliga tudo antes de dar tempo de salvar o arquivo, embora a caixa prometesse "600 VA". As duas histórias têm a mesma explicação. A conta simples, capacidade dividida por corrente, esconde perdas que dobram ou triplicam o consumo real. E a bateria envelhece sem avisar.
 
 Nesta aula você vai conhecer as baterias que aparecem no dia a dia, aprender a carregá-las e a calcular quanto tempo elas seguram uma carga de verdade.
 
@@ -46,10 +46,12 @@ Uma <Term id="bateria">bateria</Term> guarda energia numa reação química reve
 
 Duas famílias dominam o que você vai encontrar:
 
-| Química | Tensão por célula | Onde aparece | Pontos fortes | Cuidados |
-|---------|-------------------|--------------|---------------|----------|
-| Chumbo-ácido | 2 V (12 V com seis células) | Carro, moto, portão, alarme, nobreak, cerca elétrica | Barata, aguenta ficar carregada anos, fácil de carregar | Pesada; morre se ficar descarregada; solta gás na sobrecarga |
-| Íon de lítio | 3,6 a 3,7 V nominal, 4,2 V cheia (típico) | Celular, notebook, power bank, ferramenta sem fio, patinete | Leve, guarda muita energia, muitos ciclos | Precisa de circuito de proteção; pega fogo se perfurada, em curto ou sobrecarregada |
+| Item | Chumbo-ácido | Íon de lítio |
+|---|---|---|
+| Tensão por célula | 2 V (12 V com seis células) | 3,6 a 3,7 V nominal, 4,2 V cheia (típico) |
+| Onde aparece | Carro, moto, portão, alarme, nobreak, cerca elétrica | Celular, notebook, power bank, ferramenta sem fio, patinete |
+| Pontos fortes | Barata, aguenta ficar carregada anos, fácil de carregar | Leve, guarda muita energia, muitos ciclos |
+| Cuidados | Pesada; morre se ficar descarregada; solta gás na sobrecarga | Precisa de circuito de proteção; pega fogo se perfurada, em curto ou sobrecarregada |
 
 Há variações. Entre as de chumbo, a de carro tem o eletrólito líquido e solta gás pela tampa; a **selada** (em inglês, VRLA), de portões, alarmes e nobreaks, tem o eletrólito absorvido numa manta de fibra de vidro (AGM) e uma válvula que só abre em emergência. Entre as de lítio, a de **lítio-ferro-fosfato** (LiFePO4), de 3,2 V por célula, é mais segura e dura mais, e aparece em sistemas solares e em substitutas de baterias de chumbo. As pilhas recarregáveis AA e AAA são de níquel-hidreto metálico, com 1,2 V por célula.
 
@@ -62,7 +64,7 @@ Há variações. Entre as de chumbo, a de carro tem o eletrólito líquido e sol
   caption="A bateria selada de 12 V e 7 Ah, a do portão e do nobreak. No corte, as seis células de 2 V em série, com as placas positivas, as negativas e os separadores de fibra de vidro."
 />
 
-O rótulo da bateria selada traz quase tudo de que você precisa: tensão, capacidade (normalmente medida numa descarga de 20 horas), a tensão de carga em **uso em ciclo** e em **flutuação** (*stand-by*) e a corrente inicial máxima de carga. Os valores do modelo 3D são os típicos de uma bateria de 12 V e 7 Ah.
+O rótulo da bateria selada traz quase tudo de que você precisa: tensão, capacidade em <Term id="ampere-hora">ampères-hora</Term> (normalmente medida numa descarga de 20 horas), a tensão de carga em **uso em ciclo** e em **flutuação** (*stand-by*) e a corrente inicial máxima de carga. Os valores do modelo 3D são os típicos de uma bateria de 12 V e 7 Ah.
 
 ## Carregar do jeito certo
 
@@ -77,27 +79,33 @@ A central do portão faz exatamente isso: a fonte de 13,8 V alimenta a placa e m
 
 <Simulation circuit="m10/bateria-backup" instruments={['multimetro']} />
 
+Nesta simulação, a fonte de 13,8 V da central alimenta a carga e, ao mesmo tempo, carrega a bateria. Faça três testes:
+
 1. Com a rede ligada e a central em espera, leia as três correntes. Para onde vai a corrente da fonte?
 2. Abra a chave da rede. A tensão na carga cai a zero em algum momento? Quem alimenta a carga agora?
 3. Escolha o motor abrindo o portão, com a rede ligada e depois sem rede.
 
-Com a rede, a fonte entrega 0,59 A: 0,06 A para a central, pelo diodo D1, e 0,53 A para carregar a bateria, pelo resistor de 2,2 Ω. A corrente da bateria aparece negativa porque está **entrando** nela. A carga recebe 13,1 V, e o diodo D2 fica reverso. Sem rede, D2 conduz e a bateria assume na hora, sem interrupção: a carga cai para 11,9 V, a queda do diodo abaixo da bateria. Com o motor, a carga vai a 3 A; com a rede, a fonte segura tudo e a bateria continua carregando; sem rede, a bateria entrega 2,7 A, e a tensão na carga cai para 11,5 V por causa da resistência interna e do diodo.
+**Com rede.** A fonte entrega 0,59 A: 0,06 A para a central, pelo diodo D1, e 0,53 A para carregar a bateria, pelo resistor de 2,2 Ω. A corrente da bateria aparece negativa porque está **entrando** nela. A carga recebe 13,1 V, e o diodo D2 fica reverso.
 
-O resistor de carga é um jeito simples de limitar a corrente: ela cai sozinha conforme a bateria enche e a tensão dela sobe. Na simulação, a bateria está meio carregada (12,6 V); cheia, perto de 13,6 V, quase não receberia corrente.
+**Sem rede.** D2 conduz e a bateria assume na hora, sem interrupção. A carga cai para 11,9 V, a queda do diodo abaixo da bateria.
+
+**Com o motor.** A carga vai a 3 A. Com a rede, a fonte segura tudo e a bateria continua carregando. Sem rede, a bateria entrega 2,7 A, e a tensão na carga cai para 11,5 V por causa da resistência interna e do diodo.
+
+O resistor de carga é um jeito simples de limitar a corrente. Na simulação, a bateria é uma fonte fixa de 12,6 V com resistência interna, então a corrente de carga não muda. Numa bateria real, a tensão sobe conforme ela enche, e a corrente pelo resistor cai sozinha: perto da tensão da fonte, quase não entra mais corrente.
 
 ### Lítio: corrente constante, depois tensão constante
 
-Uma célula de lítio se carrega em duas etapas: primeiro com **corrente constante**, até a tensão chegar a 4,2 V (típico; algumas químicas usam 4,35 V ou outro valor); depois com **tensão constante** em 4,2 V, enquanto a corrente vai caindo. Quando a corrente cai abaixo de uma fração da inicial, o carregador desliga. A diferença para o chumbo é que a célula de lítio **não aceita flutuação nem um pouco de sobretensão**: passar do limite degrada a célula e pode iniciar um superaquecimento que se alimenta sozinho.
+Uma célula de lítio se carrega em duas etapas (a <Term id="carga-cc-cv">carga CC-CV</Term>): primeiro com **corrente constante**, até a tensão chegar a 4,2 V (típico; algumas químicas usam 4,35 V ou outro valor); depois com **tensão constante** em 4,2 V, enquanto a corrente vai caindo. Quando a corrente cai abaixo de uma fração da inicial, o carregador desliga. A diferença para o chumbo é que a célula de lítio **não aceita flutuação nem um pouco de sobretensão**: passar do limite degrada a célula e pode iniciar um superaquecimento que se alimenta sozinho.
 
 <Figure caption="Figura 1. A carga de uma célula de lítio (valores típicos). Na primeira etapa, a corrente é constante e a tensão sobe; ao chegar em 4,2 V, a tensão fica fixa e a corrente cai. A carga termina quando a corrente fica pequena." alt="Gráfico com o tempo no eixo horizontal. Uma linha de tensão sobe de 3,0 V até 4,2 V na primeira metade e depois fica reta em 4,2 V. Uma linha de corrente fica reta no alto durante a primeira metade e depois cai em curva até perto de zero. Duas faixas no fundo nomeiam as etapas: corrente constante e tensão constante. Uma marca no fim indica que o carregador desliga.">
   <CargaLitio />
 </Figure>
 
-Por isso toda bateria de lítio tem um **circuito de proteção** (em inglês, BMS), que corta a carga acima da tensão máxima, a descarga abaixo da mínima (perto de 2,5 a 3,0 V por célula, típico), o curto e o excesso de corrente. Nas baterias com várias células em série, como as de patinete e de ferramenta, ele também equilibra as células.
+Por isso toda bateria de lítio tem um **circuito de proteção** (em inglês, <Term id="bms">BMS</Term>), que corta a carga acima da tensão máxima, a descarga abaixo da mínima (perto de 2,5 a 3,0 V por célula, típico), o curto e o excesso de corrente. Nas baterias com várias células em série, como as de patinete e de ferramenta, ele também equilibra as células.
 
 ### Por que não descarregar até o fim
 
-Uma bateria de chumbo que fica descarregada forma cristais de sulfato nas placas, que endurecem e não se desfazem mais na carga. Uma semana parada vazia já tira parte da capacidade para sempre. Além disso, cada descarga profunda gasta a bateria: ela aguenta muito mais ciclos descarregando até a metade do que até o fim. Na prática, quem projeta um backup conta com no máximo 50 % da capacidade de uma bateria de chumbo, ou 80 % em emergências raras. Esse número se chama **profundidade de descarga**.
+Uma bateria de chumbo que fica descarregada forma cristais de sulfato nas placas, que endurecem e não se desfazem mais na carga. Uma semana parada vazia já tira parte da capacidade para sempre. Além disso, cada descarga profunda gasta a bateria: ela aguenta muito mais ciclos descarregando até a metade do que até o fim. Na prática, quem projeta um backup conta com no máximo 50 % da capacidade de uma bateria de chumbo, ou 80 % em emergências raras. Esse número se chama <Term id="profundidade-de-descarga">profundidade de descarga</Term>.
 
 ## Quanto tempo a bateria segura
 
@@ -121,11 +129,40 @@ em que $C$ é a capacidade do rótulo (Ah), $H$ as horas em que ela foi medida (
 
 <AutonomiaBateria client:visible />
 
+Use a calculadora para três casos:
+
 1. No caso do portão, com os valores iniciais (central em espera com 60 mA e quatro manobras de 15 segundos por hora com 5 A), compare a estimativa com a conta simples.
 2. Zere as manobras. Quanto tempo a central fica em espera?
 3. Mude para o nobreak, com 120 W de aparelhos (um computador e o roteador) e uma bateria de 7 Ah. Quanto tempo dá para descarregar até 80 %?
 
-No portão, a conta simples dá 49 horas; a estimativa, 19 horas. Uma manobra gasta $5 \times 15 / 3.600 \approx 0{,}021\ \text{Ah}$, o mesmo que 21 minutos de espera. Sem manobras, a central fica 58 horas em espera, usando metade da bateria. No nobreak, a bateria fornece $120 / (12 \times 0{,}85) \approx 11{,}8\ \text{A}$: mais de 30 vezes a corrente das 20 horas. A conta simples, com a energia do rótulo ($12 \times 7 = 84\ \text{Wh}$), daria 42 minutos; a estimativa dá 17 minutos até 80 %. Com uma bateria velha, menos ainda.
+**Portão.** A conta simples dá 49 horas; a estimativa, 19 horas, menos da metade. Sem manobras, a central fica 58 horas em espera, usando metade da bateria. O exemplo abaixo refaz essa conta à mão.
+
+**Nobreak.** A bateria fornece $120 / (12 \times 0{,}85) \approx 11{,}8\ \text{A}$, mais de 30 vezes a corrente das 20 horas. A conta simples, com a energia do rótulo ($12 \times 7 = 84\ \text{Wh}$), daria 42 minutos; a estimativa dá 17 minutos até 80 %. Com uma bateria velha, menos ainda.
+
+## Exemplo resolvido: a bateria do portão
+
+Quanto tempo a bateria segura o portão numa falta de energia? Os dados, os mesmos da calculadora:
+
+- bateria selada de 12 V e 7 Ah, usada até 50 %;
+- central em espera: 60 mA;
+- motor: 5 A, em quatro manobras de 15 segundos por hora;
+- expoente de Peukert: 1,15 (típico).
+
+**Passo 1: quanto tempo o motor trabalha.** Quatro manobras de 15 s dão 60 s por hora, ou $60 / 3.600 \approx 1{,}7\ \%$ do tempo. Cada manobra gasta $5 \times 15 / 3.600 \approx 0{,}021\ \text{Ah}$, o mesmo que 21 minutos de espera.
+
+**Passo 2: a corrente média e a conta simples.** A média é $0{,}06 \times 0{,}983 + 5 \times 0{,}017 \approx 0{,}142\ \text{A}$. A conta simples dá $7 / 0{,}142 \approx 49\ \text{h}$.
+
+**Passo 3: a corrente efetiva do motor.** A corrente das 20 horas é $7 / 20 = 0{,}35\ \text{A}$. Os 5 A do motor passam muito disso e, por Peukert, gastam a bateria como 7,45 A (a conta está no quadro "A conta com Peukert", acima). A central, com 60 mA, fica abaixo dos 0,35 A e não sofre esse efeito.
+
+**Passo 4: a média efetiva.** $0{,}06 \times 0{,}983 + 7{,}45 \times 0{,}017 \approx 0{,}183\ \text{A}$.
+
+**Passo 5: a autonomia.** Metade da bateria são 3,5 Ah:
+
+$$
+t = \frac{3{,}5\ \text{Ah}}{0{,}183\ \text{A}} \approx 19\ \text{h}
+$$
+
+**Conferência:** é o valor que a calculadora mostra. Repare que o motor trabalha menos de 2 % do tempo, mas responde por dois terços do consumo efetivo: $0{,}124$ dos $0{,}183\ \text{A}$.
 
 ## O nobreak por dentro
 
@@ -135,7 +172,9 @@ Um <Term id="nobreak">nobreak</Term> (em inglês, UPS) é um carregador, uma bat
   <NobreakBlocos />
 </Figure>
 
-Nos modelos de casa e escritório, com rede, os aparelhos recebem a própria tomada (às vezes com um ajuste de tensão), e o inversor fica parado. Quando a rede falta ou sai da faixa, o controle desliga o relé da rede e liga o inversor, em alguns milissegundos (típico). As fontes chaveadas dos computadores atravessam essa interrupção sem perceber, porque os capacitores delas seguram a saída por mais tempo que isso. Os nobreaks de servidores e equipamentos médicos (chamados de dupla conversão, ou *online*) passam a energia sempre pela bateria e pelo inversor, sem tempo nenhum de transferência.
+Nos modelos de casa e escritório, com rede, os aparelhos recebem a própria tomada (às vezes com um ajuste de tensão), e o inversor fica parado. Quando a rede falta ou sai da faixa, o controle desliga o relé da rede e liga o inversor, em alguns milissegundos (típico). As fontes chaveadas dos computadores atravessam essa interrupção sem perceber: os capacitores delas seguram a saída por mais tempo que isso.
+
+Os nobreaks de servidores e equipamentos médicos (chamados de dupla conversão, ou *online*) passam a energia sempre pela bateria e pelo inversor. Neles, não existe tempo de transferência.
 
 ### VA não é W
 
@@ -158,6 +197,10 @@ Um condomínio tem um automatizador com central de motor CC e bateria de backup 
 O teste certo é **com carga**. O técnico desliga o disjuntor da central, comanda o portão pela bateria e mede a tensão nos terminais dela durante a manobra. A tensão desaba para menos de 10 V, e a central desliga por subtensão. Bateria nova, data anotada na própria bateria com caneta, e a recomendação de trocá-la a cada três anos. No mesmo dia, ele confere a tensão de flutuação da central (13,7 V, dentro da faixa) para ter certeza de que a bateria nova não vai secar por sobrecarga.
 
 </RealCase>
+
+<Callout type="dica" title="Bateria se testa com carga">
+A tensão em repouso mostra quanta carga a bateria tem, não se ela ainda aguenta corrente. Meça os terminais durante o uso real: se a tensão desaba, a bateria acabou.
+</Callout>
 
 ## Erros comuns e segurança
 

@@ -37,13 +37,15 @@ import CelulaSolar from '../../../lessons/m10/figures/CelulaSolar.astro';
 import SistemaSolar from '../../../lessons/m10/figures/SistemaSolar.astro';
 import { getPoster } from '../../../three/catalog';
 
-Um vizinho instala painéis no telhado e a conta de luz cai para quase nada. Outro instala o mesmo tanto de painéis e reclama que gera um terço a menos do que o vendedor prometeu. A diferença, muitas vezes, é uma caixa d'água que faz sombra em uma fileira de painéis depois das três da tarde. Um painel solar não se comporta como uma bateria nem como uma tomada: ele é uma fonte que muda de tensão conforme a corrente que você tira dele, e uma sombra pequena pode derrubar boa parte da potência.
+Um vizinho instala painéis no telhado e a conta de luz cai para quase nada. Outro instala o mesmo tanto de painéis e reclama que gera um terço a menos do que o vendedor prometeu. A diferença, muitas vezes, é uma caixa d'água que faz sombra em uma fileira de painéis depois das três da tarde. Um painel solar não se comporta como uma bateria nem como uma tomada. Ele é uma fonte que muda de tensão conforme a corrente que você tira dele, e uma sombra pequena pode derrubar boa parte da potência.
 
 Nesta aula você vai ver como a célula gera energia, ler a curva que descreve o painel e entender o que o inversor faz para tirar dele o máximo.
 
 ## A célula: um diodo que recebe luz
 
-Uma <Term id="celula-fotovoltaica">célula solar</Term> é uma <Term id="juncao-pn">junção PN</Term> de silício, como a do diodo da <LinkAula id="m09-semicondutores/01-juncao-pn">aula sobre a junção PN</LinkAula>, mas larga e fina, com o lado N virado para o sol. Quando um fóton de luz é absorvido perto da junção, ele solta um elétron e deixa uma lacuna. O campo elétrico da camada de depleção separa os dois: o elétron vai para o lado N e a lacuna para o lado P. Ligando os dois lados por um fio, esses elétrons dão a volta pelo circuito. É uma corrente gerada pela luz.
+Uma <Term id="celula-fotovoltaica">célula solar</Term> é uma <Term id="juncao-pn">junção PN</Term> de silício, como a do diodo da <LinkAula id="m09-semicondutores/01-juncao-pn">aula sobre a junção PN</LinkAula>, mas larga e fina, com o lado N virado para o sol.
+
+Quando um fóton (um "grão" de luz) é absorvido perto da junção, ele solta um elétron e deixa uma <Term id="lacuna">lacuna</Term>. O campo elétrico da <Term id="camada-de-deplecao">camada de depleção</Term> separa os dois: o elétron vai para o lado N e a lacuna para o lado P. Ligando os dois lados por um fio, esses elétrons dão a volta pelo circuito. É uma corrente gerada pela luz.
 
 <Figure caption="Figura 1. Uma célula solar em corte. A luz entra pela face de cima, que tem uma camada antirreflexo e dedos finos de metal para recolher os elétrons. Perto da junção, cada fóton absorvido cria um par elétron-lacuna, que o campo da junção separa." alt="Corte de uma célula solar. Em cima, setas amarelas de luz descem até a célula. Abaixo delas, uma camada fina azul antirreflexo com três dedos de metal cinzentos. Abaixo, uma faixa fina tipo N e uma faixa grossa tipo P, separadas por uma linha tracejada marcada junção. Perto da junção, um par de bolinhas: um elétron que segue para cima, para o lado N, e uma lacuna que segue para baixo, para o lado P. Embaixo de tudo, o contato de metal traseiro. Um fio sai do dedo de cima, passa por uma lâmpada e volta ao contato de baixo.">
   <CelulaSolar />
@@ -72,15 +74,22 @@ Ligue um painel a uma carga variável, meça a tensão e a corrente para cada va
 - **Tensão em aberto (Voc).** Sem carga, a corrente é zero e a tensão é a maior possível, 40,6 V.
 - **Ponto de máxima potência.** Entre os dois, a potência (tensão vezes corrente) passa por um máximo: 33,7 V e 9,8 A, que dão 330 W. É o número que dá nome ao painel.
 
-À esquerda do joelho da curva, o painel se comporta como uma fonte de corrente: a corrente quase não muda, e a potência sobe com a tensão. À direita, os diodos das células começam a conduzir e roubam a corrente, que despenca. O máximo fica no joelho. Os valores da etiqueta valem para a **condição padrão de teste** (STC, em inglês): 1.000 W/m², 25 °C nas células. No telhado, as condições quase nunca são essas.
+À esquerda do joelho da curva, o painel se comporta como uma fonte de corrente: a corrente quase não muda, e a potência sobe com a tensão. À direita, os diodos das células começam a conduzir e roubam a corrente, que despenca. O máximo fica no joelho.
+
+Os valores da etiqueta valem para a **condição padrão de teste** (STC, em inglês): 1.000 W/m², 25 °C nas células. No telhado, as condições quase nunca são essas.
 
 <CurvaPainel client:visible poster={getPoster('solar-roof')} />
 
 ### Sol e calor
 
-Experimente o interativo. Com 500 W/m², a corrente de curto cai pela metade, para 5,2 A, enquanto a tensão em aberto quase não muda (39,3 V); a potência fica em 162 W, pouco menos da metade. A corrente acompanha a luz; a tensão, não.
+No interativo, comece pelos valores da etiqueta (1.000 W/m² e 25 °C) e faça dois testes:
 
-O calor faz o contrário: mexe na tensão. Cada grau a mais tira uns 0,3 % da tensão de uma célula de silício (típico). No verão, um painel ao sol chega a 60 °C, com o ar a 30 °C. A 60 °C, a tensão em aberto cai para 36,8 V e a potência para 293 W, 11 % a menos que na etiqueta. Por isso os painéis rendem melhor num dia frio e ensolarado do que num dia quente, e por isso se deixa um vão de ar embaixo deles.
+1. Baixe o sol para 500 W/m². O que acontece com a corrente de curto e com a tensão em aberto?
+2. Volte o sol para 1.000 W/m² e suba a temperatura das células para 60 °C. Quanto de potência se perde?
+
+**Menos sol.** Com 500 W/m², a corrente de curto cai pela metade, para 5,2 A, enquanto a tensão em aberto quase não muda (39,3 V). A potência fica em 162 W, pouco menos da metade. A corrente acompanha a luz; a tensão, não.
+
+**Mais calor.** O calor faz o contrário: mexe na tensão. Cada grau a mais tira uns 0,3 % da tensão de uma célula de silício (típico). No verão, um painel ao sol chega a 60 °C, com o ar a 30 °C. A 60 °C, a tensão em aberto cai para 36,8 V e a potência para 293 W, 11 % a menos que na etiqueta. Por isso os painéis rendem melhor num dia frio e ensolarado do que num dia quente, e por isso se deixa um vão de ar embaixo deles.
 
 ## O rastreador de máxima potência
 
@@ -96,9 +105,14 @@ Um painel é uma fileira de células em série, e numa ligação em série a cor
 
 Para evitar isso, a caixa de junção tem <Term id="diodo-de-bypass">diodos de bypass</Term>, geralmente três, cada um em paralelo com um grupo de 20 células. Quando um grupo fica fraco, o diodo dele conduz e a corrente das outras células contorna o grupo inteiro. Perde-se a potência daquele terço do painel, mas os outros dois terços seguem trabalhando na corrente cheia.
 
-No interativo, ponha 100 % de sombra numa célula. A máxima potência cai de 330 para 215 W, num ponto de 22 V: um dos três grupos foi contornado pelo diodo. Uma folha cobrindo 1,7 % da área do painel tirou 35 % da potência. Aparecem dois picos na curva de potência: o verdadeiro, em 22 V, e um falso, de 65 W, em 31,6 V. Um MPPT simples, que só sobe a ladeira mais próxima, pode ficar preso no pico menor; os inversores atuais varrem a curva de tempos em tempos para achar o maior.
+Volte o interativo para 1.000 W/m² e 25 °C e faça mais dois testes:
 
-Agora desmarque os diodos de bypass. A potência fica em 174 W, e a célula sombreada passa a dissipar perto de 150 W numa área do tamanho de uma mão. Com os diodos, ela dissipa uns 30 W, o que ainda esquenta, mas não destrói.
+1. Ponha 100 % de sombra numa célula. Quantos picos a curva de potência tem agora?
+2. Desmarque os diodos de bypass. O que o aviso do interativo diz?
+
+**Sombra com bypass.** A máxima potência cai de 330 para 215 W, num ponto de 22 V: um dos três grupos foi contornado pelo diodo. Uma folha cobrindo 1,7 % da área do painel tirou 35 % da potência. A curva de potência passa a ter dois picos: o verdadeiro, em 22 V, e um falso, de 65 W, em 31,6 V. Um MPPT simples, que só sobe a ladeira mais próxima, pode ficar preso no pico menor. Os inversores atuais varrem a curva de tempos em tempos para achar o maior.
+
+**Sombra sem bypass.** A potência fica em 174 W, e o aviso muda para ponto quente: a célula sombreada passa a dissipar perto de 150 W numa área do tamanho de uma mão. Com os diodos, ela dissipa uns 30 W, o que ainda esquenta, mas não destrói.
 
 <DeepDive title="Por que a sombra numa célula vale um grupo inteiro">
 
@@ -114,7 +128,7 @@ Em telhados com sombra em parte do dia, há duas saídas além de evitar a sombr
 
 ## O sistema completo
 
-Vários painéis em série formam uma **string**: dez painéis de 40 V somam 400 V em aberto. O inversor recebe essa tensão contínua, faz o MPPT e a transforma em tensão alternada de 127 ou 220 V, 60 Hz, como o <Term id="inversor">inversor</Term> do nobreak da <LinkAula id="m10-fontes/03-baterias-e-nobreak">aula anterior</LinkAula>, mas com onda senoidal limpa e sincronizada com a rede.
+Vários painéis em série formam uma <Term id="string-fotovoltaica">string</Term>: dez painéis de 40 V somam 400 V em aberto. O inversor recebe essa tensão contínua, faz o MPPT e a transforma em tensão alternada de 127 ou 220 V, 60 Hz, como o <Term id="inversor">inversor</Term> do nobreak da <LinkAula id="m10-fontes/03-baterias-e-nobreak">aula anterior</LinkAula>, mas com onda senoidal limpa e sincronizada com a rede.
 
 <Figure caption="Figura 2. Os dois tipos de sistema. No conectado à rede (on-grid), o inversor entrega a energia ao quadro da casa, e o que sobra volta para a rede pelo medidor bidirecional. No isolado (off-grid), um controlador de carga com MPPT carrega um banco de baterias, e um inversor alimenta a casa a partir delas." alt="Dois diagramas de blocos lado a lado. À esquerda, sistema conectado à rede: painéis ligam a um inversor, que liga ao quadro de distribuição da casa; o quadro liga às tomadas e a um medidor bidirecional, que liga à rede da rua. Setas mostram a energia indo da rede para a casa e da casa para a rede. À direita, sistema isolado: painéis ligam a um controlador de carga, que liga a um banco de baterias; as baterias ligam a um inversor, que alimenta as tomadas.">
   <SistemaSolar />
@@ -126,15 +140,32 @@ Vários painéis em série formam uma **string**: dez painéis de 40 V somam 400
 
 Um ponto surpreende muita gente: **o sistema on-grid comum desliga quando falta luz**, mesmo com sol forte. O inversor tem proteção <Term id="anti-ilhamento">anti-ilhamento</Term>: ao perceber que a rede sumiu, ele para de gerar em alguns décimos de segundo. Se não parasse, colocaria tensão nos fios da rua, onde um eletricista pode estar trabalhando achando que estão desligados. É a mesma regra do nobreak que nunca se liga numa tomada da casa.
 
-### Quantos painéis
+## Exemplo resolvido: quantos painéis
 
-A energia que um painel gera num dia depende de quantas **horas de sol pleno** (o sol do dia somado como se fosse 1.000 W/m² o tempo todo) o lugar recebe. Na maior parte do Brasil, a média fica entre 4 e 6 horas por dia (típico, varia com a região e a estação). Descontando calor, sujeira, fiação e inversor, conta-se uns 80 % do que a etiqueta promete:
+A energia que um painel gera num dia depende de quantas <Term id="horas-de-sol-pleno">horas de sol pleno</Term> o lugar recebe: o sol do dia somado como se fosse 1.000 W/m² o tempo todo. Na maior parte do Brasil, a média fica entre 4 e 6 horas por dia (típico, varia com a região e a estação).
+
+Os dados do exemplo:
+
+- casa que consome 200 kWh por mês;
+- painéis de 330 W;
+- 4,5 horas de sol pleno por dia;
+- rendimento de 80 %, descontando calor, sujeira, fiação e inversor.
+
+**Passo 1: a energia de um painel por dia.**
 
 $$
-E_\text{dia} = P_\text{painel} \times h_\text{sol} \times 0{,}8 = 330\ \text{W} \times 4{,}5\ \text{h} \times 0{,}8 \approx 1{,}2\ \text{kWh}
+\begin{aligned}
+E_\text{dia} &= P_\text{painel} \times h_\text{sol} \times 0{,}8 \\
+&= 330\ \text{W} \times 4{,}5\ \text{h} \times 0{,}8 \\
+&\approx 1{,}2\ \text{kWh}
+\end{aligned}
 $$
 
-Por mês, uns 36 kWh por painel. Uma casa que consome 200 kWh por mês precisa de 200 ÷ 36 ≈ 5,6, ou seja, seis painéis de 330 W, perto de 2 kW de pico. A conta serve para ter uma ordem de grandeza; o projeto real usa os dados de sol da cidade, a inclinação e a direção do telhado (no Brasil, voltado para o norte) e a sombra ao longo do ano.
+**Passo 2: por mês.** Em 30 dias, $1{,}2 \times 30 \approx 36\ \text{kWh}$ por painel.
+
+**Passo 3: quantos painéis.** $200 \div 36 \approx 5{,}6$: arredondando para cima, seis painéis de 330 W, perto de 2 kW de pico.
+
+**Conferência:** seis painéis geram $6 \times 36 = 216\ \text{kWh}$ por mês, um pouco acima dos 200 kWh. A conta dá a ordem de grandeza. O projeto real usa os dados de sol da cidade, a inclinação e a direção do telhado (no Brasil, voltado para o norte) e a sombra ao longo do ano.
 
 <RealCase title="A caixa d'água que roubava um terço da geração">
 
@@ -256,8 +287,7 @@ Qualquer painel com luz está gerando, e uma string de dez painéis tem perto de
 ## Resumo
 
 - A **célula solar** é uma junção PN que gera corrente com a luz: a corrente é proporcional à luz e à área, a tensão é de uns 0,6 a 0,7 V. O painel tem dezenas de células em série.
-- A **curva I×V** vai da corrente de curto (Isc) à tensão em aberto (Voc), e a potência máxima fica no joelho. A etiqueta vale para 1.000 W/m² e 25 °C.
-- Menos luz derruba a **corrente**; mais calor derruba a **tensão** (uns 11 % de potência a 60 °C).
+- A **curva I×V** vai da corrente de curto (Isc) à tensão em aberto (Voc), e a potência máxima fica no joelho. A etiqueta vale para 1.000 W/m² e 25 °C: menos luz derruba a **corrente**, mais calor derruba a **tensão**.
 - O **MPPT** é um conversor CC-CC que mantém o painel no ponto de máxima potência, que muda o tempo todo.
 - **Sombra** em uma célula derruba o grupo inteiro; os **diodos de bypass** limitam a perda e evitam o ponto quente. A sombra pode criar picos falsos na curva.
 - No sistema **on-grid**, o inversor entrega a energia à casa e à rede, e desliga quando a rede cai (anti-ilhamento). No **off-grid**, a energia passa por baterias.
