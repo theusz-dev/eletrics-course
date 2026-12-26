@@ -69,7 +69,23 @@ export default function Lavadora({ fault = 'nenhum' }: { fault?: WasherFault }) 
 
   useEffect(() => {
     if (!running) return;
-    const timer = setInterval(() => setM((now) => stepWasher(now, TICK, fault)), TICK * 1000);
+    // Follow the wall clock, not the number of callbacks: a busy page (3D, a slow
+    // phone or CI runner) delays the interval, and the cycle would run slower.
+    let last = performance.now();
+    let pending = 0;
+    const timer = setInterval(() => {
+      const now = performance.now();
+      pending += (now - last) / 1000;
+      last = now;
+      const steps = Math.min(50, Math.floor(pending / TICK + 1e-6));
+      pending = Math.min(pending - steps * TICK, TICK);
+      if (!steps) return;
+      setM((m0) => {
+        let m1 = m0;
+        for (let i = 0; i < steps; i++) m1 = stepWasher(m1, TICK, fault);
+        return m1;
+      });
+    }, TICK * 1000);
     return () => clearInterval(timer);
   }, [running, fault]);
 

@@ -1,0 +1,172 @@
+---
+titulo: 'A luz dentro do vidro: como a fibra funciona'
+modulo: m30-redes-e-fibra-optica
+ordem: 7
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar a reflexão interna total e o ângulo crítico
+  - Calcular o ângulo crítico e a abertura numérica de uma fibra
+  - Diferenciar fibra monomodo e multimodo
+  - Entender por que uma curva fechada faz a luz vazar
+prerequisitos:
+  - m13-sem-fio/01-ondas-eletromagneticas
+  - m30-redes-e-fibra-optica/01-como-a-internet-chega
+tags: [fibra óptica, reflexão interna total, ângulo crítico, abertura numérica, monomodo, atenuação, curvatura]
+seguranca: baixa-tensao
+---
+
+import RaioNaFibra from '../../../lessons/m30/RaioNaFibra.tsx';
+
+Um fio de vidro de 0,125 mm, mais fino que um fio de cabelo, leva a internet de centenas de casas por 20 quilômetros, e no fim ainda sobra luz. Ele faz a curva do poste, desce pela fachada e entra pela janela, e a luz vai junto, sem escapar. O segredo não está num espelho no vidro: está num ângulo.
+
+## A luz muda de rumo ao trocar de meio
+
+A luz anda mais devagar no vidro do que no ar. O **índice de refração** $n$ diz quantas vezes mais devagar: o ar tem $n \approx 1$; o vidro das fibras, perto de 1,46 a 1,48. Quando a luz passa de um meio para outro, ela muda de direção, e a lei de Snell diz quanto:
+
+$$
+n_1 \cdot \sin\theta_1 = n_2 \cdot \sin\theta_2
+$$
+
+onde $\theta_1$ e $\theta_2$ são os ângulos com a **normal**, a reta perpendicular à superfície, nos meios de índice $n_1$ e $n_2$. É o efeito do canudo que parece quebrado dentro do copo d'água.
+
+## Reflexão interna total
+
+Quando a luz vai do meio de índice maior para o de índice menor, ela se afasta da normal. Aumentando o ângulo, chega um ponto em que o raio de saída fica rente à superfície, a 90°. Esse é o **ângulo crítico** $\theta_c$:
+
+$$
+\sin\theta_c = \frac{n_2}{n_1}
+$$
+
+Acima dele, a luz não sai mais: reflete inteira de volta. É a <Term id="reflexao-interna-total">reflexão interna total</Term>, sem perda nenhuma, melhor que qualquer espelho. Você vê isso olhando de baixo para a superfície de uma piscina: de lado, ela vira um espelho.
+
+Uma <Term id="fibra-optica">fibra óptica</Term> tem duas camadas de vidro:
+
+- o **núcleo**, no centro, com índice um pouco maior;
+- a **casca**, em volta, com índice um pouco menor.
+
+A luz que entra quase paralela ao eixo bate na casca num ângulo grande, maior que o crítico, e fica presa no núcleo, ricocheteando por quilômetros. Por fora da casca vai um revestimento de acrilato, que protege o vidro, e depois a capa do cabo.
+
+<Model3D
+  part="fiber-drop-cable"
+  annotations
+  caption="Cabo drop plano, ampliado. Os dois tirantes amarelados aguentam a tração do vão até o poste; a fibra no centro tem 250 µm com o acrilato e 125 µm de vidro. O núcleo, de 9 µm, fica no centro do vidro."
+/>
+
+## O cone de aceitação
+
+Nem toda luz que chega na ponta fica presa. A luz que entra muito inclinada bate na casca abaixo do ângulo crítico e escapa logo. O maior ângulo de entrada, no ar, que ainda fica preso define o cone de aceitação, e o seno dele é a <Term id="abertura-numerica">abertura numérica</Term>:
+
+$$
+\text{NA} = \sin\theta_\text{máx} = \sqrt{n_1^2 - n_2^2}
+$$
+
+Quanto maior a diferença entre os índices, maior o cone e mais fácil pôr luz na fibra.
+
+## Explore: faça a luz fazer a curva
+
+<RaioNaFibra client:visible />
+
+A fibra do desenho tem núcleo com índice 1,48 e casca com 1,46, e o núcleo foi desenhado milhares de vezes mais grosso do que é.
+
+1. Com a curva bem aberta, aumente o ângulo de entrada até o raio escapar. Em que ângulo isso acontece? Confira com o "maior ângulo de entrada guiado".
+2. Volte para 8° e vá fechando a curva. Em que raio o raio de luz começa a escapar na curva?
+3. Observe a porcentagem que chega. Ela cai de repente ou aos poucos?
+
+**O que você deve ter visto.** Acima de uns 14°, o raio escapa logo no começo: está fora do cone de aceitação. Fechando a curva, a parede de fora "vira" na frente do raio, o ângulo com a normal diminui, passa do crítico, e a luz vaza. A perda cresce aos poucos: primeiro escapam os raios mais inclinados, depois os outros.
+
+## Monomodo e multimodo
+
+O modelo de raios é ótimo para entender a reflexão, mas as fibras de verdade têm um núcleo tão fino que a luz se comporta como onda:
+
+| | Multimodo | Monomodo |
+| --- | --- | --- |
+| Núcleo | 50 µm ou 62,5 µm | cerca de 9 µm |
+| Casca | 125 µm | 125 µm |
+| Luz | Vários caminhos ao mesmo tempo | Um só caminho |
+| Alcance típico | Centenas de metros | Dezenas de quilômetros |
+| Uso | Dentro de prédios e de data centers | Operadoras, internet nas casas |
+
+Na multimodo, os raios em zigue-zague e os quase retos chegam em tempos diferentes, e os pulsos se espalham: a velocidade cai com a distância. Na monomodo, o núcleo é tão fino que só cabe um jeito de a luz andar, e o pulso chega inteiro a 20 km. **A internet por fibra das casas é monomodo.** Nela, uma parte da luz anda pela casca, perto do núcleo, e uma curva apertada a faz vazar do mesmo jeito que no desenho.
+
+## Atenuação: por que infravermelho
+
+O vidro puro é muito transparente, mas não perfeito. A perda de uma fibra monomodo é dada em decibéis por quilômetro, e depende da cor da luz. Valores típicos:
+
+| Comprimento de onda | Perda típica | Uso no GPON |
+| --- | --- | --- |
+| 1310 nm | 0,35 dB/km | Subida, da ONU para a central |
+| 1490 nm | perto de 0,25 dB/km | Descida, da central para a ONU |
+| 1550 nm | 0,2 dB/km | Vídeo e redes longas |
+
+São todas infravermelhas, invisíveis, nas faixas em que o vidro perde menos. Para comparar: um cabo de par trançado perde dezenas de decibéis em 100 m nas frequências do gigabit.
+
+## Exemplo resolvido: os números da fibra do desenho
+
+Núcleo com $n_1 = 1{,}48$, casca com $n_2 = 1{,}46$.
+
+**1. Ângulo crítico.**
+
+$$
+\sin\theta_c = \frac{1{,}46}{1{,}48} = 0{,}9865 \quad\Rightarrow\quad \theta_c = 80{,}6^\circ
+$$
+
+A luz precisa bater na casca a mais de 80,6° da normal, ou seja, quase rente.
+
+**2. Abertura numérica.**
+
+$$
+\text{NA} = \sqrt{1{,}48^2 - 1{,}46^2} = \sqrt{2{,}1904 - 2{,}1316} = \sqrt{0{,}0588} = 0{,}24
+$$
+
+**3. Cone de aceitação.** $\theta_\text{máx} = \arcsin 0{,}24 = 14^\circ$. É o que o simulador mostra.
+
+**4. Perda em 20 km**, em 1310 nm: $20 \times 0{,}35 = 7\,\text{dB}$. Sobram $10^{-0{,}7} = 0{,}2$: um quinto da luz, depois de 20 km de vidro.
+
+<RealCase title="A fibra que parava de funcionar quando fechavam a janela">
+
+Numa casa, a internet caía sempre à noite. O técnico mediu a potência na ONU de dia: −21 dBm, normal. À noite, com a janela fechada, a mesma medida dava −29 dBm e a luz LOS acendia. O cabo drop entrava pela fresta da janela, e o caixilho fechado o dobrava em ângulo reto. Uma curva dessas faz a luz vazar. Uma passagem pela parede, com uma curva aberta, resolveu.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Dobrar o cabo em ângulo reto.** Respeite o raio mínimo de curvatura do cabo, que vem na especificação. As fibras "insensíveis à curvatura" (G.657) aguentam curvas bem mais fechadas que as comuns, mas também têm limite.
+- **Prender o drop com grampo apertado ou abraçadeira esmagando.** O esmagamento é uma série de microcurvas: perde luz do mesmo jeito.
+- **Olhar a ponta da fibra.** A luz é infravermelha, invisível, e o olho não pisca para ela. Nunca olhe para um conector ou fibra aberta, nem com lupa.
+- **Deixar cacos de fibra na bancada.** Pedaços de vidro de 0,125 mm entram na pele e são quase impossíveis de achar. Junte os restos num recipiente com tampa e trabalhe sobre uma superfície escura.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que prende a luz no núcleo da fibra?", options: [
+      { text: "Uma camada espelhada em volta do núcleo", feedback: "Não há espelho: a casca é vidro transparente." },
+      { text: "A reflexão interna total na fronteira com a casca, de índice menor", correct: true, feedback: "Acima do ângulo crítico, a luz reflete inteira." },
+      { text: "A capa preta do cabo", feedback: "A capa protege, mas a luz nem chega nela." },
+    ] },
+    { type: 'numerica', prompt: "Núcleo com índice 1,50 e casca com 1,47. Qual o ângulo crítico, em graus?", answer: 78.5, tolerance: 0.3, unit: "°", explanation: "sen θc = 1,47 / 1,50 = 0,98; θc = 78,5°." },
+    { type: 'numerica', prompt: "Qual a abertura numérica dessa fibra?", answer: 0.3, tolerance: 0.01, unit: "", explanation: "NA = √(1,50² − 1,47²) = √(2,25 − 2,1609) = √0,0891 = 0,30." },
+    { type: 'multipla', prompt: "Por que uma curva muito fechada faz a fibra perder luz?", options: [
+      { text: "Porque o vidro estica", feedback: "O vidro não precisa esticar para perder luz." },
+      { text: "Porque a luz passa a bater na parede abaixo do ângulo crítico e escapa", correct: true, feedback: "A parede de fora vira na frente da luz e o ângulo com a normal diminui." },
+      { text: "Porque o núcleo fica mais grosso", feedback: "O núcleo não muda." },
+    ] },
+    { type: 'multipla', prompt: "Que tipo de fibra leva a internet até as casas?", options: [
+      { text: "Multimodo, com núcleo de 50 µm", feedback: "Ela é usada em distâncias curtas, dentro de prédios." },
+      { text: "Monomodo, com núcleo de cerca de 9 µm", correct: true, feedback: "Só um caminho para a luz: o pulso chega inteiro a dezenas de quilômetros." },
+      { text: "Fibra de plástico", feedback: "Perde demais para essas distâncias." },
+    ] },
+    { type: 'numerica', prompt: "Quantos decibéis 12 km de fibra perdem em 1310 nm, a 0,35 dB/km?", answer: 4.2, tolerance: 0.05, unit: "dB", explanation: "12 × 0,35 = 4,2 dB." },
+  ]}
+/>
+
+## Resumo
+
+- A luz fica presa no **núcleo** pela **reflexão interna total**, porque a **casca** tem índice um pouco menor.
+- **Ângulo crítico:** $\sin\theta_c = n_2/n_1$. **Abertura numérica:** $\sqrt{n_1^2 - n_2^2}$.
+- A internet das casas usa fibra **monomodo** (núcleo de cerca de 9 µm, vidro de 125 µm), em **infravermelho** (1310 e 1490 nm).
+- A perda é pequena: cerca de **0,35 dB/km** em 1310 nm.
+- **Curvas fechadas e esmagamentos** fazem a luz vazar. **Nunca olhe** para a ponta de uma fibra.
+
+A seguir, como uma fibra atende dezenas de casas: <LinkAula id="m30-redes-e-fibra-optica/08-gpon-e-orcamento-de-potencia" />.
