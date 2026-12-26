@@ -19,7 +19,7 @@ seguranca: nenhum
 
 import Escalonamento from '../../../lessons/m35/Escalonamento.tsx';
 
-Entre 1990 e 2004, quem comprava um computador novo a cada dois ou três anos levava um processador com o dobro do clock: 33 MHz, 66 MHz, 200 MHz, 1 GHz, 3 GHz. Depois disso, o clock parou de subir. Um computador de hoje trabalha a 3 GHz a 5 GHz, como os de quinze anos atrás, mas é muitas vezes mais rápido. Os transistores continuaram encolhendo; o que mudou foi o que se faz com eles. Esta aula conta essa história, que explica a forma dos transistores de hoje.
+Entre 1990 e 2004, quem comprava um computador novo a cada dois ou três anos levava um processador com o dobro do <Term id="clock">clock</Term>: 33 MHz, 66 MHz, 200 MHz, 1 GHz, 3 GHz. Depois disso, o clock parou de subir. Um computador de hoje trabalha a 3 GHz a 5 GHz, como os de quinze anos atrás, mas é muitas vezes mais rápido. Os transistores continuaram encolhendo; o que mudou foi o que se faz com eles. Esta aula conta essa história, que explica a forma dos transistores de hoje.
 
 ## A lei de Moore
 
@@ -50,7 +50,13 @@ Cada geração, com $\kappa = \sqrt{2} \approx 1{,}4$ (as dimensões caem para 7
 
 Com a regra de Dennard, avance quatro gerações e veja a potência por área. Depois, mantendo as quatro gerações, escolha "Tensão travada, clock subindo". Por fim, escolha "Tensão e clock travados".
 
-**O que você deve ter visto.** Com Dennard, depois de quatro gerações os transistores são 16 vezes mais densos, o clock é 4 vezes maior e a potência por área continua a mesma: o chip de 50 W/cm² segue em 50 W/cm². Com a tensão travada e o clock subindo, a potência por área multiplica por 16: 800 W/cm², impossível de dissipar. Com a tensão e o clock travados, que é a situação de hoje, ela ainda cresce 4 vezes. É por isso que os chips atuais não podem ligar todos os transistores ao mesmo tempo no máximo.
+**O que você deve ter visto.**
+
+- **Dennard:** depois de quatro gerações, os transistores são 16 vezes mais densos, o clock é 4 vezes maior e a potência por área continua a mesma. O chip de 50 W/cm² segue em 50 W/cm².
+- **Tensão travada, clock subindo:** a potência por área multiplica por 16. São 800 W/cm², impossível de dissipar.
+- **Tensão e clock travados** (a situação de hoje): ela ainda cresce 4 vezes, para 200 W/cm².
+
+É por isso que os chips atuais não podem ligar todos os transistores ao mesmo tempo no máximo.
 
 ## Por que a tensão parou de cair
 
@@ -98,7 +104,10 @@ O primeiro microprocessador comercial, de 1971, tinha 2.300 transistores. Se a l
 Abaixo do limiar, os elétrons que passam da fonte para o canal são os que têm energia térmica suficiente para subir a barreira que a porta controla. A população de elétrons com energia acima de uma barreira $E$ cai como $e^{-E/kT}$, com $k$ a constante de Boltzmann e $T$ a temperatura absoluta. Na melhor das hipóteses, a porta baixa a barreira em $q\,\Delta V$ para cada $\Delta V$ aplicado, e a corrente sobe $e^{q\Delta V/kT}$ vezes. Para a corrente subir 10 vezes:
 
 $$
-\Delta V = \frac{kT}{q} \ln 10 \approx 0{,}0259\,\text{V} \times 2{,}303 \approx 60\,\text{mV}
+\begin{aligned}
+\Delta V &= \frac{kT}{q} \ln 10 \\
+&\approx 0{,}0259\,\text{V} \times 2{,}303 \approx 60\,\text{mV}
+\end{aligned}
 $$
 
 a 300 K. Transistores reais ficam um pouco acima disso, de 65 mV a 80 mV por década; o FinFET e a porta envolvente chegam mais perto dos 60 mV que o transistor plano. Ultrapassar esse limite exigiria um mecanismo de condução diferente, e é um dos temas mais pesquisados da área.
@@ -133,7 +142,7 @@ Um processador de notebook anuncia clock máximo de 5 GHz. Rodando um programa q
       { text: "Porque as baterias não forneciam menos tensão", feedback: "Reguladores fazem qualquer tensão; o limite está no transistor." },
       { text: "Por uma norma", feedback: "Não há norma: é física." },
     ] },
-    { type: 'numerica', prompt: "Para a corrente de um transistor desligado ser 10.000 vezes menor que a de ligado, quantos milivolts a porta precisa ficar abaixo do limiar, no mínimo, à temperatura ambiente?", answer: 240, tolerance: 5, unit: "mV", explanation: "10.000 são 4 décadas: 4 × 60 mV = 240 mV." },
+    { type: 'numerica', prompt: "Para a corrente de um transistor desligado ser 10.000 vezes menor que a de ligado, quantos milivolts a porta precisa ficar abaixo do limiar, no mínimo, à temperatura ambiente?", answer: 240, tolerance: 0.02, unit: "mV", explanation: "10.000 são 4 décadas: 4 × 60 mV = 240 mV." },
     { type: 'multipla', prompt: "Qual é a vantagem do FinFET sobre o transistor plano?", options: [
       { text: "A porta controla o canal por três lados e o transistor desliga melhor", correct: true, feedback: "Com canal curto, a porta plana perde o controle para o dreno." },
       { text: "Ele é mais fácil de fabricar", feedback: "É bem mais difícil." },
@@ -144,7 +153,7 @@ Um processador de notebook anuncia clock máximo de 5 GHz. Rodando um programa q
       { text: "O comprimento da porta", feedback: "Isso valia até os anos 1990." },
       { text: "A espessura do óxido", feedback: "O isolante de porta tem outra medida, e não dá nome à geração." },
     ] },
-    { type: 'numerica', prompt: "Com Dennard e κ = 1,4 por geração, quantas vezes mais transistores cabem na mesma área depois de 3 gerações? (use κ² = 2)", answer: 8, tolerance: 0.2, unit: "vezes", explanation: "Cada geração dobra a densidade: 2³ = 8." },
+    { type: 'numerica', prompt: "Com Dennard e κ = 1,4 por geração, quantas vezes mais transistores cabem na mesma área depois de 3 gerações? (use κ² = 2)", answer: 8, tolerance: 0, unit: "vezes", explanation: "Cada geração dobra a densidade: 2³ = 8." },
   ]}
 />
 

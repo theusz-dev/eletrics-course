@@ -32,7 +32,7 @@ O modelo abaixo é um transistor MOS de canal N de um chip, ampliado cerca de um
 
 De baixo para cima:
 
-- **Silício tipo P**, a base de tudo. Ele tem lacunas de sobra e quase nenhum elétron livre, como você viu na aula de <LinkAula id="m09-semicondutores/01-juncao-pn" />.
+- **Silício tipo P**, a base de tudo. Ele tem <Term id="lacuna">lacunas</Term> de sobra e quase nenhum elétron livre, como você viu na aula de <LinkAula id="m09-semicondutores/01-juncao-pn" />.
 - **Fonte e dreno**, duas ilhas de silício tipo N+ (o "mais" quer dizer dopagem forte), cheias de elétrons livres. Entre elas e o substrato há duas junções PN.
 - **Óxido de porta**, um isolante finíssimo. Nos transistores de hoje, o <Term id="oxido-de-porta">óxido de porta</Term> tem a espessura equivalente a cerca de 1 nm de óxido de silício: umas cinco camadas de átomos.
 - **Porta**, o eletrodo de comando, por cima do óxido. Por décadas foi de silício policristalino; hoje é de metal.
@@ -65,9 +65,19 @@ Em qualquer das duas situações, um dos transistores está desligado no caminho
 
 <Simulation circuit="m35/inversor-cmos" />
 
+Este inversor usa transistores maiores, como os de chips mais antigos: alimentação de 3,3 V e limiar de 0,7 V. O comportamento é o mesmo do transistor do modelo acima.
+
 Comece com 0 V na entrada e anote a saída e a corrente da alimentação. Depois leve a entrada a 3,3 V. Por fim, ponha a entrada exatamente no meio, 1,65 V, e veja a corrente. Experimente também 1,5 V e 1,8 V.
 
-**O que você deve ter visto.** Com 0 V na entrada, a saída fica em 3,3 V; com 3,3 V, em 0 V; e nos dois casos a corrente da alimentação é praticamente zero, alguns picoampères de fuga. Com 1,65 V, os dois transistores ficam em saturação ao mesmo tempo, a saída vai para o meio e passam cerca de 100 µA direto da alimentação ao terra. Com 1,5 V a saída já está em 2,9 V; com 1,8 V, em 0,4 V: a saída despenca numa faixa estreita de tensão na entrada. Essa virada brusca é o que deixa a lógica CMOS imune a ruído, com uma boa <Term id="margem-de-ruido">margem de ruído</Term>.
+**O que você deve ter visto.**
+
+- **0 V na entrada:** saída em 3,3 V.
+- **3,3 V na entrada:** saída em 0 V.
+- Nos dois extremos, a corrente da alimentação é praticamente zero: alguns picoampères de fuga.
+- **1,65 V na entrada:** os dois transistores conduzem ao mesmo tempo, a saída fica no meio e passam cerca de 98 µA direto da alimentação ao terra.
+- **1,5 V e 1,8 V:** a saída já está em 2,9 V e em 0,4 V.
+
+A saída despenca numa faixa estreita de tensão na entrada. Essa virada brusca deixa a lógica CMOS resistente a ruído, com uma boa <Term id="margem-de-ruido">margem de ruído</Term>.
 
 ## Onde vai a energia
 
@@ -83,7 +93,14 @@ $$
 P = \alpha \, N \, C \, V^2 f
 $$
 
-Repare no $V^2$: baixar a tensão de 1,2 V para 0,8 V corta a potência para menos da metade. É por isso que a alimentação dos processadores caiu de 5 V, nos anos 1980, para perto de 1 V hoje.
+Os símbolos: $\alpha$ é a fração que troca a cada ciclo (de 0 a 1), $N$ o número de transistores, $C$ a capacitância de cada um, $V$ a alimentação e $f$ o clock, em hertz.
+
+<Callout type="dica" title="O que pesa mais é a tensão">
+  A potência cresce com o quadrado da tensão. Baixar a alimentação de 1,2 V para 0,8 V corta a potência
+  para 44 % da original, menos da metade.
+</Callout>
+
+É por isso que a alimentação dos processadores caiu de 5 V, nos anos 1980, para perto de 1 V hoje.
 
 ## Exemplo resolvido: a potência de um processador
 
@@ -95,7 +112,9 @@ Um processador tem 10 bilhões de transistores. Cada um, com os fios que ele car
 
 **3. Potência.** $P = 3 \times 10^{17} \cdot 0{,}41 \times 10^{-15} \approx 122\,\text{W}$, a ordem de grandeza de um processador de computador de mesa trabalhando no máximo.
 
-**4. O que isso ensina.** Se 10 % dos transistores trocassem a cada ciclo, seriam 1.220 W, mais que um secador de cabelo num pedaço de silício do tamanho de um selo. Os chips só funcionam porque a maior parte deles fica parada a cada instante, e por isso todo chip moderno desliga o clock, e às vezes a alimentação, das partes que não estão em uso.
+**4. Conferência.** Refaça com as unidades: farads × volts² × (1/s) = joules por segundo = watts. E 122 W é o que um processador de mesa gasta no máximo, então a ordem de grandeza bate.
+
+**5. O que isso ensina.** Se 10 % dos transistores trocassem a cada ciclo, seriam 1.220 W, mais que um secador de cabelo num pedaço de silício do tamanho de um selo. Os chips só funcionam porque a maior parte deles fica parada a cada instante, e por isso todo chip moderno desliga o clock, e às vezes a alimentação, das partes que não estão em uso.
 
 <RealCase title="O celular que esquenta no jogo e não no WhatsApp">
 
@@ -124,7 +143,7 @@ Um celular parado na tela de mensagens fica frio; no meio de um jogo, a parte de
       { text: "Porque a tensão é baixa", feedback: "A tensão não importa: com um resistor de carga no lugar do canal P, ele consumiria." },
       { text: "Porque os transistores são pequenos", feedback: "Mesmo com transistores grandes, o CMOS parado não consome." },
     ] },
-    { type: 'numerica', prompt: "Na simulação, quantos microampères passam pela alimentação com 1,65 V na entrada?", answer: 98, tolerance: 8, unit: "µA", explanation: "Com os dois transistores em saturação, passam cerca de 98 µA." },
+    { type: 'numerica', prompt: "Na simulação, quantos microampères passam pela alimentação com 1,65 V na entrada?", answer: 98, tolerance: 0.05, unit: "µA", explanation: "Com 1,65 V na entrada, os dois transistores conduzem juntos e passam cerca de 98 µA da alimentação ao terra. Nos extremos (0 V ou 3,3 V), a corrente cai para picoampères." },
     { type: 'numerica', prompt: "Uma capacitância de 2 fF sobe e desce com 0,8 V de alimentação. Quanta energia vira calor, em femtojoules?", answer: 1.28, tolerance: 0.02, unit: "fJ", explanation: "2 fF × 0,8² = 2 × 0,64 = 1,28 fJ." },
     { type: 'multipla', prompt: "Baixar a alimentação de um chip de 1,2 V para 0,8 V, com o resto igual, faz a potência dinâmica:", options: [
       { text: "Cair para 44 % da original", correct: true, feedback: "(0,8 / 1,2)² = 0,44." },

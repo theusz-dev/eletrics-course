@@ -29,10 +29,12 @@ Não dá para fabricar um chip em casa: as aulas anteriores mostraram por quê. 
 
 ## Portas com mais de uma entrada
 
-O inversor tem um transistor em cima (canal P, para a alimentação) e um embaixo (canal N, para o terra). Uma porta com duas entradas, A e B, tem dois de cada, e a pergunta é como ligá-los. Há duas regras simples:
+O inversor tem um transistor em cima (canal P, para a alimentação) e um embaixo (canal N, para o terra). Uma porta com duas entradas, A e B, tem dois de cada, e a pergunta é como ligá-los. Pense em dois interruptores numa lâmpada:
 
 - Transistores **em série** conduzem só se os dois estiverem ligados: é um "E".
 - Transistores **em paralelo** conduzem se qualquer um estiver ligado: é um "OU".
+
+A comparação com interruptores para aqui: o transistor não é um contato perfeito, e o "ligado" dele depende da tensão na porta.
 
 Lembre que o canal N liga com 1 na porta e o canal P liga com 0. Numa porta CMOS correta, para cada combinação de entradas, **exatamente uma** das duas redes conduz: a de cima puxa a saída para 1, a de baixo puxa para 0. Se as duas conduzirem juntas, é curto da alimentação ao terra; se nenhuma conduzir, a saída fica solta.
 
@@ -52,7 +54,7 @@ Passe pelas quatro combinações das entradas e confira a saída e a corrente da
 
 **O que você deve ter visto.** A saída fica em 3,3 V em três combinações e cai a 0 V só com A = 1 e B = 1, quando os dois canais N em série conduzem. Em nenhuma combinação parada passa corrente da alimentação ao terra: alguns picoampères de fuga, como no inversor. Note que, com A = 1 e B = 0, o canal N de cima está ligado, mas o de baixo está desligado e interrompe o caminho.
 
-A preferência dos projetistas pela NAND tem um motivo físico. Os elétrons, que conduzem no canal N, andam umas duas vezes mais fácil que as lacunas, que conduzem no canal P. Na NAND, os transistores em série, que somam resistência, são os de canal N, os mais rápidos. Na NOR, são os de canal P, os mais lentos, e eles precisam ser desenhados mais largos para compensar. Por isso, nas bibliotecas de células, a NAND é menor e mais rápida que a NOR.
+A preferência dos projetistas pela NAND tem um motivo físico. Os elétrons, que conduzem no canal N, andam duas a três vezes mais fácil que as lacunas, que conduzem no canal P. Na NAND, os transistores em série, que somam resistência, são os de canal N, os mais rápidos. Na NOR, são os de canal P, os mais lentos, e eles precisam ser desenhados mais largos para compensar. Por isso, nas bibliotecas de células, a NAND é menor e mais rápida que a NOR.
 
 ## A oficina
 
@@ -64,9 +66,15 @@ Agora com chips de verdade: um 4069, com seis inversores, e um 4011, com quatro 
 
 Na montagem do 4069 com 5 V, uma pessoa anotou a saída para cada tensão na entrada:
 
-| Entrada | 0 V | 1,0 V | 2,0 V | 2,5 V | 3,0 V | 4,0 V | 5,0 V |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Saída | 5,0 V | 4,9 V | 4,3 V | 2,4 V | 0,6 V | 0,1 V | 0,0 V |
+| Entrada | Saída |
+| --- | --- |
+| 0 V | 5,0 V |
+| 1,0 V | 4,9 V |
+| 2,0 V | 4,3 V |
+| 2,5 V | 2,4 V |
+| 3,0 V | 0,6 V |
+| 4,0 V | 0,1 V |
+| 5,0 V | 0,0 V |
 
 O que dá para tirar dessa tabela?
 
@@ -74,7 +82,7 @@ O que dá para tirar dessa tabela?
 
 **2. O ponto de virada.** A saída passa pela metade da alimentação, 2,5 V, com a entrada perto de 2,5 V. Os dois transistores do par são equilibrados.
 
-**3. A inclinação.** Entre 2,0 V e 3,0 V na entrada, a saída cai de 4,3 V para 0,6 V: um ganho de cerca de $3{,}7 / 1{,}0 = 3{,}7$. É uma virada suave porque o 4069 não tem saída reforçada; dentro de um chip moderno, uma porta seguida de outra deixa a virada quase vertical.
+**3. A inclinação.** Entre 2,0 V e 3,0 V na entrada, a saída cai de 4,3 V para 0,6 V. O ganho é a variação da saída dividida pela da entrada: $3{,}7\,\text{V} / 1{,}0\,\text{V} = 3{,}7$. É uma virada suave porque o 4069 não tem saída reforçada; dentro de um chip moderno, uma porta seguida de outra deixa a virada quase vertical.
 
 **4. A margem.** Uma entrada até 1,0 V é lida como 0 com folga (saída em 4,9 V), e acima de 4,0 V como 1. Ruídos de quase 1 V não mudam a saída: é a <Term id="margem-de-ruido">margem de ruído</Term> na prática.
 
@@ -87,7 +95,7 @@ Um técnico recebeu um controle de portão montado por um hobbista, com um chip 
 ## Erros comuns e segurança
 
 - **Deixar entradas CMOS sem uso soltas.** Prenda cada uma no positivo ou no negativo. Saídas sem uso, ao contrário, ficam soltas.
-- **Esquecer o capacitor de desacoplamento.** Sem os 100 nF perto do chip, a corrente das trocas faz a alimentação balançar, e o chip pode trocar de estado sozinho.
+- **Esquecer o capacitor de <Term id="desacoplamento">desacoplamento</Term>.** Sem os 100 nF perto do chip, a corrente das trocas faz a alimentação balançar, e o chip pode trocar de estado sozinho.
 - **Ligar um LED direto na saída.** Ponha sempre um resistor, como o de 1 kΩ da montagem; a saída CMOS limita a corrente, mas esquenta e a tensão cai.
 - **Inverter a alimentação.** Pino 14 no positivo e pino 7 no negativo. Ao contrário, os diodos de proteção internos conduzem e o chip esquenta até queimar.
 - **Montar sem tirar a alimentação.** Desligue antes de trocar chips ou mover fios.
@@ -107,11 +115,11 @@ Um técnico recebeu um controle de portão montado por um hobbista, com um chip 
       { text: "Nada", feedback: "É um curto." },
     ] },
     { type: 'multipla', prompt: "Por que os projetistas preferem a NAND à NOR?", options: [
-      { text: "Na NAND, os transistores em série são os de canal N, mais rápidos", correct: true, feedback: "Os elétrons andam umas duas vezes mais fácil que as lacunas." },
+      { text: "Na NAND, os transistores em série são os de canal N, mais rápidos", correct: true, feedback: "Os elétrons andam duas a três vezes mais fácil que as lacunas." },
       { text: "A NAND usa menos transistores", feedback: "As duas usam quatro." },
       { text: "A NOR não funciona em CMOS", feedback: "Funciona, só é maior ou mais lenta." },
     ] },
-    { type: 'numerica', prompt: "A entrada de um inversor sobe de 2,2 V para 2,8 V e a saída cai de 4,0 V para 1,0 V. Qual é o ganho (em módulo)?", answer: 5, tolerance: 0.1, unit: "V/V", explanation: "3,0 V / 0,6 V = 5." },
+    { type: 'numerica', prompt: "A entrada de um inversor sobe de 2,2 V para 2,8 V e a saída cai de 4,0 V para 1,0 V. Qual é o ganho (em módulo)?", answer: 5, tolerance: 0.02, unit: "V/V", explanation: "3,0 V / 0,6 V = 5." },
     { type: 'multipla', prompt: "O que fazer com as entradas das portas que sobram num 4011?", options: [
       { text: "Ligar no positivo ou no negativo", correct: true, feedback: "Entrada CMOS nunca fica solta." },
       { text: "Deixar soltas, porque não são usadas", feedback: "Soltas, elas flutuam e causam consumo e ruído." },

@@ -46,21 +46,23 @@ $$
 
 com $\rho$ a <Term id="resistividade">resistividade</Term>, $L$ o comprimento, $w$ a largura e $t$ a espessura. E tem capacitância, porque está cercado de isolante e de outros fios: perto de 0,2 fF por micrômetro de comprimento, um valor típico que quase não muda com o tamanho do fio (fios mais finos têm menos área, mas ficam mais perto dos vizinhos).
 
-O sinal que entra numa ponta precisa carregar toda essa capacitância através de toda essa resistência, distribuídas ao longo do caminho. O atraso até a saída chegar à metade fica perto de
+O sinal que entra numa ponta precisa carregar toda essa capacitância através de toda essa resistência, as duas espalhadas ao longo do caminho. O atraso até a outra ponta chegar à metade da tensão fica perto de
 
 $$
 t \approx 0{,}38 \, R \, C
 $$
 
+com $R$ e $C$ do fio inteiro, em ohms e farads, e $t$ em segundos.
+
 Agora repare: $R$ cresce com $L$, e $C$ também. O atraso cresce com $L^2$. Dobrar o comprimento de um fio quadruplica o atraso.
 
-Há ainda um efeito que piora tudo nos fios finos. O cobre tem resistividade de 1,7 µΩ·cm, mas quando o fio fica com poucas dezenas de nanômetros, os elétrons batem nas paredes e nas fronteiras dos grãos do metal, e a resistividade efetiva sobe duas a três vezes. O widget usa um modelo simples desse efeito.
+Há ainda um efeito que piora tudo nos fios finos. O cobre tem resistividade de 1,7 µΩ·cm, mas quando o fio fica com poucas dezenas de nanômetros, os elétrons batem nas paredes e nas fronteiras dos grãos do metal, e a resistividade efetiva sobe duas a três vezes. A figura interativa abaixo usa um modelo simples desse efeito.
 
 ## Explore: o atraso de um fio
 
 <AtrasoDoFio client:visible />
 
-Escolha a camada local e aumente o comprimento até o fio demorar o mesmo que uma porta (10 ps). Depois vá para 1 mm. Por fim, troque para a camada global com 1 mm.
+Escolha a camada local e aumente o comprimento até o fio demorar o mesmo que uma porta lógica (10 ps). Depois vá para 1 mm. Por fim, troque para a camada global, ainda com 1 mm. Em cada caso, compare o atraso do fio com o de uma porta.
 
 **O que você deve ter visto.** Na camada local, o fio empata com uma porta perto de 45 µm. Com 1 mm, o atraso passa de 4,8 ns: quase 500 portas, ou uns quinze ciclos inteiros de um clock de 3 GHz. O mesmo milímetro na camada global, com uma seção 2.500 vezes maior, demora menos de 1 ps. É por isso que os projetos mandam qualquer sinal que vá longe para as camadas de cima, e por isso que elas existem.
 
@@ -87,10 +89,15 @@ O nome vem da técnica dos artesãos de Damasco, que incrustavam fios de ouro e 
 Um fio de chip carrega pouca corrente, mas numa seção minúscula. A <Term id="densidade-de-corrente">densidade de corrente</Term>, a corrente dividida pela área, fica enorme. Um fio local de 20 × 40 nm com 50 µA tem
 
 $$
-J = \frac{50 \times 10^{-6}\,\text{A}}{20 \times 10^{-7}\,\text{cm} \cdot 40 \times 10^{-7}\,\text{cm}} \approx 6 \times 10^{6}\,\text{A/cm}^2
+\begin{aligned}
+J &= \frac{50 \times 10^{-6}\,\text{A}}{20 \times 10^{-7}\,\text{cm} \cdot 40 \times 10^{-7}\,\text{cm}} \\
+&\approx 6 \times 10^{6}\,\text{A/cm}^2
+\end{aligned}
 $$
 
-Seis milhões de ampères por centímetro quadrado. Um fio de 2,5 mm² de uma instalação elétrica, com 20 A, tem 800 A/cm². Com densidades tão altas, o fluxo de elétrons empurra os próprios átomos de cobre, aos poucos, na direção do movimento: é a <Term id="eletromigracao">eletromigração</Term>. Ao longo de meses e anos, ela abre buracos que acabam cortando o fio, ou empilha cobre num ponto até encostar no vizinho. Por isso cada camada tem um limite de densidade de corrente que o projeto não pode passar, e os fios de alimentação são largos e ficam nas camadas de cima.
+Seis milhões de ampères por centímetro quadrado. Para comparar, um fio de 2,5 mm² de uma instalação elétrica, com 20 A, tem 800 A/cm²: quase dez mil vezes menos.
+
+Com densidades tão altas, o fluxo de elétrons empurra os próprios átomos de cobre, aos poucos, na direção do movimento: é a <Term id="eletromigracao">eletromigração</Term>. Ao longo de meses e anos, ela abre buracos que acabam cortando o fio, ou empilha cobre num ponto até encostar no vizinho. Por isso cada camada tem um limite de densidade de corrente que o projeto não pode passar, e os fios de alimentação são largos e ficam nas camadas de cima.
 
 ## Exemplo resolvido: o fio de 1 mm
 
@@ -104,7 +111,9 @@ Um sinal precisa ir de um canto a outro de um bloco, 1 mm, por um fio local de 2
 
 **4. Atraso.** $t \approx 0{,}38 \cdot 64.000 \cdot 200 \times 10^{-15} \approx 4{,}9\,\text{ns}$.
 
-**5. A solução.** Dividir o fio em 10 trechos de 100 µm, com um amplificador (repetidor) entre eles. Cada trecho demora 100 vezes menos, cerca de 49 ps; somando os 10 trechos e os repetidores, o total cai para algumas centenas de picossegundos. Melhor ainda: subir o sinal para uma camada mais grossa.
+**5. Conferência.** Na figura interativa, a camada local com 1 mm mostra perto de 5 ns: o cálculo bate. É o tempo de quase 500 portas.
+
+**6. A solução.** Dividir o fio em 10 trechos de 100 µm, com um amplificador (repetidor) entre eles. Cada trecho demora 100 vezes menos, cerca de 49 ps; somando os 10 trechos e os repetidores, o total cai para algumas centenas de picossegundos. Melhor ainda: subir o sinal para uma camada mais grossa.
 
 <RealCase title="O chip que travava só depois de esquentar">
 
@@ -128,13 +137,13 @@ Um protótipo de processador passou em todos os testes na bancada, frio, e come�
       { text: "Dobra", feedback: "Dobraria se só R ou só C crescessem." },
       { text: "Não muda", feedback: "O atraso depende do comprimento." },
     ] },
-    { type: 'numerica', prompt: "Um fio tem 2 kΩ e 50 fF. Qual é o atraso, em picossegundos (t ≈ 0,38·R·C)?", answer: 38, tolerance: 0.5, unit: "ps", explanation: "0,38 × 2.000 × 50 × 10⁻¹⁵ = 38 × 10⁻¹² s = 38 ps." },
+    { type: 'numerica', prompt: "Um fio tem 2 kΩ e 50 fF. Qual é o atraso, em picossegundos (t ≈ 0,38·R·C)?", answer: 38, tolerance: 0.02, unit: "ps", explanation: "0,38 × 2.000 × 50 × 10⁻¹⁵ = 38 × 10⁻¹² s = 38 ps." },
     { type: 'multipla', prompt: "Por que os fios de cobre são feitos pelo processo damasceno?", options: [
       { text: "Porque não há uma boa gravação por plasma para o cobre", correct: true, feedback: "Grava-se o isolante e enche-se de cobre." },
       { text: "Porque o cobre não pode ser depositado", feedback: "Ele é depositado por eletrodeposição." },
       { text: "Porque é mais rápido que o alumínio", feedback: "O motivo é de fabricação; o cobre conduz melhor, mas precisou de outro processo." },
     ] },
-    { type: 'numerica', prompt: "Um fio de 100 × 200 nm leva 1 mA. Qual é a densidade de corrente, em milhões de A/cm²?", answer: 5, tolerance: 0.1, unit: "MA/cm²", explanation: "Área = 10⁻⁵ cm × 2 × 10⁻⁵ cm = 2 × 10⁻¹⁰ cm². 10⁻³ / 2 × 10⁻¹⁰ = 5 × 10⁶ A/cm²." },
+    { type: 'numerica', prompt: "Um fio de 100 × 200 nm leva 1 mA. Qual é a densidade de corrente, em milhões de A/cm²?", answer: 5, tolerance: 0.02, unit: "MA/cm²", explanation: "Área = 10⁻⁵ cm × 2 × 10⁻⁵ cm = 2 × 10⁻¹⁰ cm². 10⁻³ / 2 × 10⁻¹⁰ = 5 × 10⁶ A/cm²." },
     { type: 'multipla', prompt: "O que é eletromigração?", options: [
       { text: "O arrasto dos átomos do metal pelos elétrons, que acaba abrindo ou encostando fios", correct: true, feedback: "Acontece com densidades de corrente muito altas." },
       { text: "A passagem de elétrons de uma camada para outra pelas vias", feedback: "Isso é a corrente normal." },
