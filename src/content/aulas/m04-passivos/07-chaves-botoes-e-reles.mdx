@@ -38,7 +38,10 @@ Essa posição de descanso dá nome ao contato. "Normal" quer dizer **em repouso
 - **NF**, **normalmente fechado**: em repouso, passa corrente; acionado, abre. Em inglês, NC (*normally closed*).
 - **Reversível**: três terminais. O **comum** (COM, ou C) fica encostado no NF em repouso e passa para o NA quando acionado. É um contato NA e um NF dividindo a mesma peça móvel.
 
-<Figure caption="Figura 1. Os três tipos de contato, em repouso (em cima) e acionados (embaixo). Em cobre, o caminho por onde a corrente passa. No reversível, o comum (COM) sempre está ligado a um dos dois lados.">
+<Figure
+  caption="Figura 1. NA, NF e reversível, em repouso (em cima) e acionados (embaixo). Em cobre, o caminho da corrente."
+  alt="Três colunas de contatos. NA: em repouso, aberto; acionado, fechado e passando corrente. NF: em repouso, fechado e passando corrente; acionado, aberto. Reversível: em repouso, o comum (COM) encosta no NF; acionado, o comum passa para o NA."
+>
   <SwitchContacts />
 </Figure>
 
@@ -48,11 +51,11 @@ Uma forma de nunca confundir: o nome descreve o contato **parado**. Se você med
 
 Nas lojas e nos catálogos aparecem também os **polos** e as **posições**. O polo é cada caminho independente que a chave controla; a posição é cada lugar para onde o polo pode ir. As siglas em inglês são comuns até nas embalagens:
 
-| Nome | Sigla em inglês | O que é | Exemplo |
-|------|-----------------|---------|---------|
-| 1 polo, 1 posição | SPST | Liga/desliga, dois terminais | Interruptor simples da luz |
-| 1 polo, 2 posições | SPDT | Reversível: COM, NA e NF | Microchave; interruptor paralelo da escada |
-| 2 polos, 2 posições | DPDT | Duas reversíveis movidas juntas | Chave que inverte o sentido de um motor CC |
+| Nome (sigla em inglês) | O que é | Exemplo |
+|------|---------|---------|
+| 1 polo, 1 posição (SPST) | Liga/desliga, dois terminais | Interruptor simples da luz |
+| 1 polo, 2 posições (SPDT) | Reversível: COM, NA e NF | Microchave; interruptor paralelo da escada |
+| 2 polos, 2 posições (DPDT) | Duas reversíveis movidas juntas | Chave que inverte o sentido de um motor CC |
 
 O interruptor paralelo (o *three-way*), que acende a luz da escada de dois lugares, é uma chave reversível; a ligação dele está na aula <LinkAula id="m07-instalacoes/06-interruptores" />.
 
@@ -104,7 +107,10 @@ Um <Term id="rele">relé</Term> é uma chave reversível em que, em vez do dedo,
 - a **bobina**: um fio de cobre fino enrolado em volta de um **núcleo** de ferro. Com corrente, o núcleo vira um ímã;
 - os **contatos**: o comum (COM), o NA e o NF, presos a uma **armadura**, uma plaqueta de ferro que o núcleo consegue puxar. Uma **mola** segura a armadura longe do núcleo enquanto a bobina está sem corrente.
 
-<Figure caption="Figura 2. Um relé aberto ao meio. Em repouso, a mola mantém a armadura levantada e o contato móvel (COM) encostado no NF. Com corrente na bobina, o núcleo vira ímã (o campo magnético, tracejado, passa pelo núcleo, pela armadura e pela moldura), puxa a armadura e o COM passa para o NA. O estalo que você ouve é a armadura batendo no núcleo.">
+<Figure
+  caption="Figura 2. Um relé aberto ao meio, em repouso e com a bobina energizada."
+  alt="Dois cortes de um relé. Em repouso, a mola mantém a armadura levantada e o contato móvel (COM) encostado no NF. Com corrente na bobina, o núcleo vira ímã, o campo magnético passa pelo núcleo, pela armadura e pela moldura, a armadura é puxada e o COM passa para o NA."
+>
   <RelayAnatomy />
 </Figure>
 
@@ -187,7 +193,9 @@ Compare as duas correntes: o botão do painel conduz uns 0,15 A para controlar m
 
 ### Exemplo resolvido: escolhendo o relé e os fusíveis
 
-Os dois faróis são de 55 W em 12 V. Quanto eles puxam juntos?
+**Dados:** dois faróis de 55 W em 12 V e um relé automotivo com bobina de 85 Ω. **Pergunta:** que relé e que fusíveis usar?
+
+**Passo 1: a corrente dos faróis.**
 
 $$
 I_\text{faróis} = \frac{P}{V} = \frac{2 \times 55\,\text{W}}{12\,\text{V}} \approx 9{,}2\,\text{A}
@@ -195,23 +203,23 @@ $$
 
 (Na simulação aparecem cerca de 9,3 A porque a bateria carregada entrega um pouco mais de 12 V.)
 
-**O relé:** os contatos precisam aguentar com folga os 9,2 A em 12 V de corrente contínua, e lâmpadas puxam um pico ao acender. Um relé automotivo de 30 A, comum em lojas de autopeças, sobra. Um relé de placa de 10 A ficaria no limite.
+**Passo 2: o relé.** Os contatos precisam aguentar com folga os 9,2 A em 12 V de corrente contínua, e lâmpadas puxam um pico ao acender. Um relé automotivo de 30 A, comum em lojas de autopeças, sobra. Um relé de placa de 10 A ficaria no limite.
 
-**A bobina:** com 12,5 V nos terminais e 85 Ω, a corrente é
+**Passo 3: a corrente da bobina.** Com 12,5 V nos terminais e 85 Ω, a corrente é
 
 $$
 I_\text{bobina} = \frac{12{,}5\,\text{V}}{85\,\Omega} \approx 0{,}15\,\text{A}
 $$
 
-**Os fusíveis:** cada circuito tem o seu, perto da bateria, e cada um protege o fio do seu circuito. Na força, um fusível de 15 A fica acima dos 9,2 A normais (os faróis nunca o rompem), mas abaixo do que um fio adequado aguenta. No comando, 1 A sobra para os 0,15 A da bobina e protege o fio fino do painel. Fusíveis são o assunto da aula <LinkAula id="m04-passivos/06-fusiveis-e-protecao" />.
+**Passo 4: os fusíveis.** Cada circuito tem o seu, perto da bateria, e cada um protege o fio do seu circuito. Na força, um fusível de 15 A fica acima dos 9,2 A normais (os faróis nunca o rompem), mas abaixo do que um fio adequado aguenta. No comando, 1 A sobra para os 0,15 A da bobina e protege o fio fino do painel. Fusíveis são o assunto da aula <LinkAula id="m04-passivos/06-fusiveis-e-protecao" />.
 
-**A potência no botão:** a bobina gasta $12{,}5 \times 0{,}15 \approx 1{,}9\,\text{W}$ para comandar uns 115 W de faróis.
+**Conferência:** é o que a simulação mostra, cerca de 0,15 A no comando e 9,3 A na força. A bobina gasta $12{,}5 \times 0{,}15 \approx 1{,}9\,\text{W}$ para comandar uns 115 W de faróis.
 
 No relé automotivo, os pinos têm números padronizados pela norma alemã DIN 72552, e quase todo esquema de carro usa esses números: **30** é o comum (vem da bateria), **87** é o NA, **87a** é o NF (nos relés que têm), e **85** e **86** são a bobina.
 
 <RealCase title="Os relés da central do portão">
 
-Na central do portão do curso, dois relés decidem o sentido do motor: K1 liga o enrolamento de ABRE e K2 o de FECHA. A bobina de cada um é acionada pelo microcontrolador através de um transistor, com o diodo em paralelo, como você vai ver na aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />. O programa nunca liga os dois ao mesmo tempo e espera um pouco antes de inverter. Essa trava entre os dois se chama intertravamento, assunto da aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />.
+Na central do portão do curso, dois relés decidem o sentido do motor: K1 liga o enrolamento de ABRE e K2 o de FECHA. A bobina de cada um é acionada pelo microcontrolador através de um transistor, com o diodo em paralelo, como você vai ver na aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />. O programa nunca liga os dois ao mesmo tempo e espera um pouco antes de inverter. Essa trava entre os dois se chama <Term id="intertravamento">intertravamento</Term>, assunto da aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />.
 
 Repare também nos contatos que a central **espera** em cada entrada:
 
@@ -221,7 +229,9 @@ Repare também nos contatos que a central **espera** em cada entrada:
 
 Um defeito clássico também aparece aqui: quando o contato de um relé **cola**, o motor continua ligado mesmo com a bobina desligada, e o portão não para no fim do curso. O diagnóstico dos defeitos do portão está na aula <LinkAula id="m16-portao/09-diagnostico-do-portao" />.
 
-### Testando um relé fora da placa
+</RealCase>
+
+## Testar um relé fora da placa
 
 Com o relé solto na mesa e o multímetro (como na aula <LinkAula id="m03-medicoes/04-resistencia-continuidade-e-diodo" />):
 
@@ -239,8 +249,6 @@ Com o relé solto na mesa e o multímetro (como na aula <LinkAula id="m03-medico
     Com o relé energizado, meça a resistência entre COM e NA: um contato bom marca praticamente zero. Se marcar alguns ohms ou oscilar, o contato está gasto ou oxidado. Se COM–NA apita mesmo com a bobina desligada, o contato colou.
   </Step>
 </Steps>
-
-</RealCase>
 
 ## Erros comuns e segurança
 
@@ -263,6 +271,8 @@ Com o relé solto na mesa e o multímetro (como na aula <LinkAula id="m03-medico
         ['NF', 'Fechado em repouso; abre quando acionado'],
         ['COM', 'Terminal comum do contato reversível; encosta no NF em repouso'],
       ],
+      explanation:
+        '"Normal" quer dizer em repouso. O NA só fecha quando acionado, o NF só abre quando acionado, e o COM passa do NF para o NA.',
     },
     {
       type: 'numerica',
