@@ -1,0 +1,119 @@
+---
+titulo: A bateria e o eclipse
+modulo: m31-eletronica-de-satelites
+ordem: 3
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Calcular a energia que a bateria precisa entregar em cada eclipse
+  - Explicar a profundidade de descarga e por que ela decide a vida da bateria
+  - Estimar quantos ciclos a bateria de um satélite faz por ano
+  - Dimensionar a bateria de um satélite pequeno com folga
+prerequisitos:
+  - m25-mobilidade-eletrica/01-celulas-de-litio-por-dentro
+  - m31-eletronica-de-satelites/02-paineis-solares-no-espaco
+tags: [bateria, lítio, eclipse, profundidade de descarga, ciclos, vida útil, aquecedor, CubeSat]
+seguranca: baixa-tensao
+---
+
+import BateriaNaOrbita from '../../../lessons/m31/BateriaNaOrbita.tsx';
+
+A bateria do seu celular aguenta umas 500 a 1.000 cargas completas antes de perder um quinto da capacidade. Você carrega uma vez por dia: dá dois ou três anos. A bateria de um satélite em órbita baixa passa por um eclipse a cada hora e meia, mais de 5.500 vezes por ano, e precisa durar cinco anos ou mais. A mesma química de lítio faz isso. O segredo está em quanto cada eclipse tira dela.
+
+## A energia de um eclipse
+
+Na sombra, a bateria segura tudo sozinha. A energia que ela entrega em cada eclipse é o consumo vezes o tempo de sombra:
+
+$$
+E_{eclipse} = P_{consumo} \cdot t_{eclipse}
+$$
+
+com $P$ em watts e $t$ em horas, para $E$ sair em watts-hora (Wh). Um CubeSat que gasta 4 W durante 35,7 minutos de sombra precisa de $4 \cdot 35{,}7/60 \approx 2{,}4$ Wh por eclipse.
+
+Depois, ao sol, as células precisam devolver essa energia, além de alimentar o satélite. A carga perde um pouco no caminho (a bateria e o conversor esquentam): uns 95 % do que entra fica guardado, típico. Se a sobra ao sol não cobre o eclipse, a bateria desce um pouco a cada volta, até o satélite desligar.
+
+## A profundidade de descarga
+
+A <Term id="profundidade-de-descarga">profundidade de descarga</Term> (DoD, do inglês *depth of discharge*) é quanto da capacidade sai num ciclo. Tirar 2,4 Wh de uma bateria de 20 Wh é uma descarga de 12 %; de uma de 10 Wh, de 24 %.
+
+Ela importa porque o desgaste de uma célula de lítio cresce muito mais rápido que a profundidade. Uma regra típica para células de lítio, que usamos nesta aula, é que a vida em ciclos cai com o quadrado da profundidade:
+
+$$
+N \approx \frac{1.000}{\text{DoD}^2}
+$$
+
+com DoD entre 0 e 1. Uma célula que faz 1.000 ciclos de 100 % faz uns 4.000 de 50 % e uns 25.000 de 20 %. A curva real muda com a célula, a temperatura e a corrente de carga; o formato é esse.
+
+Num satélite em órbita baixa, são uns 15 eclipses por dia:
+
+$$
+\text{ciclos por ano} = 15{,}2 \cdot 365 \approx 5.560
+$$
+
+Por isso os satélites usam baterias bem maiores do que um eclipse pede, e descarregam pouco em cada volta: tipicamente 10 % a 30 %.
+
+## Explore: seis voltas na vida da bateria
+
+<BateriaNaOrbita client:visible />
+
+Comece com a bateria de 20 Wh, 7,3 W ao sol (o 3U girando da aula anterior) e 4 W de consumo. Depois troque para 10 Wh e para 40 Wh. Volte para 20 Wh e suba o consumo para 5 W.
+
+**O que você deve ter visto.** Com 20 Wh, cada eclipse tira 12 % e o sol devolve tudo: a vida estimada passa de 12 anos. Com 10 Wh, a descarga dobra para 24 % e a vida cai para uns 3 anos, um quarto. Com 40 Wh, 6 % por volta, mais de 30 anos (aí outra coisa vai acabar antes, como as próprias células solares). Com 5 W, a sobra ao sol não cobre o eclipse: a carga desce a cada volta, com qualquer bateria. Bateria maior só adia o problema de energia; não resolve.
+
+## Exemplo resolvido: a bateria de um 3U
+
+Um CubeSat 3U a 500 km gasta 4 W em média, inclusive na sombra. A missão dura 3 anos. Qual bateria usar?
+
+**1. Energia por eclipse.** $4 \cdot 35{,}7/60 = 2{,}38$ Wh.
+
+**2. Ciclos na missão.** $5.560 \cdot 3 \approx 16.700$ ciclos.
+
+**3. A profundidade que aguenta isso.** Da regra, $\text{DoD} = \sqrt{1.000/16.700} \approx 0{,}245$: até uns 24 %.
+
+**4. A capacidade.** $2{,}38/0{,}245 \approx 9{,}7$ Wh, no mínimo. Com folga para o envelhecimento e para as passagens com o rádio ligado, 20 Wh ou mais. Muitos 3U usam quatro células cilíndricas de lítio, duas em série e duas em paralelo (2S2P): uns 7,2 V e 6 Ah, mais de 40 Wh, e a descarga por volta fica perto de 6 %.
+
+## O frio
+
+Na sombra, um satélite esfria rápido. Você viu em <LinkAula id="m20-energia-solar/06-bancos-de-litio-e-bms" /> que célula de lítio não pode ser carregada abaixo de 0 °C: o lítio deposita como metal no ânodo, a célula perde capacidade e pode entrar em curto. Por isso a bateria de satélite fica no meio do satélite, longe das faces, e tem um **aquecedor**: uma resistência de filme colada nas células, ligada por um termostato ou pelo computador quando a temperatura cai perto de 0 °C. O aquecedor também gasta energia da conta, justo no eclipse.
+
+<RealCase title="O satélite que morreu pela bateria">
+
+Satélites que já cumpriram a missão costumam morrer assim: depois de anos de ciclos, uma célula da bateria perde capacidade ou entra em curto, o conjunto não aguenta mais o eclipse, e o satélite reinicia a cada saída da sombra até não conseguir mais se comunicar. Em 2025, a operadora de satélites meteorológicos dos Estados Unidos desligou um satélite de órbita baixa, depois de mais de 15 anos de serviço, logo após a falha de uma célula da bateria. Projetar com descarga rasa e folga de capacidade é o que empurra esse dia para depois do fim da missão.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Dimensionar pela energia de um eclipse só.** A bateria dura pela **profundidade** de cada ciclo, não pela capacidade.
+- **Esquecer o aquecedor e o frio.** Carregar lítio gelado estraga a célula; o aquecedor entra na conta da sombra.
+- **Achar que bateria maior resolve falta de sol.** Se a sobra ao sol não cobre o eclipse, a carga desce de qualquer jeito.
+- **Testar a bateria do CubeSat sem proteção.** Na bancada, as células de lítio do satélite são as mesmas da bicicleta elétrica: use BMS, fusível e um carregador de lítio, nunca uma fonte sem limite de corrente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um satélite gasta 6 W e fica 36 minutos na sombra a cada volta. Quanta energia a bateria entrega por eclipse?", answer: 3.6, tolerance: 0.05, unit: "Wh", explanation: "6 × 36/60 = 3,6 Wh." },
+    { type: 'numerica', prompt: "Com uma bateria de 30 Wh, qual é a profundidade de descarga desse eclipse, em porcentagem?", answer: 12, tolerance: 0.5, unit: "%", explanation: "3,6 ÷ 30 = 0,12 = 12 %." },
+    { type: 'numerica', prompt: "Pela regra N ≈ 1.000/DoD², quantos ciclos dura uma bateria que descarrega 25 % por volta?", answer: 16000, tolerance: 100, unit: "ciclos", explanation: "1.000 ÷ 0,25² = 1.000 ÷ 0,0625 = 16.000 ciclos." },
+    { type: 'multipla', prompt: "A bateria de um satélite desce um pouco a cada volta, mesmo cheia no começo. O que trocar primeiro?", options: [
+      { text: "Gerar mais ou consumir menos: a sobra ao sol não cobre o eclipse", correct: true, feedback: "Bateria maior só adia o dia em que ela esvazia." },
+      { text: "Uma bateria com o dobro da capacidade", feedback: "Ela vai descer do mesmo jeito, só mais devagar." },
+      { text: "Carregar a bateria com corrente maior", feedback: "A energia que falta não aparece com corrente maior." },
+    ] },
+    { type: 'multipla', prompt: "Por que a bateria de um satélite tem aquecedor?", options: [
+      { text: "Porque célula de lítio não pode ser carregada abaixo de 0 °C", correct: true, feedback: "O lítio deposita como metal e estraga a célula." },
+      { text: "Para a bateria render mais no sol", feedback: "Ao sol, o problema costuma ser o calor, não o frio." },
+      { text: "Para gastar a energia que sobra", feedback: "A sobra é jogada fora de outro jeito, pelo regulador." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Cada eclipse tira da bateria **consumo × tempo de sombra**; o sol precisa devolver, com perdas.
+- Em órbita baixa são uns **5.500 ciclos por ano**.
+- A vida cai muito com a **profundidade de descarga**: satélites descarregam 10 % a 30 % por volta.
+- A bateria tem **aquecedor**: lítio não pode ser carregado gelado.
+
+Painel, bateria e equipamentos precisam ser ligados entre si sem que um defeito derrube o resto: <LinkAula id="m31-eletronica-de-satelites/04-distribuicao-de-energia" />.
