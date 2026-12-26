@@ -26,7 +26,13 @@ O controle da TV parou de funcionar. Você troca as pilhas e nada. Antes de comp
 
 O controle da TV não usa rádio. Na ponta dele há um <Term id="led">LED</Term> que emite <Term id="infravermelho">infravermelho</Term>, perto de 940 nm, um pouco além do vermelho que conseguimos enxergar (aula <LinkAula id="m13-sem-fio/01-ondas-eletromagneticas" />). Na TV, atrás de uma janelinha escura, há um receptor que transforma essa luz em sinal elétrico.
 
-O infravermelho é perfeito para o controle da TV por três motivos: o LED é barato e gasta pouco, a luz é invisível e não incomoda, e ela **não atravessa paredes**. O controle da sala não liga a TV do quarto. Em troca, precisa de linha de visada: alguém na frente, ou o controle virado para o lado errado, e o comando não chega. Paredes claras e o teto refletem o infravermelho, e por isso às vezes funciona mesmo apontando para o lado.
+O infravermelho serve bem ao controle da TV por três motivos:
+
+- o LED é barato e gasta pouco;
+- a luz é invisível e não incomoda;
+- ela **não atravessa paredes**: o controle da sala não liga a TV do quarto.
+
+Em troca, precisa de linha de visada. Alguém na frente, ou o controle virado para o lado errado, e o comando não chega. Paredes claras e o teto refletem o infravermelho, e por isso às vezes funciona mesmo apontando para o lado.
 
 ### A portadora de 38 kHz
 
@@ -38,10 +44,10 @@ O receptor da TV é um componente de três terminais (alimentação, terra e sa�
   part="ir-receiver"
   cutaway
   annotations
-  caption="Receptor infravermelho de 38 kHz em corte: a lente escura, o fotodiodo atrás dela, o chip que amplifica, filtra e demodula, e os três terminais."
+  caption="Receptor infravermelho de 38 kHz em corte: lente escura, fotodiodo, chip e os três terminais."
 />
 
-O plástico do receptor é escuro de propósito: ele deixa passar o infravermelho e barra boa parte da luz visível, que só atrapalharia. A ordem dos três terminais muda de modelo para modelo, então confira a folha de dados antes de ligar.
+Gire o modelo e siga o caminho da luz: ela passa pela lente escura, chega ao fotodiodo e vira um sinal que o chip limpa antes de sair pelo terminal de saída. O plástico do receptor é escuro de propósito: ele deixa passar o infravermelho e barra boa parte da luz visível, que só atrapalharia. A ordem dos três terminais muda de modelo para modelo, então confira a <Term id="folha-de-dados">folha de dados</Term> antes de ligar.
 
 ## Um quadro do protocolo NEC
 
@@ -66,10 +72,15 @@ Outros protocolos usam a mesma ideia com números diferentes: o RC-5, por exempl
 
 ## Exemplo resolvido: tempos de um quadro NEC
 
-**1. Quanto dura a mensagem?** Como cada byte vai junto com a cópia invertida, metade dos 32 bits é 1 e metade é 0, qualquer que seja o botão. Cada 0 dura $562{,}5 + 562{,}5 = 1{,}125\,\text{ms}$; cada 1, $562{,}5 + 1.687{,}5 = 2{,}25\,\text{ms}$:
+**Dados:** início de 9 ms + 4,5 ms; 32 bits, cada um com pulso de 562,5 µs e pausa de 562,5 µs (bit 0) ou 1.687,5 µs (bit 1); pulso final de 562,5 µs; portadora de 38 kHz.
+
+**1. Quanto dura a mensagem?** Como cada byte vai junto com a cópia invertida, metade dos 32 bits é 1 e metade é 0, qualquer que seja o botão. Cada 0 dura $562{,}5 + 562{,}5 = 1{,}125\,\text{ms}$; cada 1, $562{,}5 + 1.687{,}5 = 2{,}25\,\text{ms}$. Somando tudo, em milissegundos:
 
 $$
-9 + 4{,}5 + 16 \times 1{,}125 + 16 \times 2{,}25 + 0{,}5625 \approx 68{,}1\,\text{ms}
+\begin{aligned}
+&9 + 4{,}5 + 16 \times 1{,}125 \\
+&+ 16 \times 2{,}25 + 0{,}5625 \approx 68{,}1\,\text{ms}
+\end{aligned}
 $$
 
 **2. Quantas piscadas cabem num pulso de bit?** A 38 kHz, um ciclo dura $1/38.000 \approx 26{,}3\,\mu\text{s}$:
@@ -80,41 +91,55 @@ $$
 
 O pulso inicial de 9 ms tem cerca de 342. O receptor precisa de algumas piscadas para "reconhecer" a portadora, e é por isso que os pulsos não podem ser muito curtos.
 
+**Conferência:** a figura do controle mostra a duração da mensagem (68,1 ms) e, na ampliação de um pulso, as 21 piscadas.
+
 ## Rádio de 2,4 GHz: Bluetooth e Wi-Fi
 
 O infravermelho e o controle de 433 MHz mandam poucos bits, num sentido só. O celular, o fone e o roteador precisam trocar muitos dados nos dois sentidos, com senha. Para isso existem o Bluetooth e o Wi-Fi, que usam rádio na faixa de 2,4 GHz (o Wi-Fi também em 5 GHz e, nos aparelhos mais novos, 6 GHz).
 
 O <Term id="bluetooth">Bluetooth</Term> liga aparelhos próximos direto, sem roteador: fone, caixa de som, relógio, teclado, sensores. Ele salta de canal muitas vezes por segundo dentro da faixa, o que o torna resistente a interferências, e a versão de baixo consumo (BLE) funciona meses com uma bateria de moeda. Antes de conversar, os aparelhos fazem o **pareamento**, uma troca de chaves que impede outro aparelho de entrar na conversa.
 
-O <Term id="wi-fi">Wi-Fi</Term> liga aparelhos a um roteador, e por ele à internet. É o que permite comandar a luz, o portão ou o ar-condicionado pelo celular de qualquer lugar. Placas como o ESP32, um microcontrolador com Wi-Fi e Bluetooth embutidos e a antena desenhada na própria placa, tornaram isso barato (aula <LinkAula id="m12-microcontroladores/06-automacao-residencial" />). O preço é o consumo: um aparelho Wi-Fi precisa de fonte ou de bateria grande.
+O <Term id="wi-fi">Wi-Fi</Term> liga aparelhos a um <Term id="roteador">roteador</Term>, e por ele à internet. É o que permite comandar a luz, o portão ou o ar-condicionado pelo celular de qualquer lugar. Placas como o ESP32, um microcontrolador com Wi-Fi e Bluetooth embutidos e a antena desenhada na própria placa, tornaram isso barato (aula <LinkAula id="m12-microcontroladores/06-automacao-residencial" />). O preço é o consumo: um aparelho Wi-Fi precisa de fonte ou de bateria grande.
 
 ### E o cartão da portaria?
 
-A tag do condomínio, o crachá e o cartão de transporte usam **RFID**, outra forma de comunicação sem fio. O leitor cria um campo magnético que alimenta o chip do cartão por indução (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />), e o chip responde. Como não há bateria no cartão, o alcance é de poucos centímetros: é preciso aproximar. As tags de condomínio costumam trabalhar em 125 kHz ou em 13,56 MHz, a mesma frequência do NFC do celular.
+A tag do condomínio, o crachá e o cartão de transporte usam <Term id="rfid">RFID</Term>, outra forma de comunicação sem fio. O leitor cria um campo magnético que alimenta o chip do cartão por indução (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />), e o chip responde. Como não há bateria no cartão, o alcance é de poucos centímetros: é preciso aproximar. As tags de condomínio costumam trabalhar em 125 kHz ou em 13,56 MHz, a mesma frequência do NFC do celular.
 
 ## Quem é quem
 
-| Tecnologia | Frequência | Alcance típico | Consumo | Atravessa paredes | Onde aparece |
-| --- | --- | --- | --- | --- | --- |
-| Infravermelho | cerca de 940 nm (luz) | poucos metros, com visada | muito baixo | não | Controle da TV, do ar-condicionado, sensores de barreira |
-| Rádio de 433 MHz | 433,92 MHz | dezenas de metros | muito baixo | sim, com perdas | Controle de portão, alarme, sensores sem fio, campainha |
-| Bluetooth | 2,4 GHz | alguns metros a dezenas de metros | baixo (BLE: muito baixo) | parcialmente | Fone, caixa de som, relógio, fechadura |
-| Wi-Fi | 2,4, 5 e 6 GHz | dezenas de metros até o roteador | alto | parcialmente | Internet, automação residencial, câmeras |
-| RFID e NFC | 125 kHz, 13,56 MHz | centímetros | o cartão não tem bateria | não precisa | Tag de condomínio, crachá, pagamento por aproximação |
+| Tecnologia | Alcance típico | Consumo |
+| --- | --- | --- |
+| Infravermelho | poucos metros, com visada; não passa parede | muito baixo |
+| 433 MHz | dezenas de metros; passa parede, com perdas | muito baixo |
+| Bluetooth | até dezenas de metros; passa parede em parte | baixo |
+| Wi-Fi | dezenas de metros; passa parede em parte | alto |
+| RFID e NFC | centímetros, por aproximação | sem bateria no cartão |
 
-Os alcances são típicos e mudam muito com antena, potência e obstáculos. Uma regra útil: quanto maior a frequência, mais dados cabem e pior o sinal atravessa paredes. O 433 MHz atravessa o muro melhor que o Wi-Fi de 5 GHz, mas manda alguns bits por aperto; o Wi-Fi manda um vídeo.
+Frequência e onde cada um aparece:
+
+- **Infravermelho (cerca de 940 nm):** controle da TV e do ar-condicionado, sensores de barreira.
+- **Rádio de 433,92 MHz:** controle de portão, alarme, sensores sem fio, campainha.
+- **Bluetooth (2,4 GHz):** fone, caixa de som, relógio, fechadura. A versão BLE gasta muito pouco.
+- **Wi-Fi (2,4, 5 e 6 GHz):** internet, automação residencial, câmeras.
+- **RFID e NFC (125 kHz e 13,56 MHz):** tag de condomínio, crachá, pagamento por aproximação.
+
+Os alcances são típicos e mudam muito com antena, potência e obstáculos.
+
+<Callout type="dica" title="Uma regra útil">
+Quanto maior a frequência, mais dados cabem e pior o sinal atravessa paredes. O 433 MHz atravessa o muro melhor que o Wi-Fi de 5 GHz, mas manda alguns bits por aperto; o Wi-Fi manda um vídeo.
+</Callout>
 
 <RealCase title="O portão pelo celular">
 Um morador quer abrir o portão pelo celular, além do controle. Há dois caminhos comuns:
 
-- **Central com Wi-Fi ou com módulo Wi-Fi do fabricante.** O módulo se liga à central e ao roteador, e um aplicativo manda o comando. Quando chega um comando, o módulo fecha um contato, igual ao da botoeira (aula <LinkAula id="m16-portao/05-seguranca-e-acessorios" />).
-- **Placa genérica com relé**, como a da aula <LinkAula id="m13-sem-fio/03-controles-remotos" />, só que com Wi-Fi: o contato seco do relé vai na entrada de botoeira da central.
+- **Central com Wi-Fi ou com módulo Wi-Fi do fabricante.** O módulo se liga à central e ao roteador, e um aplicativo manda o comando. Quando chega um comando, o módulo fecha um contato, igual ao da <Term id="botoeira">botoeira</Term> (aula <LinkAula id="m16-portao/05-seguranca-e-acessorios" />).
+- **Placa genérica com relé**, como a da aula <LinkAula id="m13-sem-fio/03-controles-remotos" />, só que com Wi-Fi: o <Term id="contato-seco">contato seco</Term> do relé vai na entrada de botoeira da central.
 
-Nos dois casos, o Wi-Fi tem que chegar ao portão, que costuma ficar longe do roteador e atrás de muro: teste o sinal com o celular parado no lugar da central antes de comprar. E o portão passa a depender da segurança da rede: senha forte no Wi-Fi, senha própria no aplicativo, firmware atualizado e, se der, uma rede separada para os aparelhos da casa. Um portão que abre pela internet é tão seguro quanto a senha mais fraca do caminho.
+Nos dois casos, o Wi-Fi tem que chegar ao portão, que costuma ficar longe do roteador e atrás de muro: teste o sinal com o celular parado no lugar da central antes de comprar. E o portão passa a depender da segurança da rede: senha forte no Wi-Fi, senha própria no aplicativo, <Term id="firmware">firmware</Term> atualizado e, se der, uma rede separada para os aparelhos da casa. Um portão que abre pela internet é tão seguro quanto a senha mais fraca do caminho.
 </RealCase>
 
 <Callout type="atencao" title="A instalação do módulo é na central do portão">
-O módulo Wi-Fi é ligado na placa da central, que tem bornes de rede e do motor. Desligue o disjuntor do portão antes de abrir, teste a ausência de tensão e siga o manual do módulo. A troca e a ligação da central estão na aula <LinkAula id="m16-portao/07-trocar-motor-e-central" />.
+O módulo Wi-Fi é ligado na placa da central, que tem bornes de rede e do motor. Desligue o disjuntor do portão antes de abrir, teste a ausência de tensão e siga o manual do módulo. Se não tiver segurança, chame um técnico ou um eletricista. A troca e a ligação da central estão na aula <LinkAula id="m16-portao/07-trocar-motor-e-central" />.
 </Callout>
 
 ## Erros comuns e segurança
@@ -191,7 +216,7 @@ O módulo Wi-Fi é ligado na placa da central, que tem bornes de rede e do motor
     },
     {
       type: 'multipla',
-      prompt: 'O controle da sala não liga a TV do quarto, mesmo com a porta aberta e a TV logo atrás da parede. Por quê?',
+      prompt: 'O controle da sala não liga a TV do quarto, que fica logo atrás da parede, com a porta fechada. Por quê?',
       options: [
         { text: 'O infravermelho não atravessa paredes', correct: true },
         {

@@ -23,7 +23,7 @@ Você compra um controle de portão na loja, igual ao que já tem, aperta e nada
 
 ## O que tem dentro do controle
 
-Abra um controle de portão (são dois parafusos ou uma trava na lateral) e você vai encontrar quase sempre as mesmas peças:
+Abra um controle de portão (são dois parafusos ou uma trava na lateral) e você vai encontrar quase sempre as mesmas peças. Gire o modelo e ache cada uma delas na lista abaixo:
 
 <Model3D
   part="remote-control-433"
@@ -40,13 +40,20 @@ Abra um controle de portão (são dois parafusos ou uma trava na lateral) e voc�
 - **Transistor e antena de laço.** O transistor oscila na frequência do ressonador; a antena é uma trilha de cobre que contorna a placa (aula <LinkAula id="m13-sem-fio/02-antenas" />).
 - **LED.** Acende enquanto o controle transmite. Se acende fraco, a bateria está no fim.
 
-O controle não tem receptor: ele só fala, não ouve. Ele não sabe se a central recebeu o comando, e por isso você aperta de novo quando o portão não abre.
+O controle não tem receptor: ele só fala, não ouve. Ele não sabe se a central recebeu o comando. Por isso você aperta de novo quando o portão não abre.
 
 ## Bits pelo rádio: portadora e OOK
 
 O oscilador do controle produz uma onda de 433,92 MHz, a <Term id="portadora">portadora</Term>. Sozinha, ela não diz nada; para levar informação, alguma coisa nela precisa mudar no tempo. Essa mudança se chama <Term id="modulacao">modulação</Term>. O rádio AM muda a amplitude da portadora com o som, o FM muda a frequência.
 
-O controle de portão usa o jeito mais simples de todos, o <Term id="ook">OOK</Term> (*on-off keying*, chaveamento liga-desliga): o chip liga e desliga o oscilador. Portadora ligada é um pulso; desligada, uma pausa. O valor de cada bit fica na **largura** do pulso: num formato comum, um pulso curto seguido de uma pausa longa é um 0, e um pulso longo seguido de uma pausa curta é um 1. Alguns controles usam FSK, que muda a frequência em vez de ligar e desligar, mas a ideia de pulsos e pausas é a mesma.
+O controle de portão usa o jeito mais simples de todos, o <Term id="ook">OOK</Term> (*on-off keying*, chaveamento liga-desliga): o chip liga e desliga o oscilador. Portadora ligada é um pulso; desligada, uma pausa.
+
+O valor de cada bit fica na **largura** do pulso. Num formato comum:
+
+- pulso curto e pausa longa = bit 0;
+- pulso longo e pausa curta = bit 1.
+
+Alguns controles usam FSK, que muda a frequência em vez de ligar e desligar, mas a ideia de pulsos e pausas é a mesma.
 
 O receptor da central é sintonizado em 433,92 MHz. Ele amplifica o sinal, verifica se há ou não portadora e entrega na saída um sinal digital: 5 V durante cada pulso, 0 V durante cada pausa. O microcontrolador da central mede as larguras e remonta os bits.
 
@@ -56,13 +63,15 @@ Cada aperto manda um **quadro**, um pacote de bits com começo e fim. Enquanto v
 
 No controle de código fixo, o quadro tem o **serial**, um número gravado na fábrica que funciona como o nome do controle, e os **botões**. Num formato muito usado (o do chip EV1527 e seus parecidos), são 20 bits de serial e 4 de botão, depois de um pulso de sincronismo. Todo aperto manda exatamente o mesmo quadro.
 
-O receptor "aprende" esse quadro no cadastro e, dali em diante, obedece sempre que recebe o mesmo serial e botão. Esse esquema se chama <Term id="code-learning">code learning</Term>. Os controles antigos tinham uma fileira de chaves DIP dentro, e você escolhia o código nelas; no code learning o código vem pronto e o receptor é que aprende.
+O receptor "aprende" esse quadro no cadastro e, dali em diante, obedece sempre que recebe o mesmo serial e botão. Esse esquema se chama <Term id="code-learning">code learning</Term>. Os controles antigos tinham uma fileira de <Term id="dip-switch">chaves DIP</Term> dentro, e você escolhia o código nelas; no code learning o código vem pronto e o receptor é que aprende.
 
 O problema é a simplicidade. Quem gravar o quadro uma vez pode repetir quando quiser, e a central não tem como saber que é uma cópia.
 
 ## Rolling code: um contador cifrado
 
-No <Term id="rolling-code">rolling code</Term> (código rolante), o controle guarda um **contador** que avança a cada aperto. No quadro vai o serial, os botões e uma parte **cifrada** com o contador, embaralhada por uma chave secreta que o controle e a central conhecem. Num formato muito usado (o do chip HCS301), são 32 bits cifrados, 28 de serial e 4 de botão, e o sistema de cifra se chama KeeLoq; controles mais novos usam AES, um padrão de criptografia bem mais forte.
+No <Term id="rolling-code">rolling code</Term> (código rolante), o controle guarda um **contador** que avança a cada aperto. No quadro vão o serial, os botões e uma parte **cifrada** com o contador, embaralhada por uma chave secreta que só o controle e a central conhecem.
+
+Num formato muito usado (o do chip HCS301), são 32 bits cifrados, 28 de serial e 4 de botão, e o sistema de cifra se chama KeeLoq. Controles mais novos usam AES, um padrão de criptografia bem mais forte.
 
 A central decifra a parte cifrada, confere se o serial bate e olha o contador. Ela guarda o último contador aceito de cada controle e só aceita um número **maior**. Como a cifra muda tudo a cada aperto, dois apertos seguidos parecem dois números sem relação nenhuma para quem só escuta.
 
@@ -71,7 +80,7 @@ Duas consequências práticas:
 - **Uma cópia é recusada.** O copiador grava o aperto 103; quando repete, a central já aceitou o 103 e espera o 104 ou mais. E ele não consegue fabricar o 104, porque não conhece a chave.
 - **O controle apertado longe da central adianta o contador.** Por isso a central aceita um salto para a frente, dentro de uma **janela**: alguns apertos que ela não ouviu. Passou da janela, o controle precisa ser cadastrado de novo. O tamanho da janela muda de central para central.
 
-## Explore: o quadro, o receptor e o copiador
+## Explore: o copiador contra os dois códigos
 
 <TransmissaoBits client:visible />
 
@@ -89,17 +98,22 @@ Agora mude os dois lados para **rolling code** e repita:
 7. Aperte **Apertar longe da central** três vezes e depois aperte perto. Aceito: o salto ficou dentro da janela. Agora aperte longe 17 vezes seguidas e aperte perto.
 8. Por fim, deixe o controle em rolling code e o receptor em código fixo, e tente cadastrar.
 
-No passo 7, o salto de 17 passa da janela de 16 apertos desta figura, e o receptor pede um novo cadastro. No passo 8, o receptor nem entende o quadro: um receptor de código fixo não decodifica rolling code, e o contrário também vale. É o motivo mais comum de "comprei o controle e não cadastra".
+No passo 7, os 17 apertos que a central não ouviu passam da janela de 16 apertos desta figura, e o receptor pede um novo cadastro. No passo 8, o receptor nem entende o quadro: um receptor de código fixo não decodifica rolling code, e o contrário também vale. É o motivo mais comum de "comprei o controle e não cadastra".
 
-## Exemplo resolvido: tempo, combinações e força bruta
+## Exemplo resolvido: duração e força bruta
 
-**1. Quanto dura um quadro de código fixo?** O formato do EV1527 usa uma unidade de tempo $T$ que depende do oscilador do controle; um valor típico é 350 µs. O sincronismo ocupa $32\,T$, e cada um dos 24 bits ocupa $4\,T$:
+**Dados:** formato do EV1527, com 20 bits de serial e 4 de botão (24 bits). Ele usa uma unidade de tempo $T$ que depende do oscilador do controle; um valor típico é 350 µs. O sincronismo ocupa $32\,T$, e cada bit ocupa $4\,T$.
+
+**1. Quanto dura um quadro de código fixo?**
 
 $$
-(32 + 24 \times 4) \times 350\,\mu\text{s} = 128 \times 350\,\mu\text{s} = 44{,}8\,\text{ms}
+\begin{aligned}
+&(32 + 24 \times 4) \times 350\,\mu\text{s} \\
+&= 128 \times 350\,\mu\text{s} = 44{,}8\,\text{ms}
+\end{aligned}
 $$
 
-É o número que a figura mostra embaixo do quadro.
+**Conferência:** é o número que a figura acima mostra embaixo do quadro de código fixo.
 
 **2. Quantos seriais diferentes existem?** Com 20 bits:
 
@@ -113,11 +127,13 @@ $$
 1.048.576 \times 0{,}045\,\text{s} \approx 47.000\,\text{s} \approx 13\,\text{h}
 $$
 
-Menos ainda para achar só o botão certo de um serial conhecido. Não é rápido, mas é possível, e é por isso que o código fixo é considerado fraco. No rolling code, a parte cifrada sozinha tem $2^{32}$, mais de 4 bilhões de valores, a central só aceita poucos deles a cada momento, e eles mudam a cada aperto.
+Menos ainda para achar só o botão certo de um serial conhecido. Não é rápido, mas é possível: por isso o código fixo é considerado fraco.
+
+No rolling code, a parte cifrada sozinha tem $2^{32}$, mais de 4 bilhões de valores. A central só aceita poucos deles a cada momento, e eles mudam a cada aperto.
 
 ## Explore: a placa receptora com relé
 
-Esta é uma placa receptora como as que se vendem para abrir um portão social, acionar uma fechadura ou acender a luz da garagem pelo controle. O módulo receptor entrega os quadros ao microcontrolador, que confere a memória e liga ou desliga um relé. O contato do relé acende uma lâmpada de 12 V.
+Esta é uma placa receptora como as que se vendem para abrir um portão social, acionar uma fechadura ou acender a luz da garagem pelo controle. O módulo receptor entrega os quadros ao microcontrolador, que confere a memória e liga ou desliga um <Term id="rele">relé</Term>. O contato do relé acende uma lâmpada de 12 V.
 
 <Simulation circuit="m13/receptor-rele" />
 
