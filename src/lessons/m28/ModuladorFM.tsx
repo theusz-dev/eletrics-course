@@ -156,7 +156,7 @@ export default function ModuladorFM() {
             <strong data-carson>{formatNumber(bw / 1000, 0)} kHz</strong>
           </p>
           <p className="m28__numero">
-            <span>Vantagem sobre o AM contra o chiado</span>
+            <span>Melhora contra o chiado, 3β²(β + 1)</span>
             <strong>{beta > 0 ? `${formatNumber(advantage, 0)} dB` : '—'}</strong>
           </p>
         </div>

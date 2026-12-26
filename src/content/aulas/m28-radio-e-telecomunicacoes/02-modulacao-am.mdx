@@ -23,7 +23,9 @@ Na final do campeonato, o narrador grita "gooool" e o rádio AM do porteiro dist
 
 ## A ideia: o som desenha o contorno
 
-Na <Term id="modulacao-am">modulação em amplitude</Term> (AM), a portadora mantém a frequência e só muda de tamanho. Quando o som está no pico positivo, a portadora fica maior; no pico negativo, menor. Se você ligar um osciloscópio na antena e olhar devagar, verá uma faixa de senoides muito rápidas cujo contorno, o **envelope**, tem exatamente o formato do som.
+Na <Term id="modulacao-am">modulação em amplitude</Term> (AM), a portadora mantém a frequência e só muda de tamanho. Quando o som está no pico positivo, a portadora fica maior; no pico negativo, menor.
+
+Num osciloscópio ligado na antena, com a tela mostrando alguns milissegundos, você vê uma faixa de senoides muito rápidas. O contorno dessa faixa, o **envelope**, tem exatamente o formato do som.
 
 Para um tom puro de frequência $f_a$ modulando uma portadora de frequência $f_c$ e amplitude $A$:
 
@@ -31,9 +33,9 @@ $$
 v(t) = A\,\big[1 + m\,\text{sen}(2\pi f_a t)\big]\cdot \text{sen}(2\pi f_c t)
 $$
 
-O termo entre colchetes é o envelope. O número $m$ é o <Term id="indice-de-modulacao">índice de modulação</Term>: diz quanto o envelope sobe e desce em relação à portadora parada. Com $m = 0{,}5$, o envelope vai de 50 % a 150 % da portadora; com $m = 1$, vai de zero ao dobro.
+O termo entre colchetes é o envelope. $A$ é a amplitude da portadora sem som, $t$ é o tempo em segundos e o número $m$ é o <Term id="indice-de-modulacao">índice de modulação</Term>: diz quanto o envelope sobe e desce em relação à portadora parada. Com $m = 0{,}5$, o envelope vai de 50 % a 150 % da portadora; com $m = 1$, vai de zero ao dobro.
 
-No osciloscópio, com o envelope máximo $V_{máx}$ e o mínimo $V_{mín}$ (de pico a pico, ou de pico, desde que os dois da mesma forma):
+No osciloscópio, dá para medir $m$ pela altura máxima $V_{máx}$ e mínima $V_{mín}$ do envelope (os dois medidos do mesmo jeito, de pico ou de pico a pico):
 
 $$
 m = \frac{V_{máx} - V_{mín}}{V_{máx} + V_{mín}}
@@ -41,13 +43,15 @@ $$
 
 ## As bandas laterais
 
-Multiplicar duas senoides dá a soma de duas outras, uma na soma e outra na diferença das frequências. Abrindo a conta do sinal AM:
+Multiplicar duas senoides dá outras duas: uma na soma e outra na diferença das frequências. Abrindo a conta do sinal AM:
 
 $$
 v(t) = A\,\text{sen}(2\pi f_c t) + \frac{mA}{2}\cos\!\big(2\pi (f_c - f_a) t\big) - \frac{mA}{2}\cos\!\big(2\pi (f_c + f_a) t\big)
 $$
 
-São três senoides: a portadora, parada em $f_c$, e duas <Term id="banda-lateral">bandas laterais</Term>, uma de cada lado, afastadas pela frequência do som. Com um som de verdade, que tem muitas frequências, cada lado vira uma faixa inteira, a imagem espelhada do espectro do som. A largura ocupada é o dobro da maior frequência do áudio:
+São três senoides: a portadora, parada em $f_c$, e duas <Term id="banda-lateral">bandas laterais</Term>, uma de cada lado, afastadas pela frequência do som. Uma rádio em 1.000 kHz com um tom de 1 kHz ocupa 999, 1.000 e 1.001 kHz.
+
+Um som de verdade tem muitas frequências, e cada lado vira uma faixa inteira, a imagem espelhada do espectro do som. A largura ocupada é o dobro da maior frequência do áudio:
 
 $$
 B = 2\,f_{a,\text{máx}}
@@ -59,9 +63,21 @@ As rádios AM no Brasil usam canais de 10 kHz, então cortam o áudio em cerca d
 
 <ModuladorAM client:visible />
 
-Comece com $m = 0{,}5$ e um tom de 1 kHz. Suba $m$ até 1 e anote a potência nas bandas laterais. Depois passe de 1. Por fim, volte para $m = 0{,}5$ e suba o tom até 8 kHz.
+**Sua tarefa:**
 
-**O que você deve ter visto.** Com $m = 0{,}5$, só 11 % da potência vai para as bandas laterais, que são as que levam o som; o resto fica na portadora. Com $m = 1$, chega a 33 %, o máximo sem distorcer. Acima de 1, o envelope cruza o zero, o detector devolve um som achatado (a distorção salta) e aparecem frequências extras que invadem os canais vizinhos: é a **sobremodulação**. E com o tom de 8 kHz, as bandas laterais ficam a 8 kHz da portadora e saem do canal de 10 kHz.
+<Steps>
+  <Step title="Anote o ponto de partida">Com $m = 0{,}5$ e um tom de 1 kHz, anote a potência nas bandas laterais.</Step>
+  <Step title="Suba até o limite">Leve $m$ até 1 e anote de novo.</Step>
+  <Step title="Passe do limite">Leve $m$ acima de 1. O que acontece com o envelope e com o aviso?</Step>
+  <Step title="Mude o tom">Volte para $m = 0{,}5$ e suba o tom até 8 kHz. Onde ficam as bandas laterais?</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- Com $m = 0{,}5$, só **11 %** da potência vai para as bandas laterais, que são as que levam o som. O resto fica na portadora.
+- Com $m = 1$, chega a **33 %**, o máximo sem distorcer.
+- Acima de 1, o envelope cruza o zero e o detector devolve um som achatado: a distorção salta. Aparecem frequências extras que invadem os canais vizinhos. É a **sobremodulação**.
+- Com o tom de 8 kHz, as bandas laterais ficam a 8 kHz da portadora, e o sinal passa a ocupar 16 kHz: mais que o canal de 10 kHz.
 
 ## A potência do transmissor
 
@@ -77,17 +93,24 @@ $$
 \frac{P_{laterais}}{P_{total}} = \frac{m^2}{2 + m^2}
 $$
 
-Com $m = 1$, um terço. Na prática, a voz e a música têm picos raros e a modulação média fica bem abaixo de 1: só uma pequena parte da energia do transmissor leva a informação. É o grande defeito do AM, e o motivo de existirem variações como a **banda lateral única** (SSB), usada por radioamadores e na aviação de longa distância, que manda só uma banda lateral e economiza potência e espaço.
+Com $m = 1$, um terço. Na prática, a voz e a música têm picos raros, e a modulação média fica bem abaixo de 1. Só uma pequena parte da energia do transmissor leva a informação.
+
+<Callout type="dica" title="A portadora gasta, mas não fala">
+  A maior parte da potência de um transmissor AM fica na portadora, que não leva som nenhum: ela só serve
+  de referência para o receptor. É o grande defeito do AM, e o motivo de existir a **banda lateral única**
+  (SSB), usada por radioamadores e na aviação de longa distância. Ela manda só uma banda lateral e
+  economiza potência e espaço.
+</Callout>
 
 ## Por que o AM chia e por que ele vai longe
 
-O ruído elétrico (de motores, lâmpadas, raios, fontes chaveadas) também é uma variação de amplitude. Ele soma direto no envelope, e o receptor AM não tem como separar o ruído do som: tudo vira chiado e estalos. Esse é o ponto fraco do AM, e a grande vantagem do FM, assunto da próxima aula.
+O ruído elétrico (de motores, lâmpadas, raios, fontes chaveadas) também é uma variação de amplitude. Ele soma direto no envelope, e o receptor AM não tem como separar o ruído do som: tudo vira chiado e estalos. Esse é o ponto fraco do AM. O FM, assunto da próxima aula, resolve isso.
 
-O ponto forte é o alcance. As ondas médias, de 530 kHz a 1.700 kHz, viajam colando no chão (onda de superfície) por dezenas a centenas de quilômetros e, à noite, refletem numa camada alta da atmosfera e voltam ao chão muito longe. Isso fica para a aula de propagação.
+O ponto forte é o alcance. As ondas médias, de 530 kHz a 1.700 kHz, viajam colando no chão (onda de superfície) por dezenas a centenas de quilômetros. À noite, também refletem numa camada alta da atmosfera e voltam ao chão muito longe. Isso fica para a aula de propagação. O alcance vem da frequência das ondas médias, não do AM em si: o mesmo AM, na faixa de aviação, alcança só o horizonte.
 
 ## Exemplo resolvido: o transmissor de 10 kW
 
-Uma emissora AM tem portadora de 10 kW e o técnico mede, no osciloscópio da saída, um envelope que vai de 50 V a 250 V de pico.
+**Dados:** uma emissora AM tem portadora de 10 kW. O técnico mede, no osciloscópio da saída, um envelope que vai de 50 V a 250 V de pico. Qual é o índice de modulação, e quanta potência leva o som?
 
 **1. O índice de modulação.**
 
@@ -101,9 +124,9 @@ $$
 P_{total} = 10\,\text{kW}\cdot\left(1 + \frac{0{,}67^2}{2}\right) = 10 \cdot 1{,}22 \approx 12{,}2\,\text{kW}
 $$
 
-**3. A que leva o som.** $12{,}2 - 10 = 2{,}2$ kW, ou 18 % do total.
+**3. A que leva o som.** $12{,}2\,\text{kW} - 10\,\text{kW} = 2{,}2\,\text{kW}$, ou 18 % do total.
 
-**4. A conferência.** $0{,}67^2/(2 + 0{,}67^2) = 0{,}45/2{,}45 = 0{,}18$. Confere.
+**4. A conferência.** Pela fórmula da fração: $0{,}67^2/(2 + 0{,}67^2) = 0{,}45/2{,}45 \approx 0{,}18$, os mesmos 18 %. No transmissor AM acima, ponha $m = 0{,}65$ (o mais perto que o controle chega): a fatia das bandas laterais fica em 17 %, quase os 18 % da conta.
 
 <RealCase title="O narrador que estourava no gol">
 
@@ -123,8 +146,8 @@ Numa rádio AM, o gol do time da casa sempre saía rasgado no ar. No estúdio, a
 <Quiz
   questions={[
     { type: 'numerica', prompt: "O envelope de um sinal AM vai de 2 V a 6 V de pico. Qual é o índice de modulação?", answer: 0.5, tolerance: 0.01, explanation: "m = (6 − 2) / (6 + 2) = 0,5." },
-    { type: 'numerica', prompt: "Uma rádio AM em 1.200 kHz transmite um tom de 3 kHz. Em que frequência fica a banda lateral de cima?", answer: 1203, tolerance: 0.5, unit: "kHz", explanation: "fc + fa = 1.200 + 3 = 1.203 kHz. A de baixo fica em 1.197 kHz." },
-    { type: 'numerica', prompt: "Qual é a largura ocupada por um sinal AM com áudio até 4,5 kHz?", answer: 9, tolerance: 0.1, unit: "kHz", explanation: "B = 2 × 4,5 = 9 kHz, dentro do canal de 10 kHz." },
+    { type: 'numerica', prompt: "Uma rádio AM em 1.200 kHz transmite um tom de 3 kHz. Em que frequência fica a banda lateral de cima?", answer: 1203, tolerance: 0.0005, unit: "kHz", explanation: "fc + fa = 1.200 + 3 = 1.203 kHz. A de baixo fica em 1.197 kHz." },
+    { type: 'numerica', prompt: "Qual é a largura ocupada por um sinal AM com áudio até 4,5 kHz?", answer: 9, tolerance: 0.02, unit: "kHz", explanation: "B = 2 × 4,5 = 9 kHz, dentro do canal de 10 kHz." },
     { type: 'numerica', prompt: "Um transmissor AM tem portadora de 1 kW e modulação m = 1. Qual é a potência total?", answer: 1.5, tolerance: 0.01, unit: "kW", explanation: "1 × (1 + 1²/2) = 1,5 kW. As bandas laterais levam 0,5 kW." },
     { type: 'multipla', prompt: "O que acontece com m = 1,3?", options: [
       { text: "O som fica 30 % mais alto e limpo", feedback: "Acima de 1, o envelope cruza o zero." },

@@ -21,9 +21,14 @@ Você passa de carro debaixo de uma linha de alta tensão e o AM vira um chiado 
 
 ## A ideia: o som empurra a frequência
 
-Na <Term id="modulacao-fm">modulação em frequência</Term> (FM), a portadora mantém sempre a mesma amplitude, e a frequência dela anda para cima e para baixo no ritmo do som. Uma rádio em 98,1 MHz, com o som no pico positivo, está um pouco acima de 98,1 MHz; no pico negativo, um pouco abaixo. O quanto ela anda no pico mais forte permitido é o <Term id="desvio-de-frequencia">desvio de frequência</Term> $\Delta f$. No rádio FM, o máximo é 75 kHz.
+Na <Term id="modulacao-fm">modulação em frequência</Term> (FM), a portadora mantém sempre a mesma amplitude. Quem anda para cima e para baixo, no ritmo do som, é a frequência dela. Uma rádio em 98,1 MHz, com o som no pico positivo, está um pouco acima de 98,1 MHz; no pico negativo, um pouco abaixo. O quanto ela anda no pico mais forte permitido é o <Term id="desvio-de-frequencia">desvio de frequência</Term> $\Delta f$. No rádio FM, o máximo é 75 kHz.
 
-A **altura** do som vira o tamanho do desvio. A **frequência** do som (grave ou agudo) vira a rapidez com que a portadora vai e volta. Para um tom de frequência $f_a$:
+O som controla duas coisas:
+
+- O **volume** do som vira o tamanho do desvio: som mais alto, a portadora anda mais longe.
+- A **frequência** do som (grave ou agudo) vira a rapidez com que a portadora vai e volta.
+
+Para um tom de frequência $f_a$, com $f_c$ a frequência da portadora parada e $t$ o tempo:
 
 $$
 f(t) = f_c + \Delta f \cos(2\pi f_a t)
@@ -39,7 +44,7 @@ $$
 \beta = \frac{\Delta f}{f_a}
 $$
 
-Ao contrário do AM, o espectro do FM não tem só duas bandas laterais. Tem raias de cada lado, separadas pela frequência do som, com alturas dadas por umas funções matemáticas chamadas funções de Bessel. Quanto maior o $\beta$, mais raias importantes. Na prática, quase toda a potência (cerca de 98 %) fica dentro da largura dada pela **regra de Carson**:
+Ao contrário do AM, o espectro do FM não tem só duas bandas laterais. Tem várias raias de cada lado, separadas pela frequência do som. Quanto maior o $\beta$, mais raias importantes. Na prática, quase toda a potência (cerca de 98 %) fica dentro da largura dada pela **regra de Carson**:
 
 $$
 B \approx 2\,(\Delta f + f_a)
@@ -49,7 +54,7 @@ Para o rádio FM, com 75 kHz de desvio e áudio até 15 kHz: $B = 2\,(75 + 15) =
 
 <DeepDive title="As raias de Bessel">
 
-A amplitude da raia $n$ (contando a portadora como $n = 0$) é $J_n(\beta)$, a função de Bessel de ordem $n$. Para $\beta = 2{,}4$, $J_0$ vale zero: a portadora some do espectro e toda a potência fica nas raias laterais. Os técnicos usam esse ponto para calibrar o desvio de um transmissor com um analisador de espectro: aumentam o som de teste até a raia do meio desaparecer. Com um tom de 1 kHz, isso acontece com 2,4 kHz de desvio.
+A altura de cada raia vem de umas funções matemáticas chamadas funções de Bessel. A amplitude da raia $n$ (contando a portadora como $n = 0$) é $J_n(\beta)$, a função de Bessel de ordem $n$. Para $\beta = 2{,}4$, $J_0$ vale zero: a portadora some do espectro e toda a potência fica nas raias laterais. Os técnicos usam esse ponto para calibrar o desvio de um transmissor com um analisador de espectro: aumentam o som de teste até a raia do meio desaparecer. Com um tom de 1 kHz, isso acontece com 2,4 kHz de desvio.
 
 A potência total do FM não muda com a modulação: as raias só redistribuem a potência da portadora. Por isso o transmissor de FM trabalha sempre na potência máxima, sem picos.
 
@@ -59,25 +64,40 @@ A potência total do FM não muda com a modulação: as raias só redistribuem a
 
 <ModuladorFM client:visible />
 
-Comece com 75 kHz de desvio e um tom de 15 kHz: o pior caso do rádio FM. Anote $\beta$ e a largura de Carson. Depois baixe o desvio para 5 kHz, mais ou menos o de um rádio comunicador. E então suba o desvio até 100 kHz.
+**Sua tarefa:**
 
-**O que você deve ter visto.** Com 75 kHz e 15 kHz, $\beta = 5$ e a largura é de 180 kHz, dentro do canal. Com 5 kHz de desvio, o sinal fica estreito, perto de 40 kHz: é o **FM de banda estreita** dos rádios comunicadores, que só precisam de voz inteligível e economizam espaço. Com 100 kHz, a largura passa de 200 kHz e invade a emissora vizinha. Repare também na vantagem contra o chiado: ela cresce muito com $\beta$.
+<Steps>
+  <Step title="O pior caso do rádio FM">Ponha 75 kHz de desvio e um tom de 15 kHz. Anote $\beta$ e a largura de Carson.</Step>
+  <Step title="O rádio comunicador">Baixe o desvio para 5 kHz. O que acontece com a largura e com a melhora contra o chiado?</Step>
+  <Step title="Passe do limite">Suba o desvio até 100 kHz. O sinal ainda cabe no canal de 200 kHz?</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- Com 75 kHz e 15 kHz, $\beta = 5$ e a largura é de 180 kHz, dentro do canal.
+- Com 5 kHz de desvio, o sinal fica estreito, perto de 40 kHz: é o **FM de banda estreita** dos rádios comunicadores, que só precisam de voz inteligível e economizam espaço. A melhora contra o chiado cai bastante, porque $\beta$ ficou pequeno.
+- Com 100 kHz, a largura passa de 200 kHz e invade a emissora vizinha.
 
 ## Por que o FM não chia
 
 O ruído elétrico mexe principalmente na amplitude do sinal. O receptor FM tem um **limitador**: um amplificador que satura de propósito, cortando todo sinal no mesmo tamanho. A variação de amplitude, junto com boa parte do ruído, vai embora. O que sobra é a variação de frequência, de onde o **demodulador** tira o som.
 
-Quanto maior o desvio em relação ao som, mais o som "fala alto" em relação ao ruído que sobra. Para um tom, a melhora sobre o AM com a mesma potência recebida é
+Quanto maior o desvio em relação ao som, mais o som "fala alto" em relação ao ruído que sobra. Uma conta clássica mede essa melhora para um tom puro. Ela compara a relação sinal-ruído na entrada do demodulador, medida na largura de Carson, com a que sai no áudio:
 
 $$
-\text{ganho} = 3\beta^2(\beta + 1)
+\text{melhora} \approx 3\beta^2(\beta + 1)
 $$
 
-Com $\beta = 5$: $3 \cdot 25 \cdot 6 = 450$ vezes, ou 26,5 dB. O preço é a largura de banda: o FM troca espaço no espectro por qualidade.
+Com $\beta = 5$: $3 \cdot 25 \cdot 6 = 450$ vezes, ou 26,5 dB. A conta só vale com sinal razoável: abaixo de um certo nível, o FM perde a vantagem de uma vez (é o "limiar" do FM).
+
+<Callout type="dica" title="A troca do FM">
+  O FM troca espaço no espectro por qualidade. Mais desvio dá mais imunidade ao chiado, mas ocupa um
+  canal mais largo: 200 kHz no rádio FM, contra 10 kHz no AM.
+</Callout>
 
 ## O efeito de captura
 
-Quando duas emissoras chegam na mesma frequência, o receptor AM toca as duas misturadas. O FM faz diferente: o limitador e o demodulador seguem a mais forte e praticamente apagam a outra, desde que uma seja um pouco mais forte que a outra. É o **efeito de captura**. Por isso, na estrada, o FM troca de estação de repente quando a outra cidade fica mais forte, em vez de misturar as duas.
+Quando duas emissoras chegam na mesma frequência, o receptor AM toca as duas misturadas. O FM faz diferente: se uma for um pouco mais forte que a outra, o limitador e o demodulador seguem a mais forte e praticamente apagam a mais fraca. É o **efeito de captura**. Por isso, na estrada, o FM troca de estação de repente quando a outra cidade fica mais forte, em vez de misturar as duas.
 
 ## Estéreo e textos no mesmo canal
 
@@ -92,13 +112,15 @@ O rádio mono só ouve a soma. O estéreo percebe o piloto, recupera a diferenç
 
 ## Exemplo resolvido: o rádio comunicador
 
-Um rádio comunicador de uso livre usa FM com 2,5 kHz de desvio e voz até 3 kHz.
+**Dados:** um rádio comunicador de uso livre usa FM com 2,5 kHz de desvio e voz até 3 kHz. O canal do serviço tem 12,5 kHz.
 
-**1. O índice.** $\beta = 2{,}5 / 3 \approx 0{,}83$.
+**1. O índice.** $\beta = 2{,}5\,\text{kHz} / 3\,\text{kHz} \approx 0{,}83$.
 
-**2. A largura de Carson.** $B = 2\,(2{,}5 + 3) = 11$ kHz. Cabe no canal de 12,5 kHz do serviço.
+**2. A largura de Carson.** $B = 2\,(2{,}5 + 3)\,\text{kHz} = 11\,\text{kHz}$. Cabe no canal de 12,5 kHz.
 
-**3. A vantagem sobre o AM.** $3 \cdot 0{,}83^2 \cdot 1{,}83 \approx 3{,}8$ vezes, uns 6 dB. Pouco: com $\beta$ pequeno o FM estreito não tem a qualidade do FM de rádio, mas ainda ganha do AM e ainda tem o efeito de captura.
+**3. A melhora contra o chiado.** $3 \cdot 0{,}83^2 \cdot 1{,}83 \approx 3{,}8$ vezes, uns 6 dB. Pouco, perto dos 26,5 dB do rádio FM: com $\beta$ pequeno, o FM estreito não tem a qualidade do FM de rádio. Mas ainda tem o limitador e o efeito de captura.
+
+**4. A conferência.** No transmissor FM acima, ponha o desvio em 2,5 kHz e o tom em 3 kHz: $\beta$ fica perto de 0,8 e a largura de Carson perto de 11 kHz.
 
 <RealCase title="O rádio do carro que trocava de estação sozinho">
 
@@ -118,7 +140,7 @@ Um cliente reclamou que o rádio novo do carro "mudava de estação" na estrada,
 <Quiz
   questions={[
     { type: 'numerica', prompt: "Um transmissor FM tem 50 kHz de desvio com um tom de 10 kHz. Qual é o índice β?", answer: 5, tolerance: 0.01, explanation: "β = 50 / 10 = 5." },
-    { type: 'numerica', prompt: "Qual é a largura de Carson para 50 kHz de desvio e áudio até 10 kHz?", answer: 120, tolerance: 1, unit: "kHz", explanation: "B = 2 × (50 + 10) = 120 kHz." },
+    { type: 'numerica', prompt: "Qual é a largura de Carson para 50 kHz de desvio e áudio até 10 kHz?", answer: 120, tolerance: 0.01, unit: "kHz", explanation: "B = 2 × (50 + 10) = 120 kHz." },
     { type: 'multipla', prompt: "O que o limitador do receptor FM faz?", options: [
       { text: "Limita o volume do alto-falante", feedback: "Ele atua no sinal de rádio, antes do demodulador." },
       { text: "Corta o sinal sempre no mesmo tamanho, jogando fora as variações de amplitude e boa parte do ruído", correct: true, feedback: "No FM, a amplitude não leva informação." },
@@ -129,7 +151,7 @@ Um cliente reclamou que o rádio novo do carro "mudava de estação" na estrada,
       { text: "Só a mais forte", correct: true, feedback: "É o efeito de captura." },
       { text: "Nenhuma das duas", feedback: "A mais forte domina." },
     ] },
-    { type: 'numerica', prompt: "Em que frequência fica o tom piloto do FM estéreo?", answer: 19, tolerance: 0.1, unit: "kHz", explanation: "19 kHz. A diferença E − D fica em volta de 38 kHz, o dobro." },
+    { type: 'numerica', prompt: "Em que frequência fica o tom piloto do FM estéreo?", answer: 19, tolerance: 0.01, unit: "kHz", explanation: "19 kHz. A diferença E − D fica em volta de 38 kHz, o dobro." },
     { type: 'multipla', prompt: "Com sinal fraco, o rádio passa de estéreo para mono. Por quê?", options: [
       { text: "Porque a parte E − D chia mais e o mono soa mais limpo", correct: true, feedback: "O rádio abre mão do estéreo para reduzir o chiado." },
       { text: "Porque a emissora parou de mandar o estéreo", feedback: "A emissora manda igual; é o receptor que decide." },

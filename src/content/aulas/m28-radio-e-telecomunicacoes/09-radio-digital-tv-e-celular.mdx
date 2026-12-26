@@ -23,38 +23,61 @@ Com cinco barrinhas de sinal, o celular baixa um vídeo em segundos; com uma bar
 
 ## Bits numa portadora
 
-Na aula de controles remotos, você viu o jeito mais simples de mandar bits pelo rádio: ligar e desligar a portadora (OOK). As outras formas são variações das que você já conhece para o som:
+Na aula <LinkAula id="m13-sem-fio/03-controles-remotos" />, você viu o jeito mais simples de mandar bits pelo rádio: ligar e desligar a portadora (OOK). As outras formas são variações das que você já conhece para o som:
 
 - **ASK:** amplitude alta ou baixa.
 - **FSK:** frequência um pouco acima ou abaixo. Usada no LoRa, no Bluetooth e em muitos sensores.
 - **PSK:** a mesma frequência e amplitude, mas a fase pula. Na BPSK, a portadora pode estar em 0° ou 180°: 1 bit por vez. Na QPSK, em quatro fases: 2 bits por vez.
 - **QAM:** amplitude e fase juntas. A 16-QAM tem 16 combinações, 4 bits por vez; a 64-QAM, 64 combinações, 6 bits.
 
-Cada combinação é um **símbolo**. O número de símbolos por segundo é limitado pela largura do canal; para mandar mais bits no mesmo canal, o jeito é pôr mais bits em cada símbolo.
+Cada combinação é um **símbolo**. Com $M$ combinações possíveis, cada símbolo leva $\log_2 M$ bits: 4 combinações, 2 bits; 16, 4 bits; 64, 6 bits.
+
+O número de símbolos por segundo é limitado pela largura do canal. Para mandar mais bits no mesmo canal, o jeito é pôr mais bits em cada símbolo.
 
 ## O diagrama de constelação
 
 Os técnicos desenham cada símbolo como um ponto num plano: a distância ao centro é a amplitude e o ângulo é a fase. Os eixos se chamam I e Q (em fase e em quadratura). Esse desenho é a **constelação**. A <Term id="qam">QAM</Term> de 16 pontos é uma grade de 4 × 4; a de 64, de 8 × 8.
 
-O ruído empurra cada símbolo recebido para longe do lugar certo. O receptor decide pelo ponto ideal mais próximo; se o ruído empurrou o símbolo para mais perto de um vizinho, o receptor erra. Quanto mais pontos na constelação, mais perto eles ficam uns dos outros, e menos ruído basta para errar. A medida que manda aqui é a <Term id="relacao-sinal-ruido">relação sinal-ruído</Term> (SNR), em decibéis.
+O ruído empurra cada símbolo recebido para longe do lugar certo. O receptor decide pelo ponto ideal mais próximo. Se o ruído empurrou o símbolo para mais perto de um vizinho, o receptor erra.
+
+<Callout type="dica" title="Mais pontos, menos tolerância a ruído">
+  Quanto mais pontos na constelação, mais perto eles ficam uns dos outros, e menos ruído basta para
+  errar. A medida que manda aqui é a <Term id="relacao-sinal-ruido">relação sinal-ruído</Term> (SNR),
+  em decibéis: quanto maior, mais limpo o sinal.
+</Callout>
 
 ## Explore: a constelação com ruído
 
 <Constelacao client:visible />
 
-Comece com QPSK e 14 dB. Baixe para 6 dB. Volte a 14 dB e troque para 64-QAM. Depois suba a relação sinal-ruído até os erros sumirem.
+**Sua tarefa:**
 
-**O que você deve ter visto.** A QPSK com 14 dB não erra praticamente nada; com 6 dB, uns 4 % dos símbolos saem errados. A 64-QAM com os mesmos 14 dB erra perto de 40 % dos símbolos: os pontos estão tão juntos que as nuvens se misturam. Ela só fica limpa perto de 27 dB. O preço de 6 bits por símbolo, em vez de 2, é precisar de um sinal muito mais limpo. É exatamente o que o celular faz: com sinal forte usa 64-QAM ou 256-QAM e baixa rápido; com sinal fraco cai para QPSK e baixa devagar, mas não perde a conexão.
+<Steps>
+  <Step title="QPSK com sinal bom">Comece com QPSK e 14 dB. Quantos erros aparecem?</Step>
+  <Step title="QPSK com sinal fraco">Baixe para 6 dB. Repare nas nuvens de pontos.</Step>
+  <Step title="64-QAM com o mesmo sinal">Volte a 14 dB e troque para 64-QAM.</Step>
+  <Step title="Limpe a 64-QAM">Suba a relação sinal-ruído até os erros sumirem. Com quantos decibéis isso acontece?</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- **QPSK a 14 dB:** praticamente nenhum erro. **A 6 dB:** uns 4 % dos símbolos saem errados.
+- **64-QAM a 14 dB:** perto de 40 % de erros. Os pontos estão tão juntos que as nuvens se misturam.
+- **64-QAM limpa:** só perto de 27 dB.
+
+O preço de 6 bits por símbolo, em vez de 2, é precisar de um sinal muito mais limpo. É o que o celular faz: com sinal forte, usa 64-QAM ou 256-QAM e baixa rápido; com sinal fraco, cai para QPSK e baixa devagar, mas não perde a conexão.
 
 ## Correção de erros
 
-Nenhum enlace real é perfeito, então o transmissor acrescenta bits redundantes calculados a partir dos dados, e o receptor usa essa redundância para achar e corrigir os bits errados. Um código de taxa 3/4 manda 4 bits para cada 3 de informação. Com ele, uma taxa de erro de 1 em 1.000 vira, depois da correção, menos de 1 em 1 bilhão. Mas há um limite: acima de uma certa taxa de erro a correção desiste de uma vez. É o efeito penhasco da TV digital: perfeita até um ponto, e travada logo abaixo dele.
+Nenhum enlace real é perfeito. Por isso o transmissor acrescenta bits redundantes, calculados a partir dos dados, e o receptor usa essa redundância para achar e corrigir os bits errados. Um código de taxa 3/4 manda 4 bits para cada 3 de informação. Com um bom código, uma taxa de erro típica de 1 em 1.000 vira, depois da correção, menos de 1 em 1 bilhão.
+
+Mas há um limite: acima de uma certa taxa de erro, a correção desiste de uma vez. É o efeito penhasco da TV digital: perfeita até um ponto, e travada logo abaixo dele.
 
 ## OFDM: milhares de portadoras lentas
 
-Na cidade, o sinal chega à antena pelo caminho direto e também refletido em prédios, com atrasos de alguns microssegundos. Num sinal digital rápido, cada eco cai em cima do símbolo seguinte e embaralha tudo.
+Na cidade, o sinal chega à antena pelo caminho direto e também refletido em prédios, com atrasos de alguns microssegundos. Num sinal digital rápido, cada eco cai em cima do símbolo seguinte e embaralha tudo, como uma pessoa falando depressa num ginásio cheio de eco.
 
-O <Term id="ofdm">OFDM</Term> resolve dividindo o canal em milhares de portadoras estreitas, bem juntinhas, cada uma levando símbolos lentos. Um símbolo lento dura centenas de microssegundos, e um eco de 5 µs fica pequeno perto dele. Um intervalo de guarda entre os símbolos absorve o eco. TV digital, Wi-Fi, 4G e 5G usam OFDM.
+O <Term id="ofdm">OFDM</Term> resolve isso dividindo o canal em milhares de portadoras estreitas, bem juntinhas, cada uma levando símbolos lentos. É como trocar uma pessoa falando depressa por mil pessoas falando devagar ao mesmo tempo, cada uma num tom diferente. Um símbolo lento dura centenas de microssegundos, e um eco de 5 µs fica pequeno perto dele. Um intervalo de guarda entre os símbolos absorve o eco. TV digital, Wi-Fi, 4G e 5G usam OFDM.
 
 ## A TV digital brasileira
 
@@ -73,7 +96,7 @@ O 4G e o 5G somam OFDM, QAM adaptativa (o celular troca de modulação conforme 
 
 ## Exemplo resolvido: quanto cabe num canal
 
-Um canal de TV de 6 MHz tem, numa conta simplificada, uns 4 milhões de símbolos úteis por segundo, depois de tirar os pilotos e o intervalo de guarda, com código de taxa 3/4.
+**Dados:** um canal de TV de 6 MHz tem, numa conta simplificada, uns 4 milhões de símbolos úteis por segundo, depois de tirar os pilotos e o intervalo de guarda. O código de correção tem taxa 3/4. Quantos dados úteis cabem com 64-QAM e com QPSK?
 
 **1. Com 64-QAM (6 bits por símbolo).**
 
@@ -83,7 +106,9 @@ $$
 
 **2. Com QPSK (2 bits por símbolo).** $4 \times 10^6 \cdot 2 \cdot 0{,}75 = 6$ Mbit/s.
 
-**3. A troca.** A QPSK leva um terço dos dados, mas funciona com uns 13 dB a menos de relação sinal-ruído. Por isso o segmento do celular usa QPSK: na mão de alguém andando, o sinal é fraco e variável.
+**3. A conferência.** A razão entre os dois é $18 / 6 = 3$, a mesma de $6$ bits para $2$ bits por símbolo. Confere.
+
+**4. A troca.** A QPSK leva um terço dos dados, mas funciona com uns 13 dB a menos de relação sinal-ruído (na constelação acima: limpa perto de 14 dB, contra uns 27 dB da 64-QAM). Por isso o segmento do celular usa QPSK: na mão de alguém andando, o sinal é fraco e variável.
 
 <RealCase title="A TV que travava quando a torre de celular chegou">
 
@@ -95,7 +120,7 @@ No bairro, várias TVs passaram a travar em alguns canais logo depois que uma op
 
 - **Achar que mais bits por símbolo é sempre melhor.** Só com sinal limpo. Com ruído, uma modulação mais simples entrega mais dados úteis.
 - **Esperar que a TV digital "chuvisque" quando o sinal enfraquece.** Ela trava e some de uma vez: é preciso medir o nível e ter folga.
-- **Medo das antenas de celular.** As ERBs emitem radiação não ionizante, como rádio e TV, com limites de exposição definidos pela Anatel e medidos nas áreas onde há gente. O celular no ouvido costuma expor você mais que a torre na esquina.
+- **Medo das antenas de celular.** As ERBs emitem radiação não ionizante, como rádio e TV, com limites de exposição definidos pela Anatel. O celular no ouvido costuma expor você mais que a torre na esquina.
 - **Bloqueadores de sinal.** Montar ou usar bloqueador de celular, de GPS ou de Wi-Fi é proibido para particulares e pode derrubar chamadas de emergência.
 
 ## Exercícios
@@ -103,7 +128,7 @@ No bairro, várias TVs passaram a travar em alguns canais logo depois que uma op
 <Quiz
   questions={[
     { type: 'numerica', prompt: "Quantos bits leva cada símbolo numa 16-QAM?", answer: 4, tolerance: 0, explanation: "16 = 2⁴: 4 bits por símbolo." },
-    { type: 'numerica', prompt: "Um enlace tem 2 milhões de símbolos por segundo com 16-QAM e código de taxa 3/4. Quantos Mbit/s de dados úteis?", answer: 6, tolerance: 0.05, unit: "Mbit/s", explanation: "2 × 4 × 0,75 = 6 Mbit/s." },
+    { type: 'numerica', prompt: "Um enlace tem 2 milhões de símbolos por segundo com 16-QAM e código de taxa 3/4. Quantos Mbit/s de dados úteis?", answer: 6, tolerance: 0.02, unit: "Mbit/s", explanation: "2 × 4 × 0,75 = 6 Mbit/s." },
     { type: 'multipla', prompt: "O sinal do celular enfraquece. O que o celular faz?", options: [
       { text: "Troca para uma modulação com menos bits por símbolo, mais lenta e mais robusta", correct: true, feedback: "É a modulação adaptativa." },
       { text: "Aumenta a frequência da portadora", feedback: "A frequência é a da faixa da operadora." },

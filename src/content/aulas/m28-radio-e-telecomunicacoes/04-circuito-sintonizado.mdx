@@ -17,11 +17,17 @@ tags: [circuito sintonizado, LC, ressonância, fator de qualidade, seletividade,
 seguranca: nenhum
 ---
 
-A antena do rádio recebe todas as emissoras ao mesmo tempo, dezenas delas, misturadas num sinal só. Quando você gira o botão do dial, o rádio passa a responder a uma só. Não há chip escolhendo estação nos rádios antigos: só uma bobina e um capacitor variável, e um fenômeno que você já viu na aula de ressonância.
+A antena do rádio recebe todas as emissoras ao mesmo tempo, dezenas delas, misturadas num sinal só. Quando você gira o botão do dial, o rádio passa a responder a uma só. Nos rádios antigos, não há chip escolhendo a estação: só uma bobina, um capacitor variável e um fenômeno que você já viu na aula de <LinkAula id="m06-corrente-alternada/06-ressonancia-e-filtros" />.
 
 ## Bobina e capacitor trocando energia
 
-Ligue uma bobina em paralelo com um capacitor e dê um empurrão de energia. O capacitor carregado descarrega pela bobina; a bobina, com a corrente estabelecida, continua empurrando e carrega o capacitor ao contrário; e assim por diante. A energia vai e volta entre o campo elétrico do capacitor e o campo magnético da bobina, como um balanço. Por isso esse par se chama **circuito tanque**: ele guarda energia oscilando.
+Ligue uma bobina em paralelo com um capacitor e dê um empurrão de energia, carregando o capacitor:
+
+1. O capacitor descarrega pela bobina.
+2. A bobina, com a corrente estabelecida, continua empurrando e carrega o capacitor ao contrário.
+3. O capacitor descarrega de novo, agora no outro sentido, e assim por diante.
+
+A energia vai e volta entre o campo elétrico do capacitor e o campo magnético da bobina, como uma criança num balanço. Por isso esse par se chama **circuito tanque**: ele guarda energia oscilando. A analogia do balanço vale para o ritmo próprio e para os empurrões na hora certa; ela não mostra que, no circuito, a energia muda de forma (de elétrica para magnética).
 
 Esse balanço tem um ritmo próprio, a <Term id="ressonancia">frequência de ressonância</Term>:
 
@@ -31,13 +37,15 @@ $$
 
 com $L$ a indutância em henrys, $C$ a capacitância em farads e $f_0$ em hertz. Se um sinal externo empurra o circuito exatamente nesse ritmo, cada empurrão soma ao anterior e a tensão cresce muito. Sinais em outras frequências empurram fora do ritmo e mal mexem no balanço. É assim que o <Term id="circuito-sintonizado">circuito sintonizado</Term> escolhe uma estação: ele só "responde" perto de $f_0$.
 
-Para mudar de estação, basta mudar $f_0$. O jeito clássico é o <Term id="capacitor-variavel">capacitor variável</Term>: placas de alumínio presas num eixo que entram entre placas fixas, sem encostar. Quanto mais as placas se sobrepõem, maior a capacitância.
+Para mudar de estação, é só mudar $f_0$. O jeito clássico é o <Term id="capacitor-variavel">capacitor variável</Term>: placas de alumínio presas num eixo que entram entre placas fixas, sem encostar. Quanto mais as placas se sobrepõem, maior a capacitância.
 
 <Model3D
   part="variable-capacitor"
   annotations
-  caption="Capacitor variável de sintonia com dielétrico de ar. O eixo gira as placas do rotor para dentro das placas fixas do estator: de cerca de 10 pF, todo aberto, a 365 pF, todo fechado."
+  caption="Capacitor variável com dielétrico de ar: de cerca de 10 pF, todo aberto, a 365 pF, todo fechado."
 />
+
+Mude o **Ângulo do eixo** de 0° a 180° e observe as placas do rotor entrando entre as do estator. Quanto mais área sobreposta, maior a capacitância, e mais baixa a estação sintonizada.
 
 ## A antena de ferrite
 
@@ -46,14 +54,16 @@ Um rádio portátil não tem uma antena de 75 m para as ondas médias. Ele tem u
 <Model3D
   part="ferrite-rod-antenna"
   annotations
-  caption="Antena de ferrite de 10 × 100 mm. A bobina grande é a do circuito sintonizado; a pequena, de poucas espiras, leva o sinal ao primeiro transistor sem carregar o circuito."
+  caption="Antena de ferrite de 10 × 100 mm, com a bobina de sintonia (grande) e a de acoplamento (pequena)."
 />
+
+No modelo, ache as duas bobinas. A grande é a do circuito sintonizado. A pequena, de poucas espiras, leva o sinal ao primeiro transistor sem "pesar" no circuito (você vai ver por que isso importa logo abaixo). Depois mude a **Posição da bobina no bastão**: é assim que o técnico ajusta a indutância, como no caso real mais adiante.
 
 A <Term id="antena-de-ferrite">antena de ferrite</Term> é direcional: recebe melhor quando o bastão fica de lado para a emissora e quase nada quando aponta para ela. Girar o rádio para melhorar a recepção de uma AM não é superstição.
 
 ## O fator de qualidade
 
-Um circuito sintonizado real não escolhe uma frequência só; ele deixa passar uma faixa em volta de $f_0$. A largura dessa faixa (entre os pontos em que a tensão cai a 70 % do pico) depende do <Term id="fator-de-qualidade">fator de qualidade</Term> $Q$:
+Um circuito sintonizado real não escolhe uma frequência só: ele deixa passar uma faixa em volta de $f_0$. A largura $B$ dessa faixa, medida entre os pontos em que a tensão cai a 70 % do pico, depende do <Term id="fator-de-qualidade">fator de qualidade</Term> $Q$:
 
 $$
 B = \frac{f_0}{Q}
@@ -65,19 +75,37 @@ $$
 Q = \frac{R}{2\pi f_0 L}
 $$
 
-Por isso o acoplamento importa. Uma antena ligada direto no topo do circuito "pesa" e deixa o $Q$ baixo; ligada por uma derivação na bobina ou por uma bobina pequena de acoplamento, pesa menos.
+Aqui $R$ é a resistência equivalente de tudo que está ligado em paralelo com o circuito: quanto menor ela, mais corrente puxa e menor o $Q$.
+
+<Callout type="dica" title="Seletividade ou volume">
+  Uma antena ligada direto no topo do circuito "pesa" e deixa o $Q$ baixo. Ligada por uma derivação na
+  bobina ou por uma bobina pequena de acoplamento, pesa menos. Mas acoplamento fraco também entrega
+  menos sinal: todo receptor escolhe um meio-termo.
+</Callout>
 
 ## Explore: a sintonia e o acoplamento
 
 <Simulation circuit="m28/circuito-sintonizado" />
 
-O gráfico mostra a tensão sobre o circuito, em relação à da antena, de 400 kHz a 2 MHz. Comece com 106 pF e acoplamento médio: onde fica o pico? Mude o capacitor para 258 pF e depois para 54 pF. Por fim, volte a 106 pF e troque o acoplamento entre forte, médio e fraco.
+O gráfico mostra a tensão sobre o circuito, em relação à da antena, de 400 kHz a 2 MHz. **Sua tarefa:** comece com 106 pF e acoplamento médio. Onde fica o pico? Mude o capacitor para 258 pF e depois para 54 pF. Por fim, volte a 106 pF e troque o acoplamento entre forte, médio e fraco.
 
-**O que você deve ter visto.** Com 106 pF, o pico fica perto de 1.000 kHz; com 258 pF, de 640 kHz; com 54 pF, de 1.400 kHz. Capacitor maior, frequência menor. Com o acoplamento forte (5 kΩ), o pico fica largo e baixo, com $Q$ perto de 3: o circuito quase não separa nada. Com o fraco (100 kΩ), o pico fica estreito, com $Q$ perto de 40. Só que, num rádio de verdade, o acoplamento fraco também entrega menos sinal ao detector: todo projeto de receptor escolhe um meio-termo entre seletividade e volume.
+**O que você deve ter visto.**
+
+| Capacitor | Pico perto de |
+| --- | --- |
+| 258 pF | 640 kHz |
+| 106 pF | 1.000 kHz |
+| 54 pF | 1.400 kHz |
+
+Capacitor maior, frequência menor. E o acoplamento muda a largura do pico:
+
+- **Forte (5 kΩ):** pico largo e baixo, $Q$ perto de 3. O circuito quase não separa nada.
+- **Médio (20 kΩ):** $Q$ perto de 12.
+- **Fraco (100 kΩ):** pico estreito, $Q$ perto de 40.
 
 ## Exemplo resolvido: a bobina e o capacitor de um rádio AM
 
-Um rádio AM tem uma bobina de 240 µH. Qual capacitância cobre a faixa inteira, de 530 kHz a 1.700 kHz?
+**Dados:** um rádio AM tem uma bobina de 240 µH. Qual capacitância cobre a faixa inteira, de 530 kHz a 1.700 kHz?
 
 **1. Para a ponta de baixo, 530 kHz.** Isolando $C$ na fórmula da ressonância:
 
@@ -87,9 +115,11 @@ $$
 
 **2. Para a ponta de cima, 1.700 kHz.** A mesma conta dá cerca de 36,5 pF.
 
-**3. A razão.** $376 / 36{,}5 \approx 10$. A frequência varia com a raiz da capacitância: para cobrir uma faixa de 1 para 3,2 em frequência, é preciso uma variação de 1 para 10 em capacitância. É exatamente o que um capacitor variável de 10 pF a 365 pF faz, somando a capacitância da fiação e do próprio rádio, uns 25 pF.
+**3. A razão.** $376\,\text{pF} / 36{,}5\,\text{pF} \approx 10$. A frequência varia com a raiz da capacitância: para cobrir uma faixa de 1 para 3,2 em frequência, é preciso uma variação de 1 para 10 em capacitância. É o que faz um capacitor variável de 10 pF a 365 pF somado à capacitância da fiação e do próprio rádio, uns 25 pF típicos: de 35 pF a 390 pF.
 
 **4. A seletividade.** Com $Q = 40$ em 1.000 kHz, a faixa que passa tem $1.000 / 40 = 25$ kHz de largura, mais que dois canais de AM. Uma estação forte a 20 kHz de distância ainda vaza. Os receptores melhores resolvem isso com o truque da aula do super-heteródino.
+
+**5. A conferência.** Na simulação, leve o capacitor a 376 pF (o controle vai até 400 pF): o pico cai perto de 530 kHz, a ponta de baixo da faixa.
 
 <RealCase title="O rádio antigo que pegava as estações fora do lugar">
 
@@ -102,25 +132,25 @@ Um rádio valvulado de família voltou a funcionar depois da restauração, mas 
 - **Achar que a frequência é proporcional ao capacitor.** Ela cai com a raiz de $C$: dobrar a capacitância divide a frequência por 1,41.
 - **Ligar a antena direto no topo do circuito.** O $Q$ despenca e as estações se misturam. Use a derivação ou a bobina de acoplamento.
 - **Entortar as placas do capacitor variável.** Uma placa encostando põe o circuito em curto num trecho do giro. Limpe só com ar, nunca com pano ou chave.
-- **Fio grosso demais ou de menos.** A resistência do fio baixa o $Q$; fio muito fino, ou emendado, também.
+- **Bobina com fio fino demais ou emendado.** A resistência do fio tira energia do balanço e baixa o $Q$.
 
 ## Exercícios
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Uma bobina de 240 µH e um capacitor de 106 pF. Qual é a frequência de ressonância?", answer: 1000, tolerance: 10, unit: "kHz", explanation: "f = 1 / (2π √(240 µ × 106 p)) ≈ 999 kHz." },
+    { type: 'numerica', prompt: "Uma bobina de 240 µH e um capacitor de 106 pF. Qual é a frequência de ressonância?", answer: 1000, tolerance: 0.01, unit: "kHz", explanation: "f = 1 / (2π √(240 µ × 106 p)) ≈ 999 kHz." },
     { type: 'multipla', prompt: "Para sintonizar uma estação de frequência menor, o que fazer com o capacitor variável?", options: [
       { text: "Aumentar a capacitância (mais placas sobrepostas)", correct: true, feedback: "Capacitor maior, frequência menor." },
       { text: "Diminuir a capacitância", feedback: "Isso sobe a frequência." },
       { text: "Não importa", feedback: "A frequência depende diretamente de C." },
     ] },
-    { type: 'numerica', prompt: "Um circuito sintonizado em 1.200 kHz tem Q = 60. Qual é a largura da faixa que ele deixa passar?", answer: 20, tolerance: 0.5, unit: "kHz", explanation: "B = 1.200 / 60 = 20 kHz." },
+    { type: 'numerica', prompt: "Um circuito sintonizado em 1.200 kHz tem Q = 60. Qual é a largura da faixa que ele deixa passar?", answer: 20, tolerance: 0.02, unit: "kHz", explanation: "B = 1.200 / 60 = 20 kHz." },
     { type: 'multipla', prompt: "O que baixa o Q de um circuito sintonizado?", options: [
       { text: "Uma antena ou um detector que puxam muita corrente do circuito", correct: true, feedback: "Tudo que tira energia do balanço baixa o Q." },
       { text: "Usar um capacitor variável com dielétrico de ar", feedback: "O ar é um ótimo dielétrico, com perdas muito pequenas." },
       { text: "Pôr a bobina num bastão de ferrite", feedback: "A ferrite de rádio aumenta a indutância com poucas perdas." },
     ] },
-    { type: 'numerica', prompt: "Com a bobina de 240 µH, que capacitância sintoniza 640 kHz?", answer: 258, tolerance: 4, unit: "pF", explanation: "C = 1 / ((2π × 640.000)² × 240 µ) ≈ 258 pF." },
+    { type: 'numerica', prompt: "Com a bobina de 240 µH, que capacitância sintoniza 640 kHz?", answer: 258, tolerance: 0.015, unit: "pF", explanation: "C = 1 / ((2π × 640.000)² × 240 µ) ≈ 258 pF." },
     { type: 'multipla', prompt: "Por que girar o rádio AM melhora a recepção?", options: [
       { text: "Porque a antena de ferrite é direcional", correct: true, feedback: "Ela recebe melhor com o bastão de lado para a emissora." },
       { text: "Porque mexe nas pilhas", feedback: "As pilhas não têm nada com a direção." },

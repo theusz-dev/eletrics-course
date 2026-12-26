@@ -19,7 +19,7 @@ seguranca: baixa-tensao
 
 import AntenaDaTV from '../../../lessons/m28/AntenaDaTV.tsx';
 
-A TV pega todos os canais na sala, mas no quarto um canal trava e outro nem aparece. O cliente já comprou um amplificador, e piorou. Esse é o chamado mais comum de quem instala antenas, e quase sempre se resolve com uma conta de somar e subtrair decibéis, do telhado até a TV, sem trocar a TV nem adivinhar.
+A TV pega todos os canais na sala, mas no quarto um canal trava e outro nem aparece. O cliente já comprou um amplificador, e piorou. Esse é o chamado mais comum de quem instala antenas. Quase sempre ele se resolve com uma conta de somar e subtrair decibéis, do telhado até a TV, sem trocar a TV nem adivinhar.
 
 <Callout type="perigo" title="Antena no telhado">
   A maioria dos acidentes com antenas é queda do telhado ou contato com a rede elétrica dos postes. Nunca
@@ -36,21 +36,36 @@ A antena externa de TV mais comum é a <Term id="antena-yagi">yagi</Term>, aquel
 <Model3D
   part="yagi-antenna"
   annotations
-  caption="Antena yagi de UHF para TV digital, com o refletor atrás, o dipolo dobrado com o balun e os diretores na frente. A ponta com os diretores aponta para as torres."
+  caption="Antena yagi de UHF para TV digital: refletor atrás, dipolo dobrado com o balun e diretores na frente."
 />
+
+No modelo, ache o único elemento ligado ao cabo e a ponta que aponta para as torres. Depois mude o número de **Diretores**: a antena fica mais comprida. Pela lista abaixo, o que isso faz com o ganho e com a largura do feixe?
 
 - O <Term id="dipolo">dipolo</Term> tem perto de meia onda: uns 24 cm no meio da faixa de TV. Na yagi ele é **dobrado** (uma volta de vareta), o que sobe a impedância dele para cerca de 300 Ω.
 - O **refletor**, atrás, é um pouco maior que o dipolo. Ele capta o sinal que passou e o reirradia de volta, na fase certa para somar.
 - Os **diretores**, na frente, são um pouco menores. Eles "puxam" o sinal para a ponta da antena e estreitam o feixe.
 - O <Term id="balun">balun</Term>, na caixinha do dipolo, passa dos 300 Ω equilibrados do dipolo dobrado para os 75 Ω do cabo coaxial.
 
-Mais diretores, mais ganho e feixe mais estreito: uma yagi de 10 elementos tem ganho típico de 8 dB sobre um dipolo; uma de 20, uns 12 dB. O ganho não vem do nada: a antena só concentra a recepção numa direção. Por isso ela precisa ser **apontada** para as torres, e uma yagi grande mal apontada pode ser pior que uma pequena bem apontada.
+Mais diretores, mais ganho e feixe mais estreito: uma yagi de 10 elementos tem ganho típico de 8 dB sobre um dipolo; uma de 20, uns 12 dB.
+
+<Callout type="dica" title="Ganho de antena é direção, não energia">
+  A antena não cria sinal: ela só concentra a recepção numa direção, como a mão em concha atrás da
+  orelha. Por isso a yagi precisa ser **apontada** para as torres, e uma yagi grande mal apontada pode
+  ser pior que uma pequena bem apontada.
+</Callout>
 
 A TV aberta no Brasil é transmitida com **polarização horizontal**: os elementos da antena ficam deitados, paralelos ao chão.
 
 ## O cabo coaxial
 
-O <Term id="cabo-coaxial">cabo coaxial</Term> tem um condutor central, um isolante grosso em volta (o dielétrico, de espuma ou de polietileno sólido), uma blindagem de malha e de fita de alumínio e a capa. O sinal anda entre o condutor central e a blindagem, preso dentro do cabo. Por fora, a blindagem impede que o cabo vire antena e capte ruído.
+O <Term id="cabo-coaxial">cabo coaxial</Term> tem quatro camadas, de dentro para fora:
+
+1. o **condutor central**;
+2. um isolante grosso em volta, o **dielétrico**, de espuma ou de polietileno sólido;
+3. a **blindagem**, de malha e de fita de alumínio;
+4. a **capa**.
+
+O sinal anda entre o condutor central e a blindagem, preso dentro do cabo. A blindagem também impede que o cabo vire antena e capte ruído.
 
 ### Impedância característica
 
@@ -74,7 +89,15 @@ Um cabo de 50 Ω ligado numa TV de 75 Ω: $\Gamma = 0{,}2$ e ROE de 1,5. A perda
 
 ### Atenuação
 
-Todo cabo perde sinal, e perde mais quanto maior a frequência e o comprimento. As perdas se dão em decibéis por 100 m. Valores típicos em 600 MHz: RG-6, uns 17 dB/100 m; RG-59, uns 27 dB/100 m; RG-58 (de 50 Ω), uns 43 dB/100 m. Cada conector F bem feito perde uns 0,3 dB; mal feito (malha encostando no pino, pino curto, conector frouxo), vários decibéis, e ainda deixa entrar interferência.
+Todo cabo perde sinal, e perde mais quanto maior a frequência e o comprimento. A perda vem em decibéis por 100 m. Valores típicos em 600 MHz:
+
+| Cabo | Perda típica |
+| --- | --- |
+| RG-6 (75 Ω) | 17 dB/100 m |
+| RG-59 (75 Ω) | 27 dB/100 m |
+| RG-58 (50 Ω) | 43 dB/100 m |
+
+Cada conector F bem feito perde uns 0,3 dB. Mal feito (malha encostando no pino, pino curto, conector frouxo), perde vários decibéis e ainda deixa entrar interferência.
 
 ## Níveis em dBµV
 
@@ -93,13 +116,33 @@ A TV digital não piora aos poucos como a analógica, com chuvisco. Ela fica per
 
 <AntenaDaTV client:visible />
 
-A casa está num bairro afastado, com uma antena interna perto da TV: a imagem está no limite. Troque a antena pela yagi de 10 elementos no telhado. Depois ponha um divisor para 4 TVs e aumente o cabo para 40 m. Por fim, ligue o amplificador de mastro e mude a casa para a cidade, perto das torres.
+A casa está num bairro afastado, com uma antena interna perto da TV: a imagem está no limite.
 
-**O que você deve ter visto.** Com a antena interna, 44,9 dBµV: no limite, trava com chuva. A yagi no telhado leva a uns 61 dBµV, com folga. O divisor de 4 saídas e os 40 m de cabo tiram juntos uns 14 dB: o sinal cai para perto de 49 dBµV e a folga quase acaba. O amplificador resolve no bairro afastado, mas na cidade, perto das torres, ele leva o sinal acima de 85 dBµV e a TV satura: é o caso do cliente do começo da aula, para quem o amplificador piorou tudo.
+**Sua tarefa:**
+
+<Steps>
+  <Step title="Suba a antena">Troque a antena interna pela yagi de 10 elementos no telhado. Quanto o nível subiu?</Step>
+  <Step title="Divida o sinal">Ponha um divisor para 4 TVs e aumente o cabo para 40 m. Quanto de folga sobrou?</Step>
+  <Step title="Amplifique">Ligue o amplificador de mastro. Depois mude a casa para a cidade, perto das torres. O que acontece?</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- **Antena interna:** 44,9 dBµV. No limite: trava com chuva.
+- **Yagi no telhado:** uns 61 dBµV, com folga.
+- **Divisor de 4 e 40 m de cabo:** tiram juntos uns 14 dB. O sinal cai para perto de 49 dBµV e a folga quase acaba.
+- **Amplificador:** resolve no bairro afastado. Na cidade, perto das torres, leva o sinal acima de 85 dBµV e a TV satura. É o caso do cliente do começo da aula, para quem o amplificador piorou tudo.
 
 ## Exemplo resolvido: o sítio com duas TVs
 
-Um sítio a 60 km das torres tem 43 dBµV de sinal no telhado (com uma antena de referência). A instalação: yagi de 20 elementos (12 dB), 30 m de RG-6, dois conectores e um divisor para duas TVs. O canal mais alto que interessa é o 40, em 629 MHz.
+**Dados:** um sítio a 60 km das torres tem 43 dBµV de sinal no telhado (medido com uma antena de referência). A instalação terá:
+
+- yagi de 20 elementos, com 12 dB de ganho;
+- 30 m de RG-6;
+- dois conectores F, de 0,3 dB cada;
+- um divisor para duas TVs, de 3,5 dB.
+
+O canal mais alto que interessa é o 40, em 629 MHz: é nele que o cabo perde mais.
 
 **1. A perda do cabo.** Em 629 MHz, o RG-6 perde cerca de 17,6 dB/100 m. Em 30 m:
 
@@ -107,13 +150,15 @@ $$
 17{,}6 \cdot \frac{30}{100} \approx 5{,}3\,\text{dB}
 $$
 
-**2. A conta.**
+**2. A conta.** Sinal, mais o ganho da antena, menos cabo, conectores e divisor:
 
 $$
 43 + 12 - 5{,}3 - 0{,}6 - 3{,}5 \approx 45{,}6\,\text{dBµV}
 $$
 
 **3. A avaliação.** Acima de 45 dBµV, mas com folga quase nenhuma: na primeira chuva forte, trava. Com um amplificador de 20 dB no mastro, chega a uns 65 dBµV, no meio da faixa boa e longe da saturação. Aqui o amplificador é a solução certa. E com RG-59 no lugar do RG-6, a perda do cabo subiria para uns 8,3 dB e o sinal ficaria abaixo de 45 dBµV sem o amplificador.
+
+**4. A conferência.** Some de novo só os ganhos e as perdas: $12 - 5{,}3 - 0{,}6 - 3{,}5 = 2{,}6$ dB de saldo. $43 + 2{,}6 = 45{,}6$ dBµV. Confere.
 
 <RealCase title="A TV do quarto que travava">
 
@@ -139,8 +184,8 @@ Num sobrado, a TV da sala pegava bem e a do quarto travava. O técnico mediu com
       { text: "Todos os diretores", feedback: "Os diretores são varetas soltas." },
     ] },
     { type: 'numerica', prompt: "Um cabo de 50 Ω termina numa carga de 75 Ω. Qual é a ROE?", answer: 1.5, tolerance: 0.02, explanation: "Γ = (75 − 50)/(75 + 50) = 0,2; ROE = 1,2/0,8 = 1,5." },
-    { type: 'numerica', prompt: "Um cabo perde 18 dB/100 m no canal da TV. Quanto perdem 25 m?", answer: 4.5, tolerance: 0.05, unit: "dB", explanation: "18 × 25/100 = 4,5 dB." },
-    { type: 'numerica', prompt: "Sinal de 50 dBµV no telhado, antena de 8 dB, 4 dB de cabo e um divisor de 3,5 dB. Qual é o nível na TV?", answer: 50.5, tolerance: 0.1, unit: "dBµV", explanation: "50 + 8 − 4 − 3,5 = 50,5 dBµV." },
+    { type: 'numerica', prompt: "Um cabo perde 18 dB/100 m no canal da TV. Quanto perdem 25 m?", answer: 4.5, tolerance: 0.02, unit: "dB", explanation: "18 × 25/100 = 4,5 dB." },
+    { type: 'numerica', prompt: "Sinal de 50 dBµV no telhado, antena de 8 dB, 4 dB de cabo e um divisor de 3,5 dB. Qual é o nível na TV?", answer: 50.5, tolerance: 0.01, unit: "dBµV", explanation: "50 + 8 − 4 − 3,5 = 50,5 dBµV." },
     { type: 'multipla', prompt: "Uma casa a 3 km das torres instalou amplificador e a imagem passou a travar. Por quê?", options: [
       { text: "O sinal ficou forte demais e saturou a entrada da TV", correct: true, feedback: "Acima de uns 85 dBµV, a TV trava como se o sinal fosse fraco." },
       { text: "O amplificador inverteu a polarização", feedback: "Amplificador não muda a polarização." },
