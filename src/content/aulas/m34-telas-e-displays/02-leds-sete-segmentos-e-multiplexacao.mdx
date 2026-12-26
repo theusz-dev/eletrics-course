@@ -29,8 +29,10 @@ Um <Term id="display-de-sete-segmentos">display de sete segmentos</Term> é um c
   part="seven-segment"
   props={{ digit: '8', dp: true }}
   annotations
-  caption="Display de sete segmentos de um dígito. Cada traço é um LED (às vezes dois, em série) atrás de uma janela difusora; os pinos ficam embaixo e em cima."
+  caption="Display de sete segmentos de um dígito. Cada traço é um LED atrás de uma janela difusora."
 />
+
+Gire o modelo e ache o segmento **g** e o ponto **dp** nas anotações. Depois, em **Ajustar**, troque o dígito para 1 e para 7: quantos segmentos acendem em cada um? O 1 usa só **b** e **c**; o 7 soma o **a**. O 8 acende os sete, e é esse o caso que mais puxa corrente.
 
 Para não precisar de dois fios por segmento, os LEDs de um dígito compartilham um terminal:
 
@@ -72,7 +74,13 @@ Com 4 dígitos, 100 voltas por segundo e 20 mA de pico, quanto vale a corrente m
 
 **O que você deve ter visto.** Cada segmento fica aceso só 1/4 do tempo, então a corrente média é 20 mA / 4 = 5 mA, e é ela que manda no brilho percebido. Abaixo de 60 voltas por segundo o display cintila, e com 20 dá para ver os dígitos acendendo em fila. Com 8 dígitos a corrente média cai para 2,5 mA: o display fica mais fraco, a não ser que o pico suba. E o pico tem limite: segmentos típicos aguentam pulsos bem acima da corrente contínua, mas não muito acima de umas três vezes.
 
-Repare também na corrente do comum. Com **8.** no dígito, os oito segmentos puxam pelo mesmo pino comum: com 13 mA cada, são mais de 100 mA. Um pino de microcontrolador entrega por volta de 20 mA, por isso cada comum passa por um transistor, como na <LinkAula id="m09-semicondutores/06-transistor-como-chave" />.
+Repare também na corrente do comum. Com **8.** no dígito, os oito segmentos puxam pelo mesmo pino comum: com 13 mA cada, são mais de 100 mA. Um pino de microcontrolador entrega por volta de 20 mA (valor típico), por isso cada comum passa por um transistor, como na <LinkAula id="m09-semicondutores/06-transistor-como-chave" />.
+
+<Callout type="dica" title="Brilho é corrente média">
+
+Com N dígitos em rodízio, cada segmento fica aceso 1/N do tempo. Para o mesmo brilho de um display ligado direto, o pico precisa ser N vezes maior, e é aí que aparecem os limites do LED e dos pinos.
+
+</Callout>
 
 <DeepDive title="O fantasma do dígito vizinho">
 
@@ -125,8 +133,8 @@ O painel de senhas de uma farmácia, com três dígitos grandes, incomodava os c
 <Quiz
   questions={[
     { type: 'numerica', prompt: "Quantos pinos precisa um display de 6 dígitos multiplexado (8 linhas de segmento, um comum por dígito)?", answer: 14, tolerance: 0, explanation: "8 linhas de segmento + 6 comuns = 14 pinos. Sem multiplexar seriam 48." },
-    { type: 'numerica', prompt: "Um display de 4 dígitos multiplexado tem 20 mA de pico por segmento. Qual a corrente média de cada segmento?", answer: 5, tolerance: 0.1, unit: "mA", explanation: "Cada dígito fica aceso 1/4 do tempo: 20 / 4 = 5 mA." },
-    { type: 'numerica', prompt: "Que resistor dá 12 mA num segmento de 2 V ligado a 5 V, ignorando o transistor?", answer: 250, tolerance: 5, unit: "Ω", explanation: "R = (5 − 2) / 0,012 = 250 Ω. Um 270 Ω comercial dá pouco menos de 12 mA." },
+    { type: 'numerica', prompt: "Um display de 4 dígitos multiplexado tem 20 mA de pico por segmento. Qual a corrente média de cada segmento?", answer: 5, tolerance: 0.02, unit: "mA", explanation: "Cada dígito fica aceso 1/4 do tempo: 20 / 4 = 5 mA." },
+    { type: 'numerica', prompt: "Que resistor dá 12 mA num segmento de 2 V ligado a 5 V, ignorando o transistor?", answer: 250, tolerance: 0.02, unit: "Ω", explanation: "R = (5 − 2) / 0,012 = 250 Ω. Um 270 Ω comercial dá pouco menos de 12 mA." },
     { type: 'multipla', prompt: "O 1 do display brilha muito mais que o 8. Qual a causa provável?", options: [
       { text: "Um resistor só no comum, em vez de um por segmento", correct: true, feedback: "A corrente do resistor se divide entre os segmentos acesos." },
       { text: "Varredura lenta demais", feedback: "Varredura lenta faz cintilar, mas não muda o brilho conforme o número." },

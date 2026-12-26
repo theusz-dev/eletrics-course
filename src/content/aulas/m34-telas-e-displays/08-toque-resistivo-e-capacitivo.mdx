@@ -29,7 +29,7 @@ Na versão de quatro fios, cada película tem duas barras condutoras em lados op
 
 <Steps>
   <Step title="Alimenta a película X">Põe 5 V numa barra e 0 V na outra: a tensão cai uniformemente da direita para a esquerda, como num potenciômetro.</Step>
-  <Step title="Usa a película Y como ponta de prova">Solta as barras da película Y e liga uma delas à entrada do conversor analógico-digital.</Step>
+  <Step title="Usa a película Y como ponta de prova">Solta as barras da película Y e liga uma delas à entrada do <Term id="conversor-analogico-digital">conversor analógico-digital</Term>.</Step>
   <Step title="Lê">No ponto apertado, a película Y encosta na X e pega a tensão daquele ponto: é um <Term id="divisor-de-tensao">divisor de tensão</Term>, e a tensão lida é proporcional à posição.</Step>
   <Step title="Troca">Repete com os papéis trocados para ler a posição vertical.</Step>
 </Steps>
@@ -110,8 +110,8 @@ Um motorista reclamou que o GPS do caminhão, de tela resistiva, abria o botão 
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Numa tela resistiva com referência de 5 V e conversor de 10 bits, o dedo está a 60 % da largura. Qual o número lido, aproximadamente?", answer: 614, tolerance: 3, explanation: "1023 × 0,6 ≈ 614." },
-    { type: 'numerica', prompt: "O conversor de 10 bits leu 512 numa tela resistiva de 120 mm de largura útil. A quantos milímetros da borda esquerda está o toque?", answer: 60, tolerance: 0.5, unit: "mm", explanation: "512 / 1023 × 120 ≈ 60 mm, o meio da tela." },
+    { type: 'numerica', prompt: "Numa tela resistiva com referência de 5 V e conversor de 10 bits, o dedo está a 60 % da largura. Qual o número lido, aproximadamente?", answer: 614, tolerance: 0.01, explanation: "1023 × 0,6 ≈ 614." },
+    { type: 'numerica', prompt: "O conversor de 10 bits leu 512 numa tela resistiva de 120 mm de largura útil. A quantos milímetros da borda esquerda está o toque?", answer: 60, tolerance: 0.02, unit: "mm", explanation: "512 / 1023 × 120 ≈ 60 mm, o meio da tela." },
     { type: 'multipla', prompt: "Por que a capacitância própria gera pontos fantasmas com dois dedos?", options: [
       { text: "Ela sabe quais colunas e quais linhas têm dedo, mas não qual coluna combina com qual linha", correct: true, feedback: "Dois dedos na diagonal dão quatro combinações possíveis." },
       { text: "Porque os dois dedos somam capacitância demais", feedback: "O problema é a ambiguidade, não a quantidade." },

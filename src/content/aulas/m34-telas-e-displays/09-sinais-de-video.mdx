@@ -49,7 +49,9 @@ com $L$ e $A$ a largura e a altura em pixels, $f$ a <Term id="taxa-de-atualizaca
 
 Comece com 4K a 60 Hz e 24 bits. Que ligações dão conta? Suba para 120 Hz e depois para 144 Hz. Depois escolha o OLED pequeno de 128 × 64, com 1 bit por pixel, a 60 Hz, e a tela de 320 × 240 com 16 bits.
 
-**O que você deve ter visto.** 4K a 60 Hz pede uns 12,5 Gbit/s: o HDMI 1.4 não dá conta (vai só até uns 39 Hz, por isso ele faz 4K a 30 Hz), o HDMI 2.0 sim. A 120 Hz são uns 25 Gbit/s, no limite do DisplayPort 1.4; a 144 Hz, só o HDMI 2.1, ou o DisplayPort com compressão. Do outro lado, o OLED de 128 × 64 pede pouco mais de 500 kbit/s, mais que o I²C rápido aguenta: ele chega a uns 46 quadros por segundo. E a tela de 320 × 240 em SPI vai até uns 31.
+**O que você deve ter visto.** 4K a 60 Hz pede uns 12,5 Gbit/s: o HDMI 1.4 não dá conta (vai só até uns 39 Hz, por isso ele faz 4K a 30 Hz), o HDMI 2.0 sim. A 120 Hz são uns 25 Gbit/s, no limite do DisplayPort 1.4; a 144 Hz, só o HDMI 2.1, ou o DisplayPort com compressão.
+
+Nos displays pequenos, o limite é a ligação de projeto. O OLED de 128 × 64 pede pouco mais de 500 kbit/s, mais que os 400 kbit/s do <Term id="i2c">I²C</Term> rápido: ele chega só a uns 46 quadros por segundo. A tela de 320 × 240 em <Term id="spi">SPI</Term> vai até uns 31.
 
 ## As ligações
 
@@ -62,7 +64,7 @@ Comece com 4K a 60 Hz e 24 bits. Que ligações dão conta? Suba para 120 Hz e d
 | Dentro do notebook e da TV | **eDP, LVDS, V-by-One** | Pares diferenciais da placa principal à placa do painel |
 | Entre aparelhos | **HDMI, DisplayPort** | Cabos com pares diferenciais blindados, de 8 a mais de 40 Gbit/s |
 
-As ligações rápidas usam **pares diferenciais**: cada bit vai em dois fios, um com o sinal e o outro com o sinal invertido, e o receptor olha a diferença entre eles. O ruído que entra igual nos dois fios se cancela. A <Term id="hdmi">HDMI</Term> manda três pares de dados e um de relógio; a <Term id="mipi-dsi">MIPI DSI</Term> do celular, de uma a quatro "vias", cada uma um par.
+As ligações rápidas usam **<Term id="par-diferencial">pares diferenciais</Term>**: cada bit vai em dois fios, um com o sinal e o outro com o sinal invertido, e o receptor olha a diferença entre eles. O ruído que entra igual nos dois fios se cancela. O <Term id="hdmi">HDMI</Term> manda três pares de dados e um de relógio; o <Term id="mipi-dsi">MIPI DSI</Term> do celular, de uma a quatro "vias", cada uma um par.
 
 Quando nem a ligação mais rápida basta (8K a 120 Hz com 10 bits por cor, por exemplo), entra a **compressão de vídeo** na própria ligação (DSC), que reduz os dados umas três vezes, com perda que o olho praticamente não vê.
 
@@ -80,7 +82,7 @@ Mesmo uma tela instantânea, como o OLED, borra o movimento. O olho segue o obje
 
 ## Taxa de atualização variável
 
-Num jogo, cada quadro leva um tempo diferente para ficar pronto. Com a tela em ritmo fixo, ou ela espera o próximo instante de atualização (e o jogo trava um pouco), ou troca a imagem no meio da varredura e aparece um "rasgo" horizontal, metade quadro velho, metade novo. Com a **taxa de atualização variável**, a tela espera o quadro ficar pronto e só então o mostra, estendendo o intervalo vertical. Os celulares usam a mesma ideia ao contrário: com a imagem parada, a tela cai para 1 a 10 Hz e economiza energia.
+Num jogo, cada quadro leva um tempo diferente para ficar pronto. Com a tela em ritmo fixo, ou ela espera o próximo instante de atualização (é o sincronismo vertical, o *V-Sync* dos menus de jogo, e o jogo trava um pouco), ou troca a imagem no meio da varredura e aparece um "rasgo" horizontal, metade quadro velho, metade novo. Com a **taxa de atualização variável**, a tela espera o quadro ficar pronto e só então o mostra, estendendo o intervalo vertical. Os celulares usam a mesma ideia ao contrário: com a imagem parada, a tela cai para 1 a 10 Hz e economiza energia.
 
 ## Exemplo resolvido: o monitor de 144 Hz
 
@@ -111,8 +113,8 @@ Um estudante montou uma estação meteorológica com um microcontrolador, um sen
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Quantos bytes ocupa um quadro de 1920 × 1080 com 24 bits por pixel no framebuffer, em megabytes (10⁶ bytes)?", answer: 6.22, tolerance: 0.05, unit: "MB", explanation: "1920 × 1080 × 3 bytes = 6.220.800 bytes, cerca de 6,22 MB." },
-    { type: 'numerica', prompt: "Qual a taxa de dados de 1920 × 1080 a 60 Hz com 24 bits, com 5 % de intervalos, em Gbit/s?", answer: 3.13, tolerance: 0.05, unit: "Gbit/s", explanation: "1920 × 1080 × 60 × 24 × 1,05 ≈ 3,13 Gbit/s." },
+    { type: 'numerica', prompt: "Quantos bytes ocupa um quadro de 1920 × 1080 com 24 bits por pixel no framebuffer, em megabytes (10⁶ bytes)?", answer: 6.22, tolerance: 0.02, unit: "MB", explanation: "1920 × 1080 × 3 bytes = 6.220.800 bytes, cerca de 6,22 MB." },
+    { type: 'numerica', prompt: "Qual a taxa de dados de 1920 × 1080 a 60 Hz com 24 bits, com 5 % de intervalos, em Gbit/s?", answer: 3.13, tolerance: 0.02, unit: "Gbit/s", explanation: "1920 × 1080 × 60 × 24 × 1,05 ≈ 3,13 Gbit/s." },
     { type: 'multipla', prompt: "Por que as ligações rápidas de vídeo usam pares diferenciais?", options: [
       { text: "Porque o ruído que entra igual nos dois fios se cancela na diferença", correct: true, feedback: "O receptor só olha a diferença entre os dois fios." },
       { text: "Para mandar o dobro de bits", feedback: "Os dois fios levam o mesmo bit, um invertido." },
