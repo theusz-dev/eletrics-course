@@ -25,7 +25,7 @@ import PhaseRlc from '../../../lessons/m06/figures/PhaseRlc.astro';
 import PhasorAddition from '../../../lessons/m06/figures/PhasorAddition.astro';
 import MotorCapacitorPhasors from '../../../lessons/m06/figures/MotorCapacitorPhasors.astro';
 
-Tire o capacitor de um ventilador de teto e ligue: o motor só zumbe e não sai do lugar. Dê um empurrão na pá e ele pega, para qualquer lado. O técnico explica que o capacitor "cria uma segunda fase" para o motor. Mas a casa tem uma fase só. De onde sai a outra?
+Quando o capacitor de um ventilador de teto queima, o motor só zumbe e não sai do lugar. Se alguém dá um empurrão na pá, ele pega, para qualquer lado. O técnico explica que o capacitor "cria uma segunda fase" para o motor. Mas a casa tem uma fase só. De onde sai a outra?
 
 A resposta está numa palavra que, em corrente alternada, quer dizer outra coisa: **fase** como atraso entre duas ondas. Nesta aula você vai medir esse atraso, desenhar as ondas como setas que giram e ver por que uma bobina atrasa a corrente e um capacitor adianta.
 
@@ -82,7 +82,9 @@ Duas ondas de 100 % nem sempre somam 200 %. Depende do ângulo entre elas.
 
 ## Somando com setas
 
-A soma de duas senoides de mesma frequência é outra senoide de mesma frequência. O fasor da soma sai de uma conta de desenho: **ponha uma seta na ponta da outra**. A seta que vai do começo da primeira até a ponta da segunda é a soma. É assim que se somam forças e deslocamentos, e as ondas obedecem à mesma regra porque a altura da ponta (o valor da onda) se soma direitinho a cada instante.
+A soma de duas senoides de mesma frequência é outra senoide de mesma frequência. O fasor da soma sai de uma conta de desenho: **ponha uma seta na ponta da outra**. A seta que vai do começo da primeira até a ponta da segunda é a soma.
+
+É assim que se somam forças e deslocamentos. As ondas obedecem à mesma regra porque, a cada instante, a altura da ponta (o valor da onda) se soma direitinho.
 
 <Figure caption="Figura 2. Três somas de duas correntes de 3 A e 4 A. Em fase, as setas ficam na mesma direção e a soma é 7 A. Em oposição, uma desconta a outra e sobra 1 A. A 90°, as setas formam um triângulo retângulo e a soma é a hipotenusa: 5 A.">
   <PhasorAddition />
@@ -122,13 +124,22 @@ Ligue um componente sozinho numa tensão senoidal e compare a corrente com a ten
   <PhaseRlc />
 </Figure>
 
-Uma forma de lembrar: no capacitor, a corrente vem antes, porque ele precisa receber carga para a tensão subir. Na bobina, a corrente vem depois, porque ela resiste a qualquer mudança de corrente.
+<Callout type="dica" title="Para lembrar quem adianta">
+  No **capacitor**, a corrente vem **antes**: ele precisa receber carga para a tensão subir. Na
+  **bobina**, a corrente vem **depois**: ela resiste a qualquer mudança de corrente.
+</Callout>
 
 Nenhuma bobina de verdade é ideal: o fio tem resistência, e a defasagem fica entre 0° e 90°. Num motor, que tem fio e também entrega trabalho mecânico, a corrente costuma ficar algumas dezenas de graus atrasada. A conta desse ângulo está na próxima aula, e as consequências na conta de luz, na aula <LinkAula id="m06-corrente-alternada/05-potencia-e-fator-de-potencia" />.
 
 ## Explore: três ramos no mesmo gerador
 
-A simulação tem um gerador de 10 V de pico (7,07 V eficazes) e 60 Hz e três ramos em paralelo, cada um com uma chave: um resistor de 100 Ω, uma bobina de 265 mH (com 5 Ω de fio) e um capacitor de 26,5 µF (com 0,5 Ω de fios em série). Os valores foram escolhidos para que, em 60 Hz, a bobina e o capacitor também se oponham à corrente com 100 Ω, como o resistor. Cada ramo sozinho puxa a mesma corrente. Os multímetros mostram a corrente de cada ramo e a total. Na aba do osciloscópio, o canal 1 mostra a tensão do gerador e o canal 2, a corrente total que sai dele.
+A simulação tem um gerador de 10 V de pico (7,07 V eficazes) e 60 Hz e três ramos em paralelo, cada um com uma chave:
+
+- um resistor de 100 Ω;
+- uma bobina de 265 mH (com 5 Ω de fio);
+- um capacitor de 26,5 µF (com 0,5 Ω de fios em série).
+
+Em 60 Hz, a bobina e o capacitor também se opõem à corrente com 100 Ω, como o resistor, então cada ramo sozinho puxa a mesma corrente. Os multímetros mostram a corrente de cada ramo e a total. Na aba do osciloscópio, o canal 1 mostra a tensão do gerador e o canal 2, a corrente total que sai dele.
 
 <Simulation
   circuit="m06/fase-ramos"
@@ -152,9 +163,11 @@ O passo 5 parece mágica, mas é o que os eletricistas fazem para corrigir o fat
 
 Com o resistor e o capacitor ligados, quanto o gerador fornece, e com que defasagem?
 
+Dados: 7,07 V eficazes, 60 Hz, resistor de 100 Ω e capacitor que se opõe com 100 Ω.
+
 1. **Corrente em cada ramo:** $7{,}07\,\text{V} / 100\,\Omega = 70{,}7\,\text{mA}$ nos dois, porque o capacitor também se opõe com 100 Ω em 60 Hz.
 2. **Ângulos:** a do resistor está em fase com a tensão (0°); a do capacitor, adiantada 90°.
-3. **Soma:** as setas formam um triângulo retângulo com dois lados iguais: $I = \sqrt{70{,}7^2 + 70{,}7^2} \approx 100\,\text{mA}$.
+3. **Soma:** as setas formam um triângulo retângulo com dois lados iguais: $I = \sqrt{(70{,}7\,\text{mA})^2 + (70{,}7\,\text{mA})^2} \approx 100\,\text{mA}$.
 4. **Defasagem da soma:** o triângulo tem dois catetos iguais, então o ângulo é de 45°, com a corrente adiantada. Em tempo: $45/360 \times 16{,}7\,\text{ms} \approx 2{,}08\,\text{ms}$.
 
 Confira na simulação: ligue só o resistor e o capacitor. O multímetro da corrente total marca 100 mA, e no osciloscópio a corrente chega ao pico cerca de 2 ms antes da tensão.

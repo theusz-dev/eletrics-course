@@ -45,7 +45,7 @@ Com isso aparecem três jeitos de falar da potência de uma carga em CA.
 
 - A <Term id="potencia-ativa">potência ativa</Term> ($P$) é a média da potência instantânea: a parte que vira trabalho, calor ou luz. Medida em **watts** (W). É ela que o medidor de energia da sua casa conta, em kWh.
 - A <Term id="potencia-reativa">potência reativa</Term> ($Q$) mede a energia que vai e volta entre a rede e os campos magnéticos (ou elétricos, num capacitor). Medida em **volt-ampère reativo** (var).
-- A potência aparente ($S$) é simplesmente a tensão vezes a corrente, os números que o voltímetro e o alicate mostram. Medida em <Term id="volt-ampere">volt-ampères</Term> (VA). É o que esquenta os fios e os transformadores.
+- A potência aparente ($S$) é a tensão vezes a corrente, os números que o voltímetro e o alicate mostram. Medida em <Term id="volt-ampere">volt-ampères</Term> (VA). É o que esquenta os fios e os transformadores.
 
 <Figure caption="Figura 2. A analogia do copo de chope. O chope é a potência ativa, o que mata a sede. A espuma é a potência reativa: ocupa espaço no copo e não mata a sede de ninguém. O copo cheio é a potência aparente, o que o garçom precisa servir. À direita, o triângulo das potências, que é a conta certa.">
   <BeerGlass />
@@ -81,7 +81,7 @@ Voltando à bomba do começo: $S = 127\,\text{V} \times 5{,}55\,\text{A} \approx
 
 ## Por que o fator de potência importa
 
-Duas cargas de 500 W, uma com FP 1 e outra com FP 0,71, gastam a mesma energia por hora. Mas a segunda puxa 40% mais corrente. Isso tem três consequências.
+Duas cargas de 500 W, uma com FP 1 e outra com FP 0,71, gastam a mesma energia por hora. Mas a segunda puxa 40% mais corrente ($1 / 0{,}71 \approx 1{,}4$). Isso tem três consequências.
 
 1. **Os fios esquentam mais.** A perda nos fios é $R \cdot I^2$: com 40% mais corrente, a perda dobra. Toda a fiação, da tomada até a usina, precisa ser mais grossa para levar a mesma potência útil.
 2. **Transformadores, geradores e nobreaks se dimensionam em VA.** O limite deles é a corrente que aguentam sem esquentar demais, e não a potência que a carga aproveita. É por isso que a etiqueta de um transformador diz VA (a promessa da aula <LinkAula id="m05-magnetismo/04-transformadores" />) e que um nobreak traz dois limites, um em VA e outro em W. A carga precisa respeitar os dois.
@@ -99,6 +99,11 @@ A simulação abaixo usa um **modelo simplificado** da bomba: um resistor de 16 
 4. **Exagere: 120 µF.** A corrente volta a subir, para 4,35 A, e o FP cai para 0,91. Agora quem sobra é a potência reativa do capacitor.
 
 O que aconteceu? A potência ativa ficou a mesma em todos os passos: o motor faz o mesmo trabalho. A corrente do motor também não mudou. O que mudou foi o caminho da corrente reativa. O capacitor guarda energia no campo elétrico nos instantes em que o motor devolve a do campo magnético, e devolve quando o motor pede. Com 80 µF, a troca acontece toda ali, entre o motor e o capacitor: passam 3,79 A pelo capacitor, e a rede só entrega a parte que vira trabalho. A fiação, que antes dissipava 9,4 W, passa a dissipar 4,7 W.
+
+<Callout type="dica" title="W para a conta, VA para os fios">
+  O medidor de casa cobra os **watts** (kWh). Fios, disjuntores, transformadores e nobreaks são
+  escolhidos pelos **volt-ampères**, porque o que os esquenta é a corrente total.
+</Callout>
 
 ## A correção do fator de potência
 
@@ -132,13 +137,19 @@ No triângulo acima, a bomba começa com 500 W e FP 0,71. Arraste o capacitor at
 
 ### Exemplo resolvido: o compressor da oficina
 
-Um compressor de ar tem motor de 1.500 W, fator de potência 0,75 (típico de motor pequeno) e é ligado em 220 V. Qual a corrente? Qual capacitor leva o FP a 0,92, e qual a corrente depois?
+Dados: compressor de ar com motor de 1.500 W, fator de potência 0,75 (típico de motor pequeno), ligado em 220 V e 60 Hz. Qual a corrente? Qual capacitor leva o FP a 0,92, e qual a corrente depois?
 
-1. **Potência aparente e corrente:** $S = P / \text{FP} = 1.500 / 0{,}75 = 2.000\,\text{VA}$. A corrente é $I = S / V = 2.000 / 220 \approx 9{,}09\,\text{A}$.
+1. **Potência aparente e corrente:** $S = P / \text{FP} = 1.500\,\text{W} / 0{,}75 = 2.000\,\text{VA}$. A corrente é $I = S / V = 2.000\,\text{VA} / 220\,\text{V} \approx 9{,}09\,\text{A}$.
 2. **Potência reativa:** $Q = \sqrt{S^2 - P^2} = \sqrt{2.000^2 - 1.500^2} \approx 1.323\,\text{var}$.
 3. **Potência reativa permitida com FP 0,92:** $\tan\varphi_2 = \tan(\arccos 0{,}92) \approx 0{,}426$, então $Q_2 = 1.500 \times 0{,}426 \approx 639\,\text{var}$.
-4. **O capacitor fornece a diferença:** $Q_C = 1.323 - 639 = 684\,\text{var}$, e $C = 684 / (2\pi \cdot 60 \cdot 220^2) \approx 37{,}5\,\text{µF}$.
-5. **A corrente depois:** $I_2 = 1.500 / (220 \times 0{,}92) \approx 7{,}41\,\text{A}$.
+4. **O capacitor fornece a diferença:** $Q_C = 1.323 - 639 = 684\,\text{var}$. Então:
+
+   $$
+   C = \frac{684\,\text{var}}{2\pi \cdot 60\,\text{Hz} \cdot (220\,\text{V})^2} \approx 37{,}5\,\text{µF}
+   $$
+
+
+5. **A corrente depois:** $I_2 = 1.500\,\text{W} / (220\,\text{V} \times 0{,}92) \approx 7{,}41\,\text{A}$, uns 18% a menos.
 
 Confira no triângulo interativo: ponha 1.500 W, FP 0,75 e 220 V. A nota embaixo dos resultados pede 37,5 µF para chegar a 0,92, e, com 38 µF, a corrente cai para cerca de 7,4 A.
 
@@ -148,7 +159,7 @@ Confira no triângulo interativo: ponha 1.500 W, FP 0,75 e 220 V. A nota embaixo
 
 **Na sua casa.** Residências são atendidas em baixa tensão (grupo B) e o medidor conta só a energia ativa, em kWh. Por isso, corrigir o fator de potência em casa **não reduz a conta de luz**. Desconfie dos "economizadores de energia" vendidos para ligar na tomada: no máximo, um capacitor ali dentro corrige um pouco o fator de potência de algum motor, o que não muda os kWh que você paga.
 
-**O capacitor do portão não é de correção.** O motor monofásico de portão, de ventilador ou de bomba tem um capacitor, parecido com o de correção. Mas a função dele é outra: ele fica em série com um dos enrolamentos e atrasa a corrente dele, para criar o campo que faz o motor partir e escolher o sentido. Sem ele, o motor só zumbe (veja <LinkAula id="m16-portao/02-o-motor-do-portao" /> e <LinkAula id="m08-motores/04-motor-monofasico-capacitor" />). Os dois são capacitores de filme, para CA, com a tensão em VCA na etiqueta. Um não substitui o outro.
+**O capacitor do portão não é de correção.** O motor monofásico de portão, de ventilador ou de bomba tem um capacitor, parecido com o de correção. Mas a função dele é outra: ele fica em série com um dos enrolamentos e adianta a corrente desse enrolamento, para criar o campo que faz o motor partir e escolher o sentido. Sem ele, o motor só zumbe (veja <LinkAula id="m16-portao/02-o-motor-do-portao" /> e <LinkAula id="m08-motores/04-motor-monofasico-capacitor" />). Os dois são capacitores de filme, para CA, com a tensão em VCA na etiqueta. Um não substitui o outro.
 
 <Model3D
   part="motor-capacitor"
