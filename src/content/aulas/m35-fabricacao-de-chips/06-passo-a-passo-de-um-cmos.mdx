@@ -1,0 +1,126 @@
+---
+titulo: Passo a passo de um inversor CMOS
+modulo: m35-fabricacao-de-chips
+ordem: 6
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Seguir a sequência de etapas que constrói um par de transistores CMOS
+  - Explicar o alinhamento automático da porta e por que ele foi decisivo
+  - Contar as máscaras de um processo e estimar quanto tempo um wafer passa na fábrica
+  - Relacionar o desenho do chip (layout) com as máscaras e as regras de projeto
+prerequisitos:
+  - m35-fabricacao-de-chips/02-o-transistor-do-chip
+  - m35-fabricacao-de-chips/05-dopar-depositar-e-gravar
+tags: [processo CMOS, máscaras, porta autoalinhada, poço N, siliceto, layout, célula padrão]
+seguranca: nenhum
+---
+
+import FluxoCmos from '../../../lessons/m35/FluxoCmos.tsx';
+
+Uma receita de bolo tem ingredientes e uma ordem. As aulas anteriores deram os ingredientes: o wafer, a litografia, o óxido, a deposição, o implante, a gravação. Esta aula dá a ordem, construindo o circuito mais simples do mundo digital, o inversor CMOS da aula <LinkAula id="m35-fabricacao-de-chips/02-o-transistor-do-chip" />: um transistor de canal N e um de canal P, lado a lado. A sequência é simplificada a partir de um processo planar dos anos 2000, mas a lógica é a mesma dos chips de hoje.
+
+## Explore: o inversor camada por camada
+
+<FluxoCmos client:visible />
+
+Avance as dez etapas. Em cada uma, observe o que entrou de novo no corte e conte as máscaras. Preste atenção especial nas etapas 6 e 7: qual é a máscara que define onde começa e onde termina o canal de cada transistor?
+
+**O que você deve ter visto.** Foram sete máscaras: áreas ativas, poço N, porta, implante N+, implante P+, contatos e metal 1. As máscaras dos implantes N+ e P+ só dizem **qual lado** recebe o dopante, com bordas largas, longe das portas. Quem define exatamente onde a fonte e o dreno terminam é a própria porta, que bloqueia o implante embaixo dela.
+
+## As etapas, uma a uma
+
+**1. O wafer.** Silício tipo P, polido, limpo. Toda etapa de fabricação começa e termina com limpeza: uma partícula esquecida estraga os chips em volta dela.
+
+**2. Isolamento por valas.** Os transistores vizinhos precisam ser isolados, senão a corrente passaria de um para o outro pelo silício. Uma máscara marca as **áreas ativas**, onde os transistores vão morar; em volta delas, a gravação por plasma abre valas de algumas centenas de nanômetros, que são cheias de óxido por CVD e aplainadas por polimento.
+
+**3. Poço N.** O transistor de canal P precisa de silício tipo N. A resina cobre o lado do canal N, e um implante de fósforo transforma o outro lado num **poço N**. (Num substrato P, o transistor de canal N já tem onde morar.)
+
+**4. Óxido de porta.** Um óxido finíssimo cresce sobre as áreas ativas. Nos processos de 90 nm, eram cerca de 1,2 nm de óxido de silício; abaixo disso, a corrente começou a atravessar o isolante por efeito túnel, e a indústria trocou o material por óxido de háfnio, de constante dielétrica alta, que dá o mesmo efeito com uma camada mais grossa.
+
+**5. Portas.** Silício policristalino é depositado sobre tudo, e a máscara mais crítica de todas desenha as portas. A gravação por plasma remove o resto. A largura dessa linha é o comprimento do canal.
+
+**6 e 7. Fonte e dreno.** Com metade do wafer coberta de resina, arsênio entra nos dois lados de cada porta do lado N; depois, boro, do lado P. A porta, já desenhada, bloqueia o implante embaixo dela. É a <Term id="porta-autoalinhada">porta autoalinhada</Term>: a fonte e o dreno ficam exatamente encostados nela, sem depender de alinhar uma máscara com outra. Antes dessa ideia, dos anos 1960, a fonte e o dreno eram feitos primeiro, e a porta tinha de ser larga para cobrir com folga qualquer erro de alinhamento. Sem ela, nenhum transistor teria encolhido para menos de um micrômetro. Na prática, há também um implante raso antes, e **espaçadores** de nitreto nas laterais da porta, que afastam o implante forte do canal. Um recozimento de um ou dois segundos ativa tudo.
+
+**8. Siliceto.** Uma camada de metal, como níquel, é depositada e aquecida. Onde encosta em silício, reage e forma um <Term id="siliceto">siliceto</Term>, que conduz muito melhor; onde encosta em óxido ou nitreto, não reage e é lavada. De novo, sem máscara: o próprio desenho decide.
+
+**9. Contatos.** Uma camada grossa de óxido cobre os transistores e é polida até ficar plana. Uma máscara abre furos até a fonte, o dreno e a porta, que são cheios de tungstênio.
+
+**10. Metal 1.** A primeira camada de fios de cobre liga os contatos: alimentação na fonte do canal P, terra na fonte do canal N, as duas portas na entrada e os dois drenos na saída. Por cima vêm mais uma dezena de camadas de fios, assunto da próxima aula.
+
+As etapas de 1 a 8, que constroem os transistores, formam o que a indústria chama de **início de linha**; os contatos e os fios formam o **fim de linha**. O mesmo transistor, montado etapa por etapa, está no modelo abaixo.
+
+<Model3D
+  part="mos-transistor"
+  props={{ stage: 0 }}
+  controls={['stage']}
+  caption="O transistor de canal N do inversor, montado na ordem da fábrica. Aumente a etapa de 0 a 6: isolamento, óxido, porta, fonte e dreno, contatos e metal."
+/>
+
+## Do desenho às máscaras
+
+Ninguém desenha cada transistor de um processador. O projetista usa <Term id="celula-padrao">células padrão</Term>: portas lógicas e flip-flops já desenhados pela fábrica, todos com a mesma altura, para serem enfileirados como tijolos. A célula do inversor, vista de cima, é um retângulo com duas faixas de área ativa (uma em cima, no poço N, outra embaixo), uma linha de porta vertical atravessando as duas, contatos e duas trilhas de alimentação, uma em cima e outra embaixo, que se emendam com as das células vizinhas.
+
+Cada camada desse desenho vira uma máscara. E cada desenho obedece às <Term id="regra-de-projeto">regras de projeto</Term> da fábrica: larguras mínimas, distâncias mínimas, quanto o contato precisa ficar dentro da área ativa, quanto a porta precisa passar da borda. Um programa confere todas essas regras, em bilhões de formas, antes de qualquer máscara ser feita. Uma única violação pode custar o jogo de máscaras inteiro.
+
+## Exemplo resolvido: quanto tempo um wafer passa na fábrica
+
+Um chip de ponta usa cerca de 70 camadas de máscara. As fábricas trabalham com uma regra prática: cada camada de máscara, com a litografia e todas as etapas que vêm com ela, leva de 1 a 1,5 dia de fábrica, contando as filas entre as máquinas. Quanto tempo leva um wafer?
+
+**1. Na regra prática.** $70 \times 1 = 70$ dias, no mínimo; $70 \times 1{,}5 = 105$ dias, no máximo. Entre dois e três meses e meio.
+
+**2. Número de etapas.** Cada camada de máscara envolve, além da litografia, deposições, gravações, implantes, limpezas, polimentos e inspeções: umas dez operações. São perto de mil etapas no total.
+
+**3. O que isso significa.** Um defeito descoberto no teste final aponta para uma etapa feita meses antes, e todos os wafers que passaram depois pela mesma máquina estão sob suspeita. Por isso as fábricas inspecionam os wafers entre as etapas, por amostragem, em vez de esperar o fim.
+
+<RealCase title="A máscara que custou mais que um apartamento">
+
+Uma empresa pequena de eletrônica decide fazer um chip próprio para o seu produto, num processo maduro, de 28 nm. O orçamento mostra que só o jogo de máscaras custa centenas de milhares de dólares, antes de fabricar um único wafer; nos processos de ponta, passa de dez milhões. A saída que ela encontra é um **wafer compartilhado**: vários clientes dividem o mesmo jogo de máscaras, cada um com o seu desenho num pedaço dele, e recebem algumas dezenas de chips para teste. Universidades fazem o mesmo para os projetos dos alunos, e existem programas com processos abertos que fabricam chips de projetos livres a custo baixo.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que cada transistor é feito separadamente.** Todos os transistores do wafer, bilhões em cada chip, são feitos ao mesmo tempo, etapa por etapa.
+- **Achar que a máscara de implante define o transistor.** Ela só escolhe o lado; quem define o canal é a porta.
+- **Esquecer o poço.** Sem o poço N, o transistor de canal P não tem silício tipo N onde se formar.
+- **Ignorar as regras de projeto.** Em placas de circuito impresso elas também existem, como você viu na trilha de projeto de placas; num chip, uma violação vira um curto entre bilhões de fios, sem conserto.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que define exatamente onde a fonte e o dreno terminam, perto do canal?", options: [
+      { text: "A própria porta, que bloqueia o implante embaixo dela", correct: true, feedback: "É a porta autoalinhada." },
+      { text: "A máscara de implante N+", feedback: "Essa máscara só escolhe o lado, com bordas largas." },
+      { text: "A máscara de contatos", feedback: "Os contatos vêm depois." },
+    ] },
+    { type: 'numerica', prompt: "Quantas máscaras foram usadas no inversor do widget?", answer: 7, tolerance: 0, unit: "máscaras", explanation: "Áreas ativas, poço N, porta, N+, P+, contatos e metal 1." },
+    { type: 'multipla', prompt: "Para que serve a etapa de isolamento por valas?", options: [
+      { text: "Impedir que a corrente passe de um transistor para o vizinho pelo silício", correct: true, feedback: "As valas de óxido separam as áreas ativas." },
+      { text: "Fazer o canal", feedback: "O canal se forma sob a porta, na área ativa." },
+      { text: "Guardar os fios", feedback: "Os fios ficam acima, nas camadas de metal." },
+    ] },
+    { type: 'multipla', prompt: "Por que o siliceto não precisa de máscara?", options: [
+      { text: "O metal só reage onde encosta em silício; o resto é lavado", correct: true, feedback: "O próprio desenho decide." },
+      { text: "Porque ele cobre o chip inteiro", feedback: "Ele só fica sobre o silício exposto." },
+      { text: "Porque é feito antes da litografia", feedback: "Vem depois da fonte e do dreno." },
+    ] },
+    { type: 'numerica', prompt: "Um processo tem 55 camadas de máscara, a 1,2 dia cada. Quantos dias o wafer leva na fábrica?", answer: 66, tolerance: 0.5, unit: "dias", explanation: "55 × 1,2 = 66 dias." },
+    { type: 'multipla', prompt: "Por que a indústria trocou o óxido de silício da porta por óxido de háfnio?", options: [
+      { text: "Para ter o mesmo efeito com uma camada mais grossa, sem a corrente atravessar por efeito túnel", correct: true, feedback: "A constante dielétrica alta compensa a espessura maior." },
+      { text: "Porque é mais barato", feedback: "É mais caro e mais difícil de depositar." },
+      { text: "Porque conduz melhor", feedback: "Ele é isolante: não deve conduzir." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O inversor CMOS sai de umas dez etapas e **sete máscaras**: isolamento, poço, óxido, porta, fonte e dreno N+ e P+, siliceto, contatos e metal.
+- A **porta autoalinhada** define o canal sem depender do alinhamento de outra máscara; foi o que permitiu encolher os transistores.
+- Os transistores (**início de linha**) vêm antes dos contatos e fios (**fim de linha**).
+- O projeto usa **células padrão** e é conferido contra as **regras de projeto** antes das máscaras.
+- Um chip de ponta tem dezenas de máscaras, quase mil etapas e **dois a três meses** de fábrica.
+
+Por cima dos transistores, os fios: <LinkAula id="m35-fabricacao-de-chips/07-os-fios-do-chip" />.

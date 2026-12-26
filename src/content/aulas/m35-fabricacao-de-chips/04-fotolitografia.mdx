@@ -1,0 +1,147 @@
+---
+titulo: 'Fotolitografia: desenhar com luz'
+modulo: m35-fabricacao-de-chips
+ordem: 4
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Descrever as etapas da fotolitografia, do resist à revelação
+  - Explicar por que a difração limita o menor detalhe que a luz consegue desenhar
+  - Usar o critério de Rayleigh para comparar luzes e lentes
+  - Explicar a imersão em água, a EUV e a divisão do desenho em várias exposições
+prerequisitos:
+  - m35-fabricacao-de-chips/03-da-areia-ao-wafer
+  - m13-sem-fio/01-ondas-eletromagneticas
+tags: [fotolitografia, resist, máscara, difração, Rayleigh, EUV, imersão, padrão múltiplo]
+seguranca: nenhum
+---
+
+import Litografia from '../../../lessons/m35/Litografia.tsx';
+
+Pense numa fotografia antiga: a luz passa pelo negativo e marca o papel fotográfico. A fábrica de chips faz o mesmo, só que o "papel" é uma resina espalhada sobre o wafer, o "negativo" é uma placa de quartzo com o desenho de uma camada do chip, e o detalhe que se quer copiar é menor que o comprimento de onda da própria luz. Essa última parte deveria ser impossível. Esta aula mostra por que é difícil e como a indústria dá a volta.
+
+## As etapas
+
+A <Term id="fotolitografia">fotolitografia</Term> se repete para cada camada do chip, dezenas de vezes:
+
+<Steps>
+  <Step title="Cobrir com resist">
+    Algumas gotas de <Term id="fotorresiste">fotorresiste</Term> caem no centro do wafer, que gira a milhares de rotações por minuto. A resina se espalha numa camada uniforme de algumas dezenas a centenas de nanômetros e é secada numa chapa quente.
+  </Step>
+  <Step title="Alinhar e expor">
+    A máquina de exposição alinha o wafer com as marcas da camada anterior, com erro de poucos nanômetros, e projeta a imagem da <Term id="fotomascara">fotomáscara</Term> reduzida quatro vezes. Ela expõe um campo de cerca de 26 × 33 mm, anda até o próximo e repete, até cobrir o wafer.
+  </Step>
+  <Step title="Revelar">
+    Uma segunda chapa quente completa a reação química, e um líquido revelador dissolve a resina onde a luz bateu (resist positivo) ou onde não bateu (resist negativo).
+  </Step>
+  <Step title="Usar o desenho">
+    A resina que sobrou protege o que está embaixo. O wafer vai para uma gravação, que remove o material descoberto, ou para um implante, que dopa só as áreas abertas.
+  </Step>
+  <Step title="Tirar a resina">
+    A resina é removida com plasma de oxigênio e solventes, e o wafer está pronto para a próxima camada.
+  </Step>
+</Steps>
+
+Repare que nada no chip é desenhado diretamente. A luz só marca a resina; quem constrói a estrutura são as etapas da aula seguinte. Mas é a litografia que decide o tamanho de tudo.
+
+## O limite da difração
+
+Quando a luz passa por uma fenda estreita, ela não segue reto: se espalha para os lados. É a **difração**, a mesma que faz as ondas do mar contornarem a ponta de um píer. Um padrão de linhas finas na máscara funciona como uma grade de fendas e espalha a luz em feixes inclinados, as **ordens de difração**. Quanto mais finas e próximas as linhas, mais inclinados esses feixes.
+
+A lente que leva a imagem até o wafer só aceita feixes até um certo ângulo. Essa abertura se mede pela **abertura numérica**, NA, o seno do maior ângulo aceito multiplicado pelo índice de refração do meio. Se as linhas forem finas demais, os feixes que carregam o desenho saem tortos demais, ficam de fora da lente, e no wafer chega só luz uniforme: o desenho some.
+
+O resultado é o **critério de Rayleigh**. A menor meia distância entre linhas (metade do passo de um padrão de linhas e espaços iguais) que uma máquina imprime é
+
+$$
+R = k_1 \, \frac{\lambda}{\text{NA}}
+$$
+
+com $\lambda$ o comprimento de onda da luz e $k_1$ um fator que mede o quanto o processo é agressivo. A física põe um limite duro em $k_1 = 0{,}25$ para uma única exposição. Na produção, valores de 0,3 a 0,4 dão uma folga razoável para variações de foco e de dose.
+
+## Explore: até onde a luz desenha
+
+<Litografia client:visible />
+
+Escolha o laser ArF com imersão e procure a menor meia distância que ainda imprime com folga. Depois desça até 20 nm. Por fim, troque a luz por EUV e repita.
+
+**O que você deve ter visto.** Com ArF e imersão, a imagem fica nítida até cerca de 40 nm ($k_1 \approx 0{,}28$). Abaixo de 36 nm, $k_1$ passa de 0,25 e a luz chega uniforme: a curva fica reta. Em 20 nm, $k_1$ seria 0,14, e a única saída é dividir o desenho em três exposições ou mais. Com EUV, as mesmas linhas de 20 nm imprimem numa exposição só, e o limite com folga desce para perto de 12 nm.
+
+## Como a indústria encolheu a luz
+
+A fórmula mostra três caminhos: diminuir $\lambda$, aumentar a NA ou baixar $k_1$. A indústria usou os três.
+
+| Luz | λ | NA típica | Meia distância com $k_1 = 0{,}4$ |
+| --- | --- | --- | --- |
+| Lâmpada de mercúrio, linha i | 365 nm | 0,6 | 243 nm |
+| Laser KrF | 248 nm | 0,8 | 124 nm |
+| Laser ArF a seco | 193 nm | 0,93 | 83 nm |
+| Laser ArF com imersão | 193 nm | 1,35 | 57 nm |
+| <Term id="euv">EUV</Term> | 13,5 nm | 0,33 | 16 nm |
+| EUV de alta abertura | 13,5 nm | 0,55 | 10 nm |
+
+- **Imersão.** A NA não passa de 1 no ar. Mas, com uma camada de água ultrapura entre a última lente e o wafer, o índice de refração passa de 1,44 em 193 nm, e a NA chega a 1,35. Essa ideia segurou a indústria em 193 nm por mais de dez anos.
+- **Truques de $k_1$.** Iluminar a máscara de lado (iluminação fora do eixo), deformar o desenho da máscara para compensar a difração (cantos com "orelhas", linhas com "serifas") e usar máscaras que mudam a fase da luz.
+- **Padrão múltiplo.** Quando nem isso basta, o desenho é dividido entre duas, três ou quatro máscaras, cada uma com metade ou um quarto das linhas. Cada exposição a mais encarece e alonga o processo, e o alinhamento entre elas precisa ser perfeito.
+- **EUV.** Luz de 13,5 nm, 14 vezes menor. Nenhum vidro deixa passar essa luz, nem o ar. Ela é gerada atingindo gotas de estanho, dezenas de milhares por segundo, com um laser potente que as transforma num plasma brilhante. Todo o caminho é feito no vácuo com espelhos de camadas alternadas de molibdênio e silício, cada um refletindo só uns 70 % da luz. Depois de décadas de desenvolvimento, entrou em produção por volta de 2019, numa máquina do tamanho de um ônibus que só uma empresa no mundo fabrica.
+
+## Exemplo resolvido: ArF ou EUV?
+
+Uma camada de fios tem passo de 32 nm, ou seja, 16 nm de meia distância. Dá para fazer com ArF e imersão? E com EUV?
+
+**1. ArF com imersão.** $k_1 = R \cdot \text{NA} / \lambda = 16 \cdot 1{,}35 / 193 \approx 0{,}11$. Bem abaixo de 0,25: impossível numa exposição. Com 0,3 por exposição, seriam $0{,}3 / 0{,}11 \approx 2{,}7$, ou seja, o desenho teria de ser dividido em três a quatro máscaras.
+
+**2. EUV.** $k_1 = 16 \cdot 0{,}33 / 13{,}5 \approx 0{,}39$. Uma exposição só, com folga.
+
+**3. A troca.** Uma camada EUV substitui três ou quatro exposições de ArF, com as gravações e limpezas entre elas. Mesmo com a máquina custando muito mais, as camadas mais finas dos chips de ponta passaram para a EUV; as outras continuam em ArF, que é mais barata por exposição.
+
+<RealCase title="O fio que saiu com cantos arredondados">
+
+Num chip de teste, uma linha de metal desenhada em L saiu da litografia com o canto interno cheio e o canto externo arredondado, e uma linha curta saiu mais curta do que o desenho. Nada estava com defeito: é a difração. A luz que carrega os detalhes finos, como cantos e pontas, é justamente a que fica de fora da lente. A correção é feita antes, no computador: um programa simula a litografia e deforma a máscara, com pequenos quadrados nos cantos e pontas alongadas, até que a imagem no wafer fique igual ao desenho original. Esse ajuste, chamado de correção óptica de proximidade, é feito em toda camada crítica de todo chip moderno.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que a máscara tem o tamanho do chip.** Ela é quatro vezes maior; a lente reduz a imagem.
+- **Achar que "luz menor" basta.** A NA e o $k_1$ pesam tanto quanto o comprimento de onda, e por isso a mesma luz de 193 nm serviu de 90 nm a 7 nm.
+- **Olhar para um laser ultravioleta ou de alta potência.** Os lasers das máquinas de litografia e os de bancada de laboratório queimam a retina antes de você piscar, e a luz UV é invisível. Fora da fábrica, a regra vale para qualquer laser: nunca aponte para o olho e use o óculos de proteção certo para o comprimento de onda.
+- **Mexer com revelador e solventes sem proteção.** Em laboratórios de ensino que fazem litografia de placas de circuito, o revelador é alcalino e os solventes são inflamáveis: luvas, óculos e ventilação.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Com λ = 193 nm, NA = 1,35 e k₁ = 0,3, qual é a menor meia distância entre linhas?", answer: 42.9, tolerance: 0.5, unit: "nm", explanation: "R = 0,3 × 193 / 1,35 ≈ 42,9 nm." },
+    { type: 'numerica', prompt: "Com EUV (13,5 nm) e NA = 0,55, que meia distância corresponde ao limite k₁ = 0,25?", answer: 6.1, tolerance: 0.1, unit: "nm", explanation: "R = 0,25 × 13,5 / 0,55 ≈ 6,1 nm." },
+    { type: 'multipla', prompt: "Por que linhas finas demais não aparecem no wafer?", options: [
+      { text: "Os feixes de difração que carregam o desenho saem inclinados demais e ficam de fora da lente", correct: true, feedback: "Sem eles, chega só a luz uniforme." },
+      { text: "A resina não é sensível o bastante", feedback: "A resina reagiria se a luz chegasse com o desenho." },
+      { text: "A máscara não consegue ter linhas finas", feedback: "A máscara é quatro vezes maior; o limite está na óptica." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve a água na litografia por imersão?", options: [
+      { text: "Aumentar a abertura numérica para além de 1", correct: true, feedback: "O índice de refração da água em 193 nm passa de 1,4." },
+      { text: "Resfriar o wafer", feedback: "A água está ali pelo índice de refração." },
+      { text: "Lavar a resina", feedback: "A revelação é outra etapa." },
+    ] },
+    { type: 'multipla', prompt: "Por que a máquina de EUV usa espelhos e vácuo?", options: [
+      { text: "Porque nenhum vidro nem o ar deixam passar luz de 13,5 nm", correct: true, feedback: "Ela seria absorvida em milímetros de ar." },
+      { text: "Para economizar energia", feedback: "A EUV gasta muita energia, justamente por perder luz nos espelhos." },
+      { text: "Porque espelhos são mais baratos", feedback: "Os espelhos de EUV estão entre as peças ópticas mais caras que existem." },
+    ] },
+    { type: 'multipla', prompt: "Com resist positivo, o que acontece onde a luz bate?", options: [
+      { text: "A resina é dissolvida pelo revelador", correct: true, feedback: "No resist negativo é o contrário." },
+      { text: "A resina endurece e fica", feedback: "Isso é o resist negativo." },
+      { text: "O silício é gravado na hora", feedback: "A luz só muda a resina; a gravação é outra etapa." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **fotolitografia** copia o desenho da máscara para uma resina sobre o wafer: cobrir, alinhar, expor, revelar, usar e remover.
+- A **difração** limita o menor detalhe: $R = k_1 \lambda / \text{NA}$, com $k_1 \geq 0{,}25$ numa exposição.
+- A indústria encolheu $\lambda$ (de 436 nm a 13,5 nm), aumentou a NA (imersão em água) e baixou $k_1$ (iluminação e máscaras especiais).
+- Abaixo do limite, o desenho é dividido em **várias exposições**, cada uma mais cara.
+- A **EUV** usa luz de 13,5 nm de um plasma de estanho, espelhos e vácuo, e imprime numa exposição o que o ArF faria em três ou quatro.
+
+A resina desenhada só marca o lugar. Quem constrói é a próxima aula: <LinkAula id="m35-fabricacao-de-chips/05-dopar-depositar-e-gravar" />.

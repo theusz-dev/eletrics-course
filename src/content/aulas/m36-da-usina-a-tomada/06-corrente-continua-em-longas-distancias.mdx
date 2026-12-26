@@ -1,0 +1,137 @@
+---
+titulo: Corrente contínua em longas distâncias
+modulo: m36-da-usina-a-tomada
+ordem: 6
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar por que a corrente contínua compensa em distâncias muito longas e a alternada em distâncias menores
+  - Descrever um elo de corrente contínua, com as estações conversoras e o bipolo
+  - Contar por que metade da energia de Itaipu chega a São Paulo em corrente contínua
+  - Reconhecer as vantagens e os custos de cada tecnologia
+prerequisitos:
+  - m36-da-usina-a-tomada/02-por-que-alta-tensao
+  - m09-semicondutores/09-tiristores-e-isolamento
+tags: [corrente contínua, HVDC, estação conversora, bipolo, Itaipu, Belo Monte, rio Madeira, 50 Hz, 60 Hz, tiristor]
+seguranca: nenhum
+---
+
+import CaOuCc from '../../../lessons/m36/CaOuCc.tsx';
+
+No fim do século 19, Edison e Westinghouse brigaram pela rede elétrica: corrente contínua ou alternada. A alternada ganhou, por um motivo só: o transformador. Cem anos depois, as linhas mais longas do Brasil, de Itaipu, do rio Madeira e de Belo Monte, levam a energia em **corrente contínua**. Não é uma volta atrás: é a eletrônica de potência permitindo usar cada tipo onde ele é melhor.
+
+## O que a alternada cobra numa linha longa
+
+A corrente alternada tem dois custos que não aparecem na conta $R\,I^2$ da aula 36.2 e que crescem com o comprimento da linha:
+
+- **A linha é um capacitor e um indutor enormes.** Os cabos e o chão formam um capacitor de centenas de quilômetros, e cada cabo tem indutância. Mesmo sem carga, a linha alternada puxa e devolve corrente 120 vezes por segundo só para carregar esse capacitor. Em linhas muito longas, essa corrente "inútil" ocupa boa parte da capacidade do cabo, e a tensão no meio da linha sobe ou desce demais. A solução é instalar **compensação** (reatores e bancos de capacitores) a cada poucas centenas de quilômetros, em subestações no meio do caminho.
+- **A estabilidade.** Os geradores das duas pontas precisam girar juntos, no mesmo passo. Quanto mais longa a linha, mais frouxa fica essa "amarra", e uma perturbação pode fazer as pontas perderem o passo.
+
+A corrente contínua não tem nenhum dos dois: depois que a linha está carregada, a tensão é constante, não há corrente de carga indo e voltando e não existe "passo" a manter.
+
+## E o que a contínua economiza na linha
+
+- **Dois condutores em vez de três.** Um elo de corrente contínua bipolar tem um polo positivo e um negativo. Torres mais simples, menos cabos, faixa de servidão mais estreita.
+- **O isolamento trabalha melhor.** Um isolador precisa aguentar a tensão de **pico**. Na alternada, a tensão eficaz é o pico dividido por √2 (aula <LinkAula id="m06-corrente-alternada/02-pico-eficaz-e-medio" />), então o isolamento passa a maior parte do tempo folgado. Na contínua, a tensão fica sempre no valor máximo: o mesmo isolamento leva mais potência.
+- **Menos perda por quilômetro.** Sem a corrente de carga e sem o efeito pelicular, a contínua perde menos na linha: valores típicos de uns 3,5 % a cada 1.000 km, contra uns 6,7 % de uma linha alternada de potência parecida.
+
+O preço está nas pontas: as **estações conversoras**.
+
+## O elo de corrente contínua
+
+<Model3D
+  part="transmission-tower"
+  props={{ voltage: 'cc' }}
+  annotations
+  caption="Torre de um elo de ±600 kV em corrente contínua, em maquete 1:100: dois polos, cada um com um feixe de quatro condutores, em vez de três fases."
+/>
+
+Um elo tem três partes:
+
+1. **A conversora retificadora.** Recebe a corrente alternada da usina e a transforma em contínua. O coração dela são as **válvulas**: pilhas de centenas de <LinkAula id="m09-semicondutores/09-tiristores-e-isolamento">tiristores</LinkAula> em série, em salões fechados, que fazem o papel dos diodos de uma ponte retificadora, mas aguentando centenas de quilovolts. Transformadores especiais e grandes filtros completam a estação.
+2. **A linha.** Dois polos, por exemplo +600 kV e −600 kV em relação à terra.
+3. **A conversora inversora.** Na outra ponta, faz o contrário: transforma a contínua em alternada, na frequência da rede que recebe.
+
+Cada polo pode funcionar sozinho. Se um sai de serviço, o outro continua com metade da potência, usando a terra como caminho de volta por **eletrodos** enterrados longe das estações.
+
+Nas pontas, a conversora decide **quanta potência passa e em que sentido**, ajustando o disparo dos tiristores. A linha de corrente contínua é a única ligação da rede em que o operador escolhe exatamente o fluxo.
+
+## Explore: alternada ou contínua?
+
+<CaOuCc client:visible />
+
+Comece com 300 km. Depois vá para 800 km, a distância de Itaipu a São Paulo, e para 2.500 km, a de Belo Monte ao Rio de Janeiro. Por fim, volte para 300 km e marque que as pontas têm frequências diferentes.
+
+**O que você deve ter visto.** Em 300 km, a alternada sai bem mais barata: as conversoras pesam demais. As curvas se cruzam perto de 630 km. Em 800 km, a contínua já é mais barata e perde menos (cerca de 4,2 % contra 5,4 %, com as conversoras incluídas). Em 2.500 km, a diferença é grande. E com frequências diferentes, a distância deixa de importar: só a contínua liga as duas redes.
+
+## Itaipu: duas frequências numa usina só
+
+Itaipu é binacional: metade dos 20 geradores é do Brasil e gera em 60 Hz; a outra metade é do Paraguai, onde a rede é de **50 Hz**. O Paraguai consome só uma parte da sua metade e vende o resto ao Brasil. Mas energia de 50 Hz não pode entrar numa rede de 60 Hz: os geradores nunca ficariam no mesmo passo.
+
+A solução, dos anos 1980, foi um elo de corrente contínua: a conversora de Foz do Iguaçu retifica a energia de 50 Hz, dois bipolos de **±600 kV** levam até 6.300 MW (3.150 MW cada) por uns 800 km, e a conversora de Ibiúna, em São Paulo, inverte para 60 Hz. A corrente contínua resolveu os dois problemas de uma vez: a distância longa e a frequência diferente.
+
+Depois de Itaipu vieram os elos do rio Madeira, de Porto Velho a Araraquara, também em ±600 kV e com mais de 2.300 km, e os de Belo Monte, em **±800 kV**: Xingu–Estreito, com cerca de 2.090 km, e Xingu–Terminal Rio, com cerca de 2.540 km, entre as mais longas do mundo.
+
+## Exemplo resolvido: a perda de Belo Monte ao Rio
+
+Com os valores típicos da aula, quanto se perderia nos 2.540 km de Xingu ao Rio de Janeiro, em contínua e em alternada?
+
+**1. Em contínua.** Linha mais as duas conversoras:
+
+$$
+3{,}5\,\% \cdot \frac{2.540}{1.000} + 2 \cdot 0{,}7\,\% \approx 8{,}9\,\% + 1{,}4\,\% \approx 10{,}3\,\%
+$$
+
+**2. Em alternada.** Só a linha, sem contar as subestações de compensação:
+
+$$
+6{,}7\,\% \cdot \frac{2.540}{1.000} \approx 17\,\%
+$$
+
+Em alternada, perto de um sexto da energia viraria calor no caminho, e a linha ainda precisaria de várias subestações de compensação no meio. Em contínua, a perda cai para perto de 10 %. São números típicos, para comparar as tecnologias; a perda real de cada linha depende da carga e dos cabos.
+
+<RealCase title="A estação conversora por dentro">
+
+Uma estação conversora parece uma subestação comum por fora, com um prédio enorme no meio. Dentro desse prédio ficam as válvulas: torres de tiristores penduradas do teto, resfriadas a água deionizada, num salão onde ninguém entra com o elo funcionando. Em volta, no pátio, ficam os transformadores conversores e os filtros, que limpam as harmônicas que o chaveamento dos tiristores produz. A manutenção é planejada para um polo de cada vez, para o elo nunca parar inteiro. Os elos mais novos do mundo usam transistores IGBT no lugar dos tiristores e conseguem até religar uma rede que apagou.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que corrente contínua "perdeu a guerra" e não serve para nada.** Para distâncias muito longas, cabos submarinos e ligação entre frequências diferentes, ela é a melhor escolha.
+- **Achar que a contínua dispensa transformador.** As conversoras usam transformadores do lado da alternada; o que não existe é transformador de corrente contínua.
+- **Pensar que alta tensão contínua é menos perigosa que alternada.** Em centenas de quilovolts, as duas matam a metros de distância.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que a energia de 50 Hz de Itaipu vem para São Paulo em corrente contínua?", options: [
+      { text: "Porque não dá para ligar redes de frequências diferentes em alternada", correct: true, feedback: "E a distância longa também favorece a contínua." },
+      { text: "Porque os geradores de Itaipu geram corrente contínua", feedback: "Os geradores geram alternada; a conversão é feita depois." },
+      { text: "Porque São Paulo usa corrente contínua", feedback: "A rede de São Paulo é de 60 Hz em alternada." },
+    ] },
+    { type: 'numerica', prompt: "Um elo tem dois bipolos de 3.150 MW. Qual é a potência total, em MW?", answer: 6300, tolerance: 0, unit: "MW", explanation: "2 × 3.150 = 6.300 MW, a capacidade dos elos de Itaipu." },
+    { type: 'multipla', prompt: "Qual destes é um custo que a corrente contínua tem e a alternada não?", options: [
+      { text: "As estações conversoras nas duas pontas", correct: true, feedback: "É o que torna a contínua cara em distâncias curtas." },
+      { text: "A compensação reativa no meio da linha", feedback: "Essa é da alternada." },
+      { text: "O terceiro cabo de fase", feedback: "A contínua bipolar usa dois condutores." },
+    ] },
+    { type: 'numerica', prompt: "Com perda típica de 3,5 % a cada 1.000 km na linha e 0,7 % em cada conversora, qual é a perda de um elo de 1.000 km?", answer: 4.9, tolerance: 0.05, unit: "%", explanation: "3,5 % + 2 × 0,7 % = 4,9 %." },
+    { type: 'multipla', prompt: "O que acontece num elo bipolar quando um polo sai de serviço?", options: [
+      { text: "O outro polo continua levando cerca de metade da potência, com retorno pela terra", correct: true, feedback: "Os eletrodos de terra fazem o caminho de volta." },
+      { text: "O elo inteiro para", feedback: "Os polos funcionam independentes." },
+      { text: "O elo passa a funcionar em alternada", feedback: "A linha não muda de tecnologia." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A alternada precisa de **compensação** e perde **estabilidade** em linhas muito longas; a contínua não.
+- A contínua usa **dois condutores**, aproveita melhor o isolamento e perde menos por km, mas exige **conversoras** caras.
+- O ponto de equilíbrio das linhas aéreas fica, tipicamente, **entre 600 e 800 km**.
+- Só a contínua liga **redes de frequências diferentes**: é o caso dos 50 Hz de Itaipu.
+- No Brasil: **Itaipu** (±600 kV, ~800 km), **rio Madeira** (±600 kV) e **Belo Monte** (±800 kV, mais de 2.000 km).
+
+Nas pontas de toda linha, alternada ou contínua, há uma subestação. Como ela liga, desliga e protege: <LinkAula id="m36-da-usina-a-tomada/07-a-subestacao" />.

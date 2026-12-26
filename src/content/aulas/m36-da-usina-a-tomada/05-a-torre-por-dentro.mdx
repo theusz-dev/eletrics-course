@@ -1,0 +1,166 @@
+---
+titulo: 'A torre por dentro: cabos, isoladores e para-raios'
+modulo: m36-da-usina-a-tomada
+ordem: 5
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Reconhecer as partes de uma torre de transmissão e dizer para que serve cada uma
+  - Explicar por que os cabos são de alumínio com alma de aço e por que as linhas mais altas usam feixes
+  - Relacionar o número de isoladores de uma cadeia com a tensão da linha
+  - Calcular como a flecha do cabo cresce com a temperatura e por que isso pode desligar uma linha
+prerequisitos:
+  - m36-da-usina-a-tomada/02-por-que-alta-tensao
+tags: [torre de transmissão, cabo CAA, isolador, cadeia de isoladores, cabo para-raios, efeito corona, feixe de condutores, flecha, faixa de servidão]
+seguranca: nenhum
+---
+
+import FlechaDoVao from '../../../lessons/m36/FlechaDoVao.tsx';
+
+Num fim de tarde de verão muito quente, uma linha de 138 kV que levava mais carga que o normal desligou sozinha. Ninguém encostou nela, não caiu raio, não teve vento. A equipe achou a causa no meio de um vão: o cabo tinha baixado mais de três metros desde a manhã e chegado perto demais de uma árvore que ninguém podou. Esta aula sobe na torre para ver cada peça dela, e termina nessa árvore.
+
+## A torre
+
+<Model3D
+  part="transmission-tower"
+  annotations
+  controls={['voltage']}
+  caption="Torre autoportante de aço galvanizado em maquete 1:100. Troque a linha para comparar a torre de 138 kV, a de 500 kV e a de corrente contínua."
+/>
+
+A torre é uma treliça de cantoneiras de aço galvanizado, aparafusadas. Ela não conduz energia: só segura os cabos longe do chão e longe uns dos outros. Uma torre de 500 kV tem uns 40 m de altura; uma de 138 kV, uns 25 a 30 m. Cada pé fica numa **fundação** de concreto, e a torre é ligada à terra por cabos enterrados em volta dela, os **contrapesos**.
+
+Troque a linha no modelo e compare: a de 500 kV tem cadeias de isoladores muito mais longas e quatro cabos por fase; a de 138 kV, cadeias curtas e um cabo por fase; a de corrente contínua, só dois polos.
+
+## Os cabos
+
+### Alumínio com alma de aço
+
+O cabo mais usado é o **CAA**: fios de alumínio enrolados em volta de uns poucos fios de aço, a "alma". O alumínio conduz e o aço aguenta a tração.
+
+- **Por que não cobre?** O cobre conduz melhor, mas pesa mais de três vezes o alumínio. Para a mesma resistência, o cabo de alumínio pesa metade do de cobre e custa bem menos, e cabo mais leve pede torre mais leve.
+- **Por que o aço?** O alumínio puro estica e não aguenta a tração de um vão de 400 m. A alma de aço segura o peso.
+
+### Feixes e efeito corona
+
+Nas tensões mais altas, o campo elétrico na superfície de um cabo fino fica tão forte que o ar em volta começa a conduzir em pequenas descargas, com um chiado e um brilho azulado à noite: é o <Term id="efeito-corona">efeito corona</Term>. Ele desperdiça energia, gera interferência de rádio e piora com chuva e umidade.
+
+A solução é dividir cada fase em vários cabos afastados uns 40 a 50 cm, presos por espaçadores: o <Term id="feixe-de-condutores">feixe de condutores</Term>. Para o campo elétrico, o feixe parece um cabo muito mais grosso, e o corona cai. De quebra, a corrente se divide entre os cabos. Linhas de 500 kV costumam usar feixes de 3 ou 4 cabos; as de tensão ainda maior, mais cabos por feixe.
+
+## Os isoladores
+
+O cabo energizado precisa ficar preso na torre aterrada sem que a corrente passe para ela. Quem faz isso é a **cadeia de isoladores**: uma fileira de discos de vidro temperado (ou de porcelana), encaixados uns nos outros, ou um bastão de material polimérico com aletas de silicone.
+
+<Term id="isolador">Isolador</Term> não é só um pedaço de vidro: é a **distância pela superfície** que importa. Poeira, sal e poluição deixam a superfície condutora quando molha, e a corrente de fuga pode subir até virar um arco. Por isso:
+
+- Os discos têm aletas por baixo, que aumentam o caminho pela superfície e ficam secas na chuva.
+- Quanto maior a tensão, mais discos: tipicamente 6 em 69 kV, uns 10 em 138 kV, uns 16 em 230 kV e uns 26 em 500 kV, mais perto do mar e em áreas poluídas.
+- Discos de **vidro temperado** têm uma vantagem prática: quando um se danifica, ele se estilhaça por inteiro e fica visível de longe. O inspetor vê com binóculo ou drone qual disco trocar.
+
+As pontas da cadeia têm às vezes **chifres** ou anéis de metal, que afastam um eventual arco dos discos e distribuem melhor o campo elétrico.
+
+## O cabo para-raios
+
+No topo da torre correm um ou dois cabos mais finos, sem isoladores: os <Term id="cabo-para-raios">cabos para-raios</Term>. Eles estão ligados à torre e, por ela, à terra. Um raio que cairia numa fase cai neles, desce pela torre e se espalha no aterramento. Sem eles, cada raio numa fase seria um desligamento da linha.
+
+Muitos cabos para-raios modernos têm **fibras ópticas** dentro (o OPGW). As empresas usam essas fibras para a proteção e a comunicação entre subestações, e alugam fibras para operadoras de internet.
+
+## A flecha
+
+Um cabo pendurado entre duas torres forma uma curva, a catenária, quase igual a uma parábola. A distância entre a reta das fixações e o ponto mais baixo é a <Term id="flecha-do-cabo">flecha</Term>:
+
+$$
+D \approx \frac{w\,L^2}{8\,H}
+$$
+
+com $w$ o peso do cabo por metro, $L$ o vão e $H$ a tração horizontal. O comprimento do cabo, um pouco maior que o vão, é
+
+$$
+S \approx L + \frac{8\,D^2}{3\,L}
+$$
+
+Quando o cabo esquenta, ele se dilata: uns 19 µm por metro a cada °C, no CAA. Parece pouco, mas o excesso de comprimento é pequeno e qualquer acréscimo vira muita flecha. E o cabo esquenta por três motivos ao mesmo tempo: o ar quente, o sol e a própria corrente (efeito Joule). Por isso a linha tem uma corrente máxima, a ampacidade, ligada à flecha máxima que o projeto aceita.
+
+## Explore: o cabo que desce
+
+<FlechaDoVao client:visible />
+
+Comece como está: 25 °C, 300 A, árvore de 10 m. Depois faça um dia de 35 °C com o cabo no limite, 790 A. Deixe a árvore crescer até 12 m. Por fim, ponha 40 °C e 950 A, uma sobrecarga de emergência depois que outra linha desligou.
+
+**O que você deve ter visto.** No começo, o cabo está a uns 39 °C, com 9,6 m de flecha e mais de 5 m de folga até a árvore. A 35 °C e 790 A, o cabo vai a 75 °C, a flecha passa de 11,5 m e a folga cai para 3,5 m: abaixo da folga de projeto. Com a árvore de 12 m, sobra só 1,5 m. Com 40 °C e 950 A, o cabo chega a uns 93 °C, a flecha vai a 12,4 m e a tensão salta para a árvore: arco, desligamento e risco de incêndio.
+
+## Exemplo resolvido: de 8 m para 11,5 m
+
+O vão tem 400 m e a flecha é de 8 m a 15 °C. Quanto fica a 75 °C?
+
+**1. O comprimento do cabo a 15 °C.**
+
+$$
+S_0 = 400 + \frac{8 \cdot 8^2}{3 \cdot 400} = 400 + 0{,}427 = 400{,}427\,\text{m}
+$$
+
+**2. A dilatação de 60 °C.**
+
+$$
+\Delta S = 400{,}427 \cdot 18{,}9 \times 10^{-6} \cdot 60 \approx 0{,}454\,\text{m}
+$$
+
+**3. A nova flecha.** O excesso sobre o vão passa de 0,427 m para 0,881 m:
+
+$$
+D = \sqrt{\frac{3 \cdot 400 \cdot 0{,}881}{8}} \approx 11{,}5\,\text{m}
+$$
+
+Quarenta e cinco centímetros a mais de cabo fizeram o ponto mais baixo descer 3,5 m. (Na prática a tração também cai um pouco e o cabo estica com o tempo; o projeto usa programas que consideram tudo isso.)
+
+<RealCase title="A faixa de servidão">
+
+Embaixo de toda linha de transmissão existe uma faixa, de algumas dezenas de metros de largura, onde não se pode construir, plantar árvore alta nem fazer queimada. É a **faixa de servidão**. A transmissora roça e poda essa faixa periodicamente, e muitos desligamentos de linha no Brasil vêm justamente de queimadas embaixo dos cabos: a fumaça e o ar quente deixam o ar condutor, e o arco salta do cabo para o chão. Se você mora perto de uma linha, nunca ponha fogo em mato embaixo dela, não suba em árvore ou estrutura na faixa e não empine pipa nem drone por perto.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que um cabo de linha é isolado.** Os cabos de transmissão são **nus**. Só o ar e os isoladores os separam do resto.
+- **Achar que é preciso encostar para levar choque.** Em alta tensão, o arco salta pelo ar. Mantenha qualquer objeto muito longe dos cabos.
+- **Achar que o cabo fica sempre na mesma altura.** Ele desce nos dias quentes e de carga alta. A distância que parece segura de manhã pode não ser à tarde.
+- **Mexer em cabo caído.** Cabo de linha no chão pode estar energizado e energizar o solo em volta. Afaste-se em passos curtos, mantenha as pessoas longe e chame a concessionária e o 193.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que o cabo CAA tem uma alma de aço?", options: [
+      { text: "Para aguentar a tração do vão, que o alumínio sozinho não aguenta", correct: true, feedback: "O alumínio conduz e o aço segura." },
+      { text: "Para conduzir melhor que o alumínio", feedback: "O aço conduz pior; a corrente passa quase toda pelo alumínio." },
+      { text: "Para servir de cabo para-raios", feedback: "O para-raios é um cabo separado, no topo da torre." },
+    ] },
+    { type: 'multipla', prompt: "Para que servem os feixes de vários cabos por fase nas linhas de tensão mais alta?", options: [
+      { text: "Diminuir o efeito corona e dividir a corrente", correct: true, feedback: "O feixe parece um cabo mais grosso para o campo elétrico." },
+      { text: "Levar o neutro junto com a fase", feedback: "Os cabos do feixe são todos da mesma fase." },
+      { text: "Aumentar a flecha", feedback: "O feixe não é para isso." },
+    ] },
+    { type: 'numerica', prompt: "Usando um disco a cada 13 kV, quantos discos teria uma cadeia de uma linha de 230 kV? Arredonde para cima.", answer: 18, tolerance: 0, unit: "discos", explanation: "230 / 13 ≈ 17,7, então 18 discos. As linhas reais usam 16 a 18, conforme a poluição do lugar." },
+    { type: 'numerica', prompt: "Um vão de 300 m tem flecha de 6 m. Qual é o excesso de comprimento do cabo sobre o vão, em centímetros?", answer: 32, tolerance: 0.5, unit: "cm", explanation: "8 × 6² / (3 × 300) = 0,32 m = 32 cm." },
+    { type: 'multipla', prompt: "No simulador, o que fez a linha desligar?", options: [
+      { text: "O cabo quente desceu e a tensão saltou para a árvore", correct: true, feedback: "Calor, corrente alta e a árvore crescida." },
+      { text: "A torre caiu", feedback: "A torre continuou de pé." },
+      { text: "O isolador quebrou", feedback: "O problema foi no meio do vão, não na torre." },
+    ] },
+    { type: 'multipla', prompt: "Por que o vidro temperado é bom para isoladores?", options: [
+      { text: "Porque o disco danificado se estilhaça e fica visível de longe", correct: true, feedback: "A inspeção acha o disco a trocar sem subir na torre." },
+      { text: "Porque conduz eletricidade", feedback: "Isolador precisa não conduzir." },
+      { text: "Porque é mais leve que o aço", feedback: "A vantagem é outra." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A torre de aço só **segura** os cabos; quem isola são o **ar** e as **cadeias de isoladores**.
+- Cabos **CAA**: alumínio para conduzir, aço para aguentar a tração. **Feixes** reduzem o **corona**.
+- Mais tensão, **mais discos** na cadeia; o vidro temperado mostra quando quebra.
+- O **cabo para-raios** no topo recebe os raios e muitas vezes leva fibra óptica.
+- O cabo **esquenta e desce**: a flecha limita a corrente da linha, e a faixa de servidão precisa ficar limpa.
+
+E quando a distância passa de mil quilômetros, até a corrente alternada deixa de compensar: <LinkAula id="m36-da-usina-a-tomada/06-corrente-continua-em-longas-distancias" />.

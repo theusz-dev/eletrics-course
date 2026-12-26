@@ -1,0 +1,127 @@
+---
+titulo: 'Oficina: receber imagens de um satélite meteorológico'
+modulo: m31-eletronica-de-satelites
+ordem: 10
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Montar um dipolo em V para 137 MHz e uma estação com receptor SDR
+  - Prever uma passagem e gravar o sinal de um satélite meteorológico
+  - Medir a estação e saber os valores de uma estação boa
+  - Achar o defeito de uma estação que não recebe, separando falha do equipamento de falha de escolha
+prerequisitos:
+  - m31-eletronica-de-satelites/05-comunicacao-com-a-terra
+  - m31-eletronica-de-satelites/06-passagens-e-doppler
+tags: [oficina, satélite meteorológico, 137 MHz, dipolo em V, SDR, LRPT, estação terrena, diagnóstico]
+seguranca: baixa-tensao
+---
+
+import EstacaoNaoRecebe from '../../../lessons/m31/EstacaoNaoRecebe.tsx';
+
+Algumas vezes por dia, satélites meteorológicos de órbita polar passam sobre a sua casa transmitindo, para quem quiser ouvir, a imagem do que estão vendo embaixo. Com duas varetas de alumínio, um cabo, um receptor USB de baixo custo e programas livres, você recebe essa imagem sozinho: as nuvens sobre o Brasil, vistas de 800 km, no minuto em que o satélite passou. É a aplicação de tudo o que veio neste módulo: órbita, passagem, Doppler, enlace e antena.
+
+<Callout type="atencao" title="Antena, telhado e tempestade">
+  A antena fica longe de qualquer fio de energia, do poste ou da entrada da casa. Trabalho em
+  telhado ou laje pede escada amarrada, cinto preso a um ponto firme e outra pessoa junto. Em
+  tempestade, desligue o cabo do receptor e deixe-o do lado de fora. A estação só recebe: receber
+  sinal de satélite não precisa de licença; transmitir, sim.
+</Callout>
+
+## O que você vai receber
+
+Por décadas, os satélites meteorológicos americanos de órbita polar mandavam, em 137 MHz, uma imagem analógica simples (o APT) que qualquer receptor de FM decodificava. Os últimos foram desligados em 2025. Hoje, os principais sinais nessa faixa são **digitais** (LRPT), dos satélites russos da série Meteor-M, a uns 800 km de altitude: imagens melhores, num sinal de uns 120 kHz de largura, que um programa de computador decodifica. Quais satélites estão ativos, e em que frequência, muda com o tempo: confira numa lista atualizada antes de cada passagem.
+
+Pela conta de enlace, o sinal chega bem acima do ruído com uma antena simples, desde que ela veja o céu. Não precisa de rotor: o dipolo em V recebe de quase todas as direções acima do horizonte, e o satélite passa em uns 15 minutos.
+
+## A estação
+
+| Parte | O que faz | Medida de uma estação boa |
+| --- | --- | --- |
+| Dipolo em V | Capta o sinal de quase todo o céu | Braços de 53 cm, abertos a 120°, céu livre |
+| Cabo coaxial | Leva o sinal ao receptor | Vivo e malha com continuidade, sem curto entre eles |
+| Filtro rejeita-FM | Segura as rádios FM fortes | Nada muda no satélite quando é posto |
+| Receptor SDR | Digitaliza a faixa em volta de 137 MHz | Piso de ruído sobe uns 3 dB com a antena |
+| Programa de previsão | Diz quando e por onde o satélite passa | Relógio do computador certo, órbitas atualizadas |
+| Programa de decodificação | Transforma o sinal gravado em imagem | Sinal uns 15 dB acima do ruído numa passagem alta |
+
+<Model3D
+  part="v-dipole"
+  annotations
+  caption="Dipolo em V para 137 MHz: duas varetas de 53 cm na horizontal, abertas a 120°, numa caixinha de PVC no alto do mastro. O vivo do cabo vai numa vareta e a malha na outra."
+/>
+
+## Monte a estação
+
+<Workshop id="estacao-meteorologica" />
+
+## Explore: sete estações que não recebem
+
+Cada estação abaixo tem um defeito. Escolha as verificações na ordem que faria, leia o resultado e diga qual é o problema. Algumas falhas não são do equipamento: são de escolha, como a passagem ou o relógio.
+
+<EstacaoNaoRecebe client:visible />
+
+Tente achar cada defeito com no máximo três verificações. Uma ordem que funciona: primeiro o que não depende do equipamento (a previsão e o relógio), depois o espectro durante a passagem, e só então a antena, o cabo e o que está em volta.
+
+## Exemplo resolvido: a estação 3
+
+A pessoa conta que a estação só mostra ruído, mesmo nas passagens altas, e que na semana anterior funcionava.
+
+**1. A previsão.** A passagem é às 9h40, com 62° de elevação: uma ótima passagem. O problema não é a escolha.
+
+**2. O piso de ruído com e sem a antena.** O piso não muda. Se nada muda ao ligar a antena, nada está chegando ao receptor: nem o satélite nem o ruído do céu.
+
+**3. O cabo.** Com o multímetro, o vivo não tem continuidade de ponta a ponta; abre no conector do lado da antena.
+
+Três verificações, defeito achado: o vivo soltou do conector, que balançava com o vento. A correção é refazer o conector e vedar com fita autofusão.
+
+<RealCase title="A estação no condomínio">
+
+Um morador de um prédio montou o dipolo na varanda e recebia só metade de cada imagem. As passagens que vinham pelo leste chegavam limpas, as que vinham pelo oeste sumiam no meio. A parede do próprio prédio tapava metade do céu. Com autorização do condomínio, a antena foi para a laje de cobertura, presa num mastro de PVC longe da casa de máquinas e dos fios de energia, com o cabo descendo pela tubulação de antenas. As imagens passaram a sair inteiras, de horizonte a horizonte.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Antena no lugar errado.** Na faixa de 137 MHz, concreto e morro bloqueiam: céu livre vale mais que qualquer ajuste.
+- **Ganho do receptor no máximo.** Perto de torres de FM, o receptor satura e cria sinais falsos. Ganho médio e filtro.
+- **Cabo longo e fino.** Em 137 MHz, 20 m de cabo fino perdem alguns decibéis: receptor perto da antena, com extensão USB até o computador.
+- **Relógio e órbitas desatualizados.** A previsão erra e a gravação começa depois do satélite passar.
+- **Achar que o problema é sempre o equipamento.** Passagem baixa e frequência errada parecem defeito e não são.
+- **Montar antena perto da rede elétrica.** A antena e o mastro ficam longe de qualquer fio de energia, sempre.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Qual é o comprimento de um quarto de onda em 137,5 MHz, no ar? Use c = 300.000 km/s.", answer: 54.5, tolerance: 0.5, unit: "cm", explanation: "λ = 300.000.000 ÷ 137.500.000 ≈ 2,18 m; um quarto ≈ 54,5 cm. A vareta grossa pede um pouco menos: 53 cm." },
+    { type: 'multipla', prompt: "O piso de ruído não muda ao ligar a antena ao receptor. O que isso indica?", options: [
+      { text: "Que nada está chegando da antena: cabo, conector ou antena com defeito", correct: true, feedback: "Uma antena boa traz pelo menos o ruído do céu." },
+      { text: "Que o satélite está desligado", feedback: "Mesmo sem satélite, a antena traz ruído do céu e do ambiente." },
+      { text: "Que o receptor está ótimo", feedback: "O receptor pode estar bom, mas não está recebendo nada." },
+    ] },
+    { type: 'multipla', prompt: "Por que se aponta a abertura do V para o norte ou para o sul?", options: [
+      { text: "Porque os satélites de órbita polar passam no sentido norte–sul", correct: true, feedback: "A antena fica com o melhor ganho ao longo do caminho deles." },
+      { text: "Por causa do campo magnético da Terra", feedback: "O campo magnético não muda a recepção em 137 MHz." },
+      { text: "Para não pegar as rádios FM", feedback: "A direção não muda muito a recepção das rádios FM." },
+    ] },
+    { type: 'multipla', prompt: "A imagem só sai na metade de cada passagem, sempre do mesmo lado. Qual é o primeiro suspeito?", options: [
+      { text: "Algum obstáculo tapando aquele lado do céu", correct: true, feedback: "Prédios e morros fazem sombra no sinal." },
+      { text: "Doppler não corrigido", feedback: "O sinal digital largo tolera o Doppler, e a falha não dependeria do lado." },
+      { text: "Bateria do computador fraca", feedback: "Não explicaria uma falha sempre do mesmo lado do céu." },
+    ] },
+    { type: 'multipla', prompt: "Receber imagens de satélites meteorológicos em casa exige licença?", options: [
+      { text: "Não: só receber não exige licença; transmitir, sim", correct: true, feedback: "A estação só escuta." },
+      { text: "Sim, de radioamador", feedback: "A licença de radioamador é para transmitir." },
+      { text: "Sim, do fabricante do satélite", feedback: "Os sinais meteorológicos são abertos." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Satélites meteorológicos de órbita polar transmitem imagens em **137 MHz**, abertas para quem quiser receber.
+- Um **dipolo em V** de 53 cm, céu livre, cabo curto e um **receptor SDR** bastam.
+- **Previsão e relógio certos** decidem se você estará gravando quando o satélite passar.
+- Para diagnosticar: primeiro o que **não é equipamento** (passagem, relógio, frequência), depois **siga o sinal**: espectro, antena, cabo e o que está em volta.
+
+Este é o fim do módulo. Para aprofundar o rádio em geral, volte a <LinkAula id="m28-radio-e-telecomunicacoes/08-propagacao-e-alcance" />; para a energia solar daqui de baixo, <LinkAula id="m20-energia-solar/05-sistema-isolado-e-hibrido" />.

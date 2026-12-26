@@ -1,0 +1,156 @@
+---
+titulo: O transformador que eleva e o que abaixa
+modulo: m36-da-usina-a-tomada
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Calcular a relação de um transformador elevador e de um abaixador da rede
+  - Reconhecer as partes de um transformador de força e dizer para que serve cada uma
+  - Separar as perdas no ferro das perdas no cobre e calcular o rendimento
+  - Explicar como o comutador de taps sob carga mantém a tensão ao longo do dia
+prerequisitos:
+  - m05-magnetismo/04-transformadores
+  - m36-da-usina-a-tomada/02-por-que-alta-tensao
+tags: [transformador de força, subestação, comutador de taps, regulação de tensão, perdas no ferro, perdas no cobre, óleo isolante, MVA]
+seguranca: nenhum
+---
+
+import ComutadorDeTaps from '../../../lessons/m36/ComutadorDeTaps.tsx';
+
+São 7 horas da noite, todo mundo chegou em casa e ligou o chuveiro. No fim do alimentador do bairro, a tensão começa a cair. Na subestação, ninguém mexe em nada, mas um relé percebe a queda e manda um motor girar dentro do transformador: um estalo, e a tensão volta para o lugar. Esta aula abre o transformador da rede e mostra como ele faz isso.
+
+## O mesmo transformador da bancada, em tamanho grande
+
+O transformador da rede funciona como o da aula <LinkAula id="m05-magnetismo/04-transformadores" />: duas bobinas no mesmo núcleo de ferro, e a razão entre as espiras dá a razão entre as tensões. A diferença é a escala. O transformador da central do portão tem 15 VA; o de uma subestação de distribuição tem dezenas de MVA, um milhão de vezes mais.
+
+<Model3D
+  part="power-transformer"
+  annotations
+  caption="Transformador de força de 138 kV para 13,8 kV de uma subestação de distribuição, em maquete 1:20. Ligue a vista explodida para levantar a tampa e ver o núcleo com as três bobinas."
+/>
+
+As partes que você vê de fora:
+
+- **O tanque**, cheio de óleo mineral (ou vegetal, nos mais novos). O óleo isola as bobinas umas das outras e do tanque, e leva o calor para fora.
+- **Os radiadores**, nas laterais. O óleo quente sobe, passa pelas aletas, esfria e desce. Em dias quentes ou com carga alta, ventiladores sopram os radiadores.
+- **As buchas**, de porcelana ou de material composto, que passam os condutores pela tampa sem encostar no tanque. As de alta tensão são bem mais altas.
+- **O conservador**, o tambor em cima. O óleo dilata quando esquenta e sobe para ele; quando esfria, volta.
+- **O relé de gás**, no cano entre o tanque e o conservador. Um defeito dentro do transformador (um arco entre espiras, por exemplo) decompõe o óleo em gás, e o relé percebe e desliga tudo.
+- **O comutador de taps**, no compartimento da ponta, que você vai operar daqui a pouco.
+
+Por dentro, na vista explodida: o núcleo de chapas de aço-silício e as **três** colunas de bobinas, uma por fase. É um transformador trifásico num tanque só.
+
+## Elevador e abaixador
+
+O transformador elevador da usina recebe a tensão do gerador e entrega a da linha. Para 13,8 kV na entrada e 500 kV na saída:
+
+$$
+\frac{V_2}{V_1} = \frac{500\,\text{kV}}{13{,}8\,\text{kV}} \approx 36
+$$
+
+O secundário tem 36 vezes mais espiras que o primário, e a corrente nele é 36 vezes menor. Os abaixadores fazem o contrário, em várias etapas: 500 kV para 138 kV, 138 kV para 13,8 kV, 13,8 kV para 220/127 V no poste.
+
+### Triângulo e estrela
+
+Os enrolamentos trifásicos podem ser ligados de dois jeitos (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />): em **triângulo**, cada bobina entre duas fases, sem neutro; ou em **estrela**, as três bobinas juntas num ponto, que vira o neutro. O transformador da subestação de distribuição e o do poste costumam ter o primário em triângulo e o secundário em estrela com o neutro aterrado. É do secundário em estrela que nasce o neutro da sua casa.
+
+## As perdas: no ferro e no cobre
+
+Um transformador grande passa de 99 % de rendimento, mas o 1 % que sobra, em dezenas de MVA, é muito calor. As perdas são de dois tipos:
+
+- **No ferro** (no núcleo): a magnetização que vai e volta 60 vezes por segundo e as correntes parasitas. Existem sempre que o transformador está ligado, **com ou sem carga**.
+- **No cobre** (nas bobinas): o efeito Joule da corrente nos enrolamentos. Crescem com o **quadrado da carga**.
+
+Para o transformador de 25 MVA da simulação (valores típicos): 18 kW no ferro e 120 kW no cobre na carga nominal. Com 40 % da carga, a perda no cobre cai para $120 \cdot 0{,}4^2 = 19{,}2\,\text{kW}$, e a do ferro continua 18 kW. Por isso as distribuidoras se preocupam tanto com transformadores ligados e quase sem carga: eles gastam o ferro o dia inteiro.
+
+## A tensão cai com a carga
+
+O transformador não é perfeito: as bobinas têm resistência e, principalmente, deixam um pouco do fluxo "escapar" (a reatância de dispersão). Juntas, elas formam a **impedância** do transformador, de 10 % típicos num transformador de subestação. Na prática:
+
+$$
+V_{\text{saída}} \approx V_{\text{entrada}} \cdot \text{relação} - \text{carga} \cdot (R\cos\varphi + X\,\text{sen}\,\varphi)
+$$
+
+Quanto mais carga, mais a tensão de saída cai. E no horário de pico a tensão do lado de 138 kV também afunda um pouco, porque a região inteira está carregada. Sem correção, a barra de 13,8 kV ficaria baixa justamente quando todo mundo está em casa.
+
+## O comutador de taps sob carga
+
+A correção é mudar a relação de espiras. O enrolamento de alta tensão tem várias derivações, os **taps**, e o <Term id="comutador-de-taps">comutador de taps sob carga</Term> escolhe uma delas sem desligar o transformador. Cada degrau muda a tensão em 1,25 % (típico), com oito degraus para cada lado. Um relé regulador de tensão mede a barra de 13,8 kV e, quando ela sai de uma faixa estreita em volta do valor desejado por mais de alguns segundos, manda o comutador subir ou descer um degrau.
+
+A meta é manter a tensão na faixa adequada definida pela ANEEL no PRODIST: para a média tensão, de 93 % a 105 % do valor contratado.
+
+## Explore: um dia na subestação
+
+<ComutadorDeTaps client:visible />
+
+Comece com o regulador desligado e o tap em zero. Ande com a hora do dia de 0 h até 23 h e veja a curva. Depois, às 19 h, ajuste o tap à mão até a barra voltar para perto de 13,8 kV. Por fim, ligue o regulador automático, marque o dia de calor e veja a curva de novo.
+
+**O que você deve ter visto.** Com o tap fixo em zero, a barra fica perto de 13,6 kV de madrugada, mas cai para uns 12,65 kV às 19 h, 91,7 % do nominal: fora da faixa adequada. Às 19 h são precisos uns 7 degraus para cima. Com o regulador ligado, o comutador sobe 1 ou 2 degraus de madrugada e 7 no pico, e a barra fica perto de 1,00 o dia inteiro, mesmo com o calor.
+
+## Exemplo resolvido: o rendimento na carga nominal
+
+O transformador de 25 MVA alimenta a carga nominal com fator de potência 0,92. Qual é o rendimento?
+
+**1. A potência entregue.**
+
+$$
+P = 25.000\,\text{kVA} \cdot 0{,}92 = 23.000\,\text{kW}
+$$
+
+**2. As perdas.** 18 kW no ferro e 120 kW no cobre: 138 kW.
+
+**3. O rendimento.**
+
+$$
+\eta = \frac{23.000}{23.000 + 138} \approx 99{,}4\,\%
+$$
+
+Um rendimento altíssimo, mas os 138 kW perdidos são o calor de uns 25 chuveiros ligados ao mesmo tempo, o tempo todo: é por isso que o transformador precisa de óleo e de radiadores.
+
+<RealCase title="O estalo do comutador">
+
+Quem trabalha numa subestação de distribuição conhece o barulho: um motor gira, um estalo seco sai do compartimento do comutador, e o número do tap muda no painel. No começo da noite isso se repete algumas vezes, e de madrugada, quando a carga cai, o comutador desce. Cada mudança desgasta os contatos dele, que trabalham sob carga, e por isso o comutador tem manutenção própria, com troca de óleo e inspeção dos contatos depois de um certo número de operações. O transformador do poste, mais simples, tem taps que só se mudam com ele desligado, numa visita da equipe.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que o transformador "gera" tensão.** Ele troca tensão por corrente; a potência que sai é a que entra, menos as perdas.
+- **Esquecer as perdas no ferro.** Um transformador ligado sem carga continua gastando energia.
+- **Pensar que o óleo é só refrigeração.** Ele também é o isolante. Óleo velho e úmido perde a isolação, e é uma das causas de falha de transformadores.
+- **Chegar perto de transformador com vazamento ou fumaça.** Óleo quente de transformador pode pegar fogo. A distância e o aviso à distribuidora são o único serviço do público.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um transformador abaixa de 138 kV para 13,8 kV. Qual é a relação de espiras entre o primário e o secundário?", answer: 10, tolerance: 0.01, explanation: "138 / 13,8 = 10." },
+    { type: 'numerica', prompt: "Um transformador tem 120 kW de perdas no cobre na carga nominal. Quanto perde no cobre com metade da carga?", answer: 30, tolerance: 0.5, unit: "kW", explanation: "As perdas no cobre caem com o quadrado da carga: 120 × 0,5² = 30 kW." },
+    { type: 'multipla', prompt: "Qual perda existe mesmo com o transformador sem nenhuma carga?", options: [
+      { text: "A perda no ferro", correct: true, feedback: "O núcleo é magnetizado o tempo todo." },
+      { text: "A perda no cobre", feedback: "Sem carga, quase não passa corrente nas bobinas." },
+      { text: "Nenhuma", feedback: "O núcleo gasta energia sempre que está energizado." },
+    ] },
+    { type: 'multipla', prompt: "No simulador, sem o regulador, por que a barra de 13,8 kV cai às 19 h?", options: [
+      { text: "A carga máxima derruba tensão na impedância do transformador, e o lado de 138 kV também afunda", correct: true, feedback: "As duas coisas somam no horário de pico." },
+      { text: "O óleo esfria à noite", feedback: "A temperatura do óleo não é a causa da queda." },
+      { text: "O comutador desce sozinho", feedback: "Sem o regulador, o tap fica onde você deixou." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o conservador, o tambor em cima do transformador?", options: [
+      { text: "Guardar o óleo que dilata quando o transformador esquenta", correct: true, feedback: "E o relé de gás fica no cano dele." },
+      { text: "Guardar energia para quando faltar luz", feedback: "Transformador não guarda energia." },
+      { text: "Resfriar o óleo", feedback: "Quem resfria são os radiadores." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O transformador da rede é o mesmo da bancada, em escala de **MVA**, com núcleo trifásico num tanque de **óleo**.
+- O elevador da usina tem relação de dezenas; os abaixadores descem em etapas até 220/127 V.
+- **Perdas no ferro** existem sempre; **perdas no cobre** crescem com o quadrado da carga. O rendimento passa de 99 %.
+- A impedância derruba a tensão com a carga; o **comutador de taps sob carga** corrige em degraus de 1,25 %.
+- O secundário em **estrela** com neutro aterrado é de onde vem o neutro da sua casa.
+
+Por que tudo isso é trifásico, e por que a transmissão não tem neutro? <LinkAula id="m36-da-usina-a-tomada/04-trifasico-na-rede" />.

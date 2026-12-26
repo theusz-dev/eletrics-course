@@ -1,0 +1,146 @@
+---
+titulo: TV por satélite e a antena parabólica
+modulo: m31-eletronica-de-satelites
+ordem: 7
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar como o sinal de TV vai do estúdio ao satélite geoestacionário e de volta à sua casa
+  - Calcular o azimute e a elevação de uma parabólica a partir da cidade e da posição do satélite
+  - Explicar o que o LNB faz e calcular a frequência no cabo
+  - Comparar as bandas C e Ku e saber por que a parabólica de casa mudou
+prerequisitos:
+  - m28-radio-e-telecomunicacoes/07-antenas-e-cabos-coaxiais
+  - m31-eletronica-de-satelites/05-comunicacao-com-a-terra
+tags: [TV por satélite, parabólica, geoestacionário, LNB, banda C, banda Ku, azimute, elevação, apontamento, chuva]
+seguranca: baixa-tensao
+---
+
+import ApontarParabolica from '../../../lessons/m31/ApontarParabolica.tsx';
+
+Por décadas, milhões de casas no interior do Brasil viram TV por uma parabólica de tela, de quase dois metros, apontada para um satélite que ninguém via. Nos últimos anos, muitas trocaram por um prato menor, liso, com um braço que segura uma caixinha na frente: a parabólica de banda Ku. As duas fazem a mesma coisa, ouvir um transmissor de poucas centenas de watts a 36.000 km de distância, e cada detalhe delas vem da conta de enlace da aula anterior.
+
+<Callout type="perigo" title="Antena no telhado">
+  Instalar parabólica é trabalho em altura: escada amarrada, cinto preso a um ponto firme e outra
+  pessoa junto (NR-35). Mantenha a antena e o mastro longe dos fios da rede elétrica que chegam à
+  casa e nunca trabalhe perto dos fios do poste. Em tempestade, não suba no telhado. O receptor fica
+  na tomada, mas o cabo e o LNB trabalham só com a tensão baixa que o receptor manda pelo cabo.
+</Callout>
+
+## Do estúdio à sua sala
+
+A emissora manda o sinal para o satélite por uma antena grande (a **subida**, numa frequência), o satélite recebe, amplifica, muda para outra frequência e manda de volta para toda a área que ele cobre (a **descida**). O conjunto que faz isso dentro do satélite, de um canal de entrada a um de saída, chama-se **transponder**.
+
+Um satélite <Term id="orbita-geoestacionaria">geoestacionário</Term> fica a 35.786 km sobre o equador e, visto daqui, parado no céu. Como o Brasil está quase todo ao sul do equador, as antenas apontam para o norte, mais para leste ou mais para oeste conforme a posição do satélite e da cidade. E, a essa distância, o sinal leva uns 0,12 s para chegar: a subida e a descida somam quase um quarto de segundo, o atraso que você nota numa entrevista ao vivo "via satélite".
+
+## Para onde apontar
+
+A posição do satélite é dada pela longitude do ponto do equador abaixo dele: um satélite em 70° oeste está sobre o equador, na longitude de 70° oeste. Com a latitude e a longitude da sua cidade, a geometria dá o <Term id="azimute">azimute</Term> e a <Term id="elevacao">elevação</Term>. O princípio é simples, mas a conta tem várias etapas de trigonometria, e o simulador faz para você.
+
+<ApontarParabolica client:visible />
+
+Comece em São Paulo, com o satélite em 70° oeste. Depois troque para Porto Alegre, Manaus e Recife, sem mudar o satélite. Por fim, em São Paulo, leve o satélite de 30° a 100° oeste.
+
+**O que você deve ter visto.** Em São Paulo, a antena aponta para noroeste (azimute de 313°) com 52° de elevação. Em Porto Alegre, mais ao sul, a elevação cai para 49°, e o azimute vai para 326°, mais perto do norte. Em Manaus, quase na longitude do satélite e perto do equador, a antena olha quase para cima (78°), para oeste. Em Recife, a mais a leste, aponta para oeste com 48°. Movendo o satélite, o azimute gira de nordeste a oeste, e a elevação cai quando ele se afasta da sua longitude.
+
+## A bússola e o norte verdadeiro
+
+O azimute é medido a partir do **norte verdadeiro** (o polo geográfico). A agulha da bússola aponta para o **norte magnético**, que no Brasil fica bem a oeste do verdadeiro: a diferença, a **declinação magnética**, passa de 20° em boa parte do país e muda devagar com os anos. Um aplicativo de bússola com a opção "norte verdadeiro" ou a tabela do observatório nacional dão o valor da sua cidade. Com declinação de 21° para oeste, a bússola marca **21° a mais** que o azimute verdadeiro.
+
+Na prática, o instalador aponta aproximadamente pela bússola e pela escala de elevação do suporte, e depois ajusta devagar, alguns milímetros de cada vez, olhando a barra de "qualidade do sinal" do receptor.
+
+## O LNB
+
+O sinal que chega é fraquíssimo e em frequências altas demais para o cabo coaxial levar até a sala. O <Term id="lnb">LNB</Term> (bloco conversor de baixo ruído, do inglês *low noise block*), na frente do prato, faz três coisas:
+
+1. **Recolhe** o sinal concentrado pelo prato, com a corneta (a boca de plástico), e separa as polarizações.
+2. **Amplifica** com transistores de baixíssimo ruído: é o primeiro estágio, e o ruído dele decide a qualidade do enlace.
+3. **Converte** para uma faixa de uns 950 MHz a 2.150 MHz, misturando o sinal com um <Term id="oscilador-local">oscilador local</Term> interno, como no super-heteródino:
+
+$$
+f_{cabo} = |f_{satélite} - f_{OL}|
+$$
+
+O receptor manda tensão contínua pelo próprio cabo para alimentar o LNB (13 V ou 18 V, típico, que também escolhem a polarização), e às vezes um tom de 22 kHz para trocar de faixa.
+
+<Model3D
+  part="satellite-dish"
+  annotations
+  caption="Parabólica offset de 60 cm, recebendo de 50° de elevação. O refletor é um pedaço fora do centro de uma parábola, e o foco fica abaixo dele: o LNB não faz sombra, e o prato parece mais em pé do que a direção do satélite."
+/>
+
+## Banda C e banda Ku
+
+| | <Term id="banda-c">Banda C</Term> | <Term id="banda-ku">Banda Ku</Term> |
+| --- | --- | --- |
+| Descida típica | 3,7 a 4,2 GHz | 10,7 a 12,75 GHz |
+| Oscilador local do LNB, típico | 5.150 MHz | 9.750 MHz ou 10.600 MHz |
+| Antena de casa | Tela de 1,5 m a 3 m | Prato liso de 45 cm a 90 cm |
+| Chuva forte | Quase não afeta | Pode cortar o sinal por alguns minutos |
+
+A mesma área de prato dá muito mais ganho numa frequência alta: uma parabólica de 60 cm em 12 GHz tem uns 35 dBi, o mesmo que uma de 1,8 m em 4 GHz. Em troca, as gotas de chuva, do tamanho de uma fração do comprimento de onda de 2,5 cm, absorvem e espalham o sinal na banda Ku.
+
+A faixa de 3,5 GHz, colada na banda C, passou a ser usada pelo 5G. Os sinais fortes do 5G perto de uma parabólica de banda C atrapalham o LNB, e por isso os canais abertos via satélite foram migrando para a banda Ku, com programas de troca gratuita do kit para famílias de baixa renda.
+
+## Exemplo resolvido: a frequência no cabo
+
+Um canal desce em 11.900 MHz, e o LNB de banda Ku usa oscilador local de 10.600 MHz.
+
+$$
+f_{cabo} = 11.900 - 10.600 = 1.300\ \text{MHz}
+$$
+
+Na banda C, um canal em 3.900 MHz, com oscilador de 5.150 MHz:
+
+$$
+f_{cabo} = |3.900 - 5.150| = 1.250\ \text{MHz}
+$$
+
+Repare que, na banda C, o oscilador fica **acima** do sinal: as frequências altas do satélite viram baixas no cabo, e vice-versa. O receptor sabe disso pela configuração do tipo de LNB, e é por isso que, com o tipo errado no menu, a busca não acha nada.
+
+<RealCase title="O sinal que some quando chove">
+
+Uma família instalou a parabólica de banda Ku e reclamou: quando chove forte, a imagem trava e some por alguns minutos. A antena estava bem apontada, mas um pouco desalinhada: a barra de qualidade ficava em 60 % em dia de sol, sem folga para os vários decibéis que a chuva tira. O instalador refez o apontamento, de milímetro em milímetro, até passar de 80 %, e conferiu o conector F, que estava com a malha encostando no vivo e entrando água. Na chuva forte de verão, o sinal ainda pisca às vezes, mas não some mais.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Apontar pela bússola sem corrigir a declinação.** No Brasil, o erro passa de 20°, muito mais que a largura do feixe de uma parabólica Ku (uns 3°).
+- **Apertar o suporte de uma vez.** O ajuste fino é de milímetros: aperte de leve, ajuste, aperte de vez.
+- **Escolher o tipo de LNB errado no receptor.** A frequência calculada sai errada e a busca não acha canal.
+- **Deixar o conector F sem proteção.** A água entra pelo cabo e oxida a malha: use conector de compressão e fita autofusão.
+- **Pendurar o cabo no mastro junto com fios de energia.** Separe os dois, e aterre o mastro conforme a instalação da casa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Um canal desce em 12.100 MHz e o LNB tem oscilador local de 10.600 MHz. Em que frequência ele chega ao receptor pelo cabo?", answer: 1500, tolerance: 1, unit: "MHz", explanation: "12.100 − 10.600 = 1.500 MHz." },
+    { type: 'numerica', prompt: "Um canal de banda C desce em 4.000 MHz, com oscilador local de 5.150 MHz. Qual é a frequência no cabo?", answer: 1150, tolerance: 1, unit: "MHz", explanation: "|4.000 − 5.150| = 1.150 MHz." },
+    { type: 'multipla', prompt: "Por que as parabólicas do Brasil apontam para o norte?", options: [
+      { text: "Porque os satélites geoestacionários ficam sobre o equador, e quase todo o Brasil está ao sul dele", correct: true, feedback: "Daqui, o equador fica ao norte." },
+      { text: "Porque o sinal vem do polo norte", feedback: "O satélite está sobre o equador, não sobre o polo." },
+      { text: "Por causa do campo magnético da Terra", feedback: "O campo magnético não muda a direção do satélite." },
+    ] },
+    { type: 'multipla', prompt: "Com declinação de 20° para oeste, a antena deve apontar para 300° (verdadeiro). O que a bússola deve marcar?", options: [
+      { text: "320°", correct: true, feedback: "O norte magnético está 20° a oeste: a bússola marca 20° a mais." },
+      { text: "280°", feedback: "O sinal está trocado: seria para declinação a leste." },
+      { text: "300°", feedback: "Só sem declinação." },
+    ] },
+    { type: 'multipla', prompt: "Por que a chuva atrapalha mais a banda Ku que a banda C?", options: [
+      { text: "Porque as gotas são uma fração maior do comprimento de onda menor da Ku, e absorvem e espalham mais o sinal", correct: true, feedback: "Em 12 GHz, a onda tem 2,5 cm; em 4 GHz, 7,5 cm." },
+      { text: "Porque a água conduz eletricidade para o LNB", feedback: "O LNB é vedado; a perda acontece no ar, no caminho." },
+      { text: "Porque a antena de Ku é menor e enche de água", feedback: "O prato liso escorre a água; a perda é na atmosfera." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O satélite de TV é um **repetidor** parado no céu, a 35.786 km: subida, transponder e descida.
+- **Azimute e elevação** saem da latitude, da longitude e da posição do satélite; a bússola precisa da **declinação**.
+- O **LNB** amplifica com pouco ruído e **converte** a frequência para o cabo: $|f - f_{OL}|$.
+- **Banda Ku**: prato pequeno, mais sensível à chuva. **Banda C**: prato grande, migrando por causa do 5G.
+
+Outros satélites não mandam TV, e sim o horário certo, que vira a sua posição: <LinkAula id="m31-eletronica-de-satelites/08-gps" />.
