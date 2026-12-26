@@ -18,15 +18,16 @@ seguranca: rede
 
 import CaixaInteligente from '../../../lessons/m21/CaixaInteligente';
 
-<Callout type="seguranca-rede">
-Desligue o disjuntor do circuito, teste a ausência de tensão com um instrumento que você acabou de conferir numa tomada energizada, sinalize o quadro e não trabalhe sozinho em rede energizada. Sem segurança para identificar os fios, chame um eletricista habilitado.
-</Callout>
-
 Você comprou um relé minúsculo para pôr atrás do interruptor, abriu a caixa 4×2 e encontrou três fios, nenhum com a cor que o manual mostra. Ou só dois: falta o neutro. É aqui que a maioria das instalações de automação para.
 
 ## A ideia: o relé mora atrás do interruptor
 
-O <Term id="rele">relé</Term> inteligente é um interruptor comandado por rádio, com uma fonte pequena dentro. Ele faz duas coisas ao mesmo tempo: **alimenta a própria eletrônica** e **abre ou fecha** o caminho para a lâmpada. O interruptor antigo continua na parede, ligado à entrada de comando, para acender mesmo sem celular.
+O <Term id="rele">relé</Term> inteligente é um interruptor comandado por rádio, com uma fonte pequena dentro. Ele faz duas coisas ao mesmo tempo:
+
+- **alimenta a própria eletrônica**, que precisa de energia o tempo todo para ouvir o rádio;
+- **abre ou fecha** o caminho para a lâmpada.
+
+O interruptor antigo continua na parede, ligado à entrada de comando do relé, para acender mesmo sem celular.
 
 Os fios da caixa:
 
@@ -51,7 +52,16 @@ As cores ajudam, mas não provam nada: meça. A aula <LinkAula id="m00-comece-aq
 3. Ligue o neutro na saída com a fase em L. O que acontece quando o relé fecha?
 4. Desmarque **A caixa tem fio neutro** e escolha o modelo sem neutro. Ligue a fase em L e o retorno na saída.
 
-O passo 2 é o mais traiçoeiro, porque **parece certo**: a luz acende e apaga. Mas com o relé cortando o neutro, o soquete continua com fase e a troca de lâmpada vira risco de choque.
+O que você deve ver:
+
+1. **Ligação correta:** o relé fica alimentado o tempo todo e corta a fase que vai para a lâmpada.
+2. **Perigosa:** a luz acende e apaga, mas o relé corta o neutro. O soquete continua com fase mesmo apagado.
+3. **Curto-circuito:** ao fechar, o relé junta fase e neutro. Na parede, o disjuntor desarma e o relé pode queimar.
+4. **Funciona com ressalvas:** o relé se alimenta por uma corrente pequena que passa pela lâmpada, e uma LED pode piscar.
+
+<Callout type="dica" title="O erro que parece acerto">
+O passo 2 é o mais traiçoeiro: a luz acende e apaga normalmente. Quem descobre o erro é quem vai trocar a lâmpada e leva um choque. Por isso, meça qual fio é a fase antes de ligar.
+</Callout>
 
 ## Cargas indutivas
 
@@ -74,7 +84,7 @@ A caixa 4×2 já tem os fios, as emendas e o interruptor. O relé precisa caber 
 
 ## Exemplo resolvido: o relé aguenta?
 
-Um ventilador de teto de 120 W em 127 V, com uma luz LED de 20 W, num relé de 10 A resistivo e 2 A indutivo (valores de exemplo, leia os do seu).
+**Dados:** ventilador de teto de 120 W em 127 V, com uma luz LED de 20 W. O relé aguenta 10 A em carga resistiva e 2 A em carga indutiva (valores de exemplo; leia os do seu).
 
 **1. Corrente nominal do motor:**
 
@@ -84,7 +94,9 @@ $$
 
 onde $fp$ é o <Term id="fator-de-potencia">fator de potência</Term>, aqui um valor típico.
 
-**2. Comparar:** 1,35 A está abaixo de 2 A, mas a partida pode pedir várias vezes isso por instantes. O relé precisa estar especificado para motor; se o manual não falar em motor, use um contator ou um módulo próprio para ventilador, que também trata da velocidade.
+**2. Somar a luz:** a LED puxa pelo menos $20\,\text{W} \div 127\,\text{V} \approx 0{,}16\,\text{A}$. O total fica perto de 1,5 A.
+
+**3. Comparar:** 1,5 A está abaixo de 2 A, mas a partida do motor pode pedir várias vezes isso por instantes. O relé precisa estar especificado para motor; se o manual não falar em motor, use um contator ou um módulo próprio para ventilador, que também trata da velocidade.
 
 <RealCase title="A lâmpada que piscava de madrugada">
 

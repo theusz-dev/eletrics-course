@@ -55,7 +55,7 @@ binary_sensor:
 
 api:
 ota:
-  platform: esphome
+  - platform: esphome
 ```
 
 `api` é a conversa direta com o Home Assistant; `ota` permite atualizar o aparelho pelo Wi-Fi. Quem prefere o broker usa a opção `mqtt` no lugar de `api`. A versão das opções muda com o tempo: confira a documentação da sua versão.
@@ -68,7 +68,9 @@ Toda automação tem três partes:
 2. **Se** (condição): o que precisa ser verdade naquele instante. "É noite."
 3. **Então** (ação): o que fazer. "Acenda a luz."
 
-A diferença entre gatilho e condição é a armadilha mais comum. O gatilho é um **acontecimento**; a condição é um **estado**. "Quando der 18h" acontece uma vez por dia. "Se for noite" é verdade durante horas, mas sozinha não dispara nada.
+<Callout type="dica" title="Gatilho é acontecimento; condição é estado">
+Confundir os dois é a armadilha mais comum. "Quando der 18h" acontece uma vez por dia. "Se for noite" é verdade durante horas, mas sozinha não dispara nada.
+</Callout>
 
 ## Explore: monte a regra
 
@@ -79,11 +81,16 @@ A diferença entre gatilho e condição é a armadilha mais comum. O gatilho é 
 3. Troque o gatilho para **O relógio marca 18h** e a condição para **não há ninguém em casa**. Para que serve essa regra?
 4. Monte uma regra que toque a sirene quando a porta abre e a casa está vazia. Leia o YAML: qual linha diz que a casa precisa estar vazia?
 
-No passo 4, é a condição sobre `zone.home`, que conta quantas pessoas a central vê em casa (pelo celular de cada uma). Zero pessoas significa casa vazia, com a ressalva de que um celular sem bateria ou uma visita sem aplicativo enganam essa conta.
+O que você deve ver:
 
-## Exemplo resolvido: a luz do corredor
+1. Sem condição, a luz acende ao meio-dia. A regra faz o que foi pedido, e só isso.
+2. Com **é noite**, nada acontece ao meio-dia; às 20h a luz acende. O gatilho aconteceu nas duas vezes, mas a condição só valia à noite.
+3. A regra acende a luz às 18h quando a casa está vazia, para parecer que tem gente. Aqui o gatilho é um horário, não um movimento.
+4. É a condição sobre `zone.home`, que conta quantas pessoas a central vê em casa (pelo celular de cada uma). Zero pessoas significa casa vazia. Um celular sem bateria ou uma visita sem aplicativo enganam essa conta.
 
-Queremos: acender à noite quando houver movimento e apagar 2 minutos depois do último movimento.
+## Exemplo resolvido: a luz que apaga sozinha
+
+Queremos: acender a luz da sala à noite quando houver movimento e apagar 2 minutos depois do último movimento.
 
 São **duas** regras, ou uma com espera:
 
@@ -103,6 +110,8 @@ actions:
     target:
       entity_id: light.sala
 ```
+
+**Conferência:** alguém para no sofá por 30 s. O sensor vai a `off`, mas volta a `on` antes dos 2 minutos, e a luz não apaga. Só quando a sala fica 2 minutos sem movimento a segunda regra dispara.
 
 É a mesma ideia de máquina de estados da aula <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />: estado, evento, tempo e transição.
 
