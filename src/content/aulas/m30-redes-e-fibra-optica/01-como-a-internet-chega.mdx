@@ -38,7 +38,9 @@ Numa casa com internet por fibra, o caminho típico é este:
   caption="Uma ONU genérica vista de trás: a porta óptica verde, onde chega a fibra, as portas de rede amarelas e a entrada da fonte de 12 V. Em cima, as luzes POWER, PON e LOS."
 />
 
-Repare numa coisa importante do trecho 6: entre a sua casa e a central não há nada ligado na tomada. O divisor no poste é um pedacinho de vidro que reparte a luz sem energia. Por isso essa rede se chama **rede óptica passiva**, e a tecnologia mais comum dela no Brasil é a <Term id="gpon">GPON</Term>. A aula <LinkAula id="m30-redes-e-fibra-optica/08-gpon-e-orcamento-de-potencia" /> mostra como ela funciona por dentro.
+Gire o modelo e ache duas coisas: a porta verde, onde a fibra entra, e as três luzes de cima. A porta verde é o limite entre a sua casa e a rede da operadora. As luzes são a primeira coisa a olhar quando a internet cai: **PON** acesa fixa quer dizer que a ONU conversa com a central; **LOS** vermelha quer dizer que não chega luz pela fibra.
+
+Repare no trecho 6: entre a sua casa e a central não há nada ligado na tomada. O divisor no poste é um pedacinho de vidro que reparte a luz sem energia. Por isso essa rede se chama **rede óptica passiva**, e a tecnologia mais comum dela no Brasil é a <Term id="gpon">GPON</Term>. A aula <LinkAula id="m30-redes-e-fibra-optica/08-gpon-e-orcamento-de-potencia" /> mostra como ela funciona por dentro.
 
 ## Três jeitos de levar um bit
 
@@ -66,13 +68,17 @@ Passe por todos os trechos e responda:
 
 ## Exemplo resolvido: quanto tempo a luz leva até a central
 
-A central fica a 8 km da casa. A luz no vidro anda a cerca de 200.000 km/s, dois terços da velocidade no vácuo, porque o índice de refração do vidro é perto de 1,5.
+**Dados.** A central fica a 8 km da casa. A luz no vidro anda a cerca de 200.000 km/s, dois terços da velocidade no vácuo (o vidro "freia" a luz; a aula 7 explica por quê).
+
+**1. Só a ida.**
 
 $$
 t = \frac{d}{v} = \frac{8\,\text{km}}{200.000\,\text{km/s}} = 0{,}00004\,\text{s} = 40\,\mu\text{s}
 $$
 
-Ida e volta: 80 µs, ou 0,08 ms. Quando um teste de velocidade mostra 10 ms de "ping" até um servidor da cidade, quase todo esse tempo é gasto nos equipamentos e nas filas, não na fibra.
+**2. Ida e volta.** $2 \times 40\,\mu\text{s} = 80\,\mu\text{s}$, ou 0,08 ms.
+
+**3. Conferência.** Um teste de velocidade mostra tipicamente uns 10 ms de "ping" até um servidor da cidade. A fibra responde por menos de 1 % disso: quase todo o tempo é gasto nos equipamentos, nas filas e no Wi-Fi, não no vidro.
 
 ## Na prática: dividir para achar
 
@@ -108,7 +114,7 @@ Uma família reclamou com a operadora três vezes: "a internet não pega no quar
       { text: "Na caixa do poste", feedback: "Ali a luz já chega como luz; o divisor só a reparte." },
     ] },
     { type: 'vf', prompt: "Entre a ONU e a OLT de uma rede GPON há divisores que precisam de energia elétrica.", answer: false, explanation: "Os divisores são passivos: pedaços de vidro que repartem a luz sem energia nenhuma." },
-    { type: 'numerica', prompt: "A central fica a 15 km. Quanto tempo, em microssegundos, a luz leva só de ida? (Use 200.000 km/s.)", answer: 75, tolerance: 1, unit: "µs", explanation: "t = 15 / 200.000 = 0,000075 s = 75 µs." },
+    { type: 'numerica', prompt: "A central fica a 15 km. Quanto tempo, em microssegundos, a luz leva só de ida? (Use 200.000 km/s.)", answer: 75, tolerance: 0.02, unit: "µs", explanation: "t = 15 / 200.000 = 0,000075 s = 75 µs." },
     { type: 'multipla', prompt: "A luz LOS da ONU está vermelha. O que faz sentido?", options: [
       { text: "Trocar o roteador", feedback: "O roteador está depois da ONU: ele não tem como fazer luz chegar." },
       { text: "Procurar o problema na fibra, da ONU para fora", correct: true, feedback: "LOS significa que não chega luz suficiente na ONU." },
