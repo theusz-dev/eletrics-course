@@ -1,0 +1,110 @@
+---
+titulo: Caber no chip e na bateria
+modulo: m32-ia-em-microcontroladores
+ordem: 8
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Converter pesos para inteiros de 8 bits e calcular a escala e o erro da quantização
+  - Calcular o tamanho de um modelo em flash e estimar a memória de trabalho (arena)
+  - Calcular a corrente média e a duração da bateria de um sensor que dorme e acorda
+  - Explicar por que decidir no chip economiza mais energia que o próprio modelo gasta
+prerequisitos:
+  - m32-ia-em-microcontroladores/07-reconhecer-imagens
+  - m02-circuitos-cc/07-fontes-reais-e-baterias
+tags: [quantização, int8, memória flash, arena de tensores, sono profundo, bateria, corrente média, Wi-Fi]
+seguranca: nenhum
+---
+
+import ModeloNaBateria from '../../../lessons/m32/ModeloNaBateria.tsx';
+
+O modelo ficou ótimo no computador: 94 % de acerto e 1 MB de tamanho. A placa tem 3 MB de flash livre, então cabe. Aí vem o resto da conta: a memória de trabalho, o tempo de cada resposta e a bateria, que precisa durar um ano dentro de uma caixa presa num poste. Esta aula é sobre o trabalho que vem depois do treino, e que decide se o projeto sai do papel.
+
+## Números menores: a quantização
+
+No treinamento, cada peso é um número com vírgula de 32 bits (*float32*): 4 bytes. Os microcontroladores trabalham melhor com inteiros, e um inteiro de 8 bits ocupa 1 byte. A <Term id="quantizacao">quantização</Term> troca cada peso por um inteiro de −127 a 127, multiplicado por uma **escala** comum a todos os pesos daquela camada:
+
+$$
+s = \frac{|w|_{máx}}{127} \qquad q = \text{arred}\!\left(\frac{w}{s}\right) \qquad w \approx q \cdot s
+$$
+
+O modelo fica **quatro vezes menor**, as contas com inteiros são mais rápidas (os processadores com instruções de DSP fazem várias de uma vez) e o erro de cada peso fica abaixo de meia escala. Como a rede tolera pequenas variações, o acerto costuma cair menos de 1 ponto percentual. As ferramentas de conversão fazem isso automaticamente, usando algumas centenas de exemplos para medir a faixa dos valores de cada camada.
+
+## As duas memórias
+
+- **Flash:** guarda os pesos. Tamanho = número de parâmetros × bytes por peso. Um modelo de 250 mil parâmetros em int8 ocupa 250 kB.
+- **RAM:** guarda a entrada, as saídas de cada camada e as contas intermediárias. Na biblioteca mais usada em microcontroladores, o TensorFlow Lite for Microcontrollers, essa área é reservada de uma vez no começo do programa e se chama <Term id="arena-de-tensores">arena de tensores</Term>. Se ela for pequena demais, o modelo nem começa: o programa avisa, na partida, quantos bytes faltam.
+
+A arena depende das camadas mais "largas" da rede, não do número de pesos. Um modelo de imagem com poucos pesos pode precisar de muita RAM, por causa dos mapas grandes das primeiras camadas.
+
+## A bateria: dormir é o segredo
+
+Um sensor com IA que precisa durar meses não fica acordado. Ele passa quase todo o tempo em <Term id="sono-profundo">sono profundo</Term>, com o processador desligado e só um relógio funcionando, gastando microampères. De tempos em tempos, acorda, lê o sensor, roda o modelo e volta a dormir. Só liga o Wi-Fi quando tem algo a dizer.
+
+A carga gasta por dia é a soma de cada estado, corrente vezes tempo. A **corrente média** é essa carga dividida por um dia:
+
+$$
+I_{média} = I_{sono} + (I_{ativo} - I_{sono})\,\frac{t_{ativo}}{T} + (I_{Wi\text{-}Fi} - I_{sono})\,\frac{t_{Wi\text{-}Fi}\cdot n}{86.400\,\text{s}}
+$$
+
+onde $T$ é o intervalo entre os despertares e $n$ quantas vezes por dia o Wi-Fi é ligado. A duração da bateria é a capacidade dividida pela corrente média, como em <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />. Os valores típicos de uma placa da classe do ESP32: 10 µA dormindo, 45 mA acordada, 120 mA com o Wi-Fi transmitindo.
+
+## Explore: encolha o modelo e faça a bateria durar
+
+<ModeloNaBateria client:visible />
+
+Veja a tabela da quantização e confira um peso na mão. Depois, com 1 milhão de parâmetros, desligue e ligue os inteiros de 8 bits. Por fim, com o sensor acordando a cada minuto, compare "só quando detecta algo" com "toda leitura vai para a nuvem".
+
+**O que você deve ter visto.** O maior peso, −1,14, vira −127, e a escala é 0,00898; o peso 0,82 vira 91 e volta como 0,817. O maior erro é de 0,004. Com 1 milhão de parâmetros em 32 bits, são 4 MB: não cabe nos 3 MB livres; em int8, 1 MB, um terço da flash. Acordando a cada minuto e usando o Wi-Fi só 5 vezes por dia, a corrente média é de 58 µA e a bateria de 2.000 mAh dura perto de 3,9 anos (sem contar a autodescarga, que na prática encurta isso). Mandando toda leitura para a nuvem, a média sobe para 3 mA e a bateria dura 27 dias: o modelo é o mesmo, quem gasta é o rádio.
+
+## Exemplo resolvido: o sensor de vibração no poste
+
+Um sensor numa bomba de poço acorda a cada 10 min, fica 50 ms acordado a 45 mA e dorme a 10 µA. Manda um resumo por Wi-Fi uma vez por dia (1,5 s a 120 mA). Bateria de 2.000 mAh.
+
+**1. A parte do sono.** 10 µA.
+
+**2. A parte acordada.** $45\,\text{mA} \times 0{,}05/600 = 3{,}75$ µA.
+
+**3. O Wi-Fi.** $120\,\text{mA} \times 1{,}5/86.400 = 2{,}1$ µA.
+
+**4. A média.** $10 + 3{,}75 + 2{,}1 \approx 15{,}9$ µA.
+
+**5. A duração.** $2.000\,\text{mAh} / 0{,}0159\,\text{mA} \approx 126.000$ h, uns 14 anos. Na prática, a autodescarga da bateria e o regulador, que também gasta dormindo, levam isso para 2 a 5 anos. É a conta que mostra onde gastar esforço: aqui, o sono pesa mais que tudo o resto junto.
+
+<RealCase title="A armadilha de pragas que voltou a funcionar">
+
+Uma cooperativa instalou armadilhas com câmera para contar insetos nas lavouras. Cada uma mandava uma foto por hora para a nuvem, e as baterias duravam três semanas. Um técnico pôs um modelo pequeno de contagem no próprio ESP32-S3 da armadilha, quantizado em int8: a placa passou a mandar só um número por hora (e a foto apenas quando a contagem passava de um limite). As baterias passaram a durar a safra inteira.
+
+</RealCase>
+
+## Erros comuns
+
+- **Medir o acerto só antes da quantização.** Confira o acerto do modelo convertido, com os dados de teste.
+- **Reservar a arena no olho.** Comece com folga, rode uma vez e veja no monitor serial quanto foi usado.
+- **Esquecer o regulador e os LEDs no sono.** Um LED de energia aceso gasta mais que o chip dormindo. Placas de desenvolvimento costumam gastar miliampères dormindo por causa deles.
+- **Ligar o Wi-Fi para tudo.** É o maior consumo da placa: decida no chip e mande só o resultado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Os pesos de uma camada vão de −0,5 a 0,635. Qual é a escala da quantização em int8?", answer: 0.005, tolerance: 0.0001, explanation: "s = 0,635 / 127 = 0,005." },
+    { type: 'numerica', prompt: "Com escala 0,005, que inteiro representa o peso 0,2?", answer: 40, tolerance: 0.5, explanation: "q = arred(0,2 / 0,005) = 40." },
+    { type: 'numerica', prompt: "Quantos kB ocupa um modelo de 80.000 parâmetros em int8?", answer: 80, tolerance: 0.5, unit: "kB", explanation: "80.000 × 1 byte = 80 kB. Em float32, seriam 320 kB." },
+    { type: 'numerica', prompt: "Um sensor gasta, em média, 50 µA. Quantos dias dura uma bateria de 1.200 mAh?", answer: 1000, tolerance: 5, unit: "dias", explanation: "1.200 / 0,05 = 24.000 h = 1.000 dias." },
+    { type: 'multipla', prompt: "O que costuma gastar mais energia num sensor sem fio com IA?", options: [
+      { text: "O rádio Wi-Fi", correct: true, feedback: "Por isso decidir no chip e mandar só o resultado faz a bateria durar." },
+      { text: "A inferência do modelo", feedback: "Ela leva milissegundos e gasta pouco no total." },
+      { text: "O sono profundo", feedback: "Só pesa quando o resto foi bem otimizado." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A **quantização int8** deixa o modelo **4 vezes menor** e mais rápido, com perda pequena de acerto.
+- **Flash** guarda os pesos; a **RAM** guarda a **arena**, que depende das camadas mais largas.
+- A bateria dura quando a placa **dorme** quase sempre e liga o **Wi-Fi** pouco.
+- Corrente média = soma de **corrente × fração do tempo** de cada estado.
+
+Agora um caso de indústria, em que a IA aprende só o que é normal: <LinkAula id="m32-ia-em-microcontroladores/09-detectar-defeitos-em-motores" />.

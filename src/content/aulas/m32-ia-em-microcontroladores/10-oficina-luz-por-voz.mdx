@@ -1,0 +1,121 @@
+---
+titulo: 'Oficina: uma luz que obedece à voz'
+modulo: m32-ia-em-microcontroladores
+ordem: 10
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Montar um projeto completo de palavra de comando, do microfone à fita de LED
+  - Gravar dados, separar o teste por pessoa, treinar, quantizar e carregar o modelo na placa
+  - Ajustar o limiar com medições reais de ativações falsas e de pedidos perdidos
+  - Diagnosticar um projeto de IA embarcada que não funciona, seguindo o caminho do dado
+prerequisitos:
+  - m32-ia-em-microcontroladores/06-reconhecer-palavras
+  - m32-ia-em-microcontroladores/08-caber-no-chip-e-na-bateria
+  - m08-motores/02-ponte-h-e-pwm
+tags: [oficina, palavra de comando, ESP32-S3, I2S, MOSFET, fita de LED, diagnóstico, dados de treino]
+seguranca: baixa-tensao
+---
+
+import ProjetoQueErra from '../../../lessons/m32/ProjetoQueErra.tsx';
+
+Esta é a oficina do módulo: uma fita de LED de 12 V que acende quando alguém diz "liga" e apaga com "desliga", sem internet, sem aplicativo e sem mandar a voz de ninguém para lugar nenhum. Você vai passar por todas as etapas das aulas anteriores com o seu próprio hardware e a sua própria voz. Depois, vai consertar sete projetos que deram errado, cada um de um jeito que acontece de verdade.
+
+<Callout type="atencao" title="Só baixa tensão">
+  Todo o projeto fica em 12 V e 3,3 V. Para comandar uma lâmpada da rede de 127 V ou 220 V, não ligue
+  nada da rede na protoboard: use um relé ou um módulo pronto e certificado, montado numa caixa, com o
+  circuito desligado no disjuntor durante a instalação, como em
+  <LinkAula id="m12-microcontroladores/06-automacao-residencial" />.
+</Callout>
+
+## O projeto
+
+O circuito tem três partes:
+
+1. **O microfone digital I2S** ligado à placa ESP32-S3 (três fios de sinal, 3,3 V e GND).
+2. **A placa**, que lê 16.000 amostras por segundo, monta o espectrograma de 49 × 40 a cada 250 ms, roda o modelo e decide.
+3. **A fita de LED**, comandada por um MOSFET de nível lógico, como o motor em <LinkAula id="m08-motores/02-ponte-h-e-pwm" />: o pino liga o gate por 100 Ω, um resistor de 100 kΩ mantém o gate em zero quando a placa reinicia, e o MOSFET liga o negativo da fita ao GND da fonte de 12 V.
+
+O modelo é uma rede convolucional pequena, de 20 mil a 60 mil parâmetros, com quatro classes: "liga", "desliga", "ruído" e "outras palavras". Quantizado em int8, ocupa algumas dezenas de quilobytes e responde em menos de 20 ms no ESP32-S3.
+
+## Oficina guiada
+
+<Workshop id="luz-por-voz" />
+
+## Explore: sete luzes por voz com defeito
+
+<ProjetoQueErra client:visible />
+
+Cada projeto foi montado por uma pessoa diferente e tem um defeito. Leia a queixa, escolha as verificações e diga qual é o problema. Tente fazer cada um com até três verificações.
+
+**Como pensar.** Siga o caminho do dado, do começo para o fim:
+
+1. **Alimentação.** A placa reinicia? O monitor serial diz por quê (queda de tensão, falha ao alocar a arena).
+2. **Microfone.** O som chega? Satura? A forma de onda conta.
+3. **Preparação.** A taxa de amostragem e o espectrograma são os mesmos do treino?
+4. **Modelo.** O acerto no teste está perto do treino? O teste tem pessoas que não estão no treino?
+5. **Decisão.** O limiar e a confirmação foram ajustados com TV ligada e com outras pessoas?
+
+Os defeitos de IA embarcada raramente estão "no modelo". Quase sempre estão nos dados, na preparação ou na alimentação.
+
+## Exemplo resolvido: o projeto 2
+
+**Queixa:** reconhece o "liga", a fita pisca e a placa reinicia.
+
+**1. Primeira verificação: o monitor serial.** "Detecção: liga (0,94)" e logo depois "Reinício por queda de tensão". O modelo acertou; algo derrubou a placa depois.
+
+**2. Segunda verificação: o 3,3 V no osciloscópio.** Cai para 2,6 V por alguns milissegundos quando o MOSFET liga a fita.
+
+**3. O diagnóstico.** Fonte fraca, com a placa e a fita no mesmo carregador e no mesmo fio. A fita puxa a corrente de partida, a tensão cai, o detector de subtensão do chip reinicia tudo. Duas verificações bastaram, sem tocar no modelo.
+
+**4. O conserto.** Fonte de 12 V com folga, fios separados para a fita e para o regulador da placa, e um capacitor de 470 µF a 1.000 µF perto da entrada da placa. Medir de novo: o 3,3 V fica firme.
+
+<RealCase title="O assistente da cozinha industrial">
+
+Uma cozinha industrial instalou botões por voz para ligar os exaustores, porque ninguém quer encostar num interruptor com a mão engordurada. No teste com a equipe da manhã, perfeito. No turno da noite, quase nada funcionava. A diferença não era a voz: à noite, as fritadeiras ficavam todas ligadas, e o barulho de óleo fervendo tinha muita energia nos agudos, onde o "s" e o "g" das palavras aparecem. O técnico gravou meia hora de cozinha a todo vapor, misturou esse ruído nos exemplos de treino e incluiu na classe "ruído". O turno da noite passou a ser atendido como o da manhã.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Mexer em tudo ao mesmo tempo.** Mude uma coisa por vez e meça de novo: ganho, limiar, dados, modelo.
+- **Esquecer o resistor do gate.** Sem o resistor de 100 kΩ para o GND, a fita pode acender sozinha enquanto a placa reinicia.
+- **Fita grande numa fonte pequena.** Some a corrente da fita (está na etiqueta, em watts por metro) e escolha a fonte com pelo menos 30 % de folga.
+- **Privacidade.** O microfone fica sempre ouvindo. Grave dados só com a licença das pessoas, não guarde áudio no projeto final e deixe um LED que mostre que ele está ativo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O projeto não reconhece ninguém, nem quem gravou os dados, mas no computador o modelo acerta. O que verificar primeiro?", options: [
+      { text: "Se a taxa de amostragem e a preparação do áudio são iguais às do treino", correct: true, feedback: "Se o que entra no modelo é diferente, ele não reconhece nada." },
+      { text: "Trocar o modelo por um maior", feedback: "O modelo funciona no computador: o problema está no caminho até ele." },
+      { text: "Subir o limiar", feedback: "Subir o limiar só faz reconhecer menos ainda." },
+    ] },
+    { type: 'multipla', prompt: "A luz acende sozinha com a TV ligada. Qual é a solução mais completa?", options: [
+      { text: "Incluir as classes de ruído e outras palavras no treino e exigir confirmação em duas janelas", correct: true, feedback: "Dados certos e uma decisão mais exigente." },
+      { text: "Desligar a TV", feedback: "O projeto precisa funcionar na casa real." },
+      { text: "Aumentar o ganho do microfone", feedback: "Isso piora: o ruído fica mais alto também." },
+    ] },
+    { type: 'numerica', prompt: "Uma fita de LED de 12 V tem 14,4 W por metro. Qual é a corrente de 1 m de fita, em A?", answer: 1.2, tolerance: 0.01, unit: "A", explanation: "I = P / V = 14,4 / 12 = 1,2 A. Com 30 % de folga, uma fonte de 1,6 A ou mais." },
+    { type: 'multipla', prompt: "O modelo acerta 99 % no teste, mas só funciona com a voz do dono. O que aconteceu?", options: [
+      { text: "Treino e teste tinham só a voz do dono", correct: true, feedback: "O teste precisa ter pessoas que não estão no treino." },
+      { text: "O microfone está com defeito", feedback: "Com o dono ele funciona." },
+      { text: "A arena é pequena demais", feedback: "Com arena pequena, o modelo nem roda." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve o resistor de 100 kΩ entre o gate do MOSFET e o GND?", options: [
+      { text: "Manter o MOSFET desligado enquanto o pino da placa está solto, como na partida", correct: true, feedback: "Sem ele, o gate flutua e a fita pode acender sozinha." },
+      { text: "Limitar a corrente da fita", feedback: "Quem limita a corrente são os resistores da própria fita." },
+      { text: "Proteger o microfone", feedback: "O microfone não tem relação com o MOSFET." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um projeto de IA embarcada passa por **dados**, **treino**, **teste por pessoa**, **quantização**, **carga na placa** e **ajuste do limiar**.
+- A fita de **12 V** é comandada por um **MOSFET de nível lógico** com resistor de gate para o GND; a rede elétrica, só com módulo certificado.
+- Para diagnosticar, siga o **caminho do dado**: alimentação, microfone, preparação, modelo e decisão.
+- A maioria dos defeitos está nos **dados**, na **preparação** ou na **alimentação**, não no modelo.
+
+Este é o fim do módulo. Para levar a IA para robôs, volte a <LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia" /> e pense em que decisões do robô um modelo pequeno poderia tomar.

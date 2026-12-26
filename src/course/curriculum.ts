@@ -559,4 +559,23 @@ export const CURRICULUM: PlannedModule[] = [
       ['10-oficina-esteira-de-separacao', 'Oficina: a esteira de separação'],
     ],
   ),
+  mod(
+    'm32-ia-em-microcontroladores',
+    5,
+    'Inteligência artificial em microcontroladores',
+    'Reconhecer gestos, palavras e imagens e detectar defeitos em motores com uma placa barata e sem internet: neurônio, treinamento, sensores, espectrograma, convolução, quantização, bateria e uma luz que obedece à voz.',
+    'chip',
+    [
+      ['01-ia-dentro-do-chip', 'IA dentro do chip'],
+      ['02-o-neuronio-artificial', 'O neurônio artificial'],
+      ['03-como-uma-rede-aprende', 'Como uma rede aprende'],
+      ['04-do-sensor-ao-dado', 'Do sensor ao dado'],
+      ['05-reconhecer-gestos', 'Reconhecer gestos'],
+      ['06-reconhecer-palavras', 'Reconhecer palavras'],
+      ['07-reconhecer-imagens', 'Reconhecer imagens', 'A'],
+      ['08-caber-no-chip-e-na-bateria', 'Caber no chip e na bateria', 'A'],
+      ['09-detectar-defeitos-em-motores', 'Detectar defeitos em motores', 'A'],
+      ['10-oficina-luz-por-voz', 'Oficina: uma luz que obedece à voz', 'A'],
+    ],
+  ),
 ];

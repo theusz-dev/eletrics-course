@@ -1,0 +1,153 @@
+---
+titulo: IA dentro do chip
+modulo: m32-ia-em-microcontroladores
+ordem: 1
+nivel: I
+duracaoMin: 30
+objetivos:
+  - Explicar o que muda quando a inteligência artificial roda no próprio microcontrolador, sem internet
+  - Descrever a cadeia sensor, preparação dos dados, modelo e decisão
+  - Diferenciar programar uma regra e treinar um modelo com exemplos
+  - Estimar se um modelo cabe na memória e no tempo de uma placa
+prerequisitos:
+  - m12-microcontroladores/01-o-que-e-um-microcontrolador
+  - m12-microcontroladores/03-sensores
+tags: [inteligência artificial, TinyML, aprendizado de máquina, microcontrolador, ESP32, inferência, memória]
+seguranca: nenhum
+---
+
+import CabeNoChip from '../../../lessons/m32/CabeNoChip.tsx';
+
+A caixinha de som da sala só acorda quando alguém diz o nome dela. Ela não manda para a internet tudo o que ouve: um chip pequeno, que gasta menos que um LED, escuta o tempo todo e só procura uma coisa, a palavra de ativação. O relógio de pulso que conta passos e percebe uma queda faz algo parecido com um acelerômetro. Nos dois casos, uma pequena **inteligência artificial** roda dentro de um microcontrolador de poucos reais.
+
+## Uma regra que ninguém escreveu
+
+No <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />, você aprendeu a escrever o comportamento de um equipamento como regras: se o sensor de presença disparar e estiver escuro, acenda a luz. Funciona muito bem quando dá para escrever a regra.
+
+Agora tente escrever a regra para "a pessoa disse *liga*". A voz de uma criança e a de um idoso, falando rápido ou devagar, com a TV ligada, perto ou longe do microfone. Não existe um `if` que dê conta. O mesmo vale para "este motor está começando a falhar" ou "tem alguém na frente da câmera".
+
+O <Term id="aprendizado-de-maquina">aprendizado de máquina</Term> inverte o trabalho. Em vez de escrever a regra, você junta **exemplos** (gravações de "liga", de outras palavras e de barulho, cada uma com a resposta certa) e um programa de computador ajusta um **modelo** até ele acertar esses exemplos. Depois, o modelo pronto vai para a placa e passa a responder sozinho a coisas que nunca viu.
+
+São duas fases bem diferentes:
+
+1. **Treinamento**, no computador, uma vez: precisa de muitos dados e de muita conta. Pode levar de minutos a horas.
+2. **<Term id="inferencia">Inferência</Term>**, no microcontrolador, o tempo todo: o modelo já está pronto e só faz as contas para dar uma resposta. Leva milissegundos.
+
+Rodar a inferência num chip pequeno, perto do sensor, tem nome: <Term id="tinyml">TinyML</Term>, ou IA embarcada.
+
+## Por que no chip, e não na nuvem
+
+Mandar o som ou a imagem para um servidor na internet resolve o problema da conta, mas cria outros:
+
+- **Tempo.** A ida e a volta pela internet levam de dezenas a centenas de milissegundos, quando a internet está boa. No chip, a resposta sai na hora.
+- **Energia.** O rádio Wi-Fi é, de longe, o que mais gasta numa placa. Um sensor que manda tudo para a nuvem esvazia a bateria em dias; um que decide sozinho e só avisa quando acontece algo dura anos. Você vai fazer essa conta na aula 32.8.
+- **Funciona sem internet.** A luz que obedece à voz continua obedecendo quando o roteador cai.
+- **Privacidade.** O som da sua sala, ou a imagem da sua porta, não sai de casa. O chip ouve, decide e esquece.
+
+O preço é o tamanho. Um modelo de nuvem tem bilhões de números; um modelo de microcontrolador tem de alguns milhares a algumas centenas de milhares. Ele não conversa, não escreve texto, não reconhece mil objetos. Ele faz **uma tarefa bem definida**: uma palavra, quatro gestos, motor normal ou não, pessoa ou não.
+
+## A cadeia: do sensor à decisão
+
+Todo projeto de IA embarcada tem as mesmas quatro etapas, que vão aparecer em todas as aulas do módulo:
+
+1. **Sensor.** Microfone, acelerômetro, câmera, corrente do motor. Ele gera números o tempo todo.
+2. **Preparação.** O programa junta uma **janela** de amostras (1 s de som, 2 s de movimento, uma foto) e a transforma em algo mais fácil para o modelo: um espectrograma, algumas características como média e frequência, uma imagem pequena em tons de cinza.
+3. **Modelo.** Uma rede neural pequena faz milhares a milhões de multiplicações e somas e devolve uma confiança para cada resposta possível: "liga: 0,94; desliga: 0,03; ruído: 0,03".
+4. **Decisão.** O programa comum, aquele que você já sabe escrever, decide o que fazer: só aceita a resposta se a confiança passar de um <Term id="limiar">limiar</Term>, liga o relé, manda uma mensagem.
+
+A etapa 4 continua sendo sua. O modelo não aciona nada sozinho; ele só dá um palpite com um grau de confiança.
+
+## Onde a conta acontece
+
+<Model3D
+  part="dev-board"
+  props={{ variant: 'esp32' }}
+  caption="Placa de desenvolvimento estilo ESP32: o processador de 240 MHz, com Wi-Fi, fica sob a blindagem metálica. Placas assim rodam modelos de voz e de movimento sem esforço."
+/>
+
+Três números decidem se um modelo cabe numa placa:
+
+- **RAM** (memória de trabalho): onde ficam a janela de dados e os resultados intermediários da rede durante a conta. É a mais escassa: uma placa de 8 bits estilo Uno tem só 2 kB; um ESP32 tem por volta de 300 kB livres.
+- **Flash** (memória do programa): onde ficam os **pesos** do modelo, os números que o treinamento ajustou. Um modelo de palavra de comando tem dezenas de quilobytes.
+- **Tempo.** Cada resposta custa um número de **multiplicações e somas** (MAC, de *multiply-accumulate*). Se a tarefa precisa de quatro respostas por segundo e cada uma leva meio segundo, não dá.
+
+O tempo de uma inferência é, aproximadamente:
+
+$$
+t = \frac{N_{MAC}}{f_{clock}\cdot k}
+$$
+
+onde $N_{MAC}$ é o número de multiplicações e somas do modelo, $f_{clock}$ a frequência do processador e $k$ quantas MAC o processador faz por ciclo de relógio. Um processador de 8 bits precisa de dezenas de instruções por MAC ($k$ perto de 0,02); um ARM Cortex-M4, com instruções próprias para isso, faz meia MAC por ciclo; um ESP32-S3, com instruções vetoriais, faz uma ou mais. São valores típicos, com bibliotecas otimizadas.
+
+## Explore: cabe no microcontrolador?
+
+<CabeNoChip client:visible />
+
+Comece pela palavra de comando no ESP32 comum e anote o tempo de cada resposta. Depois troque a placa para a de 8 bits. Teste as quatro tarefas nela. Por fim, ponha a pessoa na imagem em cada uma das outras três placas.
+
+**O que você deve ter visto.** A palavra de comando leva cerca de 104 ms no ESP32 comum, quatro vezes por segundo: o processador fica com 58 % do tempo livre. Na placa de 8 bits, ela não cabe nem na flash: são 60 kB de pesos para 24 kB livres. A única tarefa que a placa de 8 bits roda é a vibração do motor: 1 kB de RAM, 6 kB de pesos e 156 ms por resposta, uma vez por segundo. A pessoa na imagem cabe nas três placas de 32 bits, de 243 ms no ESP32 comum a 29 ms no ESP32-S3.
+
+## Exemplo resolvido: a palavra de comando no ESP32
+
+Um modelo de palavra de comando faz 3 milhões de MAC por resposta e precisa de 4 respostas por segundo. A placa é um ESP32 comum, a 240 MHz, com cerca de 0,12 MAC por ciclo.
+
+**1. O tempo de uma resposta.**
+
+$$
+t = \frac{3 \times 10^{6}}{240 \times 10^{6} \cdot 0{,}12} = \frac{3 \times 10^{6}}{28{,}8 \times 10^{6}} \approx 0{,}104\,\text{s}
+$$
+
+**2. O tempo por segundo.** $4 \times 0{,}104 = 0{,}42$ s: o modelo ocupa 42 % do processador.
+
+**3. A conclusão.** Cabe, com folga para ler o microfone, cuidar do Wi-Fi e acionar o relé. No ESP32-S3, com $k = 1$, a mesma conta dá 12,5 ms: oito vezes mais rápido.
+
+<RealCase title="A fechadura que não depende da internet">
+
+Um condomínio trocou as fechaduras das áreas comuns por modelos com reconhecimento de rosto na nuvem. No primeiro dia sem internet, ninguém entrou na academia. A empresa que fez a manutenção trocou o sistema por um em que a câmera e o modelo ficam na própria fechadura, e a internet só serve para atualizar o cadastro. O reconhecimento passou a responder em menos de meio segundo, as imagens deixaram de sair do prédio e a queda da internet deixou de importar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que IA é mágica.** O modelo só sabe o que estava nos exemplos. Uma situação que não apareceu no treino (outro sotaque, o sensor montado de outro jeito) pode dar qualquer resposta.
+- **Confiar no palpite como se fosse uma medição.** A saída é uma confiança, não uma certeza. O programa precisa decidir o que fazer quando ela é baixa.
+- **Usar IA no lugar de uma proteção.** A fotocélula do portão, o disjuntor e o botão de emergência de uma máquina são proteções simples e confiáveis. Um modelo pode ajudar, nunca substituir.
+- **Esquecer da privacidade.** Microfone e câmera captam pessoas. Avise quem está no ambiente, não grave mais do que precisa e, sempre que der, processe no próprio chip. A Lei Geral de Proteção de Dados (LGPD) trata voz e imagem de pessoas como dados pessoais.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual é a diferença entre treinamento e inferência?", options: [
+      { text: "Treinamento ajusta o modelo com exemplos, no computador; inferência usa o modelo pronto para responder, na placa", correct: true, feedback: "São duas fases: uma vez no computador e o tempo todo no chip." },
+      { text: "São a mesma coisa, só muda o nome", feedback: "O treinamento precisa de muito mais dados e de muito mais conta." },
+      { text: "A inferência acontece na nuvem e o treinamento no chip", feedback: "É o contrário, na IA embarcada." },
+    ] },
+    { type: 'numerica', prompt: "Um modelo faz 2 milhões de MAC por resposta. Uma placa de 80 MHz faz 0,5 MAC por ciclo. Quantos milissegundos leva cada resposta?", answer: 50, tolerance: 1, unit: "ms", explanation: "t = 2 × 10⁶ / (80 × 10⁶ × 0,5) = 0,05 s = 50 ms." },
+    { type: 'multipla', prompt: "Onde ficam os pesos de um modelo num microcontrolador?", options: [
+      { text: "Na memória flash, junto com o programa", correct: true, feedback: "Os pesos não mudam durante o uso, então ficam na flash." },
+      { text: "Na RAM", feedback: "A RAM guarda os dados e os resultados intermediários da conta, que mudam a cada resposta." },
+      { text: "Num servidor na internet", feedback: "Na IA embarcada, o modelo inteiro está na placa." },
+    ] },
+    { type: 'multipla', prompt: "Por que um sensor com IA no chip dura mais na bateria que um que manda tudo para a nuvem?", options: [
+      { text: "Porque o rádio Wi-Fi é o que mais gasta, e ele só precisa ligar quando algo acontece", correct: true, feedback: "Decidir no chip e mandar só o resultado economiza o rádio." },
+      { text: "Porque o modelo gera energia", feedback: "O modelo também gasta, mas bem menos que o rádio." },
+      { text: "Não dura mais", feedback: "Dura muito mais: a aula 32.8 faz a conta." },
+    ] },
+    { type: 'multipla', prompt: "Qual destas tarefas faz sentido para um microcontrolador com IA?", options: [
+      { text: "Reconhecer quatro gestos com um acelerômetro", correct: true, feedback: "Tarefa pequena e bem definida." },
+      { text: "Conversar sobre qualquer assunto", feedback: "Isso exige modelos bilhões de vezes maiores." },
+      { text: "Traduzir livros inteiros", feedback: "Muito além da memória de um microcontrolador." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Com **aprendizado de máquina**, o modelo aprende a regra com **exemplos**, em vez de alguém escrevê-la.
+- **Treinamento** no computador, uma vez; **inferência** no chip, o tempo todo.
+- No chip a resposta é **rápida**, gasta **pouca energia**, funciona **sem internet** e **não expõe** o som e a imagem.
+- A cadeia é sempre **sensor, preparação, modelo e decisão**; a decisão continua no seu programa.
+- Um modelo cabe se tiver **RAM**, **flash** e **tempo** suficientes: $t = N_{MAC}/(f_{clock}\cdot k)$.
+
+Na próxima aula, o tijolo de todo modelo: <LinkAula id="m32-ia-em-microcontroladores/02-o-neuronio-artificial" />.
