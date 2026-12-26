@@ -18,7 +18,7 @@ seguranca: baixa-tensao
 
 import EncoderDisc from '../../../lessons/m26/EncoderDisc.tsx';
 
-Mande os dois motores girarem com o mesmo PWM e o robô não anda reto: um motor é sempre um pouco mais forte, uma roda um pouco maior, uma engrenagem um pouco mais dura. Para o robô andar reto, virar exatamente 90° ou parar a um metro da largada, o programa precisa **medir** quanto cada roda girou. Quem mede é o encoder.
+Mande os dois motores girarem com o mesmo PWM e o robô não anda reto: um motor é sempre um pouco mais forte, uma roda um pouco maior, uma engrenagem um pouco mais dura. Para o robô andar reto, virar exatamente 90° ou parar a um metro da largada, o programa precisa **medir** quanto cada roda girou. Quem mede é o <Term id="encoder-incremental">encoder</Term>.
 
 ## Um disco com fendas
 
@@ -28,7 +28,9 @@ Contar pulsos já diz quanto a roda girou, mas não diz **para que lado**. Um pu
 
 ## Dois canais em quadratura
 
-A solução é pôr dois sensores, A e B, deslocados de um quarto de fenda. Quando a roda gira para a frente, A muda antes de B; para trás, B muda antes de A. Os dois sinais formam quatro combinações que se repetem em ordem (00, 01, 11, 10) num sentido e na ordem contrária no outro. Essa defasagem de 90° é a **quadratura**.
+A solução é pôr dois sensores, A e B, deslocados de um quarto do passo entre fendas (o passo é uma fenda mais uma barra). Quando a roda gira para a frente, A muda antes de B; para trás, B muda antes de A.
+
+Os dois sinais formam quatro combinações que se repetem em ordem (00, 01, 11, 10) num sentido e na ordem contrária no outro. Um quarto de passo é um quarto do ciclo da onda, ou 90°: por isso essa defasagem se chama **quadratura**.
 
 O programa olha as quatro mudanças por fenda, não só uma: com 20 fendas, são 80 contagens por volta. Na prática, cada mudança de A ou B dispara uma interrupção no microcontrolador, que soma ou subtrai 1 conforme o estado do outro canal.
 
@@ -40,7 +42,11 @@ O programa olha as quatro mudanças por fenda, não só uma: com 20 fendas, são
 2. Pause, zere e gire para trás. Compare a contagem dos dois canais com a do canal A sozinho.
 3. Observe as ondas: em que ordem A e B mudam em cada sentido?
 
-Uma volta dá 80 contagens com os dois canais e 20 pulsos só com o A. Para trás, a contagem com A e B desce (−80 numa volta), mas o canal A sozinho continua somando: ele não sabe o sentido. É por isso que um robô com encoder de um canal só se perde quando é empurrado para trás.
+O que você deve ver:
+
+- **Passo 1:** uma volta dá 80 contagens com os dois canais e 20 pulsos só com o A.
+- **Passo 2:** para trás, a contagem com A e B desce (−80 numa volta), mas o canal A sozinho continua somando: ele não sabe o sentido. É por isso que um robô com encoder de um canal só se perde quando é empurrado para trás.
+- **Passo 3:** para a frente, A muda antes de B; para trás, B muda antes de A.
 
 ## Da contagem à distância
 
@@ -74,7 +80,9 @@ O robô tem rodas de 65 mm, encoder de 80 contagens por volta e 12 cm entre as r
 
 **Passo 3: as contagens.** $0{,}46 \times 80 \approx 37$ contagens: a esquerda conta +37 e a direita −37.
 
-**Passo 4: a precisão.** Uma contagem vale 2,6 mm, ou cerca de 2,4° de giro. Errar uma contagem já tira o robô do esquadro em 2°.
+**Passo 4: a precisão.** Uma contagem vale 2,6 mm. Uma contagem a mais em cada roda, uma para cada lado, já dá $2 \times 2{,}6 / 120 \approx 0{,}043\,\text{rad}$, cerca de 2,4° de giro.
+
+**Conferência:** $37 / 80 \times 0{,}204 \approx 0{,}094\,\text{m}$ por roda, uma para cada lado. A diferença entre as rodas é $0{,}188\,\text{m}$, e $0{,}188 / 0{,}12 \approx 1{,}57\,\text{rad}$, que são os 90° pedidos (para a direita, porque a esquerda andou para a frente).
 
 <DeepDive title="Por que a odometria se perde">
 A roda escorrega na partida, a roda de borracha amassa e fica menor com o peso, uma emenda na pista faz a roda pular. Cada erro pequeno de giro vira um erro de posição que cresce com a distância: 2° de erro depois de 2 m já são 7 cm de lado. Por isso os robôs combinam a odometria com outra referência, como a linha no chão, uma parede, um giroscópio ou, no aspirador robô, a câmera e o laser.

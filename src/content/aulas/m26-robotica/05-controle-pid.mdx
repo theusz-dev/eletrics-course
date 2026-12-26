@@ -18,7 +18,7 @@ seguranca: baixa-tensao
 
 import WheelPid from '../../../lessons/m26/WheelPid.tsx';
 
-O robô anda a 60 rpm na reta e, quando chega à rampa, as rodas ficam mais lentas. Com a bateria cheia ele corre, com ela no fim se arrasta. Um PWM fixo não sabe nada disso. Para a roda manter a velocidade, o programa precisa medir, comparar e corrigir o tempo todo: isso é o controle em **malha fechada**, e a receita mais usada para fazer a correção é o <Term id="controle-pid">PID</Term>.
+O robô anda a 60 rpm na reta e, quando chega à rampa, as rodas ficam mais lentas. Com a bateria cheia ele corre, com ela no fim se arrasta. Um <Term id="pwm">PWM</Term> fixo não sabe nada disso. Para a roda manter a velocidade, o programa precisa medir, comparar e corrigir o tempo todo: isso é o controle em **malha fechada**, e a receita mais usada para fazer a correção é o <Term id="controle-pid">PID</Term>.
 
 ## Malha aberta e malha fechada
 
@@ -61,14 +61,29 @@ O gráfico mostra a velocidade da roda saindo do zero, com alvo de 60 rpm. Aos 2
 3. Suba Ki para 10. Depois para 30 e compare o pico.
 4. Com Kp = 2 e Ki = 10, suba Kd para 0,2.
 
-O liga-desliga faz a roda balançar uns 17 rpm de pico a pico, sem parar. Só com o P, a roda estaciona em uns 41 rpm e cai para uns 32 na rampa: é o erro que sobra. Com Ki = 10 ela chega aos 60 e segura na rampa; com Ki = 30 passa do alvo por uns 5 rpm antes de se acomodar. E Kd = 0,2 piora: o encoder mede em degraus (ele conta pulsos inteiros a cada 20 ms), e o derivativo transforma cada degrau num tranco de PWM, que a roda sente como tremor.
+O que você deve ver:
+
+- **Passo 1:** a roda balança uns 17 rpm em volta do alvo, sem parar.
+- **Passo 2:** só com o P, a roda estaciona em uns 41 rpm e cai para uns 32 na rampa. É o erro que sobra.
+- **Passo 3:** com Ki = 10, ela chega aos 60 rpm e segura na rampa. Com Ki = 30, passa do alvo por uns 5 rpm antes de se acomodar.
+- **Passo 4:** Kd = 0,2 piora. O encoder mede em degraus (ele conta pulsos inteiros a cada 20 ms), e o derivativo transforma cada degrau num tranco de PWM, que a roda sente como tremor.
 
 ## Como ajustar, passo a passo
 
-1. Zere Ki e Kd. Suba Kp até a resposta ficar rápida, mas sem balançar.
-2. Suba Ki aos poucos até o erro parado sumir num tempo razoável.
-3. Se passar do alvo ou balançar, baixe um pouco o Kp ou o Ki.
-4. Só use o Kd se ainda sobrar balanço, e pouco. No controle de velocidade com encoder grosseiro, ele quase nunca ajuda.
+<Steps>
+  <Step title="Ajuste o Kp sozinho">
+    Zere Ki e Kd. Suba Kp até a resposta ficar rápida, mas sem balançar.
+  </Step>
+  <Step title="Acrescente o Ki">
+    Suba Ki aos poucos até o erro parado sumir num tempo razoável.
+  </Step>
+  <Step title="Recue se passar do alvo">
+    Se a roda passar do alvo ou balançar, baixe um pouco o Kp ou o Ki.
+  </Step>
+  <Step title="Kd só se precisar">
+    Use o Kd só se ainda sobrar balanço, e pouco. No controle de velocidade com encoder grosseiro, ele quase nunca ajuda.
+  </Step>
+</Steps>
 
 No seguidor de linha da <LinkAula id="m26-robotica/06-robo-que-segue-linha">aula 26.6</LinkAula> é o contrário: a posição da linha muda depressa, e o D é o que segura o zigue-zague.
 
@@ -85,7 +100,7 @@ pwm = kp * erro + ki * soma + kd * variacao;
 pwm = constrain(pwm, 0, 100);
 ```
 
-Um cuidado: quando o PWM bate no limite (100 %), a soma do integral continua crescendo e depois demora a esvaziar, fazendo a roda passar muito do alvo. Os programas param de somar enquanto a saída está no limite. Isso é o **anti-windup**.
+Um cuidado: quando o PWM bate no limite (100 %), a soma do integral continua crescendo. Depois ela demora a esvaziar, e a roda passa muito do alvo. Por isso os programas param de somar enquanto a saída está no limite. Isso é o **anti-windup**.
 
 <DeepDive title="Por que o tempo do laço importa">
 O integral e o derivativo dependem do tempo entre duas medidas. Se o laço às vezes demora 20 ms e às vezes 35 ms porque o programa ficou esperando um sensor, o PID calcula errado e a roda treme. Rode o controle num tempo fixo, com um temporizador ou medindo o tempo com `millis()`, e nunca use `delay()` dentro do laço de controle.
@@ -131,6 +146,15 @@ Uma impressora 3D trocou o bloco aquecedor por um maior, e o bico passou a oscil
         { text: 'A medida do encoder vem em degraus, e o derivativo transforma cada degrau num tranco', correct: true, feedback: 'Isso. O derivativo amplifica qualquer variação brusca da medida.' },
         { text: 'O derivativo deixa o motor mais fraco', feedback: 'Ele não muda o motor; muda a saída do controle.' },
         { text: 'O derivativo acumula erro demais', feedback: 'Quem acumula é o integral.' },
+      ],
+    },
+    {
+      type: 'multipla',
+      prompt: 'A roda ficou presa por 3 s com o PWM em 100 %. Quando solta, ela dispara bem acima do alvo. O que falta no programa?',
+      options: [
+        { text: 'Anti-windup: parar de somar o integral enquanto a saída está no limite', correct: true, feedback: 'Isso. Presa, a roda acumulou erro no integral, que demora a esvaziar depois.' },
+        { text: 'Um Kp maior', feedback: 'Mais Kp não esvazia a soma do integral; o disparo continua.' },
+        { text: 'Um laço mais lento', feedback: 'O tempo do laço não impede a soma de crescer enquanto a roda está presa.' },
       ],
     },
     {

@@ -20,7 +20,7 @@ O robô liga, pisca o LED, você aperta o botão para largar e... ele pisca de n
 
 ## A partida puxa muita corrente
 
-Parado, o motor CC é só a resistência do enrolamento: uns 2 Ω no motorredutor pequeno. No instante da partida, ainda sem força contraeletromotriz, ele puxa a corrente de travamento, que pode passar de 1 A, por algumas dezenas de milissegundos, até ganhar velocidade.
+Parado, o motor CC é só a resistência do enrolamento: uns 2 Ω no motorredutor pequeno. No instante da partida, ainda sem <Term id="forca-contraeletromotriz">força contraeletromotriz</Term>, ele puxa a corrente de travamento, que pode passar de 1 A. Isso dura algumas dezenas de milissegundos, até ele ganhar velocidade.
 
 As pilhas não são uma fonte perfeita: têm <Term id="resistencia-interna">resistência interna</Term>, e ela cresce quando a pilha se gasta. A corrente da partida passa por essa resistência e a tensão nos terminais cai:
 
@@ -32,7 +32,7 @@ em que $V$ é a tensão que sobra nos terminais, $E$ a tensão das pilhas sem ca
 
 ## O microcontrolador desliga sozinho
 
-O microcontrolador tem um circuito de proteção, o detector de subtensão (em inglês, *brown-out*): abaixo de certa tensão, ele se desliga para não executar o programa errado, e só volta quando a tensão sobe de novo. Quando volta, o programa recomeça do zero, como se você tivesse apertado o reset. No simulador, o microcontrolador de 5 V desliga abaixo de 3,0 V e religa acima de 3,5 V.
+O <Term id="microcontrolador">microcontrolador</Term> tem um circuito de proteção, o detector de subtensão (em inglês, *brown-out*). Abaixo de certa tensão, ele se desliga para não executar o programa errado. Quando a tensão sobe de novo, ele volta, mas o programa recomeça do zero, como se você tivesse apertado o reset. No simulador, o microcontrolador de 5 V desliga abaixo de 3,0 V e religa acima de 3,5 V.
 
 ## Explore: o reinício na partida
 
@@ -45,20 +45,25 @@ O microcontrolador deste circuito pisca um LED e grava na memória quantas vezes
 3. Volte às pilhas gastas. Abra só S2 (o diodo entra no caminho) e repita. Depois feche S2 e feche só S3 (o capacitor sem o diodo).
 4. Agora abra S2 e feche S3: diodo e capacitor juntos.
 
-Com as pilhas gastas, a partida puxa uns 1,4 A e a tensão desce até uns 2,9 V: o microcontrolador reinicia. Com pilhas novas, a tensão não passa de uns 4,3 V e nada acontece. No passo 3, o diodo sozinho até piora (ele tira uns 0,3 V e não guarda nada), e o capacitor sozinho segura por um fio, uns 3,0 V, porque ele também está ligado ao motor e se esvazia nele. Com os dois juntos, o diodo impede que o capacitor alimente o motor, e o microcontrolador não passa de uns 3,9 V para baixo.
+O que você deve ver:
+
+- **Passo 1:** com as pilhas gastas, a partida puxa uns 1,4 A e a tensão desce até uns 2,9 V. O microcontrolador reinicia e o contador sobe.
+- **Passo 2:** com pilhas novas, a tensão não desce de uns 4,3 V e nada acontece.
+- **Passo 3:** o diodo sozinho até piora: ele tira uns 0,3 V e não guarda nada. O capacitor sozinho segura por um fio, uns 3,0 V, porque ele também está ligado ao motor e se esvazia nele.
+- **Passo 4:** com os dois juntos, o diodo impede que o capacitor alimente o motor. A tensão do microcontrolador não desce de uns 3,9 V.
 
 ## Separe a lógica dos motores
 
 O diodo e o capacitor são a solução mais barata. Há outras, da mais simples à mais robusta:
 
 - **Capacitores perto do driver:** um eletrolítico de algumas centenas de µF entre o positivo e o terra do driver, junto dele, atende os picos do motor sem puxar tudo pelos fios das pilhas.
-- **Diodo e capacitor para a lógica:** como no circuito, um diodo Schottky (perde pouco, 0,2 a 0,4 V) e um capacitor de 1.000 a 2.200 µF depois dele, só para o microcontrolador e os sensores.
-- **Regulador para a lógica:** a bateria um pouco acima do necessário (7,4 V de duas células de lítio, por exemplo) e um regulador de 5 V para a lógica. Quedas na bateria não chegam aos 5 V enquanto ela ficar acima de uns 6 V.
+- **Diodo e capacitor para a lógica:** como no circuito, um <Term id="diodo-schottky">diodo Schottky</Term> (perde pouco, 0,2 a 0,4 V) e um <Term id="capacitor-eletrolitico">capacitor eletrolítico</Term> de 1.000 a 2.200 µF depois dele, só para o microcontrolador e os sensores.
+- **Regulador para a lógica:** a bateria um pouco acima do necessário (7,4 V de duas células de lítio, por exemplo) e um <Term id="regulador-de-tensao">regulador</Term> de 5 V para a lógica. Quedas na bateria não chegam aos 5 V enquanto ela ficar acima de uns 6 V.
 - **Duas baterias:** uma só para os motores e outra para a lógica, com os terras ligados. É o que robôs de competição costumam fazer.
 
 ## Ruído: os motores também gritam
 
-Mesmo sem reiniciar, o motor atrapalha. As escovas do motor CC soltam faíscas pequenas a cada troca de bobina, e o PWM liga e desliga ampères milhares de vezes por segundo. Tudo isso vira ruído na alimentação e nos fios, e aparece como leitura errada nos sensores ou pulsos falsos no encoder.
+Mesmo sem reiniciar, o motor atrapalha. As <Term id="escova">escovas</Term> do motor CC soltam faíscas pequenas a cada troca de bobina, e o PWM liga e desliga ampères milhares de vezes por segundo. Tudo isso vira ruído na alimentação e nos fios, e aparece como leitura errada nos sensores ou pulsos falsos no encoder.
 
 - **Capacitor cerâmico nos terminais do motor:** 100 nF soldado direto nos terminais absorve as faíscas das escovas.
 - **<Term id="desacoplamento">Desacoplamento</Term> no chip:** 100 nF junto a cada circuito integrado.
@@ -73,7 +78,7 @@ Quatro pilhas AA gastas: 5,2 V sem carga e 1,6 Ω de resistência interna no tot
 
 **Passo 2: a tensão.** $5{,}2 - 2{,}24 \approx 2{,}96\,\text{V}$, abaixo de 3,0 V: reinicia.
 
-**Passo 3: com pilhas novas.** Com 0,4 Ω, a corrente de partida sobe (a pilha deixa passar mais), mas a queda fica perto de 0,9 V, e a tensão não desce de uns 4,3 V.
+**Passo 3: com pilhas novas.** Mesmos 5,2 V sem carga, mas só 0,4 Ω. A corrente de partida sobe para $5{,}2 / (0{,}4 + 2) \approx 2{,}2\,\text{A}$, porque agora quase só o enrolamento de 2 Ω a limita. Mesmo assim a queda fica em $2{,}2 \times 0{,}4 \approx 0{,}9\,\text{V}$, e a tensão não desce de uns 4,3 V, como no simulador.
 
 **Passo 4: o capacitor.** Para o microcontrolador, que consome uns 30 mA, atravessar 50 ms caindo no máximo 1 V, basta $C = I \cdot t / \Delta V = 0{,}03 \times 0{,}05 / 1 = 1.500\,\mu\text{F}$. O de 2.200 µF dá folga.
 

@@ -30,13 +30,13 @@ Todo robô repete, sem parar, três passos:
 
 Esse ciclo é o **laço de controle**. Ele é uma <Term id="realimentacao">realimentação</Term>: o resultado da ação muda o que o sensor vai ler na próxima volta. No seguidor de linha deste módulo, o laço roda cem vezes por segundo.
 
-Por que a pressa? Porque o robô não para enquanto o programa pensa. A 0,6 m/s, um laço de 100 ms deixa o robô andar 6 cm "às cegas" entre duas leituras, mais que a largura da linha. Um `delay(100)` esquecido no programa é suficiente para o robô sair da pista.
+Por que a pressa? O robô não para enquanto o programa pensa. A 0,6 m/s, um laço de 100 ms deixa o robô andar 6 cm "às cegas" entre duas leituras, mais que a largura da linha. Basta um `delay(100)` esquecido no programa para o robô sair da pista.
 
 ## As quatro partes
 
 **Sensores.** Os olhos e o tato do robô. Neste módulo: o sensor infravermelho refletivo para a linha (<LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia">aula 26.4</LinkAula>), o ultrassom para obstáculos e o encoder, que conta quanto a roda girou (<LinkAula id="m26-robotica/03-encoder-e-odometria">aula 26.3</LinkAula>).
 
-**Controlador.** Um microcontrolador, como o de uma placa Arduino ou ESP32, que lê os sensores e roda o programa. Ele não tem força para mover nada: um pino entrega poucas dezenas de miliampères.
+**Controlador.** Um <Term id="microcontrolador">microcontrolador</Term>, como o de uma placa Arduino ou ESP32, que lê os sensores e roda o programa. Ele não tem força para mover nada: um pino entrega poucas dezenas de miliampères.
 
 <Model3D
   part="dev-board"
@@ -60,7 +60,11 @@ $$
 
 em que $t$ é o tempo em horas, $C$ a capacidade da bateria em ampère-hora (2.000 mAh = 2 Ah), $f$ a fração que dá para usar antes de a tensão cair demais (aqui, 80 %, típico) e $I$ a corrente média total, em ampères.
 
-Mas a autonomia é só metade do problema. Na partida, um motor parado puxa várias vezes a corrente de quando está girando: ele ainda não tem a força contraeletromotriz que freia a corrente, como você viu no <LinkAula id="m08-motores/01-motor-cc">motor CC</LinkAula>. A bateria precisa entregar esse pico sem a tensão despencar.
+Mas a autonomia é só metade do problema. Na partida, um motor parado puxa várias vezes a corrente de quando está girando (aqui, quatro vezes). Parado, ele ainda não gera a <Term id="forca-contraeletromotriz">força contraeletromotriz</Term> que freia a corrente, como você viu no <LinkAula id="m08-motores/01-motor-cc">motor CC</LinkAula>. A bateria precisa entregar esse pico sem a tensão despencar.
+
+<Callout type="dica">
+Duas perguntas para escolher a bateria: quanto tempo ela dura (a capacidade dividida pela corrente média) e se ela aguenta o pico da partida. Uma bateria que falha na segunda faz o robô reiniciar logo na largada.
+</Callout>
 
 ## Explore: a conta de energia
 
@@ -71,7 +75,12 @@ Mas a autonomia é só metade do problema. Na partida, um motor parado puxa vár
 3. Volte para as pilhas, ligue a garra com servo e suba os motores para 400 mA.
 4. Experimente as duas células de lítio com os mesmos valores.
 
-No passo 1, são 650 mA no total e quase 2 h 30 min de autonomia. No passo 2 a autonomia cai para uns 37 min, e o pior: a bateria de 9 V comum não entrega o pico de mais de 2 A da partida. É a escolha errada mais comum em robôs de iniciante. No passo 4, o lítio dá mais tempo e aguenta o pico com folga.
+O que você deve ver:
+
+- **Passo 1:** 650 mA no total e quase 2 h 30 min de autonomia.
+- **Passo 2:** a autonomia cai para uns 37 min e aparece o aviso: a bateria de 9 V comum não entrega o pico de mais de 2 A da partida. É a escolha errada mais comum em robôs de iniciante.
+- **Passo 3:** a corrente sobe para 1.250 mA e a autonomia cai para cerca de 1 h 17 min. As pilhas ainda aguentam o pico.
+- **Passo 4:** com o lítio, cerca de 1 h 36 min, e o pico passa com folga.
 
 ## Exemplo resolvido
 
@@ -84,6 +93,8 @@ Um robô usa dois motores de 300 mA em média, uma placa de 50 mA e sensores de 
 **Passo 3: o tempo.** $1{,}6 / 0{,}75 \approx 2{,}1\,\text{h}$, pouco mais de duas horas.
 
 **Passo 4: o pico.** Se cada motor puxa quatro vezes mais na partida, são $2 \times 1{,}2 = 2{,}4\,\text{A}$ só nos motores. Pilhas AA recarregáveis entregam isso; uma bateria de 9 V comum, não.
+
+**Conferência:** na figura acima, escolha as pilhas AA e 300 mA por motor. Ela mostra 750 mA e 2 h 8 min (2,1 h).
 
 <RealCase title="O aspirador robô">
 O aspirador robô tem tudo isso em escala maior: sensores de queda (infravermelhos refletivos virados para o chão, iguais aos do seguidor de linha), para-choque com chaves, encoders nas rodas, uma bateria de lítio e um laço de controle que decide para onde ir. Quando a bateria chega perto do fim, o programa muda de objetivo e procura a base. A mesma conta de autonomia desta aula decide o tamanho da bateria e quantos metros quadrados ele limpa por carga.
