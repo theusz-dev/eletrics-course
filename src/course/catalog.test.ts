@@ -165,11 +165,11 @@ describe('tracks', () => {
 });
 
 describe('the planned curriculum', () => {
-  it('has 32 modules and 245 lessons with valid, unique ids', () => {
-    expect(CURRICULUM).toHaveLength(32);
+  it('has 33 modules and 255 lessons with valid, unique ids', () => {
+    expect(CURRICULUM).toHaveLength(33);
     const lessons = CURRICULUM.flatMap((m) => m.aulas);
-    expect(lessons).toHaveLength(245);
-    expect(new Set(lessons.map((l) => l.id)).size).toBe(245);
+    expect(lessons).toHaveLength(255);
+    expect(new Set(lessons.map((l) => l.id)).size).toBe(255);
     for (const m of CURRICULUM) {
       expect(m.id).toMatch(MODULE_ID);
       expect(m.id.startsWith(`m${String(m.numero).padStart(2, '0')}-`)).toBe(true);

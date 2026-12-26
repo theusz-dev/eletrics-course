@@ -1,0 +1,144 @@
+---
+titulo: Da areia ao wafer
+modulo: m35-fabricacao-de-chips
+ordem: 3
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Descrever as etapas que levam do quartzo ao silício de grau eletrônico
+  - Explicar por que o silício dos chips precisa de nove ou mais noves de pureza
+  - Explicar como o método Czochralski cresce um cristal único
+  - Calcular quantos wafers e quanto silício saem de um lingote
+prerequisitos:
+  - m09-semicondutores/01-juncao-pn
+  - m35-fabricacao-de-chips/01-do-transistor-ao-chip
+tags: [silício, pureza, Czochralski, lingote, wafer, polimento, quartzo]
+seguranca: nenhum
+---
+
+import PurezaDoSilicio from '../../../lessons/m35/PurezaDoSilicio.tsx';
+
+O silício é o segundo elemento mais comum da crosta da Terra: está na areia, no quartzo, na argila e no granito. Mesmo assim, o disco de silício em que um chip é fabricado custa caro e vem de poucos fornecedores no mundo. O silício da praia está sempre preso ao oxigênio, misturado com outros elementos e organizado em grãozinhos sem ordem. O chip precisa de silício puro a um nível que quase nenhum outro material da indústria alcança, e com todos os átomos alinhados num cristal só, sem nenhuma emenda, num bloco do tamanho de uma pessoa.
+
+## Primeiro passo: tirar o oxigênio
+
+A matéria-prima é o quartzo, óxido de silício ($\text{SiO}_2$) quase puro, em pedras. Ele vai para um forno elétrico a arco com carvão vegetal, coque ou lascas de madeira, a cerca de 2.000 °C. O carbono rouba o oxigênio:
+
+$$
+\text{SiO}_2 + 2\,\text{C} \rightarrow \text{Si} + 2\,\text{CO}
+$$
+
+Sai do forno o **silício metalúrgico**, com 98 % a 99 % de pureza. A maior parte dele nem chega perto da eletrônica: vai para ligas de alumínio (blocos de motor, rodas) e para os silicones. O Brasil está entre os grandes produtores mundiais de silício metalúrgico, com fábricas em Minas Gerais, perto das jazidas de quartzo e das florestas plantadas que fornecem o carvão.
+
+## Segundo passo: purificar até os noves
+
+Noventa e nove por cento parece muito puro, mas não é. Num centímetro cúbico de silício há $5 \times 10^{22}$ átomos. Com 1 % de impurezas, são $5 \times 10^{20}$ átomos estranhos por cm³, mais do que a dopagem mais forte que a fábrica põe de propósito num chip. Nenhum transistor funcionaria.
+
+A purificação usa química de gás. O silício metalúrgico moído reage com ácido clorídrico e vira **triclorossilano** ($\text{SiHCl}_3$), um líquido que ferve a 32 °C. Líquidos se purificam por destilação, como na fabricação de bebidas, e depois de várias colunas de destilação sobra triclorossilano quase sem nenhum outro elemento. Ele é soprado num reator sobre barras finas de silício aquecidas a cerca de 1.100 °C, e o silício puro se deposita nelas, camada sobre camada, por dias. É o **processo Siemens**. As barras saem grossas como um braço, feitas de <Term id="silicio-policristalino">silício policristalino</Term> com 9 a 11 noves de pureza: 99,999999999 %.
+
+## Explore: quantos noves são necessários
+
+<PurezaDoSilicio client:visible />
+
+Comece com 2 noves, o silício metalúrgico, e suba um nove de cada vez. Em que pureza as impurezas ficam abaixo da dopagem do canal de um transistor? E abaixo da dopagem do substrato?
+
+**O que você deve ter visto.** Com 2 noves, há mais átomos estranhos do que a dopagem da fonte e do dreno. Com 6 noves, o silício de grau solar típico, sobram $5 \times 10^{16}$ por cm³: abaixo da dopagem do canal, mas cinquenta vezes acima da do substrato de um wafer, $10^{15}$. Só a partir de 9 noves, com $5 \times 10^{13}$, as impurezas ficam bem abaixo de tudo o que a fábrica controla. Além disso, alguns metais, como ferro e cobre, estragam os transistores mesmo em quantidades menores ainda, por isso o grau eletrônico vai a 11 noves.
+
+## Terceiro passo: um cristal só
+
+O silício policristalino é feito de milhões de grãos pequenos, cada um com os átomos alinhados numa direção diferente. Nas fronteiras entre os grãos os elétrons tropeçam, e os transistores sairiam todos diferentes. O chip precisa de **silício monocristalino**: o pedaço inteiro com os átomos numa rede só, como a rede de diamante que você viu na aula da junção PN.
+
+O <Term id="metodo-czochralski">método Czochralski</Term>, criado em 1916 por um químico polonês, faz esse cristal:
+
+<Steps>
+  <Step title="Derreter">
+    Pedaços de silício policristalino e uma pitada medida de boro (para o wafer sair tipo P) derretem num cadinho de quartzo a pouco mais de 1.414 °C, o ponto de fusão do silício, numa câmara cheia de argônio.
+  </Step>
+  <Step title="Encostar a semente">
+    Uma semente, um bastão pequeno de silício monocristalino, desce até tocar a superfície do silício derretido. Os átomos do líquido que encostam nela se ajeitam na mesma rede.
+  </Step>
+  <Step title="Fazer o pescoço">
+    A semente sobe depressa, e o cristal cresce fino, com uns 3 mm. Esse pescoço deixa os defeitos do começo escaparem pela superfície, e dali em diante o cristal fica sem eles.
+  </Step>
+  <Step title="Abrir o ombro e crescer o corpo">
+    A subida fica mais lenta e o cristal engorda até o diâmetro final. Então cresce o corpo, a menos de um milímetro por minuto, girando num sentido enquanto o cadinho gira no outro. Um lingote de 300 mm leva vários dias.
+  </Step>
+</Steps>
+
+<Model3D
+  part="silicon-ingot"
+  annotations
+  caption="Lingote de silício monocristalino de 300 mm com 1 m de corpo, perto de 165 kg, e um wafer cortado da ponta."
+/>
+
+## Quarto passo: fatiar e polir
+
+O lingote é retificado até o diâmetro exato, e uma ranhura pequena, o entalhe, é feita ao longo dele para marcar a direção dos átomos. Depois ele vai para a serra de fio: um fio de aço de cerca de 0,1 mm, com abrasivo de diamante, enrolado centenas de vezes em roldanas, corta o lingote inteiro em fatias de uma vez. Cada corte come algumas centenas de micrômetros de silício, que vira pó.
+
+As fatias passam por lapidação, por um banho químico que tira o silício danificado pelo corte e, por fim, por um <Term id="polimento-quimico-mecanico">polimento químico-mecânico</Term> que deixa a face espelhada. O wafer de 300 mm sai com 775 µm de espessura e uma planura de poucos nanômetros sobre toda a área: se ele fosse esticado até o tamanho do Brasil, a maior ondulação teria poucos centímetros.
+
+<Model3D
+  part="silicon-wafer"
+  props={{ processed: false }}
+  caption="Wafer de 300 mm polido, antes de qualquer etapa de fabricação. O entalhe na borda marca a orientação do cristal."
+/>
+
+## Exemplo resolvido: o que sai de um lingote
+
+Um lingote de 300 mm tem 1 m de corpo útil. A serra come 0,15 mm a cada corte, e a lapidação e o polimento tiram mais 0,1 mm de cada fatia. Quantos wafers de 775 µm saem dele, e quanto pesa cada um?
+
+**1. Espessura gasta por wafer.** $0{,}775 + 0{,}15 + 0{,}1 = 1{,}025$ mm de lingote por wafer pronto.
+
+**2. Número de wafers.** $1.000 / 1{,}025 \approx 975$ wafers.
+
+**3. Massa de um wafer.** O volume é $\pi \cdot (15\,\text{cm})^2 \cdot 0{,}0775\,\text{cm} \approx 54{,}8\,\text{cm}^3$. Com a densidade do silício, 2,33 g/cm³, dá cerca de 128 g.
+
+**4. Massa do lingote.** $\pi \cdot 15^2 \cdot 100 \cdot 2{,}33 \approx 165.000$ g, uns 165 kg. Os 975 wafers somam 125 kg: perto de um quarto do silício cristalino, que deu trabalho para purificar, vira pó na serra e no polimento.
+
+<RealCase title="Por que o celular não ficou mais barato quando faltou chip">
+
+Entre 2020 e 2022, faltaram chips no mundo todo, e carros saíam da fábrica sem central e ficavam parados no pátio. A fábrica de chips não podia simplesmente produzir mais: entre o pedido do wafer e o chip pronto, são meses, e ampliar uma fábrica leva anos. Cada etapa desta aula, do forno a arco à serra de fio, é feita por poucas empresas, com fornos e máquinas especiais. Uma falha numa delas, ou uma alta de pedidos, chega à loja meses depois. Entender essa cadeia explica por que um país que produz silício metalúrgico, como o Brasil, ainda importa praticamente todos os chips que usa.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que "silício" e "silicone" são a mesma coisa.** Silício é o elemento, um sólido cinza brilhante; silicone é um polímero feito a partir dele, com oxigênio e carbono.
+- **Achar que painel solar e chip usam o mesmo silício.** A célula solar funciona com pureza menor e, muitas vezes, com silício policristalino; o chip precisa de cristal único com 9 a 11 noves.
+- **Mexer com pó de silício ou de quartzo.** O pó fino de quartzo (sílica cristalina) causa silicose, uma doença grave dos pulmões. Quem corta, lixa ou fura pedras e concreto deve usar máscara própria para poeira e corte com água.
+- **Pegar um wafer com os dedos.** A gordura da pele contamina a superfície. Na indústria, wafers só são tocados por pinças e robôs.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Quantos átomos estranhos há em cada cm³ de silício com 9 noves de pureza? Responda em unidades de 10¹³.", answer: 5, tolerance: 0.1, unit: "× 10¹³", explanation: "5 × 10²² × 10⁻⁹ = 5 × 10¹³ átomos por cm³." },
+    { type: 'multipla', prompt: "Para que serve o pescoço fino no começo do lingote?", options: [
+      { text: "Deixar os defeitos do cristal escaparem antes de o corpo crescer", correct: true, feedback: "Depois do pescoço, o cristal cresce sem defeitos de rede." },
+      { text: "Economizar silício", feedback: "A economia é desprezível; o motivo é a qualidade do cristal." },
+      { text: "Segurar o lingote com mais força", feedback: "Ao contrário: o pescoço fino precisa aguentar centenas de quilos." },
+    ] },
+    { type: 'multipla', prompt: "Por que o silício policristalino não serve para fazer chips?", options: [
+      { text: "As fronteiras entre os grãos atrapalham os elétrons, e os transistores sairiam diferentes", correct: true, feedback: "O chip precisa de um cristal só." },
+      { text: "Porque ele é impuro", feedback: "O policristalino do processo Siemens é tão puro quanto o monocristalino." },
+      { text: "Porque ele não conduz", feedback: "Ele conduz; o problema é a falta de uniformidade." },
+    ] },
+    { type: 'numerica', prompt: "Quantos gramas pesa um wafer de 200 mm de diâmetro e 725 µm de espessura? (densidade 2,33 g/cm³)", answer: 53, tolerance: 1.5, unit: "g", explanation: "π × 10² × 0,0725 × 2,33 ≈ 53 g." },
+    { type: 'multipla', prompt: "Por que se coloca boro no silício derretido?", options: [
+      { text: "Para o wafer sair levemente dopado, do tipo P", correct: true, feedback: "O substrato tipo P é a base dos transistores de canal N." },
+      { text: "Para baixar o ponto de fusão", feedback: "A quantidade é pequena demais para isso." },
+      { text: "Para limpar o silício", feedback: "O boro é um dopante, posto de propósito." },
+    ] },
+    { type: 'numerica', prompt: "Um lingote de 300 mm tem 1,5 m de corpo útil, e cada wafer gasta 1,025 mm. Quantos wafers saem dele?", answer: 1463, tolerance: 5, unit: "wafers", explanation: "1.500 / 1,025 ≈ 1.463." },
+  ]}
+/>
+
+## Resumo
+
+- O quartzo vira **silício metalúrgico** (98 % a 99 %) num forno a arco com carbono.
+- Por destilação do **triclorossilano** e deposição em barras quentes, o silício chega a **9 a 11 noves**: só assim as impurezas ficam abaixo da dopagem controlada.
+- O **método Czochralski** puxa da massa derretida um **lingote monocristalino** de até 300 mm de diâmetro.
+- A serra de fio fatia o lingote; lapidação e polimento deixam o **wafer** espelhado, com 775 µm e planura de nanômetros.
+- Uma boa parte do silício cristalino vira pó no corte e no polimento.
+
+Com o wafer pronto, começa o desenho: <LinkAula id="m35-fabricacao-de-chips/04-fotolitografia" />.

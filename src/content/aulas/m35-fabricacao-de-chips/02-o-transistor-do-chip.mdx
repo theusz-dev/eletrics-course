@@ -1,0 +1,150 @@
+---
+titulo: O transistor MOS do chip
+modulo: m35-fabricacao-de-chips
+ordem: 2
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Descrever a estrutura de um transistor MOS de chip e como a porta forma o canal
+  - Explicar por que os chips usam pares de transistores de canal N e de canal P (CMOS)
+  - Montar e analisar o inversor CMOS e entender por que ele quase não consome parado
+  - Estimar a potência que um chip gasta ao trocar de estado
+prerequisitos:
+  - m09-semicondutores/01-juncao-pn
+  - m09-semicondutores/08-mosfet
+  - m11-digital/02-portas-logicas
+tags: [MOSFET, CMOS, inversor, óxido de porta, limiar, potência dinâmica]
+seguranca: nenhum
+---
+
+Na aula de <LinkAula id="m09-semicondutores/08-mosfet" /> você ligou uma fita de LED com um MOSFET do tamanho de uma unha, capaz de dezenas de ampères. Dentro de um processador, a mesma ideia é usada bilhões de vezes, só que cada transistor conduz poucos microampères e liga e desliga bilhões de vezes por segundo. Antes de ver como ele é fabricado, vale olhar para ele bem de perto.
+
+## O transistor ampliado
+
+O modelo abaixo é um transistor MOS de canal N de um chip, ampliado cerca de um milhão de vezes e cortado ao meio. Ligue as anotações e gire o modelo.
+
+<Model3D
+  part="mos-transistor"
+  annotations
+  controls={['vgs']}
+  caption="Transistor MOS canal N de um chip, ampliado e em corte. Aumente a tensão na porta além de 0,35 V e veja o canal aparecer sob o óxido."
+/>
+
+De baixo para cima:
+
+- **Silício tipo P**, a base de tudo. Ele tem lacunas de sobra e quase nenhum elétron livre, como você viu na aula de <LinkAula id="m09-semicondutores/01-juncao-pn" />.
+- **Fonte e dreno**, duas ilhas de silício tipo N+ (o "mais" quer dizer dopagem forte), cheias de elétrons livres. Entre elas e o substrato há duas junções PN.
+- **Óxido de porta**, um isolante finíssimo. Nos transistores de hoje, o <Term id="oxido-de-porta">óxido de porta</Term> tem a espessura equivalente a cerca de 1 nm de óxido de silício: umas cinco camadas de átomos.
+- **Porta**, o eletrodo de comando, por cima do óxido. Por décadas foi de silício policristalino; hoje é de metal.
+- **Contatos e fios de cobre**, que ligam o transistor ao resto do circuito.
+
+A distância entre a fonte e o dreno, por baixo da porta, é o **comprimento do canal**. Ele é a medida mais importante do transistor: quanto menor, mais rápido o transistor liga e desliga.
+
+## Como a porta abre o canal
+
+Com a porta em 0 V, a corrente não tem como ir da fonte ao dreno: no caminho há uma junção PN em sentido reverso, como dois diodos de costas um para o outro. O transistor está **desligado**.
+
+Agora ponha uma tensão positiva na porta. Ela e o silício, separados pelo óxido, formam um capacitor. A carga positiva da porta empurra as lacunas para longe da superfície e puxa elétrons para logo abaixo do óxido. Acima de uma tensão chamada <Term id="limiar">limiar</Term>, $V_{th}$, os elétrons atraídos são tantos que a superfície do silício P passa a se comportar como silício N: uma camada fina, de alguns nanômetros, liga a fonte ao dreno. Esse é o **canal de inversão**. O transistor está **ligado**.
+
+No modelo, o canal é a lâmina azul que aparece sob o óxido quando a tensão na porta passa de 0,35 V, um limiar típico de um chip atual. Quanto maior a tensão acima do limiar, mais elétrons no canal e mais corrente ele conduz.
+
+O transistor de canal P é o espelho: fonte e dreno P+ num **poço N**, e o canal se forma com a porta **negativa** em relação à fonte. Num circuito com a fonte ligada à alimentação, ele conduz quando a porta vai a 0 V e desliga quando a porta vai à alimentação.
+
+## O par CMOS
+
+Nos primeiros chips, as portas lógicas usavam só transistores de canal N, com um resistor de carga. Funcionava, mas com a saída em 0 a corrente passava o tempo todo pelo resistor: um chip com milhares de portas esquentava como um ferro de solda.
+
+A solução foi a <Term id="cmos">CMOS</Term>, que usa os dois tipos de transistor em pares. A porta mais simples é o <Term id="inversor-cmos">inversor CMOS</Term>: um canal P da alimentação até a saída, um canal N da saída até o terra, com as duas portas juntas na entrada.
+
+- Entrada em 0: o canal P conduz, o canal N está desligado. A saída vai à alimentação.
+- Entrada em 1: o canal N conduz, o canal P está desligado. A saída vai ao terra.
+
+Em qualquer das duas situações, um dos transistores está desligado no caminho da alimentação ao terra. Por isso, **parado, o inversor CMOS quase não puxa corrente**. Só durante a troca, por um instante, os dois conduzem juntos.
+
+## Explore: o inversor CMOS
+
+<Simulation circuit="m35/inversor-cmos" />
+
+Comece com 0 V na entrada e anote a saída e a corrente da alimentação. Depois leve a entrada a 3,3 V. Por fim, ponha a entrada exatamente no meio, 1,65 V, e veja a corrente. Experimente também 1,5 V e 1,8 V.
+
+**O que você deve ter visto.** Com 0 V na entrada, a saída fica em 3,3 V; com 3,3 V, em 0 V; e nos dois casos a corrente da alimentação é praticamente zero, alguns picoampères de fuga. Com 1,65 V, os dois transistores ficam em saturação ao mesmo tempo, a saída vai para o meio e passam cerca de 100 µA direto da alimentação ao terra. Com 1,5 V a saída já está em 2,9 V; com 1,8 V, em 0,4 V: a saída despenca numa faixa estreita de tensão na entrada. Essa virada brusca é o que deixa a lógica CMOS imune a ruído, com uma boa <Term id="margem-de-ruido">margem de ruído</Term>.
+
+## Onde vai a energia
+
+Se parado o inversor não consome, por que um processador esquenta? Porque ele não para. Cada saída está ligada a outras portas e a fios, que juntos formam uma capacitância $C$. Quando a saída sobe, a alimentação carrega esse capacitor e entrega uma energia $C V^2$: metade fica guardada no capacitor e metade vira calor no transistor de canal P. Quando a saída desce, a metade guardada vira calor no canal N. Cada subida e descida, então, custa
+
+$$
+E = C\,V^2
+$$
+
+com $C$ em farads e $V$ a tensão de alimentação, em volts. Num chip com $N$ transistores, se uma fração $\alpha$ deles faz uma subida a cada ciclo de um clock de frequência $f$, a potência é
+
+$$
+P = \alpha \, N \, C \, V^2 f
+$$
+
+Repare no $V^2$: baixar a tensão de 1,2 V para 0,8 V corta a potência para menos da metade. É por isso que a alimentação dos processadores caiu de 5 V, nos anos 1980, para perto de 1 V hoje.
+
+## Exemplo resolvido: a potência de um processador
+
+Um processador tem 10 bilhões de transistores. Cada um, com os fios que ele carrega, tem uma capacitância típica de 0,5 fF. A alimentação é de 0,9 V e o clock, de 3 GHz. A cada ciclo, só 1 % dos transistores faz uma subida: a maior parte do chip está esperando dados ou com o clock desligado. Quanto ele dissipa?
+
+**1. Energia por subida e descida.** $E = C V^2 = 0{,}5 \times 10^{-15} \cdot 0{,}9^2 \approx 0{,}41\,\text{fJ}$, menos de meio femtojoule.
+
+**2. Subidas por segundo.** $\alpha N f = 0{,}01 \cdot 10^{10} \cdot 3 \times 10^{9} = 3 \times 10^{17}$ por segundo.
+
+**3. Potência.** $P = 3 \times 10^{17} \cdot 0{,}41 \times 10^{-15} \approx 122\,\text{W}$, a ordem de grandeza de um processador de computador de mesa trabalhando no máximo.
+
+**4. O que isso ensina.** Se 10 % dos transistores trocassem a cada ciclo, seriam 1.220 W, mais que um secador de cabelo num pedaço de silício do tamanho de um selo. Os chips só funcionam porque a maior parte deles fica parada a cada instante, e por isso todo chip moderno desliga o clock, e às vezes a alimentação, das partes que não estão em uso.
+
+<RealCase title="O celular que esquenta no jogo e não no WhatsApp">
+
+Um celular parado na tela de mensagens fica frio; no meio de um jogo, a parte de trás esquenta e a bateria cai depressa. O processador é o mesmo e a tensão quase não muda. O que muda é o $\alpha$ e o $f$ da fórmula: no jogo, o processador gráfico e os núcleos grandes trabalham a toda, com o clock no máximo, e bilhões de transistores trocam de estado a cada ciclo. Nas mensagens, o sistema usa um núcleo pequeno num clock baixo e desliga o resto. Quando o calor passa do limite, o próprio chip baixa o clock e a tensão: é a queda de desempenho que os jogadores percebem depois de alguns minutos.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que a porta puxa corrente.** A porta é um capacitor: ela só puxa corrente para carregar e descarregar. Parada, a corrente é praticamente zero.
+- **Achar que CMOS não consome nada.** Parado, quase nada; trocando de estado, consome a cada ciclo. E nos chips de hoje, com o óxido finíssimo e o canal curto, a fuga dos transistores desligados já é uma parte importante do consumo.
+- **Trocar o canal P e o canal N de lugar.** O canal P vai para a alimentação e o canal N para o terra. Invertidos, nenhum dos dois liga direito: a saída não chega aos extremos.
+- **Desprezar a estática.** O óxido de porta de um chip é uma das camadas mais finas que existem. Uma descarga que você nem sente pode furá-lo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que forma o canal de um transistor MOS canal N?", options: [
+      { text: "Elétrons atraídos para baixo do óxido pela tensão positiva na porta", correct: true, feedback: "Acima do limiar, a superfície do silício P vira uma camada tipo N." },
+      { text: "Uma região dopada fixa entre a fonte e o dreno", feedback: "Não há canal fixo: ele aparece e some conforme a tensão na porta." },
+      { text: "A corrente que entra pela porta", feedback: "A porta é isolada pelo óxido: não entra corrente contínua por ela." },
+    ] },
+    { type: 'multipla', prompt: "Por que o inversor CMOS parado quase não consome?", options: [
+      { text: "Porque sempre há um transistor desligado no caminho da alimentação ao terra", correct: true, feedback: "Com a entrada em 0, o canal N está desligado; com 1, o canal P." },
+      { text: "Porque a tensão é baixa", feedback: "A tensão não importa: com um resistor de carga no lugar do canal P, ele consumiria." },
+      { text: "Porque os transistores são pequenos", feedback: "Mesmo com transistores grandes, o CMOS parado não consome." },
+    ] },
+    { type: 'numerica', prompt: "Na simulação, quantos microampères passam pela alimentação com 1,65 V na entrada?", answer: 98, tolerance: 8, unit: "µA", explanation: "Com os dois transistores em saturação, passam cerca de 98 µA." },
+    { type: 'numerica', prompt: "Uma capacitância de 2 fF sobe e desce com 0,8 V de alimentação. Quanta energia vira calor, em femtojoules?", answer: 1.28, tolerance: 0.02, unit: "fJ", explanation: "2 fF × 0,8² = 2 × 0,64 = 1,28 fJ." },
+    { type: 'multipla', prompt: "Baixar a alimentação de um chip de 1,2 V para 0,8 V, com o resto igual, faz a potência dinâmica:", options: [
+      { text: "Cair para 44 % da original", correct: true, feedback: "(0,8 / 1,2)² = 0,44." },
+      { text: "Cair para 67 %", feedback: "Isso seria proporcional a V; a potência cai com V²." },
+      { text: "Não mudar", feedback: "A potência dinâmica depende de V²." },
+    ] },
+    { type: 'multipla', prompt: "No transistor de canal P de um inversor, onde fica a fonte (source)?", options: [
+      { text: "Ligada à alimentação", correct: true, feedback: "Ele conduz quando a porta vai a 0 V, abaixo da fonte." },
+      { text: "Ligada ao terra", feedback: "No terra fica a fonte do canal N." },
+      { text: "Na entrada", feedback: "A entrada vai às portas." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O transistor MOS do chip tem **fonte e dreno** dopados, um **óxido de porta** finíssimo e a **porta** por cima.
+- Acima do **limiar**, a porta atrai elétrons e forma um **canal de inversão** entre a fonte e o dreno.
+- O **CMOS** usa pares de canal N e canal P; parado, sempre há um transistor desligado e quase não passa corrente.
+- A energia vai na troca: cada carga de uma capacitância custa $CV^2$, e a potência é $\alpha N C V^2 f$.
+- Por isso os chips baixaram a tensão e desligam o clock das partes paradas.
+
+Agora, o material de onde tudo isso sai: <LinkAula id="m35-fabricacao-de-chips/03-da-areia-ao-wafer" />.
