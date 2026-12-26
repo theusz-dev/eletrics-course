@@ -19,13 +19,13 @@ seguranca: baixa-tensao
 import ObdConnector from '../../../components/m22/ObdConnector.astro';
 import ObdScanner from '../../../components/m22/ObdScanner';
 
-A luz da injeção acende, o leitor de R$ pouco mostra "P0171" e uma busca na internet responde: "troque a sonda lambda". A peça é trocada, a luz volta dois dias depois. O código estava certo. A conclusão é que estava errada.
+A luz da injeção acende, um leitor barato mostra "P0171" e uma busca na internet responde: "troque a sonda lambda". A peça é trocada, e a luz volta dois dias depois. O código estava certo; a conclusão é que estava errada.
 
 ## A ideia: o carro anota o que percebeu
 
 A central do motor confere o tempo todo se os sinais dos sensores fazem sentido. Quando algo sai do esperado por tempo suficiente, ela grava um <Term id="codigo-de-falha">código de falha</Term> e, se o problema afeta emissões ou o motor, acende a luz de injeção no painel. O <Term id="obd-ii">OBD-II</Term> padroniza como um aparelho externo, o **scanner**, lê essas anotações.
 
-No Brasil, a resolução CONAMA 354/2004 implantou o sistema em etapas nos veículos leves com motor de ciclo Otto (gasolina e etanol): o chamado OBDBr-2 passou a valer para 60% da produção em 2010 e para toda ela a partir de 2011. Carros anteriores podem ter diagnóstico próprio da marca.
+No Brasil, a resolução CONAMA 354/2004 implantou o sistema em etapas nos veículos leves com motor de ciclo Otto (gasolina e etanol): o chamado OBDBr-2 passou a valer para 60 % da produção em 2010 e para toda ela a partir de 2011. Carros anteriores podem ter diagnóstico próprio da marca.
 
 Uma luz de injeção **piscando** costuma indicar falha de combustão forte, que pode danificar o catalisador: reduza o esforço e procure a oficina. Siga o que o manual do seu carro diz.
 
@@ -68,13 +68,18 @@ Um scanner costuma mostrar também:
 - **Dados ao vivo**: o que a central está lendo agora. É onde o diagnóstico acontece.
 - **Monitores de prontidão**: autotestes que a central completa depois de um tempo rodando. Apagar os códigos zera esses testes.
 
-Dois dados merecem atenção na mistura. A <Term id="sonda-lambda">sonda lambda</Term> mostra se sobrou oxigênio no escape, e a <Term id="correcao-de-combustivel">correção de combustível</Term> mostra quanto a central está compensando. A de curto prazo reage na hora, e a de longo prazo é o que ela aprendeu. **+19 %** quer dizer que a central precisa injetar bem mais que o calculado. Perto de zero é o normal; como referência típica, mais de uns 10 % para um lado merece investigação.
+Dois dados merecem atenção na mistura. - A <Term id="sonda-lambda">sonda lambda</Term> mostra se sobrou oxigênio no escape.
+- A <Term id="correcao-de-combustivel">correção de combustível</Term> mostra quanto a central está compensando. A de **curto prazo** reage na hora; a de **longo prazo** é o que ela aprendeu com o tempo.
+
+Uma correção de **+19 %** quer dizer que a central precisa injetar bem mais que o calculado. Perto de zero é o normal; como referência típica, mais de uns 10 % para um lado merece investigação.
 
 ## Um código não é um diagnóstico
 
 A central vê o **sintoma no sinal**, não a peça quebrada. No P0171, a sonda pode estar apenas relatando a verdade: a mistura está mesmo pobre. A causa pode ser uma mangueira rachada, pouca pressão de combustível, um bico entupido, um sensor de ar medindo errado ou um vazamento no escape antes da sonda.
 
-O método é: ler, pensar em quais causas produzem aquele sinal, comparar os dados em situações diferentes, **testar** e só então trocar.
+<Callout type="dica" title="O método">
+Ler o código, pensar em quais causas produzem aquele sinal, comparar os dados em situações diferentes, **testar** e só então trocar.
+</Callout>
 
 Para a mistura pobre há uma pista forte:
 
@@ -104,15 +109,17 @@ Os dois têm o mesmo código, P0171. A correção de longo prazo conta história
 | 2.500 rpm, parado | +7 % | +11 % |
 | Subida | +4 % | +22 % |
 
-No carro A o excesso está na marcha lenta: procure ar entrando. A pressão no coletor confirma, com 41 kPa onde o esperado neste motor ilustrativo é perto de 32 kPa. A inspeção acha a mangueira rachada. No carro B a falta cresce com o esforço: meça a pressão de combustível, que cai justamente sob carga.
+**1. Carro A:** a correção é maior na marcha lenta, então procure ar entrando. A pressão no coletor confirma: 41 kPa, onde o esperado neste motor ilustrativo é perto de 32 kPa. A inspeção acha a mangueira rachada.
 
-Quanto combustível a mais são +19 %? Se a central calculava um pulso de 2,5 ms:
+**2. Carro B:** a correção cresce com o esforço, então suspeite de falta de combustível. Meça a pressão de combustível: ela cai justamente sob carga.
+
+**3. Quanto combustível a mais são +19 %?** Se a central calculava um pulso de 2,5 ms:
 
 $$
 2{,}5 \cdot (1 + 0{,}19) \approx 2{,}98\,\text{ms}
 $$
 
-(Na central real, a correção de curto prazo também entra na conta.)
+Cerca de 0,5 ms a mais por pulso. (Na central real, a correção de curto prazo também entra na conta.)
 
 ## Na prática
 

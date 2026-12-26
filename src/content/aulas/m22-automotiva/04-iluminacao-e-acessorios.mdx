@@ -42,11 +42,20 @@ $$
 - $V$: tensão do sistema, em volts (12 V na conta de projeto);
 - $I$: corrente, em ampères (A).
 
-Depois, a resistência do fio, que cresce com o comprimento $L$ (em metros) e cai com a seção $S$ (em mm²). Para o cobre, $\rho \approx 0{,}0172\,\Omega\cdot\text{mm}^2/\text{m}$:
+Depois, a resistência do fio e a tensão que ele rouba da carga:
 
 $$
-R = \rho \cdot \frac{L}{S} \qquad\qquad V_\text{perdida} = R \cdot I
+\begin{aligned}
+R &= \rho \cdot \frac{L}{S} \\[4pt]
+V_\text{perdida} &= R \cdot I
+\end{aligned}
 $$
+
+- $L$: comprimento do fio, em metros (m);
+- $S$: seção do fio, em mm²;
+- $\rho$: resistividade do cobre, cerca de $0{,}0172\,\Omega\cdot\text{mm}^2/\text{m}$.
+
+Quanto mais comprido, maior a resistência; quanto mais grosso, menor.
 
 Para 3 m de fio de 2,5 mm² são cerca de 21 mΩ; de 0,5 mm², 103 mΩ, quase cinco vezes mais. A volta pela carroceria entra à parte.
 
@@ -73,13 +82,19 @@ O circuito tem o fusível perto da bateria, um fio de 3 m até o relé, a chave 
 
 <Simulation circuit="m22/farol-auxiliar" instruments={['multimetro', 'grafico']} />
 
-1. Com 2,5 mm² e 10 A, ligue o farol. Qual a corrente no fusível, na chave e a queda no fio?
+1. Com fio de 2,5 mm² e fusível de 10 A, ligue o farol. Qual a corrente no fusível, na chave e a queda no fio?
 2. Troque para o fio de 0,5 mm². O que acontece com a queda e com a tensão no farol?
 3. Faça o **curto franco** com o fusível de 10 A. O que o fusível faz?
 4. Reinicie (↻). Fio de 0,5 mm², fio descascado que **encosta mal**, fusível de 10 A. Protegeu?
 5. Reinicie e repita com o fusível de **30 A**. Acompanhe a temperatura do fio por uns 40 segundos.
 
-Com o fio de 2,5 mm², passam cerca de 4,8 A no fusível e 0,16 A na chave, e o fio perde uns 0,1 V. Com 0,5 mm², a queda sobe para perto de 0,47 V e o farol recebe cerca de 11,9 V em vez de 12,3 V. No curto franco, o fusível de 10 A rompe quase na hora. No curto que encosta mal, a corrente passa de 30 A: o de 10 A ainda rompe, mas o de 30 A **não rompe**, e o fio fino esquenta até queimar em menos de 40 segundos. O fio virou o fusível, só que dentro do chicote, ao lado dos outros.
+O que você deve ter visto:
+
+1. Cerca de **4,7 A** no fusível, só 0,16 A na chave, e o fio perde uns 0,1 V.
+2. A queda sobe para perto de **0,47 V** e o farol recebe cerca de 11,9 V em vez de 12,3 V.
+3. O fusível de 10 A rompe quase na hora.
+4. Sim: a corrente passa de 30 A e o fusível de 10 A rompe.
+5. O de 30 A **não rompe**, e o fio fino esquenta até queimar em menos de 40 segundos. O fio virou o fusível, só que dentro do chicote, ao lado dos outros.
 
 <Callout type="atencao" title="Nunca no carro de verdade">
 Este teste existe para o simulador. No carro, a proteção se confere **olhando**: valor do fusível, seção do fio, fixação e isolação. Não provoque um curto para "ver se o fusível funciona".
@@ -87,30 +102,36 @@ Este teste existe para o simulador. No carro, a proteção se confere **olhando*
 
 ## Exemplo resolvido: dimensionar o farol auxiliar
 
-Farol de 55 W, fio de 3 m, sistema de 12 V.
+**Dados:** farol de 55 W, fio de 3 m, sistema de 12 V.
 
-**Corrente:**
+**1. Corrente:**
 
 $$
 I = \frac{55\,\text{W}}{12\,\text{V}} \approx 4{,}6\,\text{A}
 $$
 
-**Fusível mínimo:** $1{,}25 \cdot 4{,}6 \approx 5{,}7\,\text{A}$. Os valores comerciais próximos são 7,5 A e 10 A.
+**2. Fusível mínimo:** $1{,}25 \cdot 4{,}6 \approx 5{,}7\,\text{A}$. Os valores comerciais próximos são 7,5 A e 10 A.
 
-**Fio:** com 2,5 mm², a queda é $0{,}021 \cdot 4{,}6 \approx 0{,}1\,\text{V}$, menos de 1 %. Um fio de 0,5 mm² perderia cerca de 0,47 V, quase 4 %, e só admitiria fusível de até uns 7,5 A.
+**3. Fio:** com 2,5 mm², a queda é $0{,}021 \cdot 4{,}6 \approx 0{,}1\,\text{V}$, menos de 1 %. Um fio de 0,5 mm² perderia cerca de 0,47 V, quase 4 %, e só admitiria fusível de até uns 7,5 A.
 
-**Escolha:** 2,5 mm² com fusível de 10 A (ou o valor que o fabricante do farol pedir, se for menor e suportar a carga). A lâmpada fria puxa um pico bem maior que 4,6 A ao ligar, e o fusível de lâmina comum suporta esse instante.
+**4. Escolha e conferência:** 2,5 mm² com fusível de 10 A (ou o valor que o fabricante do farol pedir, se for menor e suportar a carga). A lâmpada fria puxa um pico bem maior que 4,6 A ao ligar, e o fusível de lâmina comum suporta esse instante.
 
 ## Instalação na ordem segura
 
-1. Confira se o carro **pode** receber o farol (veja as regras abaixo).
-2. Carro desligado, chave fora, freio de mão puxado.
-3. Solte o cabo **negativo** da bateria, depois de ver no manual se algum módulo ou rádio pede cuidado.
-4. Monte o porta-fusível **sem o fusível**, a poucos centímetros do positivo.
-5. Passe o fio por dentro de conduíte, longe de partes quentes e móveis. Na parede entre motor e cabine, use uma borracha de passagem.
-6. Ligue o relé (30, 87, 86, 85), em lugar protegido de água. A massa vai num ponto limpo, sem tinta.
-7. Crimpe os terminais e proteja com termorretrátil. Evite emenda torcida com fita.
-8. Religue o negativo, ponha o fusível e teste.
+<Steps>
+  <Step title="Confira se o carro pode receber o farol">Veja as regras na seção "O que diz a regra no Brasil", abaixo.</Step>
+  <Step title="Deixe o carro parado e seguro">Carro desligado, chave fora, freio de mão puxado.</Step>
+  <Step title="Solte o cabo negativo da bateria">Antes, veja no manual se algum módulo ou rádio pede cuidado ao desligar a bateria.</Step>
+  <Step title="Monte o porta-fusível sem o fusível">A poucos centímetros do positivo da bateria.</Step>
+  <Step title="Passe o fio protegido">
+    Por dentro de conduíte, longe de partes quentes e móveis. Na parede entre motor e cabine, use uma borracha de passagem.
+  </Step>
+  <Step title="Ligue o relé">
+    Terminais 30, 87, 86 e 85, em lugar protegido de água. A massa vai num ponto limpo, sem tinta.
+  </Step>
+  <Step title="Crimpe e isole">Terminais crimpados e protegidos com termorretrátil. Evite emenda torcida com fita.</Step>
+  <Step title="Religue o negativo, ponha o fusível e teste">Só agora o circuito recebe energia.</Step>
+</Steps>
 
 Não corte o chicote original para "puxar um positivo" e **não passe perto de peças do airbag** nem use os conectores amarelos (aula <LinkAula id="m22-automotiva/01-esquema-eletrico-do-carro" />). Modificar o chicote também pode afetar a garantia do carro.
 

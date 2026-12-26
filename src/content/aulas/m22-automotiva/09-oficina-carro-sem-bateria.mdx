@@ -57,11 +57,14 @@ Numa bateria de 60 Ah cheia, gastar metade (30 Ah) já costuma comprometer a par
   caption="Carro desligado e sem o capô. O amperímetro entra em série no cabo negativo da bateria; os fusíveis são conferidos um a um."
 />
 
-Toda corrente que sai da bateria volta pelo cabo negativo. Um amperímetro em série ali mede o consumo total. Depois, cada fusível funciona como uma pequena resistência: se passa corrente, há uma **queda de poucos milivolts** entre seus dois terminais. Medir essa queda mostra por onde a corrente está saindo sem acordar o carro.
+São duas medidas, nesta ordem:
+
+- **Quanto:** toda corrente que sai da bateria volta pelo cabo negativo. Um amperímetro em série ali mede o consumo total.
+- **Por onde:** cada fusível é uma pequena resistência. Se passa corrente por ele, aparece uma **queda de poucos milivolts** entre seus dois terminais. Medir essa queda com o multímetro, sem tirar o fusível, mostra por onde a corrente está saindo sem acordar o carro.
 
 ## Explore: três carros na bancada
 
-Os três carros têm o mesmo desenho e defeitos diferentes. Em cada um:
+Os três carros têm o mesmo desenho e defeitos diferentes. Nas simulações as centrais já estão dormindo. Em cada carro:
 
 1. Anote o consumo total no cabo negativo. Ele está acima de 50 mA?
 2. Compare a queda em F1, F2 e F3. Qual chama atenção?
@@ -80,9 +83,9 @@ Os três carros têm o mesmo desenho e defeitos diferentes. Em cada um:
 
 <Simulation circuit="m22/consumo-carro-c" instruments={['multimetro']} />
 
-## Exemplo resolvido
+## Exemplo resolvido: o carro A
 
-No carro A, o cabo negativo marca cerca de **450 mA**. As quedas são:
+**Dados:** no carro A, o cabo negativo marca cerca de **450 mA**. As quedas nos fusíveis são:
 
 | Fusível | Queda | Corrente aproximada |
 | --- | --- | --- |
@@ -90,13 +93,15 @@ No carro A, o cabo negativo marca cerca de **450 mA**. As quedas são:
 | F2 | 0,15 mV | 15 mA |
 | F3 | cerca de 4,2 mV | 420 mA |
 
-Neste simulador, cada fusível de 10 A tem 10 mΩ, então:
+**1. Corrente no F3.** Neste simulador, cada fusível de 10 A tem 10 mΩ, então:
 
 $$
 I = \frac{V}{R} = \frac{4{,}2\,\text{mV}}{10\,\text{m}\Omega} = 420\,\text{mA}
 $$
 
-Ao tirar o F3, o total cai para cerca de 30 mA. Uma corrente de 420 mA em 12,6 V são cerca de 5 W: o tamanho de uma lampadinha que ninguém vê, porque a tampa está fechada.
+**2. Conferência:** ao tirar o F3, o total cai para cerca de 30 mA, e 450 − 420 = 30 mA. A conta fecha.
+
+**3. Potência:** uma corrente de 420 mA em 12,6 V são cerca de 5 W: o tamanho de uma lampadinha que ninguém vê, porque a tampa está fechada.
 
 Num carro de verdade, a resistência do fusível muda com o tipo e a corrente nominal. Use a queda para saber **por onde** passa corrente, e o amperímetro para saber **quanto**.
 
@@ -136,7 +141,7 @@ Um relatório curto evita refazer o serviço e mostra ao dono do carro o que foi
       type: 'numerica',
       prompt: 'Um carro consome 250 mA parado. Em quantas horas ele gasta 30 Ah?',
       answer: 120,
-      tolerance: 2,
+      tolerance: 0.02,
       unit: 'h',
       explanation: 't = C / I = 30 / 0,25 = 120 h, ou 5 dias.',
     },
