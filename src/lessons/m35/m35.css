@@ -1,0 +1,100 @@
+/* Module 35: chip fabrication widgets. */
+
+.m35__tela {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+  font-family: var(--font-sans);
+}
+
+.m35__tela text {
+  fill: #9aa5ad;
+  font-size: 11px;
+}
+
+.m35__tela .m35__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m35__tela .m35__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.m35__tela .m35__curva--b {
+  stroke: #ffb84a;
+  stroke-dasharray: 5 4;
+}
+
+.m35__tela .m35__marca {
+  stroke: #ff6a4a;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.m35__numeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+
+.m35__numero {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m35__numero span {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m35__numero strong {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.m35__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  font-size: 0.9375rem;
+}
+
+.m35__passos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.m35__tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.m35__tabela th,
+.m35__tabela td {
+  padding: 0.35rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.m35__tabela td[data-saida='curto'],
+.m35__tabela td[data-saida='solta'] {
+  color: var(--danger, #d0342c);
+  font-weight: 600;
+}
