@@ -27,10 +27,10 @@ O <Term id="multimetro">multímetro</Term> é o instrumento mais importante do c
 
 - **Tensão** contínua (pilhas, baterias, fontes) e alternada (tomadas, rede elétrica).
 - **Resistência** (resistores, enrolamentos de motor, resistência do chuveiro).
-- **Continuidade**: apita quando existe ligação entre as pontas.
+- **<Term id="continuidade">Continuidade</Term>**: apita quando existe ligação entre as pontas.
 - **Corrente**, em escalas de miliampères e de até 10 A.
 
-Ele tem um visor, um **seletor** rotativo que escolhe o que medir e os **bornes**, os furos onde entram as pontas de prova. A ponta preta vai sempre no borne **COM** (comum). A vermelha muda de borne conforme a medição, e é aí que mora o erro mais perigoso.
+Ele tem um visor, um **seletor** rotativo que escolhe o que medir e os **bornes**, os furos onde entram as <Term id="ponta-de-prova">pontas de prova</Term>. A ponta preta vai sempre no borne **COM** (comum). A vermelha muda de borne conforme a medição, e é aí que mora o erro mais perigoso.
 
 <MultimetroInterativo client:visible />
 
@@ -41,7 +41,15 @@ Faça este roteiro:
 3. Escolha **Ω** e **continuidade**. O que essas duas posições têm em comum sobre o circuito?
 4. Volte para **OFF**. Esse é o último passo de toda medição.
 
-O que dá para tirar daí: tensão se mede **em paralelo**, com o circuito ligado; resistência e continuidade, **com o circuito desligado**; corrente, **em série**, com a ponta vermelha no borne de corrente. Medir tensão com a ponta no borne de corrente transforma o multímetro num fio e provoca um curto-circuito ali mesmo, na sua mão.
+O que o roteiro mostra:
+
+| Medição | Como ligar | Ponta vermelha |
+|---------|-----------|----------------|
+| Tensão (V⎓ e V~) | Em paralelo, circuito ligado | VΩ |
+| Resistência e continuidade | Circuito desligado | VΩ |
+| Corrente (mA e 10A) | Em série, circuito aberto | mA ou 10A |
+
+Medir tensão com a ponta no borne de corrente transforma o multímetro num fio e provoca um curto-circuito ali mesmo, na sua mão.
 
 Agora um multímetro de verdade, em 3D. Gire a vista e repare nos quatro bornes embaixo do seletor: a ponta preta no COM, a vermelha no VΩ. As anotações dão o nome de cada parte.
 
@@ -56,11 +64,11 @@ Agora um multímetro de verdade, em 3D. Gire a vista e repare nos quatro bornes 
 
 Três coisas importam mais que a marca:
 
-- **Categoria de medição.** Perto dos bornes vem escrito algo como "CAT III 600 V". A <Term id="categoria-de-medicao">categoria</Term> diz em que ponto da instalação o multímetro pode medir com segurança, inclusive quando surge um pico de tensão (um raio na rede, um motor desligando). CAT II serve para aparelhos ligados em tomadas; CAT III, para a instalação da casa (quadro, disjuntores, fiação); CAT IV, para a entrada de energia. Para trabalhar em tomadas e quadros, use **pelo menos CAT III**, com tensão acima da da instalação.
+- **Categoria de medição.** Perto dos bornes vem escrito algo como "CAT III 600 V". A <Term id="categoria-de-medicao">categoria</Term> diz em que ponto da instalação o multímetro pode medir com segurança, inclusive quando surge um pico de tensão (um raio na rede, um motor desligando). CAT II serve para aparelhos ligados em tomadas; CAT III, para a instalação da casa (quadro, disjuntores, fiação); CAT IV, para a entrada de energia. Para trabalhar em tomadas e quadros, use **pelo menos CAT III**, com uma tensão marcada igual ou maior que a maior tensão que você vai medir.
 - **Pontas de prova boas**, com proteção para os dedos, cabo flexível e marcação da mesma categoria do multímetro.
 - **Fusível interno nas escalas de corrente.** Ele protege o instrumento (e você) quando alguém erra o borne.
 
-Multímetros "True RMS" medem corretamente tensões e correntes alternadas que não são senoides perfeitas, comuns em aparelhos eletrônicos. Para começar, não é obrigatório.
+Multímetros "True RMS" medem corretamente tensões e correntes alternadas que não têm a forma de onda perfeita da rede, comuns em aparelhos eletrônicos. Para começar, não é obrigatório.
 
 O multímetro por dentro, as escalas e a leitura do visor são assunto da aula <LinkAula id="m03-medicoes/01-multimetro" />, e o jeito seguro de medir a tomada, da aula <LinkAula id="m03-medicoes/02-medindo-tensao" />.
 
@@ -70,9 +78,9 @@ A <Term id="chave-de-teste">chave de teste</Term> (ou caneta neon) parece uma ch
 
 <ChaveDeTeste />
 
-Mas espere: se a corrente passa pelo seu corpo, por que não dá choque? Por causa do resistor de valor muito alto que fica dentro dela, tipicamente perto de 1 MΩ (um milhão de ohms). Com 127 V, a corrente fica perto de 0,13 mA, abaixo do que alguém consegue sentir, como você viu na aula de segurança. É pouco, mas basta para a neon brilhar.
+Se a corrente passa pelo seu corpo, por que não dá choque? Por causa do resistor de valor muito alto que fica dentro dela, tipicamente perto de 1 MΩ (um milhão de ohms). Com 127 V, a corrente fica perto de 0,13 mA (127 V ÷ 1.000.000 Ω), abaixo do que alguém consegue sentir, como você viu na aula de segurança. É pouco, mas basta para a neon brilhar.
 
-Abra a chave de teste em 3D e veja as peças em fila dentro do cabo: a ponta, o resistor, a lâmpada neon e a mola que encosta na tampa.
+Abra a chave de teste em 3D, já na vista explodida. Siga com o dedo o caminho da corrente, da ponta até a tampa: ponta, resistor, lâmpada neon e mola. Qual peça limita a corrente? (O resistor; a neon só acende.)
 
 <Model3D
   part="neon-tester"
@@ -95,18 +103,16 @@ Nenhum detector prova sozinho que um fio está sem tensão. Antes de confiar na 
 
 ## Alicates
 
-| Alicate | Para que serve | Cuidado |
-|---------|----------------|---------|
-| Universal | Segurar, torcer e dobrar fios; cortar fios finos | Não é desencapador: ao "desencapar com o alicate", ele marca e corta fios de cobre |
-| De corte diagonal | Cortar fios rente, aparar pontas e abraçadeiras | Proteja os olhos: a ponta cortada voa |
-| De bico (meia-cana) | Alcançar lugares apertados e fazer olhais na ponta do fio | O bico fino entorta se usado como alavanca |
-| Desencapador | Tirar o isolamento sem ferir o cobre, com furos ou ajuste para cada bitola | Use o furo da bitola certa; o automático se ajusta sozinho |
-| Crimpador | Prender terminais e ponteiras na ponta dos fios | Cada tipo de terminal pede a matriz certa |
+- **Universal:** segura, torce e dobra fios e corta fios finos. *Cuidado:* não é desencapador; usado para desencapar, ele marca e corta fios de cobre.
+- **De corte diagonal:** corta fios rente, apara pontas e abraçadeiras. *Cuidado:* proteja os olhos, porque a ponta cortada voa.
+- **De bico (meia-cana):** alcança lugares apertados e faz olhais na ponta do fio. *Cuidado:* o bico fino entorta se usado como alavanca.
+- **Desencapador:** tira o isolamento sem ferir o cobre, com um furo ou ajuste para cada <Term id="bitola">bitola</Term> (a grossura do fio). *Cuidado:* use o furo da bitola certa; o automático se ajusta sozinho.
+- **Crimpador:** prende terminais e ponteiras na ponta dos fios, apertando o metal (a <Term id="crimpagem">crimpagem</Term>). *Cuidado:* cada tipo de terminal pede a matriz certa.
 
 Para quem vai mexer em quadro, tomada ou central de portão, os alicates precisam ser **isolados para 1.000 V**: o cabo tem uma capa grossa e a marcação "1000 V" com um símbolo de dois triângulos. Capa de plástico fina, de alicate comum, só serve para conforto, não isola.
 
 <Callout type="dica" title="Ponteiras nos fios flexíveis">
-Fio flexível (feito de muitos fios finos) apertado direto num borne de parafuso se espalha e afrouxa com o tempo. Uma **ponteira** (um tubinho de metal crimpado na ponta) deixa o fio firme. Bornes de centrais de portão, de disjuntores e de fontes agradecem.
+Fio flexível (feito de muitos fios finos) apertado direto num borne de parafuso se espalha e afrouxa com o tempo. Uma <Term id="ponteira">ponteira</Term> (um tubinho de metal crimpado na ponta) deixa o fio firme. Bornes de centrais de portão, de disjuntores e de fontes agradecem.
 </Callout>
 
 ## Chaves de fenda e Phillips
@@ -128,19 +134,21 @@ Emendas e conexões ficam sempre dentro de caixas, nunca soltas dentro da parede
 
 ## Ferro de solda
 
-O ferro de solda une fios e componentes eletrônicos com uma liga metálica que derrete a uns poucos centenas de graus, a **solda** (o "estanho"). Para eletrônica, um ferro de 30 W a 60 W ou uma estação com temperatura ajustável resolve. Você vai precisar também de:
+O ferro de solda une fios e componentes eletrônicos com uma liga metálica que derrete perto de 200 °C, a **solda** (o "estanho"). Para eletrônica, um ferro de 30 W a 60 W ou uma estação com temperatura ajustável resolve. Você vai precisar também de:
 
-- **Solda com fluxo** (o fio de solda tem um núcleo de resina que limpa o metal na hora de soldar).
+- **Solda com <Term id="fluxo-de-solda">fluxo</Term>** (o fio de solda tem um núcleo de resina que limpa o metal na hora de soldar).
 - **Suporte** para apoiar o ferro quente, e uma **esponja úmida** ou palha de latão para limpar a ponta.
 - **Sugador de solda** ou malha dessoldadora, para desfazer soldas.
 
 <Model3D
   part="soldering-iron"
   props={{ temperature: 350, stand: true, solderWire: true }}
-  caption="Ferro de solda no suporte, com o fio de solda ao lado. Use a vista explodida para ver a resistência de aquecimento que fica dentro da haste."
+  caption="Ferro de solda no suporte, com o fio de solda ao lado."
 />
 
-A ponta trabalha tipicamente entre 300 °C e 400 °C. Nunca pegue o ferro pela haste, nunca solde um circuito ligado na energia e trabalhe num lugar ventilado: a fumaça do fluxo irrita. Muitas soldas têm chumbo, por isso lave as mãos depois e não coma na bancada. A técnica de soldar e dessoldar está na aula <LinkAula id="m14-placas/05-soldagem-e-dessoldagem" />.
+Ligue a vista explodida e encontre a resistência de aquecimento, dentro da haste. Repare como o cabo, onde fica a sua mão, está longe dela: a haste esquenta quase tanto quanto a ponta.
+
+A ponta trabalha tipicamente entre 300 °C e 400 °C. Nunca pegue o ferro pela haste, nunca solde um circuito ligado na energia e trabalhe num lugar ventilado, porque a fumaça do fluxo irrita. Muitas soldas têm chumbo, por isso lave as mãos depois e não coma na bancada. A técnica de soldar e dessoldar está na aula <LinkAula id="m14-placas/05-soldagem-e-dessoldagem" />.
 
 ## O resto do kit
 
