@@ -34,15 +34,15 @@ import BuckEtapas from '../../../lessons/m10/figures/BuckEtapas.astro';
 import FlybackBlocos from '../../../lessons/m10/figures/FlybackBlocos.astro';
 import Part3D from '../../../lessons/m02/Part3D.astro';
 
-Um carregador de celular de 20 W cabe na palma da mão, pesa uns 50 gramas e mal esquenta. Uma fonte linear de 20 W, como a da aula anterior, precisaria de um transformador de ferro do tamanho de um punho, com mais de meio quilo, e de um dissipador. A diferença não está em componentes melhores: está numa ideia diferente. Em vez de jogar fora a tensão que sobra, a fonte chaveada liga e desliga a energia dezenas de milhares de vezes por segundo e entrega à carga só a fatia de que ela precisa.
+Um carregador de celular de 20 W cabe na palma da mão, pesa uns 50 gramas e mal esquenta. Uma fonte linear de 20 W, como a da aula anterior, precisaria de um transformador de ferro do tamanho de um punho, com mais de meio quilo, e de um dissipador. A diferença não está em componentes melhores, e sim numa ideia diferente. Em vez de jogar fora a tensão que sobra, a <Term id="fonte-chaveada">fonte chaveada</Term> liga e desliga a energia dezenas de milhares de vezes por segundo e entrega à carga só a fatia de que ela precisa.
 
-## A ideia: ligar e desligar, e alisar
+## A ideia: ligar, desligar e alisar
 
-Pense no regulador linear como uma torneira meio fechada: a água passa devagar, mas a pressão que sobra se perde na torneira. Agora pense numa torneira que só fica toda aberta ou toda fechada, e que você abre e fecha muito depressa sobre um balde furado. Se ela fica aberta 40 % do tempo, a vazão média é 40 % da máxima. A torneira nunca trabalha "meio fechada", então não desperdiça nada.
+Pense no regulador linear como uma torneira meio fechada: a água passa devagar, mas a pressão que sobra se perde na torneira. Agora pense numa torneira que só fica toda aberta ou toda fechada, e que você abre e fecha muito depressa. Se ela fica aberta 40 % do tempo, a vazão média é 40 % da máxima. A torneira nunca trabalha "meio fechada", então não desperdiça nada.
 
 O equivalente elétrico é o <Term id="pwm">PWM</Term> que você viu na aula sobre o <LinkAula id="m09-semicondutores/08-mosfet">MOSFET</LinkAula>: um transistor que fica todo ligado ou todo desligado. Ligado, ele tem quase zero de tensão; desligado, quase zero de corrente. Nos dois casos, a potência nele, tensão vezes corrente, fica perto de zero.
 
-Para uma lâmpada ou um motor, os pulsos bastam. Um circuito eletrônico, porém, precisa de tensão lisa. Quem alisa os pulsos são duas peças que guardam energia: o <Term id="indutor">indutor</Term>, que resiste a mudanças de corrente, e o <Term id="capacitor">capacitor</Term>, que resiste a mudanças de tensão. A analogia da água deixa de valer aqui: o indutor se comporta como um volante pesado, que continua girando quando você para de empurrar.
+Para uma lâmpada ou um motor, os pulsos bastam. Um circuito eletrônico, porém, precisa de tensão lisa. Quem alisa os pulsos são duas peças que guardam energia: o <Term id="indutor">indutor</Term>, que resiste a mudanças de corrente, e o <Term id="capacitor">capacitor</Term>, que resiste a mudanças de tensão. A analogia da torneira deixa de valer aqui, porque água não tem nada parecido com o indutor. Pense nele como um volante pesado, que continua girando quando você para de empurrar.
 
 ## O conversor buck
 
@@ -52,7 +52,7 @@ O conversor que baixa a tensão se chama **buck** (em inglês, algo como "tranco
   <BuckEtapas />
 </Figure>
 
-Com a chave fechada, o nó de chaveamento fica nos 12 V da entrada. O indutor tem 12 V de um lado e uns 5 V do outro, e a corrente nele sobe aos poucos. Com a chave aberta, o indutor não deixa a corrente parar de uma vez: ela continua, puxada agora do negativo pelo diodo, e vai caindo aos poucos. O nó de chaveamento fica numa onda quadrada entre 12 V e quase zero, e o indutor e o capacitor entregam à carga a **média** dessa onda.
+Com a chave fechada, o nó de chaveamento fica nos 12 V da entrada. O indutor tem 12 V de um lado e uns 5 V do outro, e a corrente nele sobe aos poucos. Com a chave aberta, o indutor não deixa a corrente parar de uma vez: ela continua, puxada agora do negativo pelo diodo, e vai caindo aos poucos. O ponto entre a chave e o indutor, o **nó de chaveamento**, fica numa onda quadrada entre 12 V e quase zero. O indutor e o capacitor entregam à carga a **média** dessa onda.
 
 Se a chave fica fechada uma fração $D$ de cada ciclo (o <Term id="ciclo-de-trabalho">ciclo de trabalho</Term>), a média é
 
@@ -77,14 +77,18 @@ Com 5 V e 2 A na saída, 12 V na entrada e 90 % de eficiência, a entrada fornec
   instruments={[{ kind: 'osciloscopio', series: ['VSW', 'IL'] }, 'multimetro']}
 />
 
-Na simulação, o MOSFET liga e desliga 50 mil vezes por segundo. A simulação anda em câmera muito lenta: cada segundo na tela é meio milésimo de segundo no circuito.
+Na simulação, o MOSFET liga e desliga 50 mil vezes por segundo. Ela anda em câmera muito lenta: cada segundo na tela é meio milésimo de segundo no circuito.
 
 1. Aperte o play e espere a saída assentar. No multímetro, leia a saída. No osciloscópio, veja o nó de chaveamento (canal 1) e a corrente no indutor (canal 2).
 2. No multímetro, em CC, leia a corrente média da entrada e a corrente média no indutor, que é a da carga. Multiplique cada uma pela sua tensão: qual é a eficiência?
 3. Mude o ciclo de trabalho para 25 % e depois para 75 %. A saída segue a fórmula?
 4. Volte para 44 % e escolha a carga de 0,1 A. O que acontece com a saída?
 
-Com 44 %, a saída fica em 5,0 V, com uma ondulação de só 15 mV. O canal 1 mostra a onda quadrada, de 12 V a −0,4 V (a queda do diodo Schottky); o canal 2 mostra a corrente no indutor subindo e descendo entre 0,2 A e 0,8 A, em torno dos 0,5 A da carga. A entrada fornece em média só 0,22 A, menos da metade dos 0,5 A da carga. São $12 \times 0{,}22 = 2{,}64\ \text{W}$ na entrada e $5{,}0 \times 0{,}5 = 2{,}5\ \text{W}$ na carga: 95 % de eficiência. Na simulação, a chave é quase perfeita; numa fonte real, as perdas no chaveamento, no indutor e no capacitor deixam a eficiência entre 80 % e 95 % (típico). Com 25 %, a saída cai para 2,7 V; com 75 %, sobe para 8,8 V.
+**O que você deve ver.** Com 44 %, a saída fica em 5,0 V, com uma ondulação de só 15 mV. O canal 1 mostra a onda quadrada, de 12 V a −0,4 V (a queda do <Term id="diodo-schottky">diodo Schottky</Term>). O canal 2 mostra a corrente no indutor subindo e descendo entre 0,2 A e 0,8 A, em torno dos 0,5 A da carga.
+
+A entrada fornece em média só 0,22 A, menos da metade dos 0,5 A da carga. São $12 \times 0{,}22 = 2{,}64\ \text{W}$ na entrada e $5{,}0 \times 0{,}5 = 2{,}5\ \text{W}$ na carga: 95 % de eficiência. Na simulação, a chave é quase perfeita; numa fonte real, as perdas no chaveamento, no indutor e no capacitor deixam a eficiência entre 80 % e 95 % (típico).
+
+Com 25 %, a saída cai para 2,7 V; com 75 %, sobe para 8,8 V. A fórmula $D \cdot V$ daria 3 V e 9 V: a diferença é a queda no diodo e nas resistências.
 
 Repare também no começo: ao apertar o play, a saída passa de 8 V antes de assentar em 5 V. O indutor e o capacitor formam um circuito que oscila quando recebe um degrau. Os controladores reais ligam devagar (*partida suave*) justamente para evitar isso.
 
@@ -92,7 +96,7 @@ Repare também no começo: ao apertar o play, a saída passa de 8 V antes de ass
 
 Com a carga de 0,1 A, a saída sobe para 7,3 V, com o mesmo ciclo de trabalho. Com tão pouca corrente, a corrente no indutor chega a zero antes do fim de cada ciclo (veja no canal 2) e a fórmula $D \cdot V$ deixa de valer. Para voltar a 5 V, o ciclo precisa descer para uns 25 %.
 
-Por isso nenhuma fonte chaveada trabalha com o ciclo fixo, como a simulação. Um circuito de controle mede a saída o tempo todo e ajusta o ciclo de trabalho, do mesmo jeito que o amplificador de erro do regulador linear ajusta o transistor. Nos módulos buck à venda, esse controle está num chip de oito terminais, e o trimpot do módulo muda a fração da saída que ele mede.
+Por isso nenhuma fonte chaveada trabalha com o ciclo fixo, como a simulação. Um circuito de controle mede a saída o tempo todo e ajusta o ciclo de trabalho (é a <Term id="realimentacao">realimentação</Term>), do mesmo jeito que o amplificador de erro do regulador linear ajusta o transistor. Nos módulos buck à venda, esse controle está num chip de oito terminais, e o trimpot do módulo muda a fração da saída que ele mede.
 
 <DeepDive title="A ondulação da corrente no indutor">
 
@@ -120,7 +124,7 @@ Com $D = 0{,}26$, 3,7 V viram 5 V. É o que acontece num carregador portátil (*
 
 ## A fonte que liga direto na tomada: o flyback
 
-O buck e o boost não isolam a saída da entrada. Para ligar na tomada, a fonte precisa de um transformador, que isola e baixa a tensão. A solução das fontes pequenas, até umas dezenas de watts, é o **flyback**: retificar a rede logo na entrada e chavear essa tensão alta num transformador pequeno, em alta frequência.
+O buck e o boost não isolam a saída da entrada: um fio liga os dois lados. Para ligar na tomada, a fonte precisa de um transformador, que baixa a tensão e faz a <Term id="isolacao-galvanica">isolação</Term> entre a rede e a saída. A solução das fontes pequenas, até umas dezenas de watts, é o **flyback**: retificar a rede logo na entrada e chavear essa tensão alta num transformador pequeno, em alta frequência.
 
 <Figure caption="Figura 2. Os blocos de um carregador de celular (flyback). Do lado da rede, a tensão é retificada e filtrada em cerca de 180 V (tomada de 127 V) ou 311 V (220 V) e chaveada num transformador de ferrite. Do lado da saída, um diodo e um capacitor entregam 5 V. O optoacoplador leva a medida da saída de volta ao controlador, atravessando a barreira de isolação com luz." alt="Diagrama em duas metades separadas por uma linha tracejada vertical, a barreira de isolação. Na metade esquerda, lado da rede, em perigo: tomada, fusível, ponte retificadora, capacitor de entrada marcado 180 V ou 311 V, e um transistor chave ligado ao primário do transformador, comandado por um controlador. O transformador atravessa a barreira. Na metade direita, lado da saída, segura: secundário, diodo, capacitor de saída e o conector USB de 5 V. Um optoacoplador também atravessa a barreira, de volta da saída para o controlador, com uma seta indicando a realimentação.">
   <FlybackBlocos />
@@ -144,11 +148,21 @@ O controlador ajusta o chaveamento para qualquer tensão de entrada dentro da fa
   caption="Um carregador de celular por dentro. Gire, afaste as partes e compare com a versão sem certificação: veja o que some do lado da isolação."
 />
 
-Repare no rasgo na placa, entre o lado da rede e o lado da saída: o ar e a distância entre as trilhas fazem parte da isolação. O transformador tem fita entre os enrolamentos, e o capacitor azul (um capacitor Y, de segurança) é construído para abrir, nunca entrar em curto, se falhar. Mude o modelo para **sem certificação** e veja o que desaparece.
+No modelo certificado, procure três coisas que formam a isolação:
+
+- **o rasgo na placa**, entre o lado da rede e o lado da saída: o ar e a distância entre as trilhas fazem parte da isolação;
+- **a fita no transformador**, entre os enrolamentos;
+- **o capacitor azul** (um capacitor Y, de segurança), construído para abrir, nunca entrar em curto, se falhar.
+
+Agora mude o modelo para **sem certificação** e compare. O rasgo some, e uma trilha da rede passa a menos de meio milímetro de uma trilha da saída. O transformador fica menor e sem fita, o capacitor Y vira um disco cerâmico comum e, no lugar do fusível, há só um pedaço de fio.
 
 ## Exemplo resolvido: 5 V para um aparelho a partir de 12 V
 
-Um aparelho de 5 V e 2 A vai funcionar num carro (12 V, que chegam a 14,4 V com o motor ligado). Compare um 7805 com um módulo buck de 90 % de eficiência.
+Um aparelho de 5 V e 2 A vai funcionar num carro. Compare um 7805 com um módulo buck. Os dados:
+
+- saída de 5 V e 2 A (10 W);
+- entrada de 12 V com o motor desligado e até 14,4 V com o motor ligado;
+- módulo buck com 90 % de eficiência.
 
 **Passo 1: o regulador linear.** A potência perdida, com o motor ligado:
 
@@ -170,25 +184,31 @@ O fio e o fusível da entrada podem ser dimensionados para menos de 1 A, enquant
 
 **Passo 4: o ciclo de trabalho.** Pela fórmula, $D \approx 5/14{,}4 \approx 0{,}35$ com o motor ligado e $5/12 \approx 0{,}42$ com o motor desligado. O controlador do módulo ajusta isso sozinho.
 
+**Conferência:** a potência na entrada, $14{,}4\ \text{V} \times 0{,}77\ \text{A} \approx 11{,}1\ \text{W}$, é a da saída mais a perda: $10 + 1{,}1 = 11{,}1\ \text{W}$. O buck desperdiça 1,1 W; o 7805, 18,8 W, quase 17 vezes mais.
+
 <RealCase title="O carregador barato que dava choque no fone">
 
 Uma pessoa compra um carregador sem marca, de camelô, e percebe um formigamento na mão quando encosta na parte metálica do fone de ouvido com o celular carregando. Às vezes, o celular nem reconhece o toque na tela. Abrindo um carregador desses (sempre fora da tomada, depois de descarregar o capacitor de entrada), o técnico encontra o que a versão sem certificação do modelo 3D mostra: placa sem rasgo de isolação, trilhas do lado da rede a menos de 1 mm das do lado da saída, transformador sem fita entre os enrolamentos e nenhum fusível.
 
 Todo carregador tem uma pequena fuga pelo capacitor Y, que causa um formigamento fraco e inofensivo em alguns aparelhos com partes metálicas. Num carregador mal isolado, porém, uma falha do transformador ou um arco entre trilhas próximas põe a tensão da rede direto no cabo USB. Já houve casos de morte por choque com carregadores assim, principalmente com a pessoa usando o celular na tomada, molhada ou deitada.
 
-A recomendação prática é simples: use carregadores certificados (no Brasil, carregadores de celular precisam de homologação da Anatel, com o selo no corpo ou na embalagem), desconfie de carregadores leves demais pelo preço e aposente qualquer um que esquente muito, chie, tenha a carcaça trincada ou dê choque.
+A recomendação prática:
+
+- use carregadores certificados (no Brasil, carregadores de celular precisam de homologação da <Term id="anatel">Anatel</Term>, com o selo no corpo ou na embalagem);
+- desconfie de carregadores leves demais pelo preço;
+- aposente qualquer um que esquente muito, chie, tenha a carcaça trincada ou dê choque.
 
 </RealCase>
 
 ## Erros comuns e segurança
 
 <Callout type="perigo" title="Uma fonte chaveada tem 180 V ou 311 V lá dentro">
-O lado da rede de uma fonte chaveada trabalha com a tensão da tomada retificada: cerca de 180 V na de 127 V e 311 V na de 220 V, em corrente contínua, num capacitor que pode guardar carga por minutos depois de desligado. Nunca abra uma fonte ligada. Tire da tomada, espere, meça a tensão no capacitor de entrada em CC e descarregue-o com um resistor (por exemplo, 2,2 kΩ e 5 W, preso com garras) antes de tocar na placa.
+O lado da rede de uma fonte chaveada trabalha com a tensão da tomada retificada: cerca de 180 V na de 127 V e 311 V na de 220 V, em corrente contínua. Essa tensão fica num capacitor que pode guardar carga por minutos depois de desligado. Nunca abra uma fonte ligada. Na ordem: tire da tomada, espere, meça a tensão no capacitor de entrada em CC e descarregue-o com um resistor (por exemplo, 2,2 kΩ e 5 W, preso com garras). Meça de novo e só então toque na placa.
 </Callout>
 
 - **Ligar o osciloscópio no lado da rede.** A garra de terra da ponta de prova está ligada ao terra da tomada. No primário de uma fonte chaveada, ela faz um curto pela ponta, com faísca e estrago. Medidas no primário só com ponta diferencial ou transformador isolador, por quem sabe o que está fazendo.
 - **Achar que a fonte morta está descarregada.** Muitas fontes queimam na saída e deixam o capacitor de entrada carregado, sem nenhum resistor para descarregá-lo.
-- **Trocar o capacitor de saída por qualquer um.** O capacitor de saída de uma fonte chaveada trabalha com corrente alternada de dezenas de quilohertz. Os próprios para isso são marcados como de baixa resistência série (*low ESR*) ou de 105 °C. Um comum esquenta, estufa e a fonte volta a falhar em semanas.
+- **Trocar o capacitor de saída por qualquer um.** O capacitor de saída de uma fonte chaveada trabalha com corrente alternada de dezenas de quilohertz. Os próprios para isso são marcados como de baixa <Term id="esr">resistência série</Term> (*low ESR*) ou de 105 °C. Um comum esquenta, estufa e a fonte volta a falhar em semanas.
 - **Ligar o módulo buck com a polaridade invertida.** A maioria dos módulos baratos não tem proteção. Ligar a entrada ao contrário queima o chip na hora.
 - **Esperar que a fonte chaveada seja silenciosa e limpa.** O chaveamento gera ruído em alta frequência, que pode atrapalhar rádios e circuitos de áudio. As fontes boas têm filtros na entrada e na saída; as ruins chiam e interferem no AM do rádio.
 
