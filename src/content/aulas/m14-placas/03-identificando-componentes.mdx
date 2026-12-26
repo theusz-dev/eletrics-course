@@ -23,7 +23,9 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import JogoPlaca from '../../../lessons/m14/JogoPlaca.tsx';
 
-Um técnico abre uma central de portão parada e vê oitenta peças. Ele não testa uma por uma: primeiro reconhece o que cada bloco faz (a fonte, o microcontrolador, os relés do motor), depois procura a peça que tem a ver com o sintoma. Esse primeiro passo, olhar e saber o que é, é o assunto desta aula. Com um roteiro e alguns códigos, quase toda peça de uma placa comum se deixa identificar a olho.
+Um técnico abre uma central de portão parada e vê oitenta peças. Ele não testa uma por uma. Primeiro reconhece o que cada bloco faz (a fonte, o microcontrolador, os relés do motor); depois procura a peça que tem a ver com o sintoma.
+
+Esse primeiro passo, olhar e saber o que é, é o assunto desta aula. Com um roteiro e alguns códigos, você identifica a olho quase toda peça de uma placa comum.
 
 ## O roteiro
 
@@ -56,7 +58,11 @@ Quando nada disso basta, a referência impressa vai para o buscador: a <Term id=
 
 **LEDs.** Cúpula transparente ou colorida. A perna mais comprida é o anodo; do lado do catodo, a borda da cúpula tem um chanfro reto (aula <LinkAula id="m09-semicondutores/04-leds" />).
 
-**Transistores.** Os pequenos vêm no encapsulamento TO-92: um corpo preto em forma de D, com a referência na face plana (BC337, BC547, 2N2222). Os de potência, no TO-220, com uma aba metálica furada para o dissipador. **A ordem das pernas muda de um modelo para outro**: o BC337 e o 2N2222 são ambos NPN, mas com as pernas em ordens diferentes. Sem a folha de dados, não adivinhe.
+**Transistores.** Os pequenos vêm no encapsulamento TO-92: um corpo preto em forma de D, com a referência na face plana (BC337, BC547, 2N2222). Os de potência vêm no TO-220, com uma aba metálica furada para o dissipador.
+
+<Callout type="atencao" title="A ordem das pernas muda de um modelo para outro">
+O BC337 e o 2N2222 são ambos NPN, mas com as pernas em ordens diferentes. Sem a folha de dados, não adivinhe.
+</Callout>
 
 **Circuitos integrados.** Corpo preto retangular com duas fileiras de pinos (o DIP, de furo passante) ou pernas nos quatro lados (os SMD, como o QFP). A referência vem impressa: NE555, LM358, ATmega328.
 
@@ -82,7 +88,9 @@ $$
 | Trimpot | 105 | $10 \times 10^5\,\Omega$ | 1 MΩ |
 | Resistor SMD | 472 | $47 \times 10^2\,\Omega$ | 4,7 kΩ |
 
-No capacitor, o código está sempre em **picofarads**. Uma letra depois do código é a tolerância (J = 5 %, K = 10 %, M = 20 %), não um multiplicador.
+<Callout type="dica">
+No capacitor, o código está sempre em **picofarads**. Uma letra depois do código é a tolerância (J = 5 %, K = 10 %, M = 20 %), não um multiplicador: "104K" é 100 nF com 10 % de tolerância.
+</Callout>
 
 ## O pino 1 e a contagem
 
@@ -110,7 +118,7 @@ Diodo, resistor e fusível costumam ser os mais confundidos à distância, porqu
 
 ## Exemplo resolvido: lendo a placa temporizadora
 
-Você precisa montar a lista de materiais de uma placa sem manual. Com uma lupa, você lê:
+Você precisa montar a lista de materiais da placa temporizadora, que veio sem manual. Com uma lupa, você lê cada peça e traduz a marcação:
 
 - **C4**, pastilha laranja com "103": $10 \times 10^3\,\text{pF} = 10.000\,\text{pF} = 10\,\text{nF}$.
 - **RV1**, trimpot com "105": $10 \times 10^5\,\Omega = 1\,\text{M}\Omega$, ajustável de zero até isso.
@@ -119,7 +127,7 @@ Você precisa montar a lista de materiais de uma placa sem manual. Com uma lupa,
 - **K1**, relé com "12VDC" e "10A 250VAC": bobina de 12 V em CC; contatos para até 10 A em 250 V CA.
 - **Q1**, TO-92 com "BC337": transistor NPN para até 800 mA (pela folha de dados), de sobra para a bobina de uns 30 mA.
 
-Com isso, e o esquema da aula <LinkAula id="m14-placas/01-simbolos-e-esquemas" />, você sabe o que comprar se uma peça queimar e como conferir se a placa é a certa para uma aplicação: o relé aguenta 10 A, mas a trilha e o borne também precisam aguentar.
+**Conferência:** escolha C4 e R3 no explorador da aula <LinkAula id="m14-placas/01-simbolos-e-esquemas" />: a ficha mostra 10 nF e 1 kΩ, os mesmos valores lidos aqui. E C1 tem tensão acima dos 12 V da placa. Com essa lista você sabe o que comprar se uma peça queimar. E sabe conferir se a placa serve para uma aplicação: o relé aguenta 10 A, mas a trilha e o borne também precisam aguentar.
 
 <RealCase title="A peça azul na entrada da central">
 
