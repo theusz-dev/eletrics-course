@@ -180,18 +180,20 @@ Meses depois, outro interfone do prédio começa a zumbir. A fonte dele é regul
 
 </RealCase>
 
-## Erros comuns e segurança
+## Descarregar o capacitor com segurança
 
 <Callout type="perigo" title="O capacitor continua carregado depois que você tira o plugue">
-Um capacitor de filtro pode guardar carga por minutos depois que o aparelho é desligado, principalmente quando a carga foi desligada antes. Numa fonte de 12 V são uns 17 V: não dá choque, mas um curto com a chave de fenda solta faísca, derrete a ponta e pode estragar a placa. Nas fontes que retificam a tomada direto, antes de qualquer transformador (carregadores de celular, lâmpadas de LED, fontes chaveadas em geral), o capacitor de entrada carrega com o pico da tomada: cerca de 180 V na de 127 V e 311 V na de 220 V. Aí o choque é perigoso. Antes de mexer:
-
-1. Tire o plugue da tomada. Desligar o botão do aparelho não basta.
-2. Meça a tensão no capacitor com o multímetro em CC, numa escala que comporte a tensão esperada.
-3. Se houver tensão, descarregue com um resistor (por exemplo, 2,2 kΩ e 5 W), preso com pontas de garra ou segurado com alicate isolado, sem encostar nos terminais. Leva de alguns segundos num capacitor pequeno a cerca de meio minuto num de 3.300 µF.
-4. Meça de novo e só mexa quando a tensão estiver perto de zero.
-
-Nunca descarregue em curto, com a chave de fenda.
+Um capacitor de filtro pode guardar carga por minutos depois que o aparelho é desligado. Numa fonte de 12 V são uns 17 V: não dá choque, mas um curto com a chave de fenda solta faísca e pode estragar a placa. Nas fontes que retificam a tomada direto, antes de qualquer transformador (carregadores de celular, lâmpadas de LED, fontes chaveadas), o capacitor de entrada carrega com o pico da tomada: cerca de 180 V na de 127 V e 311 V na de 220 V. Aí o choque é perigoso.
 </Callout>
+
+<Steps>
+  <Step title="Tire o plugue da tomada">Desligar o botão do aparelho não basta.</Step>
+  <Step title="Meça a tensão no capacitor">Multímetro em CC, numa escala que comporte a tensão esperada.</Step>
+  <Step title="Se houver tensão, descarregue com um resistor">Por exemplo, 2,2 kΩ e 5 W, preso com pontas de garra ou segurado com alicate isolado, sem encostar nos terminais. Leva de alguns segundos num capacitor pequeno a cerca de meio minuto num de 3.300 µF. Nunca descarregue em curto, com a chave de fenda.</Step>
+  <Step title="Meça de novo">Só mexa na placa quando a tensão estiver perto de zero.</Step>
+</Steps>
+
+## Erros comuns e segurança
 
 - **Escolher as peças pelo valor eficaz.** Um "trafo de 12 V" dá 17 V de pico, e o capacitor chega perto disso sem carga. Um capacitor de 16 V numa fonte assim trabalha acima do limite, esquenta e pode estufar ou estourar.
 - **Inverter o eletrolítico.** O capacitor eletrolítico tem polaridade: a faixa com sinais de menos no corpo marca o terminal negativo, que numa peça nova também é o mais curto. Ligado ao contrário, ele esquenta, estufa e pode romper, soltando o eletrólito.

@@ -52,12 +52,16 @@ O MOSFET tem três situações, conforme a tensão no gate:
 
 Um detalhe que confunde muita gente: o limiar **não** é a tensão em que o MOSFET liga. A folha de dados mede o limiar com uma corrente minúscula (no IRF520, 250 µA). Para conduzir ampères com pouca perda, o gate precisa de bem mais. O que vale é o $R_{DS(on)}$ e a tensão de gate em que ele foi medido:
 
-| MOSFET | Limiar $V_{GS(th)}$ | $R_{DS(on)}$ máximo da folha de dados | Tipo |
-|--------|---------------------|---------------------------------------|------|
+| MOSFET | Limiar $V_{GS(th)}$ | $R_{DS(on)}$ máximo | Tipo |
+|--------|---------------------|---------------------|------|
 | IRF520 | 2 a 4 V | 0,27 Ω com 10 V no gate | Comum |
 | IRLZ44N | 1 a 2 V | 0,025 Ω com 5 V no gate | Nível lógico |
 
 O IRF520 é um **MOSFET comum**: a folha de dados só garante a resistência de condução com 10 V no gate. O IRLZ44N é um **MOSFET de nível lógico** (o "L" do nome indica isso, nessa família): ele foi feito para conduzir totalmente com os 5 V da saída de um microcontrolador.
+
+<Callout type="dica" title="Escolha pelo RDS(on), não pelo limiar">
+Procure na folha de dados o $R_{DS(on)}$ medido com a tensão de gate que você tem: 4,5 V ou 5 V para um Arduino, 2,5 V ou 2,7 V para um ESP32. Se ele só aparece com 10 V, o MOSFET não vai ligar direito no microcontrolador.
+</Callout>
 
 Totalmente ligado, o MOSFET é um resistor de $R_{DS(on)}$, e a potência que vira calor nele vem do <Term id="efeito-joule">efeito Joule</Term>:
 
@@ -160,7 +164,10 @@ Para controlar o brilho de uma fita, você poderia deixar o MOSFET conduzindo em
 A fração do período em que o sinal fica ligado é o **ciclo de trabalho**, $D$:
 
 $$
-D = \frac{t_\text{ligado}}{T} \qquad I_\text{média} = D \cdot I_\text{ligado}
+\begin{aligned}
+D &= \frac{t_\text{ligado}}{T} \\[4pt]
+I_\text{média} &= D \cdot I_\text{ligado}
+\end{aligned}
 $$
 
 em que $t_\text{ligado}$ é o tempo ligado em cada período, $T$ é o período e $I_\text{ligado}$ é a corrente com a carga ligada direto. Com 25 % de ciclo de trabalho, a fita recebe em média um quarto da corrente e da potência.
@@ -187,7 +194,7 @@ O período é de 2 ms (500 Hz), e com o potenciômetro no meio o gate fica ligad
 
 Os módulos de MOSFET vendidos para Arduino, com um IRF520 numa plaquinha com bornes, são muito populares. Pela folha de dados, como você viu, o IRF520 só tem a resistência de condução garantida com 10 V no gate. Com os 5 V de um Arduino, ele conduz só em parte: dá conta de algumas centenas de miliampères, mas com uma fita de alguns ampères ou um motor ele fica com parte da tensão, esquenta e pode queimar, exatamente como o Q1 da simulação. Com os 3,3 V de um ESP32, pior ainda: muitos nem chegam a ligar.
 
-Há três saídas. A primeira é trocar por um MOSFET de nível lógico, com o $R_{DS(on)}$ especificado com 4,5 V ou 5 V (para 3,3 V, procure um especificado com 2,5 V ou 2,7 V). A segunda é colocar um estágio que leve o gate a 10 V ou 12 V, um transistor ou um circuito integrado próprio para isso, o *gate driver*. A terceira é um módulo pronto que já traga o driver ou um optoacoplador, o assunto da [próxima aula](../09-tiristores-e-isolamento/).
+Há três saídas. A primeira é trocar por um MOSFET de nível lógico, escolhido pelo $R_{DS(on)}$ como na dica acima. A segunda é colocar um estágio que leve o gate a 10 V ou 12 V, um transistor ou um circuito integrado próprio para isso, o *gate driver*. A terceira é um módulo pronto que já traga o driver ou um optoacoplador, o assunto da [próxima aula](../09-tiristores-e-isolamento/).
 
 O mesmo componente está em toda parte. Os MOSFETs ligam e desligam dezenas de milhares de vezes por segundo nas fontes chaveadas, como o carregador de celular, assunto da aula <LinkAula id="m10-fontes/02-fontes-chaveadas" />. E a fita de LED com fonte e dimmer, do começo ao fim, é um dos projetos da aula <LinkAula id="m17-projetos/03-fita-de-led" />.
 
