@@ -24,11 +24,15 @@ import { getPoster } from '../../../three/catalog';
 import EtapasSolda from '../../../lessons/m14/EtapasSolda.tsx';
 import PerfisJunta from '../../../lessons/m14/figures/PerfisJunta.astro';
 
-A primeira solda de quase todo mundo sai igual: uma bolinha cinza e fosca em volta da perna do componente, que parece firme mas faz o LED piscar quando alguém encosta na placa. O ferro estava quente, a solda derreteu, e mesmo assim a junta não ficou boa. O segredo da solda não está em derreter o estanho: está em aquecer as peças que ele vai unir. Com a ordem certa, uma junta boa leva três segundos.
+A primeira solda de quase todo mundo sai igual: uma bolinha cinza e fosca em volta da perna do componente. Ela parece firme, mas o LED pisca quando alguém encosta na placa. O ferro estava quente, a solda derreteu, e mesmo assim a junta não ficou boa.
+
+O segredo não está em derreter o estanho, e sim em aquecer as peças que ele vai unir. Com a ordem certa, uma junta boa leva três segundos.
 
 ## O que é soldar
 
-Soldar, em eletrônica, é unir duas peças de metal (a perna do componente e a ilha de cobre) com uma liga que derrete a uma temperatura bem mais baixa que a delas. A liga escorre, molha as duas superfícies e, ao esfriar, forma uma ligação metálica, elétrica e mecânica. Não é cola: uma junta bem feita cria uma camada fina de liga entre o estanho e o cobre.
+Soldar, em eletrônica, é unir duas peças de metal (a perna do componente e a ilha de cobre) com uma liga que derrete a uma temperatura bem mais baixa que a delas. A liga escorre, molha as duas superfícies e, ao esfriar, forma uma ligação elétrica e mecânica.
+
+A analogia com cola ajuda até aqui: a solda preenche o espaço e segura as peças. Mas ela vai além da cola. Numa junta bem feita, o estanho reage com o cobre e forma uma camada fina de liga entre os dois, e é isso que faz a ligação conduzir bem.
 
 **A solda.** O fio de solda de eletrônica é uma liga com estanho e um núcleo de fluxo:
 
@@ -43,17 +47,34 @@ Um fio de 0,8 a 1 mm serve para quase tudo em placas comuns.
 
 ## O calor é o que importa
 
-Por que a primeira solda dá errado? Porque a quantidade de solda é pequena, e a dificuldade está em aquecer o que está em volta. Veja quanta energia é preciso para derreter 3 mm de um fio de solda de 1 mm. O volume é $\pi \cdot (0{,}5\,\text{mm})^2 \times 3\,\text{mm} \approx 2{,}4\,\text{mm}^3$, e, com densidade de uns $8{,}5\,\text{g/cm}^3$, a massa é de uns 0,02 g. Aquecer de 25 °C a 183 °C e depois derreter:
+Por que a primeira solda dá errado? A solda em si precisa de pouquíssima energia para derreter. A dificuldade está em aquecer o que está em volta.
+
+<DeepDive title="A conta: quanta energia a solda pede">
+
+Veja quanta energia é preciso para derreter 3 mm de um fio de solda de 1 mm. O volume é $\pi \cdot (0{,}5\,\text{mm})^2 \times 3\,\text{mm} \approx 2{,}4\,\text{mm}^3$. Com densidade de uns $8{,}5\,\text{g/cm}^3$, a massa é de uns 0,02 g. Aquecer de 25 °C a 183 °C e depois derreter:
 
 $$
-Q = m \cdot c \cdot \Delta T + m \cdot L = 0{,}02\,\text{g} \times 0{,}18\,\tfrac{\text{J}}{\text{g} \cdot \text{°C}} \times 158\,\text{°C} + 0{,}02\,\text{g} \times 45\,\tfrac{\text{J}}{\text{g}} \approx 1{,}5\,\text{J}
+\begin{aligned}
+Q &= m \cdot c \cdot \Delta T + m \cdot L \\
+  &= 0{,}02\,\text{g} \times 0{,}18\,\tfrac{\text{J}}{\text{g} \cdot \text{°C}} \times 158\,\text{°C} \\
+  &\quad + 0{,}02\,\text{g} \times 45\,\tfrac{\text{J}}{\text{g}} \\
+  &\approx 0{,}6\,\text{J} + 0{,}9\,\text{J} \approx 1{,}5\,\text{J}
+\end{aligned}
 $$
 
-onde $m$ é a massa, $c$ o calor específico da liga, $\Delta T$ quanto a temperatura sobe e $L$ o calor latente de fusão (a energia para derreter sem mudar a temperatura). Um ferro de 40 W entrega 40 J por segundo: daria para derreter essa solda em quatro centésimos de segundo.
+onde $m$ é a massa, $c$ o calor específico da liga, $\Delta T$ quanto a temperatura sobe e $L$ o calor latente de fusão (a energia para derreter sem mudar a temperatura).
 
-Mesmo assim, uma junta leva 2 a 3 segundos. O calor que falta vai para outro lugar: para a perna do componente, para a ilha e, principalmente, para o cobre em volta, que espalha o calor pela placa. Uma ilha ligada a um **plano de terra** (aula <LinkAula id="m14-placas/02-anatomia-da-placa" />) é ligada a uma chapa de cobre que puxa calor o tempo todo. Ela demora mais, pede uma ponta mais larga (que guarda mais calor) ou o ferro um pouco mais quente. Projetistas desenham "raios" de cobre ligando essas ilhas ao plano, em vez de uma ligação cheia, justamente para facilitar a solda.
+</DeepDive>
 
-A regra prática que sai daí: **a peça quente derrete a solda, não o ferro**. Se a solda derrete na ponta e escorre por cima de uma ilha fria, ela esfria antes de molhar o cobre, e a junta fica fria.
+Derreter um pedacinho de solda pede só uns **1,5 J**. Um ferro de 40 W entrega 40 J por segundo: daria para derreter essa solda em quatro centésimos de segundo.
+
+Mesmo assim, uma junta leva 2 a 3 segundos. O calor que falta vai para a perna do componente, para a ilha e, principalmente, para o cobre em volta, que espalha o calor pela placa.
+
+Uma ilha ligada a um **plano de terra** (aula <LinkAula id="m14-placas/02-anatomia-da-placa" />) está presa a uma chapa de cobre que puxa calor o tempo todo. Ela demora mais e pede uma ponta mais larga (que guarda mais calor) ou o ferro um pouco mais quente. Por isso projetistas ligam essas ilhas ao plano por "raios" finos de cobre, e não por uma ligação cheia.
+
+<Callout type="dica">
+**A peça quente derrete a solda, não o ferro.** Se a solda derrete na ponta e escorre por cima de uma ilha fria, ela esfria antes de molhar o cobre, e a junta fica fria.
+</Callout>
 
 ## A ordem de uma boa junta
 
@@ -80,10 +101,14 @@ Corte a perna logo acima da junta com o alicate de corte rente, segurando a pont
 <EtapasSolda client:visible poster={getPoster('solder-joint')} />
 
 1. No **passo a passo**, avance as etapas. Em qual delas o fio de solda encosta na junta? De que lado da perna ele fica, em relação à ponta do ferro?
-2. Vá para a **inspeção** e compare a junta **boa** com a **fria**. Ligue o corte (o botão de cortar o modelo) nas duas: onde está a solda em cada uma?
+2. Vá para a **Inspeção** e compare a junta **Boa** com a **Fria**. Ligue o **Corte** na barra do modelo 3D nas duas: onde está a solda em cada uma?
 3. Na **ponte**, quantas ilhas a solda liga? O que isso faz no circuito?
 
-O fio entra do lado oposto à ponta, para que quem derreta a solda seja a junta quente. No corte, a junta boa tem solda dentro do furo até o outro lado; a fria fica em cima da ilha, como uma gota sobre uma superfície engordurada, e o furo fica vazio. A ponte liga duas ilhas vizinhas: um curto entre dois pontos do circuito.
+As respostas:
+
+1. O fio encosta na etapa **Aplicar a solda**, do lado oposto à ponta. Assim, quem derrete a solda é a junta quente.
+2. No corte, a junta boa tem solda dentro do furo até o outro lado. A fria fica em cima da ilha, como uma gota sobre uma superfície engordurada, e o furo fica vazio.
+3. A ponte liga duas ilhas vizinhas: um curto entre dois pontos do circuito.
 
 ## Lendo uma junta
 
@@ -104,7 +129,24 @@ O que olhar, nesta ordem:
 
 ## Peças SMD
 
-Peças SMD de duas pontas (resistores e capacitores 1206 ou 0805) dão para soldar com um ferro comum de ponta fina. Estanhe uma das ilhas; segure a peça com uma pinça, reaqueça essa ilha e encoste a peça nela; com a peça presa por um lado, solde o outro com solda nova; volte e refaça o primeiro lado. Fluxo em pasta ajuda muito. Circuitos integrados SMD de muitos pinos pedem técnica de arraste com fluxo ou estação de ar quente, um passo além deste módulo.
+Peças SMD de duas pontas (resistores e capacitores 1206 ou 0805) dão para soldar com um ferro comum de ponta fina. Fluxo em pasta ajuda muito.
+
+<Steps>
+<Step title="Estanhe uma ilha">
+Ponha um pouco de solda numa só das duas ilhas.
+</Step>
+<Step title="Prenda a peça por um lado">
+Segure a peça com uma pinça, reaqueça a ilha estanhada e encoste a peça nela. Tire o ferro e espere a solda firmar.
+</Step>
+<Step title="Solde o outro lado">
+Com a peça presa, solde a outra ponta com solda nova.
+</Step>
+<Step title="Refaça o primeiro lado">
+Volte à primeira ponta e reaqueça com um pouco de solda nova, para a junta ficar com fluxo fresco.
+</Step>
+</Steps>
+
+Circuitos integrados SMD de muitos pinos pedem técnica de arraste com fluxo ou estação de ar quente, um passo além deste módulo.
 
 ## Dessoldar
 

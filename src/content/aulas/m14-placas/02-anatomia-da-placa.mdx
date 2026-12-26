@@ -21,15 +21,17 @@ rascunho: false
 
 import CamadasPlaca from '../../../lessons/m14/figures/CamadasPlaca.astro';
 
-Olhe uma placa de carregador contra a luz e você vê um desenho de caminhos mais escuros por dentro da camada verde. São as trilhas de cobre, que fazem o papel dos fios. Vire a placa e aparecem os pontos prateados de solda, cada um prendendo a perna de uma peça. Entender como essa "fiação impressa" é construída ajuda a montar, a consertar e a achar defeitos que não aparecem por cima: uma trilha rachada, um furo que soltou, uma ilha que descolou.
+Olhe uma placa de carregador contra a luz e você vê um desenho de caminhos mais escuros por dentro da camada verde. São as trilhas de cobre, que fazem o papel dos fios. Vire a placa e aparecem os pontos prateados de solda, cada um prendendo a perna de uma peça.
+
+Entender como essa "fiação impressa" é construída ajuda a montar, a consertar e a achar defeitos que não aparecem por cima: uma trilha rachada, um furo que soltou, uma ilha que descolou.
 
 ## Fios desenhados no cobre
 
 Uma <Term id="placa-de-circuito-impresso">placa de circuito impresso</Term> (PCI, ou PCB em inglês) é uma chapa isolante coberta de cobre, em que o cobre que não interessa foi removido. O que sobra forma os caminhos do circuito. É um jeito de fazer, em série e sem erro, a fiação de centenas de peças.
 
-A chapa isolante (o substrato) mais comum é o **FR-4**: fibra de vidro tecida e colada com resina epóxi, de cor esverdeada ou creme. Ela é rígida, aguenta o calor da solda e não absorve umidade. Placas baratas (controles remotos, brinquedos, algumas fontes) usam **fenolite**, um papelão prensado com resina, marrom, que escurece com o calor e racha com mais facilidade. A espessura padrão é de 1,6 mm.
+A chapa isolante (o substrato) mais comum é o **FR-4**: fibra de vidro tecida e colada com resina epóxi, de cor esverdeada ou creme. Ela é rígida, aguenta o calor da solda e absorve pouca umidade. Placas baratas (controles remotos, brinquedos, algumas fontes) usam **fenolite**, um papelão prensado com resina, marrom, que escurece com o calor e racha com mais facilidade. A espessura padrão é de 1,6 mm.
 
-Sobre o substrato vai o cobre, uma folha fina: o mais comum tem 35 µm (0,035 mm), chamado de "1 onça" porque pesa uma onça por pé quadrado. Uma placa pode ter cobre:
+Sobre o substrato vai o cobre, uma folha fina: o mais comum tem 35 µm (0,035 mm), menos que a espessura de uma folha de papel. Ele é chamado de "1 onça" porque é a espessura que se obtém espalhando uma onça (28 g) de cobre sobre um pé quadrado de placa. Uma placa pode ter cobre:
 
 - **Numa face só** (face simples): as trilhas ficam todas do lado de baixo, e as peças, do lado de cima. É a placa mais barata.
 - **Nas duas faces** (dupla face): trilhas dos dois lados, ligadas por furos metalizados. É a placa temporizadora deste módulo.
@@ -84,33 +86,67 @@ $$
 
 onde $\rho$ é a resistividade do cobre ($1{,}72 \times 10^{-8}\,\Omega \cdot \text{m}$ a 20 °C), $L$ é o comprimento da trilha, e a seção $A$ é a largura $w$ vezes a espessura $t$ do cobre (aula <LinkAula id="m04-passivos/01-resistores" />).
 
-### Exemplo resolvido: a trilha do relé
+## Exemplo resolvido: a trilha do relé
 
-Na placa temporizadora, o contato NA do relé vai ao borne J2 por uma trilha de cobre de 35 µm, com 2 mm de largura e uns 25 mm de comprimento. A carga puxa 5 A. Quanto essa trilha resiste, quanto de tensão ela "rouba" da carga e quanto esquenta?
+Na placa temporizadora, o contato NA do relé vai ao borne J2 por uma trilha de cobre. Quanto essa trilha resiste, quanto de tensão ela "rouba" da carga e quanto esquenta?
 
-A seção é $A = w \cdot t = 2 \times 10^{-3}\,\text{m} \times 35 \times 10^{-6}\,\text{m} = 7 \times 10^{-8}\,\text{m}^2$. A resistência:
+**Dados:** espessura $t = 35\,\mu\text{m}$, largura $w = 2\,\text{mm}$, comprimento $L = 25\,\text{mm}$, corrente da carga $I = 5\,\text{A}$.
+
+<Steps>
+<Step title="Calcule a seção">
+$$
+\begin{aligned}
+A &= w \cdot t \\
+  &= 2 \times 10^{-3}\,\text{m} \times 35 \times 10^{-6}\,\text{m} \\
+  &= 7 \times 10^{-8}\,\text{m}^2
+\end{aligned}
+$$
+</Step>
+<Step title="Calcule a resistência">
+Com $\rho$, $L$ e $A$ em unidades do SI (Ω·m, m e m²):
 
 $$
-R = 1{,}72 \times 10^{-8} \times \frac{0{,}025}{7 \times 10^{-8}} \approx 0{,}006\,\Omega = 6\,\text{m}\Omega
+\begin{aligned}
+R &= \rho \cdot \frac{L}{A} \\
+  &= 1{,}72 \times 10^{-8} \times \frac{0{,}025}{7 \times 10^{-8}} \\
+  &\approx 0{,}006\,\Omega = 6\,\text{m}\Omega
+\end{aligned}
 $$
+</Step>
+<Step title="Calcule a queda e o calor">
+Queda: $V = R \cdot I = 0{,}006\,\Omega \times 5\,\text{A} = 0{,}03\,\text{V}$.
 
-Com 5 A, a queda é $V = R \cdot I = 0{,}006 \times 5 = 0{,}03\,\text{V}$, e a potência é $P = R \cdot I^2 = 0{,}006 \times 25 = 0{,}15\,\text{W}$. Pouco, espalhado em 25 mm de cobre: a trilha fica morna.
+Potência: $P = R \cdot I^2 = 0{,}006\,\Omega \times 25\,\text{A}^2 = 0{,}15\,\text{W}$.
+</Step>
+<Step title="Confira o resultado">
+A carga perde 0,03 V de 12 V, uns 0,25 %: nada que se perceba. E 0,15 W espalhados em 25 mm de cobre deixam a trilha só morna.
+</Step>
+</Steps>
 
-Agora imagine a mesma corrente numa trilha de sinal de 0,25 mm. A resistência fica 8 vezes maior, uns 49 mΩ, e a potência, $0{,}049 \times 25 \approx 1{,}2\,\text{W}$, concentrada numa faixa estreita. A trilha esquenta, a máscara escurece e o cobre pode descolar ou se romper como um fusível. É por isso que trilhas de potência são largas, e que uma trilha queimada é sinal de que passou corrente demais por ali. Projetistas usam tabelas (como as da norma IPC-2221) para escolher a largura de cada trilha.
+Agora imagine a mesma corrente numa trilha de sinal de 0,25 mm, oito vezes mais estreita. A resistência fica 8 vezes maior, uns 49 mΩ. A potência sobe para $0{,}049\,\Omega \times 25\,\text{A}^2 \approx 1{,}2\,\text{W}$, concentrada numa faixa estreita. A trilha esquenta, a máscara escurece e o cobre pode descolar ou se romper como um fusível.
+
+<Callout type="dica">
+Trilha de potência é larga; trilha queimada é sinal de que passou corrente demais por ali. Projetistas usam tabelas (como as da norma IPC-2221) para escolher a largura de cada trilha.
+</Callout>
 
 ## Explore: as camadas da placa temporizadora
 
-<Model3D part="relay-timer-board" props={{ labels: false }} explode />
+<Model3D part="relay-timer-board" explode />
 
-1. A placa está separada em camadas. De cima para baixo, quais são elas? (Ligue as **anotações** para ver os nomes.)
-2. Junte a placa (botão da vista explodida). Ache as trilhas largas que saem do relé para o borne J2, e compare com as finas que vão ao 555.
+1. A placa está separada em camadas. Ligue as **Anotações**: quais camadas aparecem, de cima para baixo?
+2. Desligue a **Vista explodida** para juntar a placa. Ache as trilhas largas que saem do relé para o borne J2 e compare com as finas que vão ao 555.
 3. Olhe as quatro esquinas da placa. Para que servem os furos grandes, que não têm ilha de cobre?
 
 <Model3D part="relay-timer-board" props={{ flip: true, labels: false }} />
 
 4. Esta é a mesma placa virada, do lado da solda. Ache o plano de terra (a área grande de cobre sob a máscara) e os pontos de solda. Por que alguns pontos estão "ilhados" no meio do plano, com um anel sem cobre em volta?
 
-Os furos das esquinas são de fixação: parafusos ou espaçadores prendem a placa na caixa, e o furo não tem cobre porque não faz parte de nenhum circuito. No lado de baixo, as ilhas ligadas ao GND tocam o plano de terra; as dos outros sinais ficam separadas dele por um anel isolante, para não entrar em curto com o terra.
+O que você deve ter visto:
+
+- **Camadas:** por cima de tudo, as peças e a serigrafia branca; depois, o cobre de cima, com as trilhas; no meio, o núcleo de FR-4 de 1,6 mm.
+- **Trilhas:** as do relé até J2 são várias vezes mais largas que as do 555, porque levam a corrente da carga. As do 555 só levam sinal.
+- **Furos das esquinas:** são de fixação. Parafusos ou espaçadores prendem a placa na caixa, e o furo não tem cobre porque não faz parte de nenhum circuito.
+- **Lado da solda:** as ilhas ligadas ao GND tocam o plano de terra. As dos outros sinais ficam separadas dele por um anel sem cobre, para não entrar em curto com o terra.
 
 <RealCase title="A fenda da fonte de celular">
 

@@ -169,6 +169,7 @@ export default function JumperDip({ poster }: { poster?: string }) {
               max={RV1_MAX}
               step={10_000}
               value={rv1}
+              aria-valuetext={`${formatNumber(rv1 / 1000, 0)} kΩ`}
               onChange={(e) => setRv1(Number(e.target.value))}
             />
           </div>
