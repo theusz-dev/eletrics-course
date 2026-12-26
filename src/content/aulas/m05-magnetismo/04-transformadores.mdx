@@ -32,7 +32,10 @@ Nesta aula você vai ver como o transformador funciona, como calcular o que sai 
 
 Na aula anterior, <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />, você viu a **indução mútua**: a corrente que muda numa bobina induz tensão numa bobina vizinha. O <Term id="transformador">transformador</Term> é isso, feito para funcionar bem: duas bobinas, chamadas de <Term id="enrolamento">enrolamentos</Term>, montadas no mesmo núcleo de ferro.
 
-<Figure caption="Figura 1. A ideia do transformador. A rede faz circular corrente alternada no primário; o fluxo magnético que ela cria dá a volta pelo núcleo de ferro e atravessa o secundário, onde induz a tensão de saída. Nenhum fio liga um lado ao outro.">
+<Figure
+  caption="Figura 1. A ideia do transformador: nenhum fio liga o primário ao secundário; a energia passa pelo núcleo."
+  alt="Duas bobinas num núcleo de ferro em forma de anel retangular. A rede faz circular corrente alternada no primário; o fluxo magnético que ela cria dá a volta pelo núcleo de ferro e atravessa o secundário, onde induz a tensão de saída."
+>
   <TransformerCore />
 </Figure>
 
@@ -58,6 +61,10 @@ $$
 - $V_p$ e $V_s$ são as tensões do primário e do secundário, em volts (valores eficazes, os que o multímetro mostra em V~);
 - $N_p$ e $N_s$ são os números de espiras do primário e do secundário.
 
+<Callout type="dica" title="Volts por espira">
+  Divida a tensão do primário pelas espiras dele: esse é o valor de cada espira, nos dois enrolamentos. Multiplique pelas espiras do secundário e você tem a saída.
+</Callout>
+
 Um exemplo com números redondos: um primário de 1.700 espiras ligado em 220 V dá $220 / 1.700 \approx 0{,}129\,\text{V}$ por espira. Um secundário de 100 espiras, no mesmo núcleo, dá $100 \times 0{,}129 \approx 12{,}9\,\text{V}$. A relação é $1.700 / 100 = 17$: a tensão cai 17 vezes. Com menos espiras no secundário que no primário, o trafo é **abaixador**, como o da central. Com mais espiras no secundário, ele é **elevador**.
 
 ### E a corrente?
@@ -65,7 +72,10 @@ Um exemplo com números redondos: um primário de 1.700 espiras ligado em 220 V 
 O transformador não cria energia. Desprezando as perdas, a potência que entra no primário é a que sai no secundário:
 
 $$
-V_p \cdot I_p \approx V_s \cdot I_s \quad\Rightarrow\quad \frac{I_s}{I_p} \approx \frac{N_p}{N_s}
+\begin{aligned}
+V_p \cdot I_p &\approx V_s \cdot I_s \\[4pt]
+\frac{I_s}{I_p} &\approx \frac{N_p}{N_s}
+\end{aligned}
 $$
 
 Se a tensão cai 17 vezes, a corrente **sobe** 17 vezes. Por isso o fio do secundário de um trafo abaixador é bem mais grosso que o do primário: ele carrega mais corrente.
@@ -81,8 +91,8 @@ No modelo abaixo, as setas laranja são o fluxo dentro do ferro, em câmera muit
   alt="Dois enrolamentos no mesmo núcleo de ferro. O primário, de 1.700 espiras, está ligado na rede; o secundário acende uma lâmpada de 12 V."
 />
 
-1. **Mude as espiras do secundário.** Com 100, saem 12,9 V. Com 50, metade. Com 160 ou mais, a tensão passa dos 20 V e a lâmpada de 12 V queima.
-2. **Troque a alimentação para a bateria.** As setas continuam lá, porque existe fluxo, mas param de mudar. A lâmpada apaga.
+1. **Mude as espiras do secundário.** Com 100, saem 12,9 V. Com 50, metade. Com 160 ou mais, a tensão passa dos 20 V e a lâmpada de 12 V queima. Mais espiras no secundário, mais volts na saída.
+2. **Troque a alimentação para a bateria.** As setas continuam lá, porque existe fluxo, mas param de mudar. A lâmpada apaga: fluxo parado não induz nada.
 
 ## Potência em VA
 
@@ -114,11 +124,14 @@ A simulação abaixo tem a rede, a chave seletora do trafo e uma carga de teste 
 
 A simulação mostra a tensão que chega ao secundário, mas simplifica o núcleo. Num trafo real, a seletora em 127 V numa rede de 220 V também força o ferro além do que ele aguenta (ele **satura**): a corrente do primário dispara e o trafo esquenta, mesmo sem carga. A simulação não mostra esse aquecimento.
 
-<Figure caption="Figura 2. A chave seletora 127/220 V, com a tomada de 220 V nos dois casos. Na posição 220 V, a tensão da rede se espalha por todas as espiras do primário e o secundário dá 12 V. Na posição 127 V, os mesmos 220 V caem em só 58% das espiras: cada espira recebe mais volts, e o secundário também.">
+<Figure
+  caption="Figura 2. A chave seletora 127/220 V, com a tomada de 220 V nos dois casos."
+  alt="Dois desenhos do primário com a chave seletora, ambos ligados numa tomada de 220 V. Na posição 220 V, a tensão da rede se espalha por todas as espiras do primário e o secundário dá 12 V. Na posição 127 V, os mesmos 220 V caem em só 58 % das espiras: cada espira recebe mais volts, e o secundário também."
+>
   <TapSelector />
 </Figure>
 
-A Figura 2 mostra o porquê. A posição 127 V liga a rede numa derivação (um fio que sai do meio do enrolamento) que pega só 127/220 das espiras do primário, 58% delas. Com 127 V na tomada, isso dá os mesmos volts por espira de antes. Com 220 V, os volts por espira sobem 220/127 = 1,73 vez, e o secundário também: $12{,}1 \times 1{,}73 \approx 21\,\text{V}$. Em alguns trafos, o primário tem duas metades iguais, que a chave liga em série (220 V) ou em paralelo (127 V). O resultado do erro é o mesmo.
+A Figura 2 mostra o porquê. A posição 127 V liga a rede numa derivação (um fio que sai do meio do enrolamento) que pega só 127/220 das espiras do primário, 58 % delas. Com 127 V na tomada, isso dá os mesmos volts por espira de antes. Com 220 V, os volts por espira sobem 220/127 = 1,73 vez, e o secundário também: $12{,}1 \times 1{,}73 \approx 21\,\text{V}$. Em alguns trafos, o primário tem duas metades iguais, que a chave liga em série (220 V) ou em paralelo (127 V). O resultado do erro é o mesmo.
 
 ## O núcleo laminado
 
@@ -146,15 +159,18 @@ Nenhum transformador é perfeito. Parte da energia vira calor em dois lugares:
 - **Perdas no cobre:** a corrente esquenta os fios dos enrolamentos (o <Term id="efeito-joule">efeito Joule</Term>). Elas crescem com a carga. Na simulação, com a carga de teste ligada, o cobre dissipa cerca de 0,8 W.
 - **Perdas no ferro:** correntes parasitas que sobram nas chapas e a energia gasta para magnetizar o ferro para um lado e para o outro a cada ciclo. Elas existem mesmo sem carga, e é por isso que um trafo ligado na tomada sem nada no secundário fica morno. A simulação não inclui essas perdas.
 
-A resistência dos fios também faz a tensão do secundário cair quando a carga aumenta. A medida dessa queda é a **regulação**: no trafo da simulação, 12,9 V sem carga e 12,1 V com carga, uma queda de $(12{,}9 - 12{,}1) / 12{,}1 \approx 7\%$. Os fabricantes enrolam umas espiras a mais no secundário para que a tensão da etiqueta seja a tensão **com carga**. Por isso é normal um trafo de 12 V marcar um pouco mais que 12 V sem carga.
+A resistência dos fios também faz a tensão do secundário cair quando a carga aumenta. A medida dessa queda é a **regulação**: no trafo da simulação, 12,9 V sem carga e 12,1 V com carga, uma queda de $(12{,}9 - 12{,}1) / 12{,}1 \approx 7\,\%$. Os fabricantes enrolam umas espiras a mais no secundário para que a tensão da etiqueta seja a tensão **com carga**. Por isso é normal um trafo de 12 V marcar um pouco mais que 12 V sem carga.
 
 ## Isolador ou autotransformador
 
-O transformador da Figura 1 tem uma propriedade valiosa: o secundário não tem nenhum caminho de metal até a rede. Esse isolamento entre os dois lados se chama **isolação galvânica**. Nos 12 V da central, ele é o que deixa a placa segura de tocar: o que sai do secundário não tem ligação nenhuma com a fase da tomada.
+O transformador da Figura 1 tem uma propriedade valiosa: o secundário não tem nenhum caminho de metal até a rede. Esse isolamento entre os dois lados se chama <Term id="isolacao-galvanica">isolação galvânica</Term>. Nos 12 V da central, ele é o que deixa a placa segura de tocar: o que sai do secundário não tem ligação nenhuma com a fase da tomada.
 
 Existe um parente mais barato e mais leve que não tem isso: o <Term id="autotransformador">autotransformador</Term>, um enrolamento só com uma derivação no meio. A saída sai da derivação e usa os próprios fios da rede.
 
-<Figure caption="Figura 3. À esquerda, o transformador isolador: dois enrolamentos e nenhum fio em comum entre a rede e a saída. À direita, o autotransformador: um enrolamento só, e a saída usa os mesmos fios da rede. Tocar num fio da saída do autotransformador é como tocar na tomada.">
+<Figure
+  caption="Figura 3. Transformador isolador (à esquerda) e autotransformador (à direita)."
+  alt="À esquerda, o transformador isolador: dois enrolamentos e nenhum fio em comum entre a rede e a saída. À direita, o autotransformador: um enrolamento só, e a saída usa os mesmos fios da rede. Tocar num fio da saída do autotransformador é como tocar na tomada."
+>
   <IsolationVsAuto />
 </Figure>
 
@@ -166,7 +182,7 @@ Mesmo um transformador isolador só protege contra um tipo de choque: o que pass
 
 - **EI:** o das Figuras e da central antiga. Chapas em E e I, robusto e barato. Aparece em fontes antigas, nobreaks e aparelhos de som.
 - **Toroidal:** o núcleo é um anel de chapa enrolada, com os fios em volta. É mais compacto e espalha menos campo, mas puxa um pico de corrente alto no instante em que é ligado.
-- **De alta frequência:** nas fontes chaveadas, o trafo trabalha com dezenas de milhares de ciclos por segundo em vez de 60. Quanto mais rápido o fluxo muda, menos espiras e menos núcleo são precisos, e o trafo encolhe para o tamanho de uma tampinha. É o caso das centrais de portão mais novas, que aceitam de 90 V a 240 V sem chave nenhuma. Veja <LinkAula id="m10-fontes/02-fontes-chaveadas" />.
+- **De alta frequência:** nas <Term id="fonte-chaveada">fontes chaveadas</Term>, o trafo trabalha com dezenas de milhares de ciclos por segundo em vez de 60. Quanto mais rápido o fluxo muda, menos espiras e menos núcleo são precisos, e o trafo encolhe para o tamanho de uma tampinha. É o caso das centrais de portão mais novas, que aceitam de 90 V a 240 V sem chave nenhuma. Veja <LinkAula id="m10-fontes/02-fontes-chaveadas" />.
 - **Transformador de corrente:** o primário é o próprio cabo que passa por dentro de um anel. Ele mede corrente em medidores de energia e no alicate amperímetro de CA, da aula <LinkAula id="m03-medicoes/03-medindo-corrente" />.
 
 O trafo da central é a primeira peça de uma **fonte linear**: depois dele vêm os diodos que retificam a CA (<LinkAula id="m09-semicondutores/03-retificadores" />), o capacitor que filtra e o regulador que estabiliza. A fonte completa é a aula <LinkAula id="m10-fontes/01-fonte-linear" />.
@@ -242,7 +258,7 @@ Se o secundário marcar perto de 21 V numa rede de 220 V, a seletora está em 12
           text: 'O secundário dá quase o dobro do normal, e a placa e o trafo podem queimar',
           correct: true,
           feedback:
-            'Os 220 V caem em só 58% das espiras: os volts por espira sobem 1,73 vez, e o secundário também. Além disso, o núcleo satura e o trafo esquenta.',
+            'Os 220 V caem em só 58 % das espiras: os volts por espira sobem 1,73 vez, e o secundário também. Além disso, o núcleo satura e o trafo esquenta.',
         },
         {
           text: 'O secundário dá a metade do normal, e a central fica fraca',

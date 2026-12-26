@@ -34,7 +34,10 @@ Em 1820, o dinamarquês Hans Christian Ørsted percebeu, numa aula, que a agulha
 
 Em volta de um fio reto, as linhas de campo são **círculos** com o fio no centro. Quanto mais longe do fio, mais fraco o campo. O sentido dos círculos vem da **regra da mão direita**: segure o fio com a mão direita, com o polegar apontando no sentido da corrente (o sentido convencional, do + para o −); os outros dedos, dobrados em volta do fio, mostram o sentido do campo.
 
-<Figure caption="Figura 1. Ørsted visto de cima. O fio atravessa a folha, e a corrente sai da folha na sua direção (o ponto no centro do fio). Sem corrente, as quatro bússolas apontam para o norte. Com corrente, elas se alinham com os círculos do campo, que giram no sentido anti-horário: o sentido dos dedos da mão direita com o polegar apontando para você.">
+<Figure
+  caption="Figura 1. A experiência de Ørsted vista de cima: com corrente, as bússolas seguem os círculos do campo."
+  alt="Um fio atravessa a folha, com a corrente saindo da folha na sua direção (o ponto no centro do fio). Sem corrente, as quatro bússolas em volta apontam para o norte. Com corrente, elas se alinham com os círculos do campo, que giram no sentido anti-horário: o sentido dos dedos da mão direita com o polegar apontando para você."
+>
   <OerstedWire />
 </Figure>
 
@@ -58,7 +61,10 @@ Dobre o fio num círculo, uma **espira**: dentro dela, os campos de todos os ped
 
 Para achar qual ponta é o norte, a regra da mão direita vira do avesso: dobre os dedos no sentido em que a corrente percorre as espiras; o polegar aponta para o **polo norte** da bobina.
 
-<Figure caption="Figura 2. Corte de uma bobina com corrente. Os pontos são o fio saindo da folha e os xis, o fio entrando. À esquerda, bobina no ar: as linhas atravessam o miolo e fecham por fora, como num ímã em barra. À direita, a mesma bobina com um núcleo de ferro: o ferro concentra as linhas, e o campo fica muito mais forte.">
+<Figure
+  caption="Figura 2. Bobina com corrente, no ar (à esquerda) e com núcleo de ferro (à direita)."
+  alt="Corte de uma bobina com corrente. Os pontos são o fio saindo da folha e os xis, o fio entrando. À esquerda, bobina no ar: as linhas atravessam o miolo e fecham por fora, como num ímã em barra. À direita, a mesma bobina com um núcleo de ferro: o ferro concentra as linhas, e o campo fica muito mais forte."
+>
   <SolenoidField />
 </Figure>
 
@@ -74,7 +80,13 @@ $$
 B = \frac{4\pi \times 10^{-7} \times 500 \times 1}{0{,}05} \approx 0{,}0126\,\text{T} = 12{,}6\,\text{mT}
 $$
 
-Repare que $N$ e $I$ aparecem multiplicados. O que conta é o produto $N \cdot I$, chamado de <Term id="ampere-espira">ampère-espira</Term>: 500 espiras com 1 A fazem o mesmo campo que 1.000 espiras com 0,5 A. É por isso que bobinas de relé de 12 V têm muitas espiras de fio fino (pouca corrente, muitas voltas), e bobinas de partida de carro têm poucas espiras de fio grosso (muita corrente, poucas voltas).
+Repare que $N$ e $I$ aparecem multiplicados. O que conta é o produto $N \cdot I$, chamado de <Term id="ampere-espira">ampère-espira</Term>.
+
+<Callout type="dica" title="O que conta é N × I">
+  500 espiras com 1 A fazem o mesmo campo que 1.000 espiras com 0,5 A. Dá para trocar corrente por voltas de fio.
+</Callout>
+
+É por isso que bobinas de relé de 12 V têm muitas espiras de fio fino (pouca corrente, muitas voltas), e bobinas de partida de carro têm poucas espiras de fio grosso (muita corrente, poucas voltas).
 
 ## O núcleo de ferro multiplica o campo
 
@@ -138,7 +150,10 @@ Em corrente alternada, a força do eletroímã pulsa 120 vezes por segundo (duas
 
 A <Term id="fechadura-eletrica">fechadura elétrica</Term> de portão é uma fechadura comum, com lingueta e chave, mais um eletroímã. Em repouso, uma trava impede a lingueta de recuar: o portão fica fechado. Com corrente na bobina, o eletroímã puxa a trava, e a lingueta fica livre para recuar quando você empurra o portão. Muitos modelos guardam essa posição (a "memória") até o portão ser aberto, para a pessoa ter tempo de empurrar.
 
-<Figure caption="Figura 3. Esquema simplificado de uma fechadura elétrica. Travada, a trava encosta atrás da lingueta e ela não recua. Com corrente, o eletroímã puxa a trava para baixo; empurrando o portão, a lingueta recua e o portão abre.">
+<Figure
+  caption="Figura 3. Fechadura elétrica: com corrente, o eletroímã puxa a trava e a lingueta fica livre."
+  alt="Esquema simplificado de uma fechadura elétrica. Travada, a trava encosta atrás da lingueta e ela não recua. Com corrente, o eletroímã puxa a trava para baixo; empurrando o portão, a lingueta recua e o portão abre."
+>
   <LockMechanism />
 </Figure>
 
@@ -150,28 +165,31 @@ A simulação mostra a fonte de 12 V do porteiro, o botão e a fechadura. O cabo
 
 <Simulation circuit="m05/fechadura-portao-social" instruments={['multimetro']} />
 
-1. Aperte e segure o **botão do porteiro** com o cabo de 1,5 mm². A fechadura abre? Quanto passa por ela?
+1. Aperte e segure o **botão do porteiro** com o cabo de 1,5 mm² (30 m). A fechadura abre? Quanto passa por ela?
 2. Troque para 10 m de **cabo de interfone**, aquele cabo fino de vários pares. Aperte de novo.
 3. Agora aumente o cabo de interfone para 40 m. Aperte o botão. Quanto chega na fechadura, em volts? Ela abre?
 4. Mantendo os 40 m, use **dois pares** do mesmo cabo juntos (dois fios na ida, dois na volta). E agora?
 
-Com o cabo de 1,5 mm², passam cerca de 0,94 A e a fechadura destrava com folga. Com 10 m de cabo de interfone ainda passam uns 0,81 A, e ela abre. Com 40 m, a corrente cai para cerca de 0,52 A e chegam só uns 6,3 V à fechadura: o eletroímã não tem força para puxar a trava. Juntando dois pares, a resistência do cabo cai pela metade, a corrente sobe para cerca de 0,69 A e a fechadura volta a abrir.
+**O que você deve ter visto.** Com o cabo de 1,5 mm², passam cerca de 0,94 A e a fechadura destrava com folga. Com 10 m de cabo de interfone ainda passam uns 0,81 A, e ela abre. Com 40 m, a corrente cai para cerca de 0,52 A e chegam só uns 6,3 V à fechadura: o eletroímã não tem força para puxar a trava. Juntando dois pares, a resistência do cabo cai pela metade, a corrente sobe para cerca de 0,69 A e a fechadura volta a abrir.
 
 ### Exemplo resolvido: o cabo de 40 m
 
-O cabo de interfone mais comum tem fios de cobre de 0,40 mm de diâmetro. A seção de cada fio é
+**Dados:** fonte de 12 V, fechadura de 12 Ω que precisa de 0,6 A, portão a 40 m, cabo de interfone com fios de cobre de 0,40 mm de diâmetro e resistividade do cobre de 0,0172 Ω·mm²/m.
+
+1. **Seção de cada fio:**
 
 $$
 A = \pi \cdot r^2 = \pi \times (0{,}20\,\text{mm})^2 \approx 0{,}126\,\text{mm}^2
 $$
 
-e, com a resistividade do cobre (0,0172 Ω·mm²/m), cada metro de fio tem
+2. **Resistência de cada metro de fio:**
 
 $$
 \frac{0{,}0172\,\Omega\cdot\text{mm}^2/\text{m}}{0{,}126\,\text{mm}^2} \approx 0{,}137\,\Omega/\text{m}
 $$
 
-Com o portão a 40 m, a corrente percorre 80 m de fio, 40 na ida e 40 na volta: $80 \times 0{,}137 \approx 11\,\Omega$. Esse cabo fica em série com a fechadura de 12 Ω (aula <LinkAula id="m02-circuitos-cc/02-associacao-em-serie" />):
+3. **Resistência do cabo:** a corrente percorre 80 m de fio, 40 m na ida e 40 m na volta: $80\,\text{m} \times 0{,}137\,\Omega/\text{m} \approx 11\,\Omega$.
+4. **Corrente e tensão na fechadura:** o cabo fica em série com a fechadura de 12 Ω (aula <LinkAula id="m02-circuitos-cc/02-associacao-em-serie" />):
 
 $$
 I = \frac{12\,\text{V}}{11\,\Omega + 12\,\Omega} \approx 0{,}52\,\text{A}
@@ -180,6 +198,8 @@ $$
 $$
 V_\text{fechadura} = 0{,}52\,\text{A} \times 12\,\Omega \approx 6{,}3\,\text{V}
 $$
+
+5. **Conferência:** 0,52 A é o valor que a simulação mostrou com 40 m de cabo, e fica abaixo dos 0,6 A de que a fechadura precisa. Ela não abre.
 
 Quase metade dos 12 V fica pelo caminho, no cabo: é a <Term id="queda-de-tensao">queda de tensão</Term>. E a força do eletroímã, que cresce com o quadrado da corrente, cai para menos de um terço da nominal ($0{,}52^2 \approx 0{,}27$).
 
@@ -217,7 +237,7 @@ A instalação completa de fechadura e porteiro está na aula <LinkAula id="m17-
 
 ## Erros comuns e segurança
 
-- **Bobina de CA ligada em CC.** Uma bobina feita para corrente alternada tem resistência baixa, porque em CA é a indutância que limita a corrente. Em CC só a resistência limita, a corrente fica muitas vezes maior e a bobina queima. O contrário, bobina de CC em CA, em geral não puxa direito e zumbe.
+- **Bobina de CA ligada em CC.** Uma bobina feita para corrente alternada tem resistência baixa, porque em CA é a <Term id="indutancia">indutância</Term> que limita a corrente. Em CC só a resistência limita, a corrente fica muitas vezes maior e a bobina queima. O contrário, bobina de CC em CA, em geral não puxa direito e zumbe.
 - **Bobina energizada por tempo demais.** Muitas fechaduras e solenoides são feitos para pulsos curtos. Um botão de porteiro que trava apertado, ou uma ligação que deixa a fechadura energizada direto, esquenta e queima a bobina.
 - **Esquecer o diodo** em bobinas de CC comandadas por transistor: o pico de tensão ao desligar queima o transistor.
 - **Usar cabo de interfone para levar corrente.** Ele serve bem para sinais; para cargas de 1 A ou mais a distâncias grandes, a queda de tensão aparece.
