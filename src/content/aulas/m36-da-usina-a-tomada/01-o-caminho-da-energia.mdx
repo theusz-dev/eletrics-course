@@ -31,8 +31,8 @@ Você liga o chuveiro e, no mesmo instante, uma turbina a centenas de quilômetr
 Gire o mapa e siga a energia da esquerda para a direita. Ela passa por sete etapas:
 
 1. **A usina.** O gerador entrega corrente alternada trifásica de 60 Hz, tipicamente de 13,8 kV a 20 kV entre fases.
-2. **A subestação elevadora.** Logo ao lado da usina, transformadores sobem a tensão para centenas de quilovolts: 230, 345, 440, 500 ou 765 kV, conforme a linha.
-3. **A linha de transmissão.** Torres de aço levam a energia por centenas de quilômetros, às vezes mais de mil.
+2. **A <Term id="subestacao">subestação</Term> elevadora.** Logo ao lado da usina, transformadores sobem a tensão para centenas de quilovolts: 230, 345, 440, 500 ou 765 kV, conforme a linha.
+3. **A <Term id="linha-de-transmissao">linha de transmissão</Term>.** Torres de aço levam a energia por centenas de quilômetros, às vezes mais de mil.
 4. **A subestação abaixadora.** Perto das cidades, a tensão desce em etapas: primeiro para 138 kV ou 69 kV (a subtransmissão, que circula em volta e por dentro da cidade), depois para 13,8 kV na subestação de distribuição do bairro.
 5. **A rede primária.** Os três fios do alto dos postes, em 13,8 kV, correm pelas ruas.
 6. **O transformador do poste.** Abaixa para a baixa tensão e cria o neutro: 220 V entre fases e 127 V entre fase e neutro, na maior parte do país (em outras regiões, 380/220 V).
@@ -42,7 +42,7 @@ Gire o mapa e siga a energia da esquerda para a direita. Ela passa por sete etap
 
 <CaminhoDaEnergia client:visible />
 
-Escolha a etapa 1, o gerador, e veja a corrente necessária para levar 300 MW em 13,8 kV. Depois escolha a etapa 3, a linha de transmissão.
+Escolha a etapa 1, o gerador, e anote a corrente necessária para levar 300 MW em 13,8 kV. Depois escolha a etapa 3, a linha de transmissão. Quantas vezes a corrente diminuiu?
 
 **O que você deve ter visto.** No gerador, 300 MW em 13,8 kV pedem perto de 12.551 A em cada fase. Na linha de 500 kV, a mesma potência passa com só 346 A, 36 vezes menos. A tensão subiu 36 vezes e a corrente caiu 36 vezes: a potência é a mesma. Essa troca de tensão por corrente é a ideia central da trilha, e a próxima aula mostra por que ela compensa tanto.
 
@@ -62,13 +62,13 @@ Então por que não deixar a tensão alta até a casa? Porque tensão alta preci
 
 O setor elétrico divide o caminho em três negócios, cada um com as suas empresas:
 
-| Parte | O que faz | Tensões típicas | Quem cuida |
-| --- | --- | --- | --- |
-| Geração | Produz a energia nas usinas | 13,8 a 20 kV no gerador | Geradoras |
-| Transmissão | Leva grandes blocos de energia entre regiões | 230 a 765 kV em CA; ±600 e ±800 kV em CC | Transmissoras |
-| Distribuição | Entrega a energia em cada endereço | 138 e 69 kV, 13,8 kV, 220/127 V | A distribuidora da sua região |
+| Parte (quem cuida) | O que faz | Tensões típicas |
+| --- | --- | --- |
+| **Geração** (geradoras) | Produz a energia nas usinas | 13,8 a 20 kV no gerador |
+| **Transmissão** (transmissoras) | Leva grandes blocos de energia entre regiões | 230 a 765 kV em CA; ±600 e ±800 kV em CC |
+| **Distribuição** (a distribuidora da sua região) | Entrega a energia em cada endereço | 138 e 69 kV, 13,8 kV, 220/127 V |
 
-A sua relação é com a **distribuidora**: é ela que mede, cobra e atende quando falta energia. A conta de luz, porém, paga um pedaço de cada parte, como você vai ver na aula 36.9.
+A sua relação é com a **distribuidora**: é ela que mede, cobra e atende quando falta energia. A conta de luz, porém, paga um pedaço de cada parte, como você vai ver em <LinkAula id="m36-da-usina-a-tomada/09-o-medidor-e-a-conta-de-luz" />.
 
 ## Uma rede só para o país
 
@@ -78,12 +78,15 @@ Ser uma rede só tem uma exigência dura: **a geração precisa igualar o consum
 
 ## Exemplo resolvido: a corrente de uma cidade
 
-Uma cidade consome 300 MW no horário de pico. Qual é a corrente em cada fase numa linha de 138 kV, e numa de 500 kV?
+**Dados:** uma cidade consome 300 MW no horário de pico, com fator de potência 1. Qual é a corrente em cada fase numa linha de 138 kV, e numa de 500 kV?
 
 **Em 138 kV:**
 
 $$
-I = \frac{P}{\sqrt{3}\,V} = \frac{300.000.000\,\text{W}}{1{,}732 \cdot 138.000\,\text{V}} \approx 1.255\,\text{A}
+\begin{aligned}
+I &= \frac{P}{\sqrt{3}\,V} = \frac{300.000.000\,\text{W}}{1{,}732 \cdot 138.000\,\text{V}} \\
+&\approx 1.255\,\text{A}
+\end{aligned}
 $$
 
 **Em 500 kV:**
@@ -92,7 +95,7 @@ $$
 I = \frac{300.000.000}{1{,}732 \cdot 500.000} \approx 346\,\text{A}
 $$
 
-A tensão é 3,6 vezes maior e a corrente, 3,6 vezes menor. Na próxima aula você vê que a perda nos cabos cai com o **quadrado** dessa razão: 13 vezes menos.
+**Conferência:** a tensão é 3,6 vezes maior ($500/138 \approx 3{,}6$) e a corrente, 3,6 vezes menor ($1.255/346 \approx 3{,}6$). Na próxima aula você vê que a perda nos cabos cai com o **quadrado** dessa razão: 13 vezes menos.
 
 <RealCase title="O caminho da energia de Itaipu">
 
@@ -116,7 +119,7 @@ A energia de Itaipu, no rio Paraná, sai dos geradores e é elevada na própria 
       { text: "Porque os geradores só funcionam em alta tensão", feedback: "Os geradores trabalham em média tensão, de 13,8 a 20 kV típicos." },
       { text: "Para a energia andar mais rápido", feedback: "A velocidade da energia nos fios não depende da tensão." },
     ] },
-    { type: 'numerica', prompt: "Uma linha trifásica de 230 kV leva 200 MW com fator de potência 1. Qual é a corrente em cada fase?", answer: 502, tolerance: 3, unit: "A", explanation: "I = 200.000.000 / (1,732 × 230.000) ≈ 502 A." },
+    { type: 'numerica', prompt: "Uma linha trifásica de 230 kV leva 200 MW com fator de potência 1. Qual é a corrente em cada fase?", answer: 502, tolerance: 0.02, unit: "A", explanation: "I = 200.000.000 / (1,732 × 230.000) ≈ 502 A." },
     { type: 'multipla', prompt: "Qual destas tensões é típica da rede primária, nos fios do alto dos postes?", options: [
       { text: "127 V", feedback: "127 V é a tensão entre fase e neutro na casa." },
       { text: "13,8 kV", correct: true, feedback: "É a média tensão mais comum nas ruas." },

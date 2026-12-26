@@ -79,7 +79,7 @@ $$
 S \approx L + \frac{8\,D^2}{3\,L}
 $$
 
-Quando o cabo esquenta, ele se dilata: uns 19 µm por metro a cada °C, no CAA. Parece pouco, mas o excesso de comprimento é pequeno e qualquer acréscimo vira muita flecha. E o cabo esquenta por três motivos ao mesmo tempo: o ar quente, o sol e a própria corrente (efeito Joule). Por isso a linha tem uma corrente máxima, a ampacidade, ligada à flecha máxima que o projeto aceita.
+Quando o cabo esquenta, ele se dilata: 18,9 µm por metro a cada °C, típico do CAA. Parece pouco, mas o cabo tem só uns poucos decímetros a mais que o vão, e qualquer acréscimo nesse excesso vira muita flecha. E o cabo esquenta por três motivos ao mesmo tempo: o ar quente, o sol e a própria corrente (efeito Joule). Por isso a linha tem uma corrente máxima, a <Term id="capacidade-de-conducao">ampacidade</Term>, ligada à flecha máxima que o projeto aceita.
 
 ## Explore: o cabo que desce
 
@@ -91,18 +91,24 @@ Comece como está: 25 °C, 300 A, árvore de 10 m. Depois faça um dia de 35 °C
 
 ## Exemplo resolvido: de 8 m para 11,5 m
 
-O vão tem 400 m e a flecha é de 8 m a 15 °C. Quanto fica a 75 °C?
+**Dados:** vão de 400 m, flecha de 8 m a 15 °C, dilatação de 18,9 µm/m por °C. Quanto fica a flecha a 75 °C?
 
 **1. O comprimento do cabo a 15 °C.**
 
 $$
-S_0 = 400 + \frac{8 \cdot 8^2}{3 \cdot 400} = 400 + 0{,}427 = 400{,}427\,\text{m}
+\begin{aligned}
+S_0 &= 400 + \frac{8 \cdot 8^2}{3 \cdot 400} \\
+&= 400 + 0{,}427 = 400{,}427\,\text{m}
+\end{aligned}
 $$
 
 **2. A dilatação de 60 °C.**
 
 $$
-\Delta S = 400{,}427 \cdot 18{,}9 \times 10^{-6} \cdot 60 \approx 0{,}454\,\text{m}
+\begin{aligned}
+\Delta S &= 400{,}427 \cdot 18{,}9 \times 10^{-6} \cdot 60 \\
+&\approx 0{,}454\,\text{m}
+\end{aligned}
 $$
 
 **3. A nova flecha.** O excesso sobre o vão passa de 0,427 m para 0,881 m:
@@ -111,7 +117,7 @@ $$
 D = \sqrt{\frac{3 \cdot 400 \cdot 0{,}881}{8}} \approx 11{,}5\,\text{m}
 $$
 
-Quarenta e cinco centímetros a mais de cabo fizeram o ponto mais baixo descer 3,5 m. (Na prática a tração também cai um pouco e o cabo estica com o tempo; o projeto usa programas que consideram tudo isso.)
+**Conferência:** é a mesma flecha de 11,5 m que o simulador mostra com o cabo a 75 °C. Quarenta e cinco centímetros a mais de cabo fizeram o ponto mais baixo descer 3,5 m. (Na prática a tração também cai um pouco e o cabo estica com o tempo; o projeto usa programas que consideram tudo isso.)
 
 <RealCase title="A faixa de servidão">
 
@@ -141,7 +147,7 @@ Embaixo de toda linha de transmissão existe uma faixa, de algumas dezenas de me
       { text: "Aumentar a flecha", feedback: "O feixe não é para isso." },
     ] },
     { type: 'numerica', prompt: "Usando um disco a cada 13 kV, quantos discos teria uma cadeia de uma linha de 230 kV? Arredonde para cima.", answer: 18, tolerance: 0, unit: "discos", explanation: "230 / 13 ≈ 17,7, então 18 discos. As linhas reais usam 16 a 18, conforme a poluição do lugar." },
-    { type: 'numerica', prompt: "Um vão de 300 m tem flecha de 6 m. Qual é o excesso de comprimento do cabo sobre o vão, em centímetros?", answer: 32, tolerance: 0.5, unit: "cm", explanation: "8 × 6² / (3 × 300) = 0,32 m = 32 cm." },
+    { type: 'numerica', prompt: "Um vão de 300 m tem flecha de 6 m. Qual é o excesso de comprimento do cabo sobre o vão, em centímetros?", answer: 32, tolerance: 0.03, unit: "cm", explanation: "8 × 6² / (3 × 300) = 0,32 m = 32 cm." },
     { type: 'multipla', prompt: "No simulador, o que fez a linha desligar?", options: [
       { text: "O cabo quente desceu e a tensão saltou para a árvore", correct: true, feedback: "Calor, corrente alta e a árvore crescida." },
       { text: "A torre caiu", feedback: "A torre continuou de pé." },
