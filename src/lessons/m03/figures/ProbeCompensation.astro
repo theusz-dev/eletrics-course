@@ -38,23 +38,46 @@ const panels = [
 ];
 ---
 
-<svg viewBox="0 0 660 200" width="660" height="200" class="fig" aria-hidden="true">
+<div class="panels">
   {panels.map((p, i) => (
-    <g transform={`translate(${15 + i * 220} 10)`}>
-      <rect x="-5" y="0" width={W + 10} height={H + 20} rx="6" class="screen" />
-      <path d={`M0 ${H / 2 + 10} H${W} M${W / 2} 10 V${H + 10}`} class="grid" />
-      <path d={p.d} class={i === 1 ? 'trace ok' : 'trace'} transform="translate(0 10)" />
-      <text x={W / 2} y={H + 48} class="title">
-        {p.title}
-      </text>
-      <text x={W / 2} y={H + 68} class="sub">
-        {p.sub}
-      </text>
-    </g>
+    <svg viewBox="-10 0 210 200" width="210" height="200" class="fig" aria-hidden="true">
+      <g transform="translate(0 10)">
+        <rect x="-5" y="0" width={W + 10} height={H + 20} rx="6" class="screen" />
+        <path d={`M0 ${H / 2 + 10} H${W} M${W / 2} 10 V${H + 10}`} class="grid" />
+        <path d={p.d} class={i === 1 ? 'trace ok' : 'trace'} transform="translate(0 10)" />
+        <text x={W / 2} y={H + 48} class="title">
+          {p.title}
+        </text>
+        <text x={W / 2} y={H + 68} class="sub">
+          {p.sub}
+        </text>
+      </g>
+    </svg>
   ))}
-</svg>
+</div>
 
 <style>
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    justify-items: center;
+    width: 100%;
+  }
+  .panels > svg {
+    width: 100%;
+    height: auto;
+  }
+  /* Phones: one panel per row, so the labels keep a readable size. */
+  @media (max-width: 34rem) {
+    .panels {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    .panels > svg {
+      max-width: 11.5rem;
+    }
+  }
   .fig {
     font-family: var(--font-sans);
     fill: none;

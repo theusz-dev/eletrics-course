@@ -2,9 +2,9 @@
 /* 03.1: the multimeter as voltmeter (parallel, 10 MΩ), ammeter (series, small shunt) and ohmmeter (own current, circuit off). */
 ---
 
-<svg viewBox="0 0 690 270" width="690" height="270" class="fig" aria-hidden="true">
+<div class="panels">
   <!-- Voltmeter -->
-  <g transform="translate(10 0)">
+  <svg viewBox="-5 0 235 260" width="230" height="260" class="fig" aria-hidden="true">
     <text x="105" y="22" class="title">
       Voltímetro: em paralelo
     </text>
@@ -35,10 +35,10 @@
     <text x="105" y="240" class="sub">
       e quase não muda o circuito
     </text>
-  </g>
+  </svg>
 
   <!-- Ammeter -->
-  <g transform="translate(240 0)">
+  <svg viewBox="-5 0 235 260" width="230" height="260" class="fig" aria-hidden="true">
     <text x="105" y="22" class="title">
       Amperímetro: em série
     </text>
@@ -71,10 +71,10 @@
     <text x="105" y="240" class="sub">
       em paralelo, vira um curto
     </text>
-  </g>
+  </svg>
 
   <!-- Ohmmeter -->
-  <g transform="translate(470 0)">
+  <svg viewBox="-5 0 235 260" width="230" height="260" class="fig" aria-hidden="true">
     <text x="105" y="22" class="title">
       Ohmímetro: circuito desligado
     </text>
@@ -103,10 +103,31 @@
     <text x="105" y="240" class="sub">
       e calcula R = V ÷ I
     </text>
-  </g>
-</svg>
+  </svg>
+</div>
 
 <style>
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    justify-items: center;
+    width: 100%;
+  }
+  .panels > svg {
+    width: 100%;
+    height: auto;
+  }
+  /* Phones: one panel per row, so the labels keep a readable size. */
+  @media (max-width: 34rem) {
+    .panels {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    .panels > svg {
+      max-width: 14rem;
+    }
+  }
   .fig {
     font-family: var(--font-sans);
     fill: none;
