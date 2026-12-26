@@ -22,13 +22,18 @@ rascunho: false
 import SinglePhaseReversal from '../../../lessons/m08/figures/SinglePhaseReversal.astro';
 import WireIdentification from '../../../lessons/m08/figures/WireIdentification.astro';
 
-O ventilador de teto de casa começou a girar devagar. Na velocidade mínima, às vezes nem sai do lugar, e só pega se alguém der um empurrãozinho na pá. Na velocidade máxima, gira, mas fraco. O motor não queimou, os fios estão bons, e o conserto custa poucos reais: um capacitor novo. Para entender por que uma peça tão simples faz tanta diferença, você precisa ver o problema de um motor de indução que só tem uma fase.
+O ventilador de teto de casa começou a girar devagar. Na velocidade mínima, às vezes nem sai do lugar, e só pega se alguém der um empurrãozinho na pá. Na velocidade máxima, gira, mas fraco. O motor não queimou, os fios estão bons, e o conserto custa poucos reais: um capacitor novo. Por que uma peça tão simples faz tanta diferença? Porque um motor de indução com uma fase só não sabe para que lado partir.
 
 ## Uma fase só não faz campo girante
 
 Na aula <LinkAula id="m08-motores/03-motor-de-inducao-trifasico" />, três enrolamentos ligados nas três fases criaram um campo girante. Na tomada de casa há uma fase só. Um enrolamento sozinho, ligado nela, cria um campo que só pulsa: cresce, diminui, inverte e volta, sempre na mesma direção. É o caso da falta de fase no campo girante da aula 8.3.
 
-Um campo que pulsa equivale a dois campos iguais, cada um com metade do tamanho, girando em sentidos opostos. Com o rotor parado, os dois puxam com a mesma força, um para cada lado, e o rotor não sai do lugar. O motor **zumbe**, puxa a corrente de rotor bloqueado e esquenta. Mas se alguma coisa der um empurrão, o rotor passa a girar mais perto de um dos campos, esse campo puxa mais que o outro, e o motor pega e acelera, **para o lado do empurrão**. Girando, um enrolamento só basta. O problema é só a partida.
+Um campo que pulsa equivale a dois campos iguais, cada um com metade do tamanho, girando em sentidos opostos. Pense em duas pessoas puxando uma corda com a mesma força, uma para cada lado:
+
+- **Com o rotor parado**, os dois campos puxam igual, e o rotor não sai do lugar. O motor **zumbe**, puxa a corrente de rotor bloqueado e esquenta.
+- **Com um empurrão**, o rotor passa a girar mais perto de um dos campos, esse campo puxa mais que o outro, e o motor pega e acelera **para o lado do empurrão**.
+
+A analogia da corda para aí: no motor, quem "ganha" puxa cada vez mais forte conforme o rotor acelera. Girando, um enrolamento só basta. O problema é só a partida.
 
 ## O enrolamento auxiliar e o capacitor
 
@@ -44,17 +49,19 @@ Quem cria a defasagem é o <Term id="capacitor-de-motor">capacitor</Term>. O enr
   caption="Motor monofásico de carcaça 80 com capacitor de partida, num alojamento sobre a carcaça, e chave centrífuga na tampa traseira. Por dentro, ele é quase igual ao trifásico da aula 8.3."
 />
 
+Gire o modelo e encontre o capacitor sobre a carcaça e a chave centrífuga na tampa traseira. Compare com o motor trifásico da aula anterior: estator, gaiola e ventilador são os mesmos; o que muda é o enrolamento auxiliar e o que está ligado a ele.
+
 ## Os tipos de motor monofásico
 
 O capacitor não é a única forma de defasar a corrente do auxiliar, e nem sempre ele fica ligado o tempo todo. Os tipos mais comuns:
 
-| Tipo | Como parte | Torque de partida | Onde aparece |
-| --- | --- | --- | --- |
-| Fase dividida | Auxiliar de fio fino (resistência alta), desligado na partida por uma <Term id="chave-centrifuga">chave centrífuga</Term> | Baixo | Máquinas de lavar antigas, esmeril, compressores de geladeira (com um relé de partida no lugar da chave) |
-| Capacitor de partida | <Term id="capacitor-de-partida">Capacitor de partida</Term> eletrolítico em série com o auxiliar, desligado pela chave centrífuga | Alto | Compressores de ar, bombas, betoneiras, serras de bancada |
-| Capacitor permanente (PSC) | Capacitor de filme ligado o tempo todo | Baixo a médio | Ventiladores de teto e de pé, motores de portão, ventiladores de ar-condicionado |
-| Dois capacitores | Um de partida, que sai, e um permanente, que fica | Alto | Bombas e compressores maiores, motores de 1 CV para cima |
-| <Term id="polos-sombreados">Polos sombreados</Term> | Espira de cobre em curto em parte de cada polo, sem capacitor | Muito baixo | Exaustores de banheiro, ventoinhas de forno e de geladeira, bombas de dreno |
+| Tipo (torque de partida) | Como parte | Onde aparece |
+| --- | --- | --- |
+| **Fase dividida** (baixo) | Auxiliar de fio fino, de resistência alta, desligado depois da partida por uma <Term id="chave-centrifuga">chave centrífuga</Term> (ou por um relé de partida) | Máquinas de lavar antigas, esmeril, compressor de geladeira |
+| **Capacitor de partida** (alto) | <Term id="capacitor-de-partida">Capacitor de partida</Term> eletrolítico em série com o auxiliar, desligado pela chave centrífuga | Compressor de ar, bomba, betoneira, serra de bancada |
+| **Capacitor permanente**, PSC (baixo a médio) | Capacitor de filme ligado o tempo todo | Ventilador de teto e de pé, portão, ventilador do ar-condicionado |
+| **Dois capacitores** (alto) | Um de partida, que sai, e um permanente, que fica | Bombas e compressores maiores |
+| **<Term id="polos-sombreados">Polos sombreados</Term>** (muito baixo) | Espira de cobre em curto em parte de cada polo, sem capacitor | Exaustor de banheiro, ventoinha de forno, bomba de dreno |
 
 O motor de portão e o ventilador de teto são do tipo **capacitor permanente**: o capacitor fica ligado entre as duas pontas dos enrolamentos o tempo todo, e o motor gira suave e silencioso. Ele parte com pouca força, e funciona bem porque o ventilador e o portão (com o redutor) não pedem muito torque para sair do lugar.
 
@@ -72,25 +79,46 @@ A simulação tem um motor de 1/3 CV e 127 V, do tipo usado em portões, com doi
 4. Com o motor girando normalmente, mude o capacitor para **Aberto**. Ele para?
 5. Volte para **Bom** e experimente **10 µF** e **50 µF** no lugar dos 25 µF da placa, sempre reiniciando.
 
-Com o capacitor bom, a partida puxa 5,5 A e, em pouco mais de um segundo, o motor chega a 1.767 rpm e a corrente cai para 0,9 A. Com a chave invertida, ele gira igual, só que para o outro lado. Com o capacitor aberto, ele fica parado, zumbindo, com 6,2 A, e esquenta: em uns 45 segundos o <Term id="protetor-termico">protetor térmico</Term> abre, o motor esfria e, meio minuto depois, o protetor fecha e o zumbido recomeça. Se o capacitor abre com o motor já girando, ele continua girando, mas puxa 2,3 A, mais que o dobro do normal.
+**O que você deve ver:** com o capacitor bom, a partida puxa 5,5 A e, em pouco mais de um segundo, o motor chega a 1.767 rpm e a corrente cai para 0,9 A. Com a chave invertida, ele gira igual, só que para o outro lado. Com o capacitor aberto, ele fica parado, zumbindo, com 6,2 A, e esquenta: em uns 45 segundos o <Term id="protetor-termico">protetor térmico</Term> abre, o motor esfria e, meio minuto depois, o protetor fecha e o zumbido recomeça. Se o capacitor abre com o motor já girando, ele continua girando, mas puxa 2,3 A, mais que o dobro do normal.
 
-O valor do capacitor importa para os dois lados. Com 10 µF, o motor não tem força para partir com a carga e só zumbe, como com um capacitor fraco. Com 50 µF, ele parte mais depressa, mas girando puxa 4,4 A, quase cinco vezes o normal, e em uns dois minutos o protetor térmico abre. Capacitor não é "quanto mais, melhor": o certo é o valor da placa ou da etiqueta do capacitor original.
+O valor do capacitor importa para os dois lados. Com 10 µF, o motor não tem força para partir com a carga e só zumbe, como com um capacitor fraco. Com 50 µF, ele parte mais depressa, mas girando puxa 4,4 A, quase cinco vezes o normal, e em uns dois minutos o protetor térmico abre.
+
+<Callout type="dica" title="Capacitor não é “quanto mais, melhor”">
+O certo é o valor da placa do motor ou da etiqueta do capacitor original. Menor, o motor não parte; maior, ele esquenta girando.
+</Callout>
 
 ## Exemplo resolvido: a tensão no capacitor
 
-Na simulação, com o motor girando, a corrente no capacitor de 25 µF é de cerca de 2,0 A. Qual é a tensão nele? A oposição do capacitor à corrente alternada, a reatância, vale:
+**Dados:** o motor da simulação, girando em 127 V e 60 Hz, com o capacitor de 25 µF. A corrente no capacitor é de cerca de 2,0 A. Qual é a tensão nele?
+
+<Steps>
+  <Step title="A reatância do capacitor">
+
+A oposição do capacitor à corrente alternada, a <Term id="reatancia">reatância</Term>, vale:
 
 $$
-X_C = \frac{1}{2\pi f C} = \frac{1}{2\pi \times 60 \times 25 \times 10^{-6}} \approx 106\,\Omega
+\begin{aligned}
+X_C &= \frac{1}{2\pi f C} \\
+&= \frac{1}{2\pi \times 60 \times 25 \times 10^{-6}} \\
+&\approx 106\,\Omega
+\end{aligned}
 $$
 
-A tensão eficaz no capacitor é a corrente vezes a reatância:
+  </Step>
+  <Step title="A tensão eficaz no capacitor">
 
 $$
-V_C = I \cdot X_C = 2{,}0\,\text{A} \times 106\,\Omega \approx 212\,\text{V}
+\begin{aligned}
+V_C &= I \cdot X_C = 2{,}0\,\text{A} \times 106\,\Omega \\
+&\approx 212\,\text{V}
+\end{aligned}
 $$
 
-Mais que os 127 V da rede! As tensões no enrolamento auxiliar e no capacitor estão defasadas, e cada uma pode passar da tensão da rede. É por isso que os capacitores de motores de 127 V são de 250 VCA, e os de motores de 220 V, de 380 a 450 VCA. Na troca, use os mesmos µF e uma tensão em VCA igual ou maior que a do original.
+  </Step>
+  <Step title="Confira: faz sentido passar dos 127 V?">
+    O simulador chega ao mesmo resultado: uns 214 V no capacitor, com o motor girando. E faz sentido passar dos 127 V da rede: as tensões no enrolamento auxiliar e no capacitor estão defasadas, e cada uma pode passar da tensão da rede (a soma delas é de fasores, não de números). É por isso que os capacitores de motores de 127 V são de 250 VCA, e os de motores de 220 V, de 380 a 450 VCA. Na troca, use os mesmos µF e uma tensão em VCA igual ou maior que a do original.
+  </Step>
+</Steps>
 
 ## Invertendo o sentido
 
@@ -108,7 +136,7 @@ Nos motores de **bomba**, de **compressor** e de máquinas de bancada, o auxilia
 
 ## Identificando os fios com o multímetro
 
-Um motor de três fios tirado do lugar, com as cores apagadas, pode ser identificado com o <Term id="multimetro">multímetro</Term> na escala de resistência, com o motor desligado da rede e o capacitor desligado e descarregado. Meça os três pares de fios.
+Um motor de três fios tirado do lugar, com as cores apagadas, pode ser identificado com o <Term id="multimetro">multímetro</Term> na escala de resistência. Na Figura 2, a maior leitura (32 Ω) é entre A e B, então C é o comum; de C, 12 Ω vai ao principal e 20 Ω ao auxiliar.
 
 <Figure
   caption="Figura 2. Os três pares de fios de um motor monofásico de três fios. A maior leitura é a dos dois enrolamentos em série, e o fio que ficou de fora é o comum. A partir do comum, a menor leitura é o enrolamento principal."
@@ -118,9 +146,20 @@ Um motor de três fios tirado do lugar, com as cores apagadas, pode ser identifi
   <WireIdentification />
 </Figure>
 
-1. **A maior leitura** é entre as duas pontas livres, com os dois enrolamentos em série. O fio que não entrou nessa medida é o **comum**.
-2. **Do comum para os outros dois**, a menor leitura é o enrolamento **principal** (fio mais grosso, menos voltas) e a maior é o **auxiliar**.
-3. **Confira a soma:** as duas leituras a partir do comum somadas dão a maior. Se não derem, há mau contato, um fio rompido ou um protetor térmico aberto no caminho.
+<Steps>
+  <Step title="Desligue e descarregue">
+    Tire o motor da rede (plugue fora ou disjuntor desligado, com a ausência de tensão confirmada). Solte o capacitor e descarregue-o, como explicado em "Erros comuns e segurança", logo abaixo.
+  </Step>
+  <Step title="Ache a maior leitura">
+    Com o multímetro em Ω, meça os três pares. A maior leitura é entre as duas pontas livres, com os dois enrolamentos em série. O fio que não entrou nessa medida é o **comum**.
+  </Step>
+  <Step title="Separe principal e auxiliar">
+    Do comum para os outros dois fios, a menor leitura é o enrolamento **principal** (fio mais grosso, menos voltas) e a maior é o **auxiliar**.
+  </Step>
+  <Step title="Confira a soma">
+    As duas leituras a partir do comum somadas dão a maior. Se não derem, há mau contato, um fio rompido ou um protetor térmico aberto no caminho.
+  </Step>
+</Steps>
 
 Nos motores de portão, os enrolamentos são iguais e as duas leituras a partir do comum dão quase o mesmo valor. Aí qualquer um pode ser ABRE ou FECHA, e o sentido certo se acerta trocando os dois fios na central. A aula <LinkAula id="m16-portao/02-o-motor-do-portao" /> tem um exercício interativo de medir os fios.
 

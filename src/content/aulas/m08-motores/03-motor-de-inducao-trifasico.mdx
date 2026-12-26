@@ -25,13 +25,13 @@ import TerminalBox from '../../../lessons/m08/figures/TerminalBox.astro';
 import { TORQUE_CURVES } from '../../../lessons/m08/curva-torque';
 import { getPoster } from '../../../three/catalog';
 
-A bomba que enche a caixa d'água do prédio, o compressor da oficina, a esteira do supermercado e o exaustor da cozinha industrial têm quase sempre o mesmo motor: uma carcaça de ferro com aletas, um ventilador atrás, uma caixa de ligação em cima e três fios de fase. Ele não tem escovas nem comutador, e não há fio nenhum chegando à parte que gira. Mesmo assim, liga direto na rede e trabalha por décadas com pouca manutenção. Como um motor gira se ninguém leva corrente até o rotor? A resposta é um campo magnético que gira sozinho.
+A bomba que enche a caixa d'água do prédio, o compressor da oficina, a esteira do supermercado e o exaustor da cozinha industrial quase sempre usam o mesmo motor: carcaça de ferro com aletas, ventilador atrás, caixa de ligação em cima e três fios de fase. Ele não tem escovas, e nenhum fio chega à parte que gira, mas liga direto na rede e trabalha por décadas. Como um motor gira se ninguém leva corrente até o rotor? A resposta é um campo magnético que gira sozinho.
 
 ## Três bobinas, três fases
 
 Na rede trifásica (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />), as três fases têm a mesma tensão e a mesma frequência, mas atingem o pico em momentos diferentes, separadas por um terço de ciclo, ou 120°. Primeiro L1, depois L2, depois L3, e de novo L1.
 
-O <Term id="estator">estator</Term> do motor trifásico tem três <Term id="enrolamento">enrolamentos</Term> iguais, montados nas ranhuras do núcleo com os eixos a 120° um do outro, e cada um ligado a uma fase. Cada bobina sozinha cria um campo que só pulsa: cresce, diminui, inverte e volta, sempre na mesma direção. Mas as três juntas fazem uma coisa diferente.
+O <Term id="estator">estator</Term> do motor trifásico tem três <Term id="enrolamento">enrolamentos</Term> iguais, montados nas ranhuras do núcleo com os eixos a 120° um do outro, e cada um ligado a uma fase. Cada bobina sozinha cria um campo que só pulsa: cresce, diminui, inverte e volta, sempre na mesma direção. As três juntas fazem outra coisa, que você vai ver na figura interativa abaixo.
 
 ## O campo girante
 
@@ -42,11 +42,11 @@ O <Term id="estator">estator</Term> do motor trifásico tem três <Term id="enro
 3. Escolha **L2 e L3 trocadas** e ponha para girar de novo.
 4. Escolha **Faltando a fase L3**. O que a seta grossa faz agora?
 
-Em cada instante, as três setas finas têm tamanhos diferentes, e algumas apontam para trás (corrente negativa). A soma, a seta grossa, tem sempre o mesmo tamanho: 1,5 vez o campo de uma bobina sozinha. E ela vai apontando para a bobina que está no pico, uma depois da outra. Esse é o <Term id="campo-girante">campo girante</Term>: um campo de tamanho constante que dá uma volta a cada ciclo da rede, sem nenhuma peça se mexendo. Trocando duas fases, a ordem dos picos se inverte e o campo gira para o outro lado. Sem uma das fases, ele só cresce e encolhe sobre uma linha, e não gira mais.
+**O que você deve ver:** em cada instante, as três setas finas têm tamanhos diferentes, e algumas apontam para trás (corrente negativa). A soma, a seta grossa, tem sempre o mesmo tamanho: 1,5 vez o campo máximo de uma bobina sozinha. E ela vai apontando para a bobina que está no pico, uma depois da outra. Esse é o <Term id="campo-girante">campo girante</Term>: um campo de tamanho constante que dá uma volta a cada ciclo da rede, sem nenhuma peça se mexendo. Trocando duas fases, a ordem dos picos se inverte e o campo gira para o outro lado. Sem uma das fases, ele só cresce e encolhe sobre uma linha, e não gira mais.
 
 ### A velocidade do campo
 
-Com três bobinas, cada uma dividida em duas metades frente a frente, como no modelo acima, o estator tem um polo norte e um polo sul: são 2 polos, e o campo dá uma volta por ciclo. Em 60 Hz, 60 voltas por segundo, ou 3.600 rpm. Se o estator tiver o dobro de bobinas, distribuídas em volta, forma 4 polos, e o campo anda só meia volta por ciclo. A velocidade do campo é a <Term id="velocidade-sincrona">velocidade síncrona</Term>:
+Na figura interativa, cada bobina tem duas metades frente a frente, e o estator forma um polo norte e um polo sul: são 2 polos, e o campo dá uma volta por ciclo. Em 60 Hz, são 60 voltas por segundo, ou 3.600 rpm. Com o dobro de bobinas em volta, o estator forma 4 polos, e o campo anda só meia volta por ciclo. A velocidade do campo é a <Term id="velocidade-sincrona">velocidade síncrona</Term>:
 
 $$
 n_s = \frac{120 \cdot f}{p}
@@ -54,12 +54,12 @@ $$
 
 em que $n_s$ é a velocidade síncrona em rpm, $f$ é a frequência da rede em hertz e $p$ é o número de polos. O 120 junta os 60 segundos de um minuto com os dois polos de cada par. Em 60 Hz:
 
-| Polos | Velocidade síncrona | Rotação típica com carga | Onde aparece |
+| Polos | Síncrona | Com carga (típico) | Onde aparece |
 | --- | --- | --- | --- |
-| 2 | 3.600 rpm | perto de 3.450 rpm | bombas centrífugas, esmeril |
-| 4 | 1.800 rpm | perto de 1.720 rpm | o mais comum: compressor, esteira, ventilador |
-| 6 | 1.200 rpm | perto de 1.150 rpm | máquinas mais lentas |
-| 8 | 900 rpm | perto de 860 rpm | exaustores grandes, máquinas lentas |
+| 2 | 3.600 rpm | 3.450 rpm | bombas, esmeril |
+| 4 | 1.800 rpm | 1.720 rpm | o mais comum: compressor, esteira |
+| 6 | 1.200 rpm | 1.150 rpm | máquinas mais lentas |
+| 8 | 900 rpm | 860 rpm | exaustores grandes |
 
 ## O rotor gaiola de esquilo
 
@@ -67,17 +67,23 @@ O rotor da maioria dos motores trifásicos é uma <Term id="gaiola-de-esquilo">g
 
 <Model3D part="induction-motor" props={{ phases: 'trifasico', rpm: 300 }} cutaway annotations />
 
-O campo girante passa varrendo as barras. Pela lei de Faraday (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />), um campo que se move em relação a um condutor induz uma tensão nele, e como as barras estão em curto, aparecem correntes fortes na gaiola. Corrente dentro de campo magnético sofre força, como você viu no motor CC (aula <LinkAula id="m08-motores/01-motor-cc" />), e essa força arrasta o rotor junto com o campo. Pela lei de Lenz, o rotor tenta acompanhar o campo para diminuir a variação que o empurra. Por isso esse motor se chama <Term id="motor-de-inducao">motor de indução</Term>: a corrente do rotor é induzida, e não levada por fios.
+No modelo em corte, encontre as barras da gaiola e os anéis das pontas. Repare que nenhum fio vai do estator (as bobinas de cobre por fora) até o rotor.
+
+O campo girante varre as barras. Pela lei de Faraday (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />), um campo que se move em relação a um condutor induz tensão nele. Como as barras estão em curto, aparecem correntes fortes na gaiola. E corrente dentro de campo sofre força, como no motor CC (aula <LinkAula id="m08-motores/01-motor-cc" />): essa força arrasta o rotor junto com o campo. Por isso esse motor se chama <Term id="motor-de-inducao">motor de indução</Term>: a corrente do rotor é induzida, e não levada por fios.
 
 ### O escorregamento
 
-O rotor nunca alcança o campo. Se girasse na velocidade síncrona, as barras andariam junto com o campo, nada mudaria para elas, não haveria tensão induzida, nem corrente, nem força. Então ele gira um pouco mais devagar, só o bastante para as barras serem varridas e criarem o torque que a carga pede. Essa diferença é o <Term id="escorregamento">escorregamento</Term>:
+O rotor nunca alcança o campo. Se girasse na velocidade síncrona, as barras andariam junto com o campo e nada mudaria para elas: sem variação, não há tensão induzida, nem corrente, nem força. Então ele gira um pouco mais devagar, só o bastante para as barras serem varridas e criarem o torque que a carga pede. Essa diferença é o <Term id="escorregamento">escorregamento</Term>:
 
 $$
 s = \frac{n_s - n}{n_s}
 $$
 
-em que $s$ é o escorregamento (uma fração, que costuma ser dita em %), $n_s$ é a velocidade síncrona e $n$ é a rotação do rotor. Num motor pequeno de 4 polos que gira a 1.720 rpm, $s = (1.800 - 1.720) \div 1.800 \approx 4{,}4\,\%$. Sem carga, o escorregamento fica abaixo de 1 %; com carga, sobe para alguns por cento, e a corrente sobe junto. O motor se ajusta à carga girando um pouquinho mais devagar.
+em que $s$ é o escorregamento (uma fração, que costuma ser dita em %), $n_s$ é a velocidade síncrona e $n$ é a rotação do rotor. Num motor pequeno de 4 polos que gira a 1.720 rpm, $s = (1.800 - 1.720) \div 1.800 \approx 4{,}4\,\%$. Sem carga, o escorregamento fica abaixo de 1 %; com carga, sobe para alguns por cento, e a corrente sobe junto.
+
+<Callout type="dica" title="Escorregamento é o jeito do motor pedir mais força">
+Mais carga, um pouco menos de rotação, mais corrente na gaiola, mais torque. É a autorregulação do motor CC da aula 8.1, mas aqui a rotação cai só poucos por cento.
+</Callout>
 
 ## Torque, rotação e a corrente de partida
 
@@ -87,9 +93,15 @@ em que $s$ é o escorregamento (uma fração, que costuma ser dita em %), $n_s$ 
   title="torque do motor de 1 CV conforme a rotação, em porcentagem da velocidade síncrona (1.800 rpm), em triângulo e em estrela"
 />
 
-O gráfico é a curva do motor da simulação desta aula, de 1 CV e 4 polos. Parado (0 %), em triângulo, ele faz perto de 12 N·m, quase três vezes o torque nominal de 4,15 N·m, a linha reta. Conforme acelera, o torque sobe até um máximo e depois despenca perto da velocidade síncrona (100 %), onde vai a zero. O motor se firma onde a curva dele cruza a da carga: com a carga nominal, perto de 96 %, ou 1.720 rpm.
+O gráfico é a curva do motor da simulação desta aula, de 1 CV e 4 polos. Leia da esquerda para a direita:
 
-Na partida, o rotor parado é varrido pelo campo na velocidade máxima, como um transformador com o secundário em curto. A <Term id="corrente-de-partida">corrente de partida</Term> fica de 6 a 8 vezes a nominal, durante o tempo que o motor leva para acelerar: uma fração de segundo num motor solto, alguns segundos numa bomba ou num ventilador grande. É esse pico que pisca as lâmpadas quando um motor grande liga, e é por causa dele que o disjuntor de um motor tem curva C ou D, que aguenta picos curtos (aula <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" />).
+- **Parado (0 %)**, em triângulo, ele faz perto de 12 N·m, quase três vezes o torque nominal de 4,15 N·m (a linha reta).
+- **Acelerando**, o torque sobe até um máximo e depois despenca.
+- **Na velocidade síncrona (100 %)**, o torque vai a zero.
+
+O motor se firma onde a curva dele cruza a da carga: com a carga nominal, perto de 96 %, ou 1.720 rpm. Em estrela, a curva inteira cai para um terço.
+
+Na partida, o rotor parado é varrido pelo campo na velocidade máxima, como um transformador com o secundário em curto. A <Term id="corrente-de-partida">corrente de partida</Term> fica, tipicamente, de 6 a 8 vezes a nominal enquanto o motor acelera: uma fração de segundo num motor solto, alguns segundos numa bomba ou num ventilador grande. É esse pico que pisca as lâmpadas quando um motor grande liga, e é por causa dele que o disjuntor de um motor tem curva C ou D, que aguenta picos curtos (aula <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" />).
 
 ## A placa do motor
 
@@ -102,17 +114,17 @@ Na partida, o rotor parado é varrido pelo campo na velocidade máxima, como um 
 
 A placa diz tudo o que você precisa para ligar e proteger o motor:
 
-- **CV e kW:** a potência **mecânica** que o motor entrega no eixo, e não a que ele puxa da rede. 1 CV vale 735,5 W; a placa arredonda para 0,75 kW. Mais sobre CV e W na aula <LinkAula id="m08-motores/06-redutores-torque-e-potencia" />.
-- **V 220/380 e A 3,02/1,75:** cada enrolamento é feito para 220 V. O motor liga em triângulo numa rede de 220 V entre fases e em estrela numa rede de 380 V, e a corrente de linha em cada caso é a que vem embaixo da tensão.
-- **rpm 1.720:** a rotação com a carga nominal. Com 60 Hz, ela entrega o número de polos: a velocidade síncrona logo acima de 1.720 é 1.800 rpm, então são 4 polos.
-- **η e cos φ:** o rendimento (quanto da potência elétrica vira mecânica) e o fator de potência (aula <LinkAula id="m06-corrente-alternada/05-potencia-e-fator-de-potencia" />).
+- **CV e kW:** a potência **mecânica** no eixo, e não a que o motor puxa da rede. 1 CV vale 735,5 W, arredondado para 0,75 kW (mais na aula <LinkAula id="m08-motores/06-redutores-torque-e-potencia" />).
+- **V 220/380 e A 3,02/1,75:** cada enrolamento é feito para 220 V. Em rede de 220 V entre fases, liga em triângulo e puxa 3,02 A; em rede de 380 V, liga em estrela e puxa 1,75 A.
+- **rpm 1.720:** a rotação com a carga nominal. Ela entrega o número de polos: a velocidade síncrona logo acima de 1.720 rpm, em 60 Hz, é 1.800 rpm, então são 4 polos.
+- **η e cos φ:** o rendimento (quanto da potência elétrica vira mecânica) e o <Term id="fator-de-potencia">fator de potência</Term> (aula <LinkAula id="m06-corrente-alternada/05-potencia-e-fator-de-potencia" />).
 - **Ip/In 6,8:** a corrente de partida é 6,8 vezes a nominal.
-- **FS 1,15:** o fator de serviço. O motor aguenta trabalhar com até 15 % a mais de carga, sem passar da temperatura da isolação.
+- **FS 1,15:** o fator de serviço. O motor aguenta até 15 % a mais de carga sem passar da temperatura da isolação.
 - **Isol. F, IP 55, Regime S1:** a classe da isolação (F aguenta até 155 °C no enrolamento), a proteção contra poeira e jatos d'água, e o regime contínuo (pode ficar ligado o dia todo).
 
 ## Estrela e triângulo na caixa de ligação
 
-Os três enrolamentos têm as duas pontas soltas na caixa de ligação, num total de seis bornes. Na numeração mais comum no Brasil, o enrolamento de L1 vai do borne 1 ao 4, o de L2 do 2 ao 5 e o de L3 do 3 ao 6, com os bornes montados em duas fileiras: 6, 4, 5 em cima e 1, 2, 3 embaixo. Assim, com plaquinhas de metal, as **pontes**, você escolhe a ligação sem trocar fio nenhum.
+Os três enrolamentos têm as duas pontas soltas na caixa de ligação: seis <Term id="borne">bornes</Term> (os conectores de parafuso). Na numeração mais comum no Brasil, um enrolamento vai do borne 1 ao 4, outro do 2 ao 5 e o terceiro do 3 ao 6. Os bornes ficam em duas fileiras: 6, 4, 5 em cima e 1, 2, 3 embaixo. Com plaquinhas de metal, as **pontes**, você escolhe a ligação sem trocar fio nenhum.
 
 <Figure
   caption="Figura 2. Os seis bornes de um motor 220/380 V, com as pontes de cada ligação. As fases sempre chegam em 1, 2 e 3. Embaixo, a mesma ligação desenhada como esquema."
@@ -122,14 +134,19 @@ Os três enrolamentos têm as duas pontas soltas na caixa de ligação, num tota
   <TerminalBox />
 </Figure>
 
-- Na <Term id="ligacao-triangulo">ligação triângulo</Term> (Δ), cada enrolamento fica entre duas fases e recebe a tensão de linha. Num motor 220/380 V, é a ligação para a rede de 220 V entre fases. A corrente de linha é $\sqrt{3}$ vezes a corrente de cada enrolamento.
+- Na <Term id="ligacao-triangulo">ligação triângulo</Term> (Δ), cada enrolamento fica entre duas fases e recebe a tensão de linha. A corrente de linha é $\sqrt{3}$ vezes a de cada enrolamento.
 - Na <Term id="ligacao-estrela">ligação estrela</Term> (Y), as pontas 4, 5 e 6 são unidas num ponto só, e cada enrolamento fica entre uma fase e esse ponto. Ele recebe a tensão de linha dividida por $\sqrt{3}$: em 380 V, $380 \div \sqrt{3} \approx 220\,\text{V}$, a tensão certa do enrolamento.
 
-No Brasil há redes de 127/220 V (127 V entre fase e neutro, 220 V entre fases) e de 220/380 V, conforme a região e a concessionária. Por isso o mesmo motor 220/380 V serve nas duas: em triângulo na primeira, em estrela na segunda. Ligar em triângulo numa rede de 380 V põe 380 V em enrolamentos de 220 V, e o motor queima em minutos. Ligar em estrela numa rede de 220 V põe só 127 V em cada enrolamento: o motor fica fraco, com um terço do torque, e com carga ele não parte ou esquenta.
+No Brasil há redes de 127/220 V (127 V entre fase e neutro, 220 V entre fases) e de 220/380 V, conforme a região e a concessionária. O mesmo motor 220/380 V serve nas duas: em triângulo na primeira, em estrela na segunda.
+
+| Rede (entre fases) | Ligação certa | Se errar |
+| --- | --- | --- |
+| 220 V | Triângulo | Em estrela, 127 V por enrolamento: motor fraco, com um terço do torque |
+| 380 V | Estrela | Em triângulo, 380 V em enrolamentos de 220 V: queima em minutos |
 
 ## Explore: o motor em estrela e em triângulo
 
-A simulação tem uma rede trifásica de 127/220 V alimentando o motor de 1 CV da placa, com uma carga no eixo. A inércia é a de uma bomba ou de um ventilador, então a partida em triângulo dura menos de um segundo. Os amperímetros mostram a corrente de cada linha. Clique no motor para ver a rotação, o torque e a temperatura.
+A simulação tem uma rede trifásica de 127/220 V alimentando o motor de 1 CV da placa, com uma carga no eixo, de inércia parecida com a de uma bomba. Os amperímetros mostram a corrente de cada linha. Clique no motor para ver a rotação, o torque e a temperatura.
 
 <Simulation circuit="m08/estrela-triangulo" instruments={['multimetro']} />
 
@@ -139,77 +156,102 @@ A simulação tem uma rede trifásica de 127/220 V alimentando o motor de 1 CV d
 4. Ainda em estrela, suba a carga para 4,25 N·m, um pouco acima da nominal, e reinicie. O motor parte?
 5. Volte para triângulo, com a carga em 2 N·m, e com o motor girando desligue **Fase L3 ligada**. Depois reinicie com a fase L3 desligada.
 
-Em triângulo, a partida puxa perto de 19 A por linha, e menos de um segundo depois a corrente cai para 1,9 A, com o motor a 1.764 rpm. Passando para estrela com ele girando, a rotação cai para uns 1.680 rpm e a corrente para 1,3 A: cada enrolamento tem agora 127 V, e o motor fraco precisa escorregar mais para dar o mesmo torque. Partindo em estrela, a corrente de partida é de 6,4 A, um terço da de triângulo, e o motor leva uns três segundos para acelerar. Com 4,25 N·m em estrela, ele nem sai do lugar: o torque de partida em estrela, perto de 4 N·m, é menor que a carga. Em triângulo, a mesma carga roda a 1.722 rpm com 2,9 A.
+**O que você deve ver:**
 
-Sem a fase L3, o motor que já girava continua girando, a 1.755 rpm, mas a corrente em L1 e L2 sobe para 3,3 A, quase o dobro, e o motor esquenta mais. Parado, ele não parte: só ronca, com 16,6 A nas duas linhas que sobraram. Em uns 30 segundos o simulador avisa que o enrolamento passou de 155 °C, e pouco depois o motor queima.
+- **Triângulo:** a partida puxa perto de 19 A por linha. Menos de um segundo depois, a corrente cai para 1,9 A, com o motor a 1.764 rpm.
+- **Estrela, com o motor girando:** a rotação cai para uns 1.680 rpm e a corrente para 1,3 A. Cada enrolamento tem agora 127 V, e o motor fraco precisa escorregar mais para dar o mesmo torque.
+- **Partida em estrela:** 6,4 A, um terço da de triângulo, e o motor leva uns três segundos para acelerar.
+- **Estrela com 4,25 N·m:** o motor nem sai do lugar, porque o torque de partida em estrela, perto de 4 N·m, é menor que a carga. Em triângulo, a mesma carga roda a 1.722 rpm com 2,9 A.
+- **Sem a fase L3, girando:** o motor continua, a 1.755 rpm, mas a corrente em L1 e L2 sobe para 3,3 A, quase o dobro, e ele esquenta.
+- **Sem a fase L3, parado:** não parte. Só ronca, com 16,6 A nas duas linhas que sobraram. Em uns 30 segundos o simulador avisa que o enrolamento passou de 155 °C, e pouco depois o motor queima.
 
 ## Exemplo resolvido: os números da placa
 
-Com a placa da Figura 1, um motor de 1 CV, 4 polos, 220/380 V, ligado em triângulo numa rede de 220 V:
+**Dados** (placa da Figura 1): 1 CV (750 W no eixo), 4 polos, 1.720 rpm, 220/380 V, 3,02 A em 220 V, cos φ 0,79, Ip/In 6,8. O motor está em triângulo, numa rede de 220 V entre fases.
 
-**Velocidade síncrona e escorregamento.**
-
-$$
-n_s = \frac{120 \times 60}{4} = 1.800\,\text{rpm} \qquad s = \frac{1.800 - 1.720}{1.800} \approx 0{,}044 = 4{,}4\,\%
-$$
-
-**Potência que ele puxa da rede.** Na rede trifásica, a potência ativa é $P = \sqrt{3} \cdot V \cdot I \cdot \cos\varphi$, com a tensão e a corrente de linha:
+<Steps>
+  <Step title="Velocidade síncrona e escorregamento">
 
 $$
-P = 1{,}732 \times 220 \times 3{,}02 \times 0{,}79 \approx 909\,\text{W}
+\begin{aligned}
+n_s &= \frac{120 \times 60}{4} = 1.800\,\text{rpm} \\
+s &= \frac{1.800 - 1.720}{1.800} \approx 0{,}044 \\
+&= 4{,}4\,\%
+\end{aligned}
 $$
 
-O rendimento confere com a placa: $\eta = 750 \div 909 \approx 0{,}825 = 82{,}5\,\%$. Os 159 W que sobram viram calor nos enrolamentos, no rotor, no ferro e no atrito, e o ventilador do próprio motor joga esse calor fora pelas aletas.
+  </Step>
+  <Step title="Potência que ele puxa da rede">
 
-**Torque nominal.** Torque é potência dividida pela velocidade em rad/s:
+Na rede trifásica, a potência ativa é $P = \sqrt{3} \cdot V \cdot I \cdot \cos\varphi$, com a tensão e a corrente de linha:
 
 $$
-\omega = \frac{2\pi \times 1.720}{60} \approx 180{,}1\,\text{rad/s} \qquad T = \frac{P}{\omega} = \frac{750}{180{,}1} \approx 4{,}16\,\text{N·m}
+\begin{aligned}
+P &= 1{,}732 \times 220 \times 3{,}02 \times 0{,}79 \\
+&\approx 909\,\text{W}
+\end{aligned}
 $$
 
-**Corrente de partida.** Em partida direta, $6{,}8 \times 3{,}02 \approx 20{,}5\,\text{A}$ por linha, perto do que a simulação mostra. Com partida estrela-triângulo, um terço disso, uns 6,8 A.
+  </Step>
+  <Step title="Confira o rendimento">
+    $\eta = 750 \div 909 \approx 0{,}825 = 82{,}5\,\%$, o mesmo da placa. Os 159 W que sobram viram calor, e o ventilador do próprio motor joga esse calor fora pelas aletas.
+  </Step>
+  <Step title="Torque nominal">
+
+Torque é potência dividida pela velocidade em rad/s:
+
+$$
+\begin{aligned}
+\omega &= \frac{2\pi \times 1.720}{60} \approx 180{,}1\,\text{rad/s} \\
+T &= \frac{P}{\omega} = \frac{750\,\text{W}}{180{,}1\,\text{rad/s}} \approx 4{,}16\,\text{N·m}
+\end{aligned}
+$$
+
+  </Step>
+  <Step title="Corrente de partida">
+    Em partida direta, $6{,}8 \times 3{,}02 \approx 20{,}5\,\text{A}$ por linha, perto dos 19 A da simulação. Com partida estrela-triângulo, um terço disso: uns 6,8 A.
+  </Step>
+</Steps>
 
 ## Partida estrela-triângulo, soft-starter e inversor
 
-Num motor pequeno, o pico de partida não incomoda. Num motor de 20 CV em 220 V, a corrente de partida passa de 300 A, derruba a tensão da rede vizinha e pode fazer disjuntores desarmarem. As concessionárias limitam a potência de motores com partida direta, e acima disso é preciso reduzir o pico.
+Num motor pequeno, o pico de partida não incomoda. Num motor de 20 CV em 220 V, a corrente de partida passa de 300 A, derruba a tensão da vizinhança e pode desarmar disjuntores. Por isso as concessionárias limitam a potência dos motores com partida direta; acima do limite, é preciso reduzir o pico. Há três caminhos:
 
-A <Term id="partida-estrela-triangulo">partida estrela-triângulo</Term> liga o motor em estrela, com um terço da corrente, e passa para triângulo quando ele chega perto da rotação de trabalho. São três <Term id="contator">contatores</Term> (aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />): um que leva as fases aos bornes 1, 2 e 3, um que fecha a estrela unindo 4, 5 e 6, e um que fecha o triângulo. Um temporizador troca a estrela pelo triângulo depois de alguns segundos, e os dois nunca podem fechar juntos, o que pede intertravamento. Para funcionar, a tensão de triângulo do motor tem que ser a tensão da rede: um motor 220/380 V numa rede de 220 V, ou um motor 380/660 V numa rede de 380 V. E a carga precisa partir com pouco torque, como bombas e ventiladores, porque em estrela o torque também cai para um terço.
-
-O **soft-starter** faz a mesma coisa com tiristores, subindo a tensão aos poucos durante a partida. E o <Term id="inversor-de-frequencia">inversor de frequência</Term> vai além: ele retifica a rede e cria, com transistores e PWM (aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />), uma nova rede trifásica de frequência ajustável. Como a velocidade síncrona é $120 f / p$, mudar a frequência muda a velocidade do motor. O inversor parte o motor com frequência baixa, sem pico de corrente, controla a velocidade, freia e inverte o sentido. É assim que funcionam os portões rápidos com motor trifásico, os elevadores modernos e as bombas de velocidade variável. Para o motor não saturar, o inversor baixa a tensão junto com a frequência, mantendo a relação tensão/frequência (V/f) quase constante.
-
-Muitos inversores pequenos funcionam com entrada monofásica de 220 V e saída trifásica de 220 V: um jeito comum de usar um motor trifásico onde só há rede monofásica.
+- A <Term id="partida-estrela-triangulo">partida estrela-triângulo</Term> liga o motor em estrela, com um terço da corrente, e passa para triângulo quando ele chega perto da rotação de trabalho. São três <Term id="contator">contatores</Term> (aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />): um leva as fases aos bornes 1, 2 e 3, outro fecha a estrela unindo 4, 5 e 6, e o terceiro fecha o triângulo. Um temporizador faz a troca depois de alguns segundos, e os contatores de estrela e de triângulo têm intertravamento para nunca fecharem juntos. Ela exige que a tensão de triângulo do motor seja a da rede (um motor 220/380 V em rede de 220 V) e uma carga que parta leve, como bomba ou ventilador, porque em estrela o torque também cai para um terço.
+- O **soft-starter** sobe a tensão aos poucos durante a partida, com tiristores.
+- O <Term id="inversor-de-frequencia">inversor de frequência</Term> vai além: retifica a rede e cria, com transistores e PWM (aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />), uma nova rede trifásica de frequência ajustável. Como $n_s = 120 f / p$, mudar a frequência muda a velocidade. Ele parte o motor sem pico, controla a velocidade, freia e inverte o sentido, e baixa a tensão junto com a frequência para o motor não saturar. É o que há nos portões rápidos, nos elevadores modernos e nas bombas de velocidade variável. Muitos inversores pequenos aceitam entrada monofásica de 220 V e dão saída trifásica de 220 V: um jeito comum de usar motor trifásico onde só há rede monofásica.
 
 ## Invertendo o sentido
 
-Trocar **duas** fases quaisquer inverte a ordem em que as bobinas atingem o pico, e o campo gira para o outro lado, como no item 3 do campo girante. Trocar as três de lugar em rodízio (L1 no lugar de L2, L2 no de L3 e L3 no de L1) não muda nada: a ordem continua a mesma.
+Trocar **duas** fases quaisquer inverte a ordem dos picos, e o campo gira para o outro lado, como no item 3 do campo girante. Trocar as três em rodízio não muda nada: a ordem continua a mesma.
 
-Para um motor que gira para os dois lados, como o de um portão industrial ou de uma ponte rolante, o painel tem dois contatores, um para cada sentido, e o segundo troca duas fases. Eles nunca podem fechar juntos, porque isso põe duas fases em curto: daí o <Term id="intertravamento">intertravamento</Term> elétrico e o mecânico.
+Num motor que gira para os dois lados, como o de um portão industrial, o painel tem dois contatores, um por sentido, e o segundo troca duas fases. Fechados juntos, eles poriam duas fases em curto: daí o <Term id="intertravamento">intertravamento</Term> elétrico e mecânico entre eles.
 
 <RealCase title="A bomba que passou a girar ao contrário">
 
-Num condomínio, a concessionária troca o padrão de entrada, ou um eletricista mexe no quadro, e a bomba de recalque passa a encher a caixa d'água devagar. O motor liga, não faz barulho estranho, a corrente parece normal, mas a água quase não sobe. A causa é a sequência de fases: duas fases foram trocadas na nova ligação, e a bomba centrífuga, girando ao contrário, ainda empurra um pouco de água, só que muito menos.
+Num condomínio, a concessionária troca o padrão de entrada, e a bomba de recalque passa a encher a caixa d'água devagar. O motor liga, não faz barulho estranho, a corrente parece normal, mas a água quase não sobe. Duas fases foram trocadas na nova ligação, e a bomba centrífuga, girando ao contrário, ainda empurra um pouco de água, só que muito menos.
 
-Antes de desligar a bomba de vez, olhe a seta na carcaça da bomba, que indica o sentido certo, e veja para onde gira o ventilador do motor, pela grade da tampa traseira, no instante em que ele desliga e desacelera. O conserto é trocar duas fases na saída do contator da bomba, com o painel desligado. Um **sequencímetro**, o indicador de sequência de fases, mostra a sequência da rede antes de ligar o motor, e alguns painéis têm um relé de sequência de fases que não deixa o motor ligar com a sequência trocada.
+Para confirmar, compare a seta na carcaça da bomba com o giro do ventilador do motor, visto pela grade traseira, no instante em que ele desliga e desacelera. O conserto, feito por um eletricista, é trocar duas fases na saída do contator, com o painel desligado e a ausência de tensão confirmada. Um **sequencímetro** (indicador de sequência de fases) mostra a sequência da rede antes de ligar o motor, e alguns painéis têm um relé que não deixa o motor ligar com a sequência trocada.
 
 </RealCase>
 
 ## A falta de fase
 
-A <Term id="falta-de-fase">falta de fase</Term> acontece quando uma das três fases some: um fusível que queimou, um borne frouxo, um contato do contator gasto, um fio rompido. Com duas fases, os enrolamentos que sobram ficam em série entre elas, e o campo só pulsa sobre uma linha, como no item 4 do campo girante.
+A <Term id="falta-de-fase">falta de fase</Term> acontece quando uma das três fases some: um fusível que queimou, um borne frouxo, um contato do contator gasto, um fio rompido. Com duas fases, o motor fica ligado a uma tensão só, a que existe entre elas, como um motor monofásico sem capacitor. O campo só pulsa sobre uma linha, como no item 4 do campo girante.
 
 - **Com o motor parado**, ele não parte. Fica roncando, com a corrente de partida nas duas fases que sobraram, e esquenta rápido.
-- **Com o motor girando**, ele continua girando, porque o rotor em movimento ajuda a formar o campo girante. Mas as duas fases que sobraram carregam a potência toda, com corrente bem maior, e o motor esquenta além do normal.
+- **Com o motor girando**, ele continua, porque o rotor em movimento ajuda a formar o campo girante. Mas as duas fases que sobraram carregam a potência toda, com corrente bem maior, e o motor esquenta além do normal.
 
-Nos dois casos, quem salva o motor é o <Term id="rele-de-sobrecarga">relé de sobrecarga</Term> (o relé térmico), ajustado na corrente nominal da placa. Ele desliga o contator quando a corrente fica alta por tempo demais. Muitos painéis têm também um relé de falta de fase, que desliga o motor assim que uma fase some.
+Nos dois casos, quem salva o motor é o <Term id="rele-de-sobrecarga">relé de sobrecarga</Term> (o relé térmico), ajustado na corrente nominal da placa: ele desliga o contator quando a corrente fica alta por tempo demais. Muitos painéis têm também um relé de falta de fase.
 
 ## Erros comuns e segurança
 
-- **Mexer na caixa de ligação com o motor energizado.** Desligue o disjuntor do motor, sinalize e tranque o painel, e confirme a ausência de tensão entre as três fases e de cada fase para o terra, com um instrumento testado. Em 380 V, a tensão entre fases é ainda mais perigosa que a da tomada de casa.
-- **Errar a ligação para a tensão da rede.** Leia a placa e meça a tensão entre fases antes de fechar a caixa. Triângulo em 380 V num motor 220/380 V queima o motor; estrela em 220 V deixa o motor fraco.
-- **Deixar a carcaça sem terra.** O motor tem um borne de aterramento na caixa ou na carcaça. Uma falha de isolação sem terra deixa a carcaça energizada, e quem encosta nela leva choque (aula <LinkAula id="m07-instalacoes/02-fase-neutro-e-terra" />).
-- **Ajustar o relé de sobrecarga muito acima da placa.** Ele existe para desligar antes de o enrolamento passar da temperatura da isolação. Ajustado alto demais, deixa o motor queimar.
-- **Achar que o motor queimou porque não parte.** Antes de condenar o motor, meça as três tensões entre fases no borne e a continuidade de cada enrolamento, com o motor desligado: uma fase faltando é muito mais comum que um motor queimado.
-- **Trabalhar com rede trifásica e painéis de motor sem formação.** Serviços em instalações e painéis de força pedem um profissional habilitado e os cuidados da <Term id="nr-10">NR-10</Term>. Na dúvida, chame quem tem.
+- **Mexer na caixa de ligação energizada.** Desligue o disjuntor do motor, sinalize e tranque o painel, e confirme com um instrumento testado a ausência de tensão entre as três fases e de cada fase para o terra. Em 380 V, o choque entre fases é ainda mais perigoso que o da tomada de casa.
+- **Errar a ligação para a tensão da rede.** Leia a placa e confira a tensão entre fases antes de fechar a caixa (veja a tabela da seção anterior).
+- **Deixar a carcaça sem terra.** Uma falha de isolação sem terra deixa a carcaça energizada, e quem encosta nela leva choque. Ligue o borne de aterramento (aula <LinkAula id="m07-instalacoes/02-fase-neutro-e-terra" />).
+- **Ajustar o relé de sobrecarga muito acima da placa.** Ajustado alto demais, ele deixa o enrolamento passar da temperatura da isolação, e o motor queima.
+- **Condenar o motor porque ele não parte.** Uma fase faltando é muito mais comum que um motor queimado. Quem é habilitado confere as três tensões que chegam ao motor; depois, com tudo desligado, mede a continuidade de cada enrolamento.
+- **Trabalhar em painéis de força sem formação.** Esses serviços pedem um profissional habilitado e os cuidados da <Term id="nr-10">NR-10</Term>. Na dúvida, chame quem tem.
 
 ## Exercícios
 
