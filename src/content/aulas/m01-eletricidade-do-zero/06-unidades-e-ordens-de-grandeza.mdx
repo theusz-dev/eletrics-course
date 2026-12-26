@@ -30,18 +30,18 @@ As unidades usadas no curso fazem parte do Sistema Internacional de Unidades, o 
 
 ## As unidades do curso
 
-| Grandeza | Letra na fórmula | Unidade | Símbolo | Um valor do dia a dia |
-|----------|------------------|---------|---------|-----------------------|
-| Carga | $Q$ | coulomb | C | 1 C passa por um LED de 20 mA em 50 s |
-| <Term id="corrente-eletrica">Corrente</Term> | $I$ | ampère | A | chuveiro de inverno: 25 A |
-| <Term id="tensao">Tensão</Term> | $V$ | volt | V | tomada: 127 V |
-| <Term id="resistencia-eletrica">Resistência</Term> | $R$ | ohm | Ω | resistência do chuveiro: 8,8 Ω |
-| Potência | $P$ | watt | W | lâmpada LED: 9 W |
-| Energia | $E$ | joule (ou kWh) | J | levantar 100 g a 1 m de altura: cerca de 1 J |
-| <Term id="frequencia">Frequência</Term> | $f$ | hertz | Hz | rede elétrica brasileira: 60 Hz |
-| Capacitância | $C$ | farad | F | capacitor do motor do portão: dezenas de µF |
-| Indutância | $L$ | henry | H | bobina de um filtro: alguns mH |
-| Tempo | $t$ | segundo | s | um banho: 600 s |
+| Grandeza (letra) | Unidade (símbolo) | Um valor do dia a dia |
+|------------------|-------------------|-----------------------|
+| <Term id="carga-eletrica">Carga</Term> ($Q$) | coulomb (C) | 1 C passa por um LED de 20 mA em 50 s |
+| <Term id="corrente-eletrica">Corrente</Term> ($I$) | ampère (A) | chuveiro de inverno: 25 A |
+| <Term id="tensao">Tensão</Term> ($V$) | volt (V) | tomada: 127 V |
+| <Term id="resistencia-eletrica">Resistência</Term> ($R$) | ohm (Ω) | resistência do chuveiro: 8,8 Ω |
+| <Term id="potencia-eletrica">Potência</Term> ($P$) | watt (W) | lâmpada LED: 9 W |
+| <Term id="energia-eletrica">Energia</Term> ($E$) | joule (J) ou kWh | levantar 100 g a 1 m de altura: cerca de 1 J |
+| <Term id="frequencia">Frequência</Term> ($f$) | hertz (Hz) | rede elétrica brasileira: 60 Hz |
+| <Term id="capacitancia">Capacitância</Term> ($C$) | farad (F) | capacitor do motor do portão: dezenas de µF |
+| <Term id="indutancia">Indutância</Term> ($L$) | henry (H) | bobina de um filtro: alguns mH |
+| Tempo ($t$) | segundo (s) | um banho: 600 s |
 
 Algumas regras de escrita evitam confusão:
 
@@ -82,7 +82,9 @@ Alguns exemplos:
 - $4.700\,\Omega = 4{,}7\,\text{k}\Omega$ (um degrau para cima: vírgula três casas para a esquerda).
 - $100\,\text{nF} = 0{,}1\,\mu\text{F} = 100.000\,\text{pF}$ (o mesmo capacitor, escrito de três jeitos).
 
-Faça a conta pensando no tamanho: um miliampère é pequeno, então cabem muitos deles num ampère. Se a conversão deu um número menor, você andou para o lado errado.
+<Callout type="dica" title="Confira pelo tamanho">
+Um miliampère é pequeno, então cabem muitos deles num ampère: de A para mA, o número tem que **crescer**. Se a conversão deu um número menor, você andou para o lado errado.
+</Callout>
 
 ## Notação científica
 
@@ -122,6 +124,8 @@ Dois cuidados. Quase toda calculadora usa o **ponto** como vírgula decimal, com
 3. Passe para "Ler a marcação de um componente" e leia o resistor **4K7** e o capacitor **104**.
 4. Tente o resistor **2R2** e o capacitor **22**. O que a letra R faz no código?
 
+Respostas esperadas: 0,047 A se lê melhor como **47 mA**; 100 nF são **0,1 µF** ou **100.000 pF**; 4K7 é **4,7 kΩ** e 104 é **100 nF**. No 2R2, o R ocupa o lugar da vírgula: **2,2 Ω**. Um capacitor com só dois algarismos, como 22, já está em picofarads: **22 pF**.
+
 ## Ordens de grandeza
 
 Dizer que dois valores diferem por uma **ordem de grandeza** é dizer que um é cerca de dez vezes o outro. Duas ordens são cem vezes; três, mil vezes. É um jeito de comparar tamanhos sem se prender aos detalhes.
@@ -143,7 +147,7 @@ Componentes pequenos não têm espaço para escrever "4,7 kΩ". Por isso usam c�
 <MarcacoesComponentes />
 
 - **Código com letra no lugar da vírgula.** Em resistores, a letra R, K ou M ocupa o lugar da vírgula e diz o prefixo: **4K7** é 4,7 kΩ, **2R2** é 2,2 Ω, **1M0** é 1 MΩ. A letra no meio evita um problema real: uma vírgula impressa pode se apagar ou parecer sujeira, e "4,7" viraria "47".
-- **Código de três algarismos.** Os dois primeiros são o número e o terceiro diz quantos zeros acrescentar. Num <Term id="resistor">resistor</Term> SMD, **472** é $47 \times 10^2 = 4.700\,\Omega$. Num <Term id="capacitor">capacitor</Term> cerâmico, o resultado sai em picofarads: **104** é $10 \times 10^4 = 100.000\,\text{pF}$, ou 100 nF. Uma letra depois do código, como em 104K, costuma indicar a tolerância (J, K e M para 5%, 10% e 20%).
+- **Código de três algarismos.** Os dois primeiros são o número e o terceiro diz quantos zeros acrescentar. Num <Term id="resistor">resistor</Term> SMD, **472** é $47 \times 10^2 = 4.700\,\Omega$. Num <Term id="capacitor">capacitor</Term> cerâmico, o resultado sai em picofarads: **104** é $10 \times 10^4 = 100.000\,\text{pF}$, ou 100 nF. Uma letra depois do código, como em 104K, costuma indicar a tolerância (J, K e M para 5 %, 10 % e 20 %).
 - **Escrito por extenso.** Capacitores eletrolíticos são grandes o bastante para trazer o valor completo, como "1000µF 25V", e uma faixa marca o terminal negativo. A tensão impressa é a máxima que ele aguenta.
 - **Baterias.** "12 V 7 Ah" diz a tensão e a carga: 7 Ah (ampère-hora) é a carga de 7 A durante uma hora, 25.200 coulombs. A energia guardada é tensão vezes carga, perto de $12 \times 7 = 84\,\text{Wh}$. O "mAh" das baterias de celular é a mesma ideia, mil vezes menor.
 - **Plaqueta de motor.** Traz tensão, frequência, corrente, rotação (rpm) e a potência mecânica no eixo, muitas vezes em CV ou HP. Um CV vale cerca de 735,5 W, então um motor de 1/4 CV entrega cerca de 184 W no eixo. A potência elétrica que ele puxa da rede é maior, porque parte da energia vira calor no próprio motor.
@@ -172,14 +176,18 @@ $$
 
 **Passo 4: os outros resistores.** 470R é dez vezes menor que 4K7, então a corrente é dez vezes maior: 25,5 mA. 4M7 é mil vezes maior, então a corrente é mil vezes menor: 2,55 µA. Os algarismos "255" continuam; só a vírgula e o prefixo mudam.
 
-Confira no simulador. O multímetro escolhe o prefixo sozinho, como os multímetros automáticos de verdade:
+**Conferência:** $4{,}7\,\text{k}\Omega \times 2{,}55\,\text{mA} \approx 12\,\text{V}$, a tensão da fonte.
+
+Confira no simulador. O multímetro escolhe o prefixo sozinho, como os multímetros automáticos de verdade. Troque o resistor na lista **Marcação do resistor**:
 
 <Simulation circuit="m01/prefixos" />
 
 1. Leia a corrente com o resistor 4K7: 2,55 mA.
 2. Troque para 470R e para 47K. Quantas vezes a corrente mudou a cada troca?
 3. Troque para 4M7. Escreva a corrente em notação científica.
-4. Antes de trocar para 470K, preveja a leitura. Acertou?
+4. Antes de trocar para 470K, preveja a leitura. Acertou? (Devem aparecer 25,5 µA.)
+
+A cada troca, o resistor fica dez vezes maior e a corrente, dez vezes menor. Com 4M7, a corrente é $2{,}55 \times 10^{-6}\,\text{A}$.
 
 <RealCase title="Comprando a peça certa para a central do portão">
 A central do portão parou e, abrindo a caixa, você encontra um resistor queimado perto da entrada de energia e um capacitor estufado. O esquema não está à mão, mas as peças trazem códigos.

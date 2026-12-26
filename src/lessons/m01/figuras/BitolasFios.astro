@@ -21,7 +21,7 @@ const WIRES = [
 <Figure
   wide
   alt="Quatro fios cortados, vistos de frente, na mesma escala: 1,5, 2,5, 4 e 6 milímetros quadrados. O círculo de cobre cresce de um para o outro. Embaixo de cada um, a resistência de 100 metros de fio: 1,15 ohm, 0,69 ohm, 0,43 ohm e 0,29 ohm."
-  caption="Fios de instalação vistos em corte, na mesma escala, com a resistência de 100 m de cada um (cobre a 20 °C). Quanto maior a seção de cobre, menor a resistência. Os usos são os típicos numa casa; o eletricista escolhe a bitola pela corrente do circuito."
+  caption="Fios de instalação em corte, na mesma escala. Embaixo, a resistência de 100 m de cada fio (cobre a 20 °C). Quanto maior a seção de cobre, menor a resistência. Os usos são os típicos numa casa; o eletricista escolhe a bitola pela corrente do circuito."
 >
   <svg
     class="fig-bitola"
@@ -29,19 +29,19 @@ const WIRES = [
     width="640"
     height="250"
     font-family="var(--font-sans)"
-    font-size="13"
+    font-size="19"
   >
     {WIRES.map((w) => (
       <g>
         <circle cx={w.x} cy="92" r={w.outer} class="fig-bitola__insulation" />
         <circle cx={w.x} cy="92" r={w.r} class="fig-bitola__copper" />
-        <text x={w.x} y="188" text-anchor="middle" class="fig-bitola__label">
+        <text x={w.x} y="190" text-anchor="middle" class="fig-bitola__label">
           {w.label}
         </text>
-        <text x={w.x} y="207" text-anchor="middle" class="fig-bitola__ohms">
-          {w.ohms} em 100 m
+        <text x={w.x} y="213" text-anchor="middle" class="fig-bitola__ohms">
+          {w.ohms}
         </text>
-        <text x={w.x} y="225" text-anchor="middle" class="fig-bitola__small">
+        <text x={w.x} y="237" text-anchor="middle" class="fig-bitola__small">
           {w.use}
         </text>
       </g>
@@ -60,12 +60,12 @@ const WIRES = [
 
   .fig-bitola .fig-bitola__ohms {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 18px;
   }
 
   .fig-bitola .fig-bitola__small {
     fill: var(--fg-muted);
-    font-size: 12px;
+    font-size: 16px;
   }
 
   .fig-bitola__insulation {
