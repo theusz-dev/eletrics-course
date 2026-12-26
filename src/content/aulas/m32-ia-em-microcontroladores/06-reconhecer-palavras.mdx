@@ -39,7 +39,17 @@ Para voz, 16.000 amostras por segundo bastam: a fala útil para reconhecer palav
 
 <Simulation circuit="m32/filtro-antialiasing" />
 
-Dois filtros RC em série, cada um com corte perto de 4,8 kHz, entre o pré-amplificador e o conversor. Leia quanto passa em 1 kHz, 4 kHz e 12 kHz. Depois desligue o segundo estágio.
+Dois filtros RC em série, cada um com corte perto de 4,8 kHz, ficam entre o pré-amplificador e o conversor. O gráfico mostra quanto do sinal chega ao conversor em cada frequência.
+
+<Steps>
+  <Step title="Leia três frequências">
+    Com os dois estágios, leia quanto passa em 1 kHz (voz), 4 kHz (limite da fala útil) e 12 kHz (o que
+    precisa ser barrado).
+  </Step>
+  <Step title="Tire um estágio">
+    Desligue o segundo estágio e leia de novo os 12 kHz.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** Com os dois estágios, 1 kHz passa com 95 %, 4 kHz com pouco mais da metade e 12 kHz com perto de um sétimo (13 %). Essa última importa: amostrando a 16 kHz, um som de 12 kHz apareceria nas amostras como 4 kHz, bem no meio da voz. Com só um estágio, ainda chegam 37 % dele. Filtros passivos assim atenuam devagar, e é por isso que os microfones digitais, com o filtro dentro do chip, são a escolha comum.
 
@@ -71,7 +81,18 @@ O microfone nunca para. Uma janela de 1 s anda 250 ms de cada vez, e o modelo re
 
 <PalavraChave client:visible />
 
-Veja o espectrograma de cada som e a confiança que o modelo dá. Depois, com "liga" selecionado, mova o limiar de 0,5 até 0,9 e anote as ativações falsas e os pedidos perdidos. Repita exigindo duas janelas seguidas.
+<Steps>
+  <Step title="Compare os sons">
+    Veja o espectrograma de cada som e a confiança que o modelo dá a "liga".
+  </Step>
+  <Step title="Suba o limiar">
+    Com "liga" selecionado, mova o limiar de 0,5 até 0,9 e anote as ativações falsas por hora e os
+    pedidos perdidos.
+  </Step>
+  <Step title="Exija confirmação">
+    Marque "Exigir duas janelas seguidas" e procure o limiar que deixa os dois erros pequenos.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** O "liga" ganha 0,94 de confiança; "desliga", que contém "liga" no fim, ganha 0,23; a TV, 0,05. Com limiar 0,5, nenhum pedido é perdido, mas a luz acende 70 vezes por hora com a TV ligada. Com 0,8, caem para 6 ativações por hora, e 8,5 % dos pedidos ficam sem resposta; com 0,9, nenhuma ativação falsa, mas um pedido em cada quatro é ignorado. Exigindo duas janelas, o limiar de 0,6 dá só 2 ativações por hora com 10,5 % de pedidos perdidos, bem melhor que o limiar de 0,85 sozinho (4 por hora e 15,5 % perdidos).
 
@@ -83,7 +104,9 @@ O detector dá alarme falso em 1 de cada 3.000 janelas com a TV ligada. A famíl
 
 **2. Ativações falsas.** $57.600 / 3.000 \approx 19$ por noite. Inaceitável.
 
-**3. Com confirmação.** Se duas janelas seguidas precisam passar, e (supondo, com otimismo, que as janelas fossem independentes) cada uma passa com chance 1/3.000, a chance cai para $1/9.000.000$ por par: menos de uma por mês. Na prática as janelas vizinhas se parecem, o ganho é menor, e por isso a medição de verdade, com horas de TV, é obrigatória.
+**3. Com confirmação.** Agora duas janelas seguidas precisam passar. Se cada uma passasse por acaso com chance 1/3.000, independente da outra, a chance do par seria $1/9.000.000$: menos de uma ativação falsa por mês.
+
+**4. A conferência com a realidade.** A conta acima é otimista: janelas vizinhas se sobrepõem e se parecem, então o ganho real é menor. Por isso a medição de verdade, com horas de TV ligada, é obrigatória.
 
 <RealCase title="A palavra que era o nome do cachorro">
 
@@ -103,8 +126,8 @@ Um técnico instalou uma luz por voz com a palavra "Lumi". Funcionou bem por uma
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um detector analisa 4 janelas por segundo. Quantas janelas ele analisa em 2 horas?", answer: 28800, tolerance: 1, explanation: "4 × 3.600 × 2 = 28.800." },
-    { type: 'numerica', prompt: "Um espectrograma tem 49 quadros de 40 faixas. Quantos números ele tem?", answer: 1960, tolerance: 0.5, explanation: "49 × 40 = 1.960, contra 16.000 amostras do áudio." },
+    { type: 'numerica', prompt: "Um detector analisa 4 janelas por segundo. Quantas janelas ele analisa em 2 horas?", answer: 28800, tolerance: 0.01, explanation: "4 × 3.600 × 2 = 28.800." },
+    { type: 'numerica', prompt: "Um espectrograma tem 49 quadros de 40 faixas. Quantos números ele tem?", answer: 1960, tolerance: 0.01, explanation: "49 × 40 = 1.960, contra 16.000 amostras do áudio." },
     { type: 'numerica', prompt: "Amostrando a 16 kHz, em que frequência aparece um som de 13 kHz que passou pelo filtro?", answer: 3, tolerance: 0.01, unit: "kHz", explanation: "|13 − 16 × arred(13/16)| = |13 − 16| = 3 kHz." },
     { type: 'multipla', prompt: "O que acontece ao subir o limiar de confiança?", options: [
       { text: "Menos ativações falsas e mais pedidos perdidos", correct: true, feedback: "É um equilíbrio: não há limiar que zere os dois." },

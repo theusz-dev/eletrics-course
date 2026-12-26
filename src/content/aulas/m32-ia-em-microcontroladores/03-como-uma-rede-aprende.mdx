@@ -21,7 +21,7 @@ Na aula anterior, você achou os pesos da pulseira mexendo nos controles até ac
 
 ## Medir o erro
 
-Para melhorar, primeiro é preciso medir quanto o modelo erra. Para cada exemplo, o modelo dá uma confiança $p$ (de 0 a 1) de que é "defeito", e a resposta certa $y$ é 1 (defeito) ou 0 (normal). Uma medida muito usada é a **entropia cruzada**:
+Para melhorar, primeiro é preciso medir quanto o modelo erra. Para cada exemplo, o modelo dá uma confiança $p$ (de 0 a 1) de que é "defeito", e a resposta certa $y$ é 1 (defeito) ou 0 (normal). Uma medida muito usada é a <Term id="entropia-cruzada">entropia cruzada</Term>:
 
 $$
 E = -\big[\,y\,\ln p + (1 - y)\ln(1 - p)\,\big]
@@ -31,7 +31,7 @@ Se o exemplo é defeito ($y = 1$) e o modelo diz $p = 0{,}9$, o erro é $-\ln 0{
 
 ## Descer o morro
 
-Imagine o erro como um terreno com morros e vales, em que cada direção é um peso. O treinamento começa num ponto qualquer (pesos sorteados) e quer chegar ao fundo de um vale. Sem enxergar o terreno inteiro, ele faz o que alguém faria no escuro: sente a inclinação do chão sob os pés e dá um passo para baixo.
+Imagine o erro como um terreno com morros e vales, em que cada direção é um peso. O treinamento começa num ponto qualquer (pesos sorteados) e quer chegar ao fundo de um vale. Sem enxergar o terreno inteiro, ele faz o que alguém faria no escuro: sente a inclinação do chão sob os pés e dá um passo para baixo. A analogia tem limite: um terreno de verdade tem duas direções, e o do erro tem uma para cada peso, milhares delas.
 
 A inclinação é o **gradiente**: para cada peso, quanto o erro muda se aquele peso aumentar um pouquinho. O <Term id="gradiente-descendente">gradiente descendente</Term> atualiza todos os pesos de uma vez:
 
@@ -76,10 +76,20 @@ Quando o acerto no treino é bem maior que no teste, o modelo decorou em vez de 
 
 Cada ponto é uma medição da bomba: verde normal, vermelho defeito. De propósito, 8 % das medições estão anotadas errado, como acontece quando alguém preenche a planilha com pressa.
 
-1. Com 120 exemplos, 4 neurônios e taxa 2, treine 2.000 épocas. Anote o acerto no treino e no teste.
-2. Recomece com "nenhum" neurônio oculto e treine de novo.
-3. Escolha 40 exemplos e 16 neurônios e treine 2.000 épocas.
-4. Volte para 120 exemplos e 4 neurônios, com taxa 20.
+<Steps>
+  <Step title="Treine a rede padrão">
+    Com 120 exemplos, 4 neurônios e taxa 2, treine 2.000 épocas. Anote o acerto no treino e no teste.
+  </Step>
+  <Step title="Tire a camada oculta">
+    Recomece com "nenhum" neurônio oculto e treine de novo. O acerto melhora com mais épocas?
+  </Step>
+  <Step title="Poucos dados, rede grande">
+    Escolha 40 exemplos e 16 neurônios e treine 2.000 épocas. Compare treino e teste.
+  </Step>
+  <Step title="Passo grande demais">
+    Volte para 120 exemplos e 4 neurônios, com taxa 20, e observe o gráfico do erro.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** (1) Com 4 neurônios, as regiões cercam o meio, e o acerto chega perto de 92 % no treino e 88 % no teste: o que sobra de erro são, em boa parte, as anotações erradas. (2) Sem camada oculta, a rede só traça uma reta e para perto de 77 % no treino e 72 % no teste, por mais que treine. (3) Com 40 exemplos e 16 neurônios, o treino chega a 100 % e o teste cai para perto de 69 %: as regiões fazem curvas estranhas para abraçar cada ponto, inclusive os anotados errado. É o sobreajuste. (4) Com taxa 20, o erro pula em vez de cair: o passo é grande demais.
 

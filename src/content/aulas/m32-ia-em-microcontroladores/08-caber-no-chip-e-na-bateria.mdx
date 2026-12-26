@@ -25,8 +25,14 @@ O modelo ficou ótimo no computador: 94 % de acerto e 1 MB de tamanho. A placa t
 No treinamento, cada peso é um número com vírgula de 32 bits (*float32*): 4 bytes. Os microcontroladores trabalham melhor com inteiros, e um inteiro de 8 bits ocupa 1 byte. A <Term id="quantizacao">quantização</Term> troca cada peso por um inteiro de −127 a 127, multiplicado por uma **escala** comum a todos os pesos daquela camada:
 
 $$
-s = \frac{|w|_{máx}}{127} \qquad q = \text{arred}\!\left(\frac{w}{s}\right) \qquad w \approx q \cdot s
+\begin{aligned}
+s &= \frac{|w|_{máx}}{127} \\
+q &= \text{arred}\!\left(\frac{w}{s}\right) \\
+w &\approx q \cdot s
+\end{aligned}
 $$
+
+Em palavras: a escala $s$ é o maior peso (sem sinal) dividido por 127; cada peso vira o inteiro $q$ mais próximo de $w/s$; e, na hora da conta, $q \cdot s$ devolve um valor quase igual ao original.
 
 O modelo fica **quatro vezes menor**, as contas com inteiros são mais rápidas (os processadores com instruções de DSP fazem várias de uma vez) e o erro de cada peso fica abaixo de meia escala. Como a rede tolera pequenas variações, o acerto costuma cair menos de 1 ponto percentual. As ferramentas de conversão fazem isso automaticamente, usando algumas centenas de exemplos para medir a faixa dos valores de cada camada.
 
@@ -44,20 +50,34 @@ Um sensor com IA que precisa durar meses não fica acordado. Ele passa quase tod
 A carga gasta por dia é a soma de cada estado, corrente vezes tempo. A **corrente média** é essa carga dividida por um dia:
 
 $$
-I_{média} = I_{sono} + (I_{ativo} - I_{sono})\,\frac{t_{ativo}}{T} + (I_{Wi\text{-}Fi} - I_{sono})\,\frac{t_{Wi\text{-}Fi}\cdot n}{86.400\,\text{s}}
+\begin{aligned}
+I_{média} = I_{sono} &+ (I_{ativo} - I_{sono})\,\frac{t_{ativo}}{T} \\
+&+ (I_{Wi\text{-}Fi} - I_{sono})\,\frac{t_{Wi\text{-}Fi}\cdot n}{86.400\,\text{s}}
+\end{aligned}
 $$
 
-onde $T$ é o intervalo entre os despertares e $n$ quantas vezes por dia o Wi-Fi é ligado. A duração da bateria é a capacidade dividida pela corrente média, como em <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />. Os valores típicos de uma placa da classe do ESP32: 10 µA dormindo, 45 mA acordada, 120 mA com o Wi-Fi transmitindo.
+onde $t_{ativo}$ é quanto tempo a placa fica acordada a cada despertar, $T$ o intervalo entre os despertares, $t_{Wi\text{-}Fi}$ quanto dura cada transmissão e $n$ quantas vezes por dia o Wi-Fi é ligado (um dia tem 86.400 s). A duração da bateria é a capacidade dividida pela corrente média, como em <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />. Os valores típicos de uma placa da classe do ESP32: 10 µA dormindo, 45 mA acordada, 120 mA com o Wi-Fi transmitindo.
 
 ## Explore: encolha o modelo e faça a bateria durar
 
 <ModeloNaBateria client:visible />
 
-Veja a tabela da quantização e confira um peso na mão. Depois, com 1 milhão de parâmetros, desligue e ligue os inteiros de 8 bits. Por fim, com o sensor acordando a cada minuto, compare "só quando detecta algo" com "toda leitura vai para a nuvem".
+<Steps>
+  <Step title="Confira a quantização">
+    Veja a tabela e confira um peso na mão: divida pela escala e arredonde.
+  </Step>
+  <Step title="Encolha o modelo">
+    Com 1 milhão de parâmetros, desligue e ligue os inteiros de 8 bits. Quando o modelo cabe na flash?
+  </Step>
+  <Step title="Poupe o rádio">
+    Com o sensor acordando a cada minuto, compare "só quando detecta algo" com "toda leitura vai para a
+    nuvem". Quanto dura a bateria em cada caso?
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** O maior peso, −1,14, vira −127, e a escala é 0,00898; o peso 0,82 vira 91 e volta como 0,817. O maior erro é de 0,004. Com 1 milhão de parâmetros em 32 bits, são 4 MB: não cabe nos 3 MB livres; em int8, 1 MB, um terço da flash. Acordando a cada minuto e usando o Wi-Fi só 5 vezes por dia, a corrente média é de 58 µA e a bateria de 2.000 mAh dura perto de 3,9 anos (sem contar a autodescarga, que na prática encurta isso). Mandando toda leitura para a nuvem, a média sobe para 3 mA e a bateria dura 27 dias: o modelo é o mesmo, quem gasta é o rádio.
 
-## Exemplo resolvido: o sensor de vibração no poste
+## Exemplo resolvido: o sensor da bomba de poço
 
 Um sensor numa bomba de poço acorda a cada 10 min, fica 50 ms acordado a 45 mA e dorme a 10 µA. Manda um resumo por Wi-Fi uma vez por dia (1,5 s a 120 mA). Bateria de 2.000 mAh.
 
@@ -88,10 +108,10 @@ Uma cooperativa instalou armadilhas com câmera para contar insetos nas lavouras
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Os pesos de uma camada vão de −0,5 a 0,635. Qual é a escala da quantização em int8?", answer: 0.005, tolerance: 0.0001, explanation: "s = 0,635 / 127 = 0,005." },
-    { type: 'numerica', prompt: "Com escala 0,005, que inteiro representa o peso 0,2?", answer: 40, tolerance: 0.5, explanation: "q = arred(0,2 / 0,005) = 40." },
-    { type: 'numerica', prompt: "Quantos kB ocupa um modelo de 80.000 parâmetros em int8?", answer: 80, tolerance: 0.5, unit: "kB", explanation: "80.000 × 1 byte = 80 kB. Em float32, seriam 320 kB." },
-    { type: 'numerica', prompt: "Um sensor gasta, em média, 50 µA. Quantos dias dura uma bateria de 1.200 mAh?", answer: 1000, tolerance: 5, unit: "dias", explanation: "1.200 / 0,05 = 24.000 h = 1.000 dias." },
+    { type: 'numerica', prompt: "Os pesos de uma camada vão de −0,5 a 0,635. Qual é a escala da quantização em int8?", answer: 0.005, tolerance: 0.02, explanation: "s = 0,635 / 127 = 0,005." },
+    { type: 'numerica', prompt: "Com escala 0,005, que inteiro representa o peso 0,2?", answer: 40, tolerance: 0.01, explanation: "q = arred(0,2 / 0,005) = 40." },
+    { type: 'numerica', prompt: "Quantos kB ocupa um modelo de 80.000 parâmetros em int8?", answer: 80, tolerance: 0.01, unit: "kB", explanation: "80.000 × 1 byte = 80 kB. Em float32, seriam 320 kB." },
+    { type: 'numerica', prompt: "Um sensor gasta, em média, 50 µA. Quantos dias dura uma bateria de 1.200 mAh?", answer: 1000, tolerance: 0.02, unit: "dias", explanation: "1.200 / 0,05 = 24.000 h = 1.000 dias." },
     { type: 'multipla', prompt: "O que costuma gastar mais energia num sensor sem fio com IA?", options: [
       { text: "O rádio Wi-Fi", correct: true, feedback: "Por isso decidir no chip e mandar só o resultado faz a bateria durar." },
       { text: "A inferência do modelo", feedback: "Ela leva milissegundos e gasta pouco no total." },
