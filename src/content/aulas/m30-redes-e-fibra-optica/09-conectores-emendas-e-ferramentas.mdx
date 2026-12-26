@@ -1,0 +1,166 @@
+---
+titulo: Conectores, emendas e ferramentas de fibra
+modulo: m30-redes-e-fibra-optica
+ordem: 9
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Reconhecer conectores SC/APC e SC/UPC e saber por que não se misturam
+  - Limpar e inspecionar um conector óptico antes de ligar
+  - Entender a emenda por fusão e o conector de campo
+  - Achar o trecho com perda usando medidor de potência e caneta de luz vermelha
+prerequisitos:
+  - m30-redes-e-fibra-optica/08-gpon-e-orcamento-de-potencia
+tags: [conector APC, conector UPC, emenda por fusão, clivador, medidor de potência óptica, VFL, OTDR, limpeza]
+seguranca: baixa-tensao
+---
+
+import CacaAPerda from '../../../lessons/m30/CacaAPerda.tsx';
+
+Um grão de poeira de 5 µm parece nada. No centro de um conector de fibra monomodo, ele cobre metade do núcleo. Um conector sujo é a causa mais comum de sinal fraco, e a mais barata de consertar, desde que você saiba olhar. Esta aula é sobre as pontas, as emendas e os instrumentos que dizem onde a luz está se perdendo.
+
+<Callout type="atencao" title="Laser invisível e cacos de vidro">
+  A luz das redes de fibra é infravermelha: o olho não vê e não pisca. Nunca olhe para a ponta de
+  uma fibra ou de um conector, nem com lupa, nem para "ver se tem luz". Use o medidor ou um
+  inspetor de conector com filtro. Junte os restos de fibra num recipiente com tampa: os cacos
+  entram na pele e quase não se acham.
+</Callout>
+
+## Os conectores
+
+No Brasil, a internet nas casas usa quase sempre o conector **SC**, quadrado, de encaixe. Ele vem em duas versões, que se distinguem pela cor:
+
+- **SC/APC, verde.** A ponta é polida em ângulo de 8°. A luz que reflete na ponta sai inclinada e não volta para o laser. É o padrão das redes GPON.
+- **SC/UPC, azul.** A ponta é polida reta, levemente abaulada. Reflete mais de volta.
+
+Os dois encaixam no mesmo adaptador, e é aí que mora o perigo. Ligar um <Term id="conector-apc">APC</Term> num UPC deixa um vão de ar em cunha entre as pontas: perde vários decibéis e pode riscar as duas. **Verde só com verde.**
+
+O conector **LC**, menor, aparece nos equipamentos da operadora e nos módulos SFP das OLTs.
+
+### Limpar antes de ligar, sempre
+
+Toda vez que um conector é desligado, a ponta pega poeira e gordura dos dedos. A regra dos técnicos é "inspecione, limpe, inspecione, ligue":
+
+1. **Tire a tampa** só na hora de ligar, e guarde a tampa.
+2. **Limpe a seco** com um limpador próprio, do tipo caneta (que entra no adaptador) ou cassete (uma fita que você passa a ponta). Um clique ou uma passada.
+3. **Inspecione** com um microscópio de conector, se tiver. A ponta tem que estar limpa no centro.
+4. **Se estiver muito sujo**, use álcool isopropílico num lenço que não solta fiapo, e depois limpe a seco.
+
+Nunca encoste o dedo na ponta e nunca sopre: a saliva fica.
+
+## Emendas
+
+Quando uma fibra rompe ou precisa ser ligada a outra de forma permanente, ela é emendada.
+
+### Emenda por fusão
+
+A <Term id="emenda-por-fusao">emenda por fusão</Term> é feita numa máquina que alinha as duas fibras por câmeras e as derrete com um arco elétrico. Os passos:
+
+<Steps>
+  <Step title="Ponha o tubete">
+    Antes de tudo, passe o tubete termorretrátil de proteção numa das fibras. Esquecer dele obriga a cortar e refazer.
+  </Step>
+  <Step title="Decape">
+    Tire a capa e o acrilato com o decapador de fibra, deixando o vidro de 125 µm exposto por uns 3 cm.
+  </Step>
+  <Step title="Limpe">
+    Passe o vidro num lenço com álcool isopropílico, uma vez, sem voltar.
+  </Step>
+  <Step title="Clive">
+    O clivador risca e quebra o vidro, deixando a ponta reta como um espelho. Uma ponta torta faz emenda ruim.
+  </Step>
+  <Step title="Funda">
+    Ponha as duas fibras na máquina. Ela alinha, solta o arco e estima a perda da emenda, tipicamente menos de 0,05 dB.
+  </Step>
+  <Step title="Proteja">
+    Corra o tubete sobre a emenda e leve ao forno da máquina para encolher. Acomode na bandeja da caixa com curvas abertas.
+  </Step>
+</Steps>
+
+### Conector de campo
+
+Na casa do cliente, nem todo técnico leva uma máquina de fusão. O **conector de campo** (ou conector rápido) recebe a fibra clivada e a encosta numa fibra curta, já polida de fábrica, dentro de um gel que casa os índices. É rápido e barato, perde um pouco mais, e depende muito de uma boa clivagem.
+
+## Os instrumentos
+
+- **<Term id="medidor-de-potencia-optica">Medidor de potência óptica</Term>.** Mede, em dBm, quanta luz chega no ponto onde é ligado, no comprimento de onda escolhido. Ligado em pontos ao longo do caminho, mostra em que trecho a luz some.
+- **<Term id="caneta-de-luz-vermelha">Caneta de luz vermelha</Term> (VFL).** Injeta um laser vermelho visível na fibra. Onde há dobra, quebra ou emenda ruim, a luz vermelha escapa e a capa brilha. Alcança alguns quilômetros.
+- **OTDR.** Manda pulsos e mede os ecos que voltam ao longo da fibra, como um radar. Mostra a distância de cada emenda, conector e quebra. É o instrumento das equipes de rede, caro e para fibras longas.
+
+## Explore: onde a luz está se perdendo
+
+<CacaAPerda client:visible />
+
+Nas três casas, a ONU recebe pouca luz. O caminho tem quatro pontos de medida, da caixa do poste até a ponta do cordão na ONU.
+
+1. Em cada casa, meça os quatro pontos. Entre que pontos a leitura cai muito?
+2. Ligue a caneta de luz vermelha. Ela confirma o que o medidor mostrou?
+3. Tente resolver uma casa com só duas medidas. Quais duas você escolheria primeiro?
+
+**O que você deve ter visto.** Num caminho bom, cada trecho perde menos de 1 dB. Em cada casa, um trecho só perde vários decibéis, e a caneta brilha exatamente nele: o grampo da fachada, a emenda da caixa de terminação ou o cordão esmagado. Com duas medidas, comece pelo meio do caminho: é a divisão ao meio de sempre.
+
+## Exemplo resolvido: as leituras da casa 1
+
+| Ponto | Leitura |
+| --- | --- |
+| Porta da caixa no poste | −18,6 dBm |
+| Fim do drop, na fachada | −26,3 dBm |
+| Saída da caixa de terminação | −26,9 dBm |
+| Ponta do cordão, na ONU | −27,4 dBm |
+
+Diferenças: do poste à fachada, 7,7 dB; da fachada à caixa, 0,6 dB; da caixa à ONU, 0,5 dB. O drop deveria perder uns 0,2 dB nos seus 300 m. Sobram uns 7,5 dB de uma perda que não devia existir, e ela está entre o poste e a fachada. A caneta mostra um ponto brilhante no grampo da fachada: uma dobra apertada. Refeita a ancoragem com curva aberta, a ONU volta a receber −19,9 dBm.
+
+<RealCase title="O conector verde trocado por um azul">
+
+Depois de uma reforma, um cliente perdeu a internet. O pintor tinha arrancado sem querer o cordão da ONU, e o vizinho, querendo ajudar, comprou "um cabo de fibra" na loja de informática: SC/UPC dos dois lados, azul. Encaixou e a luz PON até acendia de vez em quando, com −27 dBm. Um cordão SC/APC, verde, deixou a leitura em −20 dBm. O azul também tinha riscado a ponta do adaptador da caixa de terminação, que precisou ser limpa e inspecionada.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Olhar para a ponta da fibra.** Nunca. Use o medidor ou um inspetor com filtro.
+- **Misturar APC (verde) e UPC (azul).** Perde luz e risca as pontas.
+- **Deixar conector sem tampa.** Poeira em minutos. Tampa sempre que desligar.
+- **Limpar com a camiseta ou soprar.** Deixa fiapos e saliva. Use limpador próprio ou álcool isopropílico com lenço sem fiapo.
+- **Esquecer o tubete antes da fusão.** A emenda fica sem proteção ou tem que ser refeita.
+- **Álcool isopropílico perto de chama ou da máquina de fusão aberta.** É inflamável. Deixe evaporar antes do arco.
+- **Mexer na caixa do poste.** É da operadora, fica no poste e junto da rede elétrica. Trabalho em altura pede treinamento, autorização e equipamento de proteção contra queda.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual a cor do conector SC/APC, o padrão das redes GPON?", options: [
+      { text: "Azul", feedback: "Azul é o UPC, de ponta reta." },
+      { text: "Verde", correct: true, feedback: "APC, ponta em ângulo de 8°." },
+      { text: "Bege", feedback: "Bege costuma ser conector de fibra multimodo." },
+    ] },
+    { type: 'vf', prompt: "Um conector APC pode ser ligado num UPC desde que encaixe no adaptador.", answer: false, explanation: "Encaixa, mas deixa um vão de ar em cunha: perde muito e pode riscar as pontas." },
+    { type: 'multipla', prompt: "Para que serve a caneta de luz vermelha?", options: [
+      { text: "Para medir a potência em dBm", feedback: "Isso é o medidor de potência." },
+      { text: "Para ver onde a luz escapa da fibra: dobra, quebra ou emenda ruim", correct: true, feedback: "A luz vermelha visível faz a capa brilhar no defeito." },
+      { text: "Para limpar o conector", feedback: "Ela não limpa nada." },
+    ] },
+    { type: 'numerica', prompt: "Leituras: −19,0 dBm na caixa de terminação e −29,5 dBm na ponta do cordão da ONU. Quantos dB o cordão está perdendo?", answer: 10.5, tolerance: 0.05, unit: "dB", explanation: "−19,0 − (−29,5) = 10,5 dB. Um cordão bom perde menos de 1 dB: está esmagado ou quebrado." },
+    { type: 'multipla', prompt: "Qual é o passo que deixa a ponta da fibra reta como um espelho, antes da fusão?", options: [
+      { text: "Decapar", feedback: "Decapar tira o acrilato." },
+      { text: "Clivar", correct: true, feedback: "O clivador risca e quebra o vidro na medida certa." },
+      { text: "Limpar", feedback: "Limpar tira a gordura, não corta." },
+    ] },
+    { type: 'multipla', prompt: "O que fazer com os restos de fibra depois de clivar?", options: [
+      { text: "Jogar no chão e varrer depois", feedback: "Os cacos entram na pele e nos pés." },
+      { text: "Guardar num recipiente com tampa", correct: true, feedback: "E trabalhar sobre uma superfície escura para enxergá-los." },
+      { text: "Soprar para longe da bancada", feedback: "Eles continuam por aí." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **SC/APC (verde)** é o padrão da GPON; **UPC (azul)** não se mistura com ele.
+- **Inspecione, limpe, inspecione, ligue.** Tampa sempre que desligar.
+- **Fusão:** tubete, decapar, limpar, clivar, fundir, proteger. **Conector de campo** é mais rápido e perde um pouco mais.
+- **Medidor de potência** ao longo do caminho acha o trecho; **caneta vermelha** acha o ponto.
+- **Nunca olhe para a fibra**, junte os cacos e deixe a caixa do poste para a operadora.
+
+Agora, tudo junto numa casa de verdade: <LinkAula id="m30-redes-e-fibra-optica/10-oficina-internet-que-cai" />.
