@@ -1,0 +1,162 @@
+---
+titulo: 'O poste da rua: transformador, fases e neutro'
+modulo: m36-da-usina-a-tomada
+ordem: 8
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Reconhecer cada peça de um poste com transformador, de baixo para cima
+  - Explicar o que fazem a chave fusível, o para-raios e o transformador do poste
+  - Calcular a carga de um transformador de poste e a tensão na última casa da rua
+  - Saber a faixa adequada de tensão e o que fazer quando a sua casa recebe tensão fora dela
+prerequisitos:
+  - m36-da-usina-a-tomada/04-trifasico-na-rede
+  - m07-instalacoes/01-da-rua-ate-a-tomada
+tags: [poste, transformador de distribuição, chave fusível, elo fusível, para-raios, rede primária, rede secundária, cabo multiplexado, queda de tensão, PRODIST]
+seguranca: rede
+---
+
+import RuaNoFimDaTarde from '../../../lessons/m36/RuaNoFimDaTarde.tsx';
+
+A última casa da rua reclama: no inverno, às 7 da noite, o chuveiro não esquenta e a lâmpada fica amarelada. A primeira casa, perto do poste com o transformador, não sente nada. As duas estão na mesma rede, no mesmo transformador. Esta aula olha o poste de perto e mostra por que a distância até ele faz diferença.
+
+<Callout type="perigo" title="Olhe, não toque">
+  Tudo nesta aula se vê do chão. Os fios do alto do poste são de 13,8 kV: o arco salta antes do
+  encosto, e nenhuma escada, vara, cano ou pipa pode chegar perto deles. A baixa tensão do poste
+  também mata. Fio caído na rua: afaste todo mundo, não toque nem com objeto e ligue para a
+  distribuidora e para o 193. Só a distribuidora mexe na rede, na chave fusível e no ramal.
+</Callout>
+
+## O poste, de cima para baixo
+
+<Model3D
+  part="utility-pole"
+  annotations
+  controls={['fuseBlown', 'lightOn']}
+  caption="Poste de concreto com transformador, em maquete 1:20. Ligue o elo fusível queimado para ver como fica a chave fusível aberta, como se vê do chão."
+/>
+
+**A rede primária.** Os três fios do alto, em cima de isoladores de porcelana numa cruzeta, são a <Term id="rede-primaria">rede primária</Term>: 13,8 kV entre fases na maior parte do país. Em muitas ruas, ela é **compacta**: os três cabos, cobertos por uma camada protetora, ficam juntos numa armação de espaçadores, presos a um cabo de aço. A cobertura não é isolação completa: encostar continua sendo fatal.
+
+**A chave fusível.** Na cruzeta de baixo, cada fase passa por uma <Term id="chave-fusivel">chave fusível</Term>: um tubo com um <Term id="elo-fusivel">elo fusível</Term> dentro. Se o transformador entra em curto ou fica muito sobrecarregado, o elo funde, o tubo se solta de cima e fica **pendurado**, aberto. Do chão, isso se vê: é um dos sinais que o técnico da distribuidora procura quando uma rua inteira fica sem energia.
+
+**Os para-raios.** Ao lado de cada chave, um para-raios liga a fase à terra quando chega um surto de raio, e protege o transformador.
+
+**O transformador.** O tanque cinza preso ao poste abaixa de 13,8 kV para a baixa tensão. Os trifásicos urbanos são de 30 a 150 kVA típicos, e alimentam de algumas dezenas a mais de cem casas. Em áreas com pouca carga, há transformadores monofásicos, menores. O primário é em triângulo; o secundário, em estrela, e o ponto central vira o **neutro**, aterrado ali, na descida de cobre que você vê no poste.
+
+**A rede secundária.** Do transformador, a energia sai para os dois lados da rua pela <Term id="rede-secundaria">rede secundária</Term>, quase sempre um <Term id="cabo-multiplexado">cabo multiplexado</Term>: as três fases isoladas torcidas em volta do neutro nu, que também segura o peso. Dela saem os ramais das casas.
+
+**A iluminação pública.** A luminária tem o seu próprio relé fotoelétrico e é ligada na baixa tensão. É da prefeitura, não da distribuidora, e você paga por ela na conta de luz (aula 36.9).
+
+## As tensões da baixa tensão
+
+Na maior parte do Brasil, o transformador do poste entrega 220 V entre fases e 127 V entre fase e neutro. Em alguns estados, 380 V entre fases e 220 V entre fase e neutro. A ANEEL define, no PRODIST, a **faixa adequada** da tensão entregue. Para a rede de 220/127 V:
+
+| Tensão nominal | Faixa adequada |
+| --- | --- |
+| 127 V (fase-neutro) | de 117 V a 133 V |
+| 220 V (fase-fase) | de 202 V a 231 V |
+
+Fora dessa faixa, a tensão é considerada precária ou crítica, e a distribuidora tem prazos para corrigir.
+
+## Por que a última casa recebe menos
+
+A tensão cai em dois lugares entre o transformador e a casa:
+
+1. **Dentro do transformador**, pela impedância dele, como na aula 36.3: quanto mais carga, mais queda. Por isso as distribuidoras costumam deixar o transformador num tap que entrega um pouco mais que 127 V sem carga.
+2. **No cabo da rua.** Cada casa puxa corrente, e toda ela passa pelo cabo desde o poste. A casa do fim recebe a queda do cabo inteiro.
+
+Quando as casas estão espalhadas por igual ao longo do cabo, a corrente vai diminuindo à medida que se avança, e a queda até a última casa é a **metade** da que haveria se toda a carga estivesse no fim:
+
+$$
+\Delta V \approx \frac{I \cdot R}{2}
+$$
+
+com $I$ a corrente que sai do poste para aquele lado e $R$ a resistência do cabo até o fim.
+
+## Explore: a rua ao longo do dia
+
+<RuaNoFimDaTarde client:visible />
+
+Ponha a hora em 20 h no verão, com 40 casas, 300 m de rua e 75 kVA. Depois mude para o inverno, às 19 h, quando todo mundo toma banho. Agora imagine um loteamento que cresceu: 60 casas e 800 m de rua. Por fim, troque o transformador por um de 112,5 kVA e veja o que melhora.
+
+**O que você deve ter visto.** No verão, às 20 h, o transformador fica em 81 % e a última casa recebe 125,8 V: adequado. No inverno, às 19 h, os chuveiros levam o transformador a 115 %, e a última casa recebe 123,7 V, ainda adequado. Com 60 casas e 800 m, o transformador vai a 173 %, uma sobrecarga perigosa, e a última casa recebe 111,3 V: fora da faixa adequada. O transformador maior acaba com a sobrecarga, mas a última casa continua abaixo de 117 V: o problema dela é o **cabo comprido**. A solução é dividir a rede, com um segundo transformador no meio da rua.
+
+## Exemplo resolvido: a última casa no verão
+
+A rua tem 40 casas, 300 m e o transformador de 75 kVA no meio. Às 20 h, no verão, cada casa consome em média 1,45 kW (a demanda diversificada da rua: nem todo mundo liga tudo ao mesmo tempo), com fator de potência 0,95.
+
+**1. A carga do transformador.**
+
+$$
+S = \frac{40 \cdot 1{,}45\,\text{kW}}{0{,}95} \approx 61\,\text{kVA} \quad\Rightarrow\quad \frac{61}{75} \approx 81\,\%
+$$
+
+**2. A corrente por fase.**
+
+$$
+I = \frac{61.000}{3 \cdot 127} \approx 160\,\text{A}
+$$
+
+Metade vai para cada lado: 80 A.
+
+**3. A queda no cabo.** Cada lado tem 150 m de cabo de 70 mm² de alumínio, com 0,443 Ω/km:
+
+$$
+R = 0{,}443 \cdot 0{,}15 \approx 0{,}066\,\Omega \qquad \Delta V \approx \frac{80 \cdot 0{,}066}{2} \cdot 0{,}95 \approx 2{,}5\,\text{V}
+$$
+
+**4. A tensão na última casa.** O transformador sai com 130,8 V sem carga e perde uns 2,5 V dentro dele com 81 % de carga: 128,3 V no poste. Menos os 2,5 V do cabo:
+
+$$
+128{,}3 - 2{,}5 \approx 125{,}8\,\text{V}
+$$
+
+Dentro da faixa adequada.
+
+<RealCase title="O chuveiro que não esquenta no fim da rua">
+
+Uma moradora da última casa de uma rua comprida reclamava que o chuveiro ficava morno no inverno. O eletricista mediu 127 V de manhã e 112 V às 19 h, com o chuveiro ligado, sempre na tomada perto do quadro, e conferiu que a instalação da casa estava boa: a queda era da rede. Ela pediu à distribuidora a medição da tensão. A medição confirmou a tensão fora da faixa nos horários de pico, e a distribuidora instalou um novo transformador no meio da rua, dividindo a rede. O chuveiro voltou a esquentar, sem trocar nada dentro da casa.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que dá para trocar o elo fusível.** Só a distribuidora, com equipamento próprio. Mexer na chave fusível é risco de morte e crime.
+- **Achar que tensão baixa é problema da casa.** Meça com e sem carga: se a tensão cai também sem nada ligado na casa, o problema é da rede. A distribuidora mede e corrige.
+- **Ligar cargas grandes (chuveiro, ar-condicionado, motor) sem saber a tensão do lugar.** Um chuveiro de 220 V numa rede de 380/220 V, ligado entre fases, recebe 380 V e queima, e um de 127 V em 220 V também.
+- **Puxar energia direto do poste.** O "gato" mata quem o faz, provoca incêndios e sobrecarrega o transformador da rua inteira.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "O que se vê do chão quando o elo fusível de uma chave queima?", options: [
+      { text: "O tubo da chave fusível pendurado, aberto", correct: true, feedback: "É um dos sinais de que o transformador do poste ficou sem uma fase." },
+      { text: "O transformador pegando fogo", feedback: "Não é o sinal típico." },
+      { text: "Nada: o elo fica escondido dentro do transformador", feedback: "O elo fica na chave fusível, na cruzeta." },
+    ] },
+    { type: 'numerica', prompt: "Uma rua tem 30 casas com demanda de 1,5 kW cada e fator de potência 0,95. Qual é a carga de um transformador de 45 kVA, em porcentagem?", answer: 105, tolerance: 1, unit: "%", explanation: "30 × 1,5 / 0,95 ≈ 47,4 kVA; 47,4 / 45 ≈ 105 %." },
+    { type: 'numerica', prompt: "Saem 100 A do poste para um lado da rua, e o cabo até a última casa tem 0,1 Ω. Com as casas espalhadas por igual, qual é a queda até a última casa (sem o fator de potência)?", answer: 5, tolerance: 0.05, unit: "V", explanation: "Com a carga espalhada, a queda é a metade: 100 × 0,1 / 2 = 5 V." },
+    { type: 'multipla', prompt: "Qual é a faixa adequada da tensão entre fase e neutro numa rede de 220/127 V?", options: [
+      { text: "De 117 V a 133 V", correct: true, feedback: "É a faixa do PRODIST para 127 V." },
+      { text: "De 110 V a 127 V", feedback: "127 V é o nominal; a faixa vai abaixo e acima dele." },
+      { text: "De 100 V a 150 V", feedback: "Larga demais." },
+    ] },
+    { type: 'multipla', prompt: "No simulador, por que o transformador maior não resolve a tensão baixa da rua de 800 m?", options: [
+      { text: "Porque a maior parte da queda está no cabo comprido, não no transformador", correct: true, feedback: "Só dividir a rede encurta o cabo." },
+      { text: "Porque o transformador maior entrega menos tensão", feedback: "Ele entrega a mesma tensão, com menos queda interna." },
+      { text: "Porque a demanda das casas aumenta", feedback: "A demanda é a mesma." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- No poste: **rede primária** de 13,8 kV, **chaves fusíveis**, **para-raios**, **transformador**, **rede secundária** e iluminação.
+- O secundário em **estrela** dá 220/127 V e o **neutro** aterrado.
+- A tensão cai **no transformador** e **no cabo**; a última casa recebe a queda inteira.
+- A faixa adequada em 127 V vai de **117 V a 133 V**; fora dela, a distribuidora precisa corrigir.
+- Só a distribuidora mexe no poste; fio caído é com ela e com o 193.
+
+A energia chega ao padrão de entrada, passa pelo medidor e vira a conta do mês: <LinkAula id="m36-da-usina-a-tomada/09-o-medidor-e-a-conta-de-luz" />.

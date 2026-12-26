@@ -1,0 +1,172 @@
+---
+titulo: Por que transmitir em alta tensão
+modulo: m36-da-usina-a-tomada
+ordem: 2
+nivel: B
+duracaoMin: 40
+objetivos:
+  - Calcular a corrente, a perda e a queda de tensão de uma linha trifásica
+  - Explicar por que a perda nos cabos cai com o quadrado da tensão
+  - Reconhecer os três limites de uma linha (perda, queda de tensão e aquecimento do cabo)
+  - Dizer por que a tensão não sobe sem limite
+prerequisitos:
+  - m36-da-usina-a-tomada/01-o-caminho-da-energia
+  - m05-magnetismo/04-transformadores
+tags: [alta tensão, perdas técnicas, efeito Joule, linha de transmissão, queda de tensão, corrente, transformador]
+seguranca: nenhum
+---
+
+import PerdasNaLinha from '../../../lessons/m36/PerdasNaLinha.tsx';
+
+Uma usina no meio do país precisa mandar 300 MW para uma cidade a 200 km. O cabo é o mesmo, as torres podem ser parecidas: só a tensão muda. Em 138 kV, o cabo esquentaria além do limite e um terço da energia viraria calor no caminho. Em 500 kV, a perda cai para 2,5 %. Esta aula explica de onde vem essa diferença, e você vai brincar com ela no simulador.
+
+## O cabo esquenta com a corrente
+
+Todo cabo tem resistência. Quando a corrente passa, ele esquenta: é o <Term id="efeito-joule">efeito Joule</Term>. A potência perdida num condutor é
+
+$$
+P_{\text{perda}} = R \cdot I^2
+$$
+
+com $R$ a resistência do condutor (em ohms) e $I$ a corrente nele (em ampères). A corrente aparece **ao quadrado**: corrente dobrada, perda quatro vezes maior.
+
+Numa linha trifásica são três cabos, um por fase, cada um com a sua resistência $R$:
+
+$$
+P_{\text{perda}} = 3\,R\,I^2 \qquad \text{com} \qquad I = \frac{P}{\sqrt{3}\,V}
+$$
+
+Juntando as duas:
+
+$$
+P_{\text{perda}} = 3\,R\,\frac{P^2}{3\,V^2} = \frac{R\,P^2}{V^2}
+$$
+
+Leia com calma: para a mesma potência $P$ e o mesmo cabo $R$, **a perda cai com o quadrado da tensão**. Tensão 10 vezes maior, perda 100 vezes menor. É por isso que a rede sobe a tensão para viajar longe, e é a parte das <Term id="perdas-tecnicas">perdas técnicas</Term> que mais pesa.
+
+## Veja na bancada
+
+A demonstração clássica cabe numa mesa: dois geradores iguais de 12 V, duas lâmpadas iguais de 12 V e 21 W, e duas "linhas" iguais, de dois fios com 2 Ω cada. Em cima, a usina A manda os 12 V direto. Embaixo, a usina B eleva para 120 V, manda pela linha e abaixa de novo para 12 V.
+
+<Simulation circuit="m36/linha-em-miniatura" instruments={['multimetro']} />
+
+Rode a simulação e compare o brilho das lâmpadas. Meça, com o multímetro em tensão alternada, a tensão em cada lâmpada; depois meça a corrente de cada linha.
+
+**O que você deve ter visto.** A lâmpada A recebe só uns 6,8 V e fica fraca: a corrente de 1,3 A derruba uns 5 V nos 4 Ω da linha, e a linha joga fora quase 7 W em calor. A lâmpada B recebe uns 11,5 V e acende quase normal: a corrente na linha é de só 0,17 A, a linha derruba 0,7 V de 120 V e perde pouco mais de 0,1 W, mais de 50 vezes menos. A linha é a mesma. Só a tensão mudou.
+
+## Explore: o simulador de perdas
+
+<PerdasNaLinha client:visible />
+
+Comece pelo caso do começo da aula: 300 MW, 200 km, cabo de 322 mm², em 138 kV. Veja a corrente, o uso do cabo e a perda. Depois:
+
+1. Suba a tensão para 230 kV, depois para 500 kV, sem mudar o cabo.
+2. Volte para 138 kV e tente resolver com mais circuitos em paralelo.
+3. Em 500 kV, troque o cabo pelo feixe de 4 condutores.
+4. Desça para 13,8 kV, a tensão da rede da rua.
+
+**O que você deve ter visto.** Em 138 kV, a corrente de 1.255 A passa do limite do cabo (159 %) e a perda seria de um terço da potência. Em 500 kV, a corrente cai para 346 A e a perda, para 2,5 %: 13 vezes menos, que é $(500/138)^2$. Em 138 kV, três circuitos em paralelo resolvem o aquecimento, mas a perda continua alta e você precisou de nove cabos. Com o feixe em 500 kV, a perda fica em 0,42 %. Em 13,8 kV, é impossível: a perda passaria da própria potência.
+
+## Os três limites de uma linha
+
+O simulador mostra três coisas, e cada uma pode ser o limite de uma linha.
+
+**A perda.** É energia gerada, paga e jogada fora em calor. Uma linha bem projetada perde poucos por cento da energia que leva.
+
+**A queda de tensão.** A corrente que passa pela resistência do cabo derruba tensão no caminho:
+
+$$
+\Delta V = \sqrt{3}\,I\,R
+$$
+
+entre fases. Se a queda for grande, a tensão no fim da linha fica baixa demais para os equipamentos. (As linhas longas de verdade também têm a reatância dos cabos, que pesa mais que a resistência; o simulador deixa isso de fora para mostrar a ideia principal.)
+
+**O aquecimento do cabo.** Cada cabo tem uma corrente máxima, a **ampacidade**, acima da qual ele esquenta demais, estica e baixa até encostar em algo. A aula 36.5 mostra isso de perto.
+
+## Por que não uma tensão infinita?
+
+Se perde menos, por que não 5.000 kV? Porque a tensão cobra o preço dela:
+
+- **Isolamento.** Quanto mais tensão, mais longe o cabo precisa ficar da torre, do chão e das árvores, e mais longas ficam as cadeias de isoladores. As torres crescem.
+- **Efeito corona.** Acima de certa tensão, o ar em volta do cabo começa a conduzir em pequenas descargas: chiado, perda e interferência (aula 36.5).
+- **Equipamentos.** Transformadores, disjuntores e para-raios de tensão mais alta são maiores e muito mais caros.
+
+O projeto acha o equilíbrio: perto das usinas e para distâncias longas, 500 kV ou 765 kV; para distribuir pela cidade, 138 kV e 13,8 kV.
+
+## Exemplo resolvido: 300 MW por 200 km
+
+A linha tem 200 km e cabo de alumínio com alma de aço de 322 mm², com resistência típica de 0,105 Ω/km quando quente e ampacidade de cerca de 790 A.
+
+**1. A resistência de cada fase.**
+
+$$
+R = 0{,}105 \cdot 200 = 21\,\Omega
+$$
+
+**2. Em 138 kV.** A corrente é
+
+$$
+I = \frac{300.000.000}{1{,}732 \cdot 138.000} \approx 1.255\,\text{A}
+$$
+
+mais que os 790 A que o cabo aguenta. E a perda seria
+
+$$
+3 \cdot 21 \cdot 1.255^2 \approx 99\,\text{MW}
+$$
+
+um terço da potência.
+
+**3. Em 500 kV.** A corrente cai para 346 A, folgada para o cabo, e a perda fica em
+
+$$
+3 \cdot 21 \cdot 346^2 \approx 7{,}5\,\text{MW}
+$$
+
+perto de 2,5 % da potência. Os 7,5 MW que ainda se perdem abasteceriam umas 5.000 casas no horário de pico. Por isso as linhas de 500 kV usam feixes de vários condutores por fase, que dividem a resistência.
+
+<RealCase title="As perdas que você paga">
+
+Toda a energia que se perde entre a usina e o seu medidor entra no custo da tarifa. As distribuidoras e a ANEEL acompanham as perdas técnicas de cada rede, e uma parte das obras que você vê na rua (cabos mais grossos, transformadores novos, uma subestação a mais no bairro) existe para baixar a corrente nos trechos mais carregados e diminuir essa perda. A rede da rua, em 13,8 kV e 220/127 V, perde proporcionalmente bem mais que as linhas de alta tensão, justamente porque trabalha com tensões menores e correntes maiores.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que a perda é proporcional à corrente.** É proporcional ao **quadrado** da corrente.
+- **Pensar que basta engrossar o cabo.** Cabo mais grosso perde menos, mas pesa mais, exige torres mais fortes e custa mais. Subir a tensão costuma sair muito mais barato.
+- **Esquecer que alta tensão salta pelo ar.** Numa linha de 500 kV, um objeto a alguns metros do cabo já pode puxar um arco. Pipa, drone, vara de pescar de carbono e caminhão com caçamba levantada não chegam perto de linhas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "Uma linha leva a mesma potência pelo mesmo cabo, mas a tensão foi de 138 kV para 345 kV. A perda fica quantas vezes menor?", answer: 6.25, tolerance: 0.05, unit: "vezes", explanation: "A perda cai com o quadrado da tensão: (345/138)² = 2,5² = 6,25." },
+    { type: 'numerica', prompt: "Cada fase de uma linha tem 10 Ω e a corrente é de 400 A. Qual é a perda total nas três fases?", answer: 4.8, tolerance: 0.05, unit: "MW", explanation: "3 × 10 × 400² = 4.800.000 W = 4,8 MW." },
+    { type: 'multipla', prompt: "Na bancada, por que a lâmpada B acende quase normal?", options: [
+      { text: "Porque a linha dela é mais curta", feedback: "As duas linhas são iguais." },
+      { text: "Porque a linha leva 120 V com um décimo da corrente, e perde muito menos", correct: true, feedback: "Menos corrente, quase nada de queda e de perda nos mesmos 4 Ω." },
+      { text: "Porque o transformador gera energia a mais", feedback: "Transformador não gera energia; ele troca tensão por corrente." },
+    ] },
+    { type: 'multipla', prompt: "Em 138 kV, o simulador mostra o cabo acima de 100 % de uso. O que isso quer dizer?", options: [
+      { text: "A corrente passa da ampacidade: o cabo esquentaria, esticaria e baixaria demais", correct: true, feedback: "É o limite térmico do cabo." },
+      { text: "A tensão do cabo passou de 138 kV", feedback: "O uso do cabo é sobre a corrente, não a tensão." },
+      { text: "A linha perde 100 % da energia", feedback: "A perda é outro número do simulador." },
+    ] },
+    { type: 'multipla', prompt: "Por que não se transmite em tensões muito maiores, como 5.000 kV?", options: [
+      { text: "Porque a perda voltaria a subir", feedback: "A perda Joule continuaria caindo; o problema é outro." },
+      { text: "Porque isolamento, torres, efeito corona e equipamentos ficariam caros demais", correct: true, feedback: "A tensão cobra o seu preço no isolamento e nos equipamentos." },
+      { text: "Porque é proibido por lei", feedback: "Não é uma questão de lei, é de custo e de física." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A perda num cabo é $R\,I^2$: depende do **quadrado da corrente**.
+- Para a mesma potência, $P_{\text{perda}} = R\,P^2/V^2$: **tensão 10 vezes maior, perda 100 vezes menor**.
+- Uma linha tem três limites: **perda**, **queda de tensão** e **aquecimento do cabo**.
+- A tensão não sobe sem limite: isolamento, corona e equipamentos encarecem.
+- Os transformadores fazem a troca de tensão por corrente nas duas pontas.
+
+Quem faz essa troca, e como ele aguenta milhões de watts? <LinkAula id="m36-da-usina-a-tomada/03-transformadores-da-rede" />.

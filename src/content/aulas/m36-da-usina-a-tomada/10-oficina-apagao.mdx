@@ -1,0 +1,151 @@
+---
+titulo: 'Oficina: descobrir a causa de um apagão'
+modulo: m36-da-usina-a-tomada
+ordem: 10
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Descobrir o tamanho de uma falta de energia (casa, parte da casa, rua, bairro ou região) com verificações seguras
+  - Ligar cada sintoma a uma causa provável, do disjuntor geral ao desligamento da transmissão
+  - Saber o que o morador pode fazer, o que é da distribuidora e o que nunca se faz
+  - Proteger a casa e os aparelhos durante a falta e na volta da energia
+prerequisitos:
+  - m36-da-usina-a-tomada/07-a-subestacao
+  - m36-da-usina-a-tomada/08-o-poste-da-rua
+  - m03-medicoes/02-medindo-tensao
+tags: [apagão, falta de energia, oficina, diagnóstico, falta de fase, elo fusível, religamento, alívio de carga, distribuidora, segurança]
+seguranca: rede
+---
+
+import ApagaoNaRua from '../../../lessons/m36/ApagaoNaRua.tsx';
+
+A luz apagou. Em casa, a primeira pergunta é "foi aqui ou foi geral?", e a resposta muda tudo: se foi o disjuntor geral, você resolve em um minuto; se foi o elo fusível do poste, é serviço da distribuidora; se foi um desligamento na transmissão, metade do país está no escuro com você. Esta oficina junta a trilha inteira num método só: descobrir **até onde** a energia chega, de fora para dentro, sem abrir nada que seja da distribuidora.
+
+<Callout type="perigo" title="O que nunca se faz">
+  Não suba no poste, não mexa na chave fusível, no ramal, no padrão de entrada nem no medidor. Fio caído
+  na rua pode estar energizado e energizar o chão em volta: afaste-se em passos curtos, mantenha todos
+  longe e ligue para a distribuidora e para o 193. Gerador em casa só com chave de transferência
+  instalada por eletricista: ligado direto na tomada, ele energiza a rede da rua e pode matar quem está
+  consertando o poste.
+</Callout>
+
+## O método: o tamanho do problema primeiro
+
+Toda a trilha mostrou que a energia passa por camadas, cada uma com a sua proteção. Quando falta energia, a pergunta é **qual camada desligou**, e o tamanho da área sem energia responde quase sozinho:
+
+| Quem está sem energia | Onde está o problema | Quem resolve |
+| --- | --- | --- |
+| Um circuito da casa | Disjuntor ou DR desse circuito | Você, ou um eletricista se ele desarmar de novo |
+| A casa toda; os vizinhos têm luz | Disjuntor geral, padrão de entrada ou ramal | Você confere o geral; o resto é eletricista ou distribuidora |
+| Parte da casa, e o 220 V não funciona | Falta de uma fase antes do medidor | Distribuidora |
+| As casas do mesmo transformador | Chave fusível ou transformador do poste | Distribuidora |
+| O bairro inteiro | Alimentador da subestação desligado | Distribuidora |
+| Cidades e estados | Desligamento na transmissão | O operador do sistema e as transmissoras |
+
+As verificações que um morador faz com segurança são poucas e bastam: lembrar o que aconteceu antes, olhar o quadro, testar tomadas e o chuveiro, medir com o multímetro numa tomada (com as regras da aula <LinkAula id="m03-medicoes/02-medindo-tensao" />), perguntar aos vizinhos, olhar a rua e o poste **de longe**, e consultar a distribuidora e as notícias.
+
+## Os sinais de cada camada
+
+**A casa.** O disjuntor geral desarmado fica na posição desligado ou no meio do caminho. Antes de religar, desligue o que provavelmente causou (o chuveiro, o forno, o ar-condicionado). Se desarmar de novo com tudo desligado, há um defeito na instalação: chame um eletricista.
+
+**A falta de fase.** A casa bifásica recebe duas fases. Sem uma delas, metade dos circuitos funciona e a outra metade não; tudo que é 220 V (chuveiro, ar-condicionado) para, porque precisa das duas fases. No multímetro, 127 V em algumas tomadas e 0 V em outras.
+
+**O poste.** Quando o elo fusível queima, a rua toda ligada naquele transformador apaga, e a rua de trás, de outro transformador, continua acesa. Do chão, vê-se o tubo da chave fusível pendurado.
+
+<Model3D
+  part="utility-pole"
+  props={{ fuseBlown: true }}
+  annotations
+  caption="Chave fusível com o elo queimado: o tubo de uma das fases caiu e ficou pendurado, aberto. É o que se vê do chão."
+/>
+
+**O bairro.** Uma ou duas piscadas, com um segundo entre elas, e depois o escuro: é o religamento automático da subestação tentando e desistindo, porque a falta é permanente (aula 36.7). Uma piscada só, e a energia voltou: foi uma falta transitória, e o religamento resolveu.
+
+**A região.** Tudo apaga ao mesmo tempo, até os semáforos e as cidades vizinhas, num dia comum. Quando uma linha ou usina importante sai e o resto do sistema não aguenta a perda, a frequência cai, e os esquemas de <Term id="alivio-de-carga">alívio de carga</Term> desligam regiões inteiras de propósito, para o resto do sistema não cair junto. A volta é feita em etapas, região por região.
+
+**O que não é apagão.** Lâmpadas que brilham demais em um cômodo e quase apagam em outro, aparelho queimando: com o multímetro, fase-fase normal e fase-neutro variando muito. É o neutro rompido (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />), e é urgente: desligue o geral e chame a distribuidora.
+
+## Oficina: sete chamados
+
+<ApagaoNaRua client:visible />
+
+Resolva os sete chamados. Em cada um, comece pelo tamanho do problema: os vizinhos e a rua. Só depois vá para dentro da casa ou para o poste. Tente achar cada causa com até três verificações.
+
+**O que você deve ter visto.** O chamado 1 se resolve com "vizinhos", "rua" e "poste": a rua toda sem luz, as ruas próximas acesas e o tubo da chave fusível pendurado. O chamado 2, com "antes" e "quadro". O 3, com "antes" e "rua": as piscadas e o bairro escuro. No 4, a medição mostra o neutro rompido. No 5, as tomadas e a medição mostram a fase faltando. No 6, a rua e as notícias mostram o desligamento regional. No 7, "antes" e "vizinhos" bastam: piscou e voltou para todo mundo.
+
+## Na falta e na volta da energia
+
+- **Desligue os aparelhos sensíveis** (computador, TV, ar-condicionado, motores) e deixe uma lâmpada ligada para saber quando a energia voltar. A volta pode vir com oscilações.
+- **Geladeira e freezer fechados.** Um freezer cheio e fechado conserva por muitas horas.
+- **Lanterna, não vela.** Velas acesas são uma das causas de incêndio durante apagões.
+- **Avise a distribuidora**, pelo aplicativo, pelo site ou pelo telefone, com o número da instalação (está na conta) e, se viu algo no poste, o número da placa dele. Anote o protocolo.
+- **Gerador** só com chave de transferência, instalada por eletricista, que separa a casa da rede antes de ligar o gerador.
+
+## Exemplo resolvido: o chamado do sábado à noite
+
+Sábado, 21 h. Um amigo liga: "Acabou a luz aqui". Você pede, nesta ordem:
+
+**1. "Os vizinhos têm luz?"** "Não, a rua toda apagou." O problema não é da casa: não adianta ir ao quadro primeiro.
+
+**2. "E as ruas em volta?"** "A rua de trás está acesa, e a iluminação da avenida também." Não é o bairro: é um pedaço da rua, do tamanho de um transformador.
+
+**3. "Olhe o poste do transformador, do chão. Viu alguma coisa diferente?"** "Um dos tubos lá em cima está pendurado. Ouvi um estouro antes de apagar."
+
+Causa provável: o elo fusível queimou. O que ele faz: avisa a distribuidora com o número da placa do poste, desliga os aparelhos sensíveis e espera. O que ele não faz: chegar perto do poste.
+
+<RealCase title="O apagão de 15 de agosto de 2023">
+
+Às 8h31 de uma terça-feira, a linha Quixadá–Fortaleza II, de 500 kV, no Ceará, desligou. Era para ser um evento comum, absorvido pelo sistema. Mas as usinas eólicas e solares próximas não deram o suporte de tensão que os seus modelos prometiam, e o desligamento virou uma cascata: as regiões Norte e Nordeste se separaram do resto do sistema, e os esquemas de alívio de carga cortaram consumo em quase todo o país. Foram 23.368 MW interrompidos, de 67.507 MW que estavam sendo atendidos, em 25 estados e no Distrito Federal. A maior parte das cargas voltou em poucas horas. O relatório do ONS levou a novas exigências para os controles das usinas eólicas e solares. Para quem estava em casa, nada indicava a causa, e nada havia a fazer além de desligar os aparelhos e esperar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ir direto ao quadro sem olhar a rua.** Se a rua toda está escura, o quadro não tem nada com isso.
+- **Religar o geral várias vezes seguidas.** Se ele desarma de novo, há um curto ou uma sobrecarga: insistir pode causar incêndio.
+- **Mexer na chave fusível, no ramal ou no padrão "para adiantar".** É risco de morte e crime.
+- **Ligar gerador na tomada.** Energiza a rede da rua pelo transformador e pode matar o eletricista da distribuidora.
+- **Tocar em fio caído, mesmo parecendo desligado.** Ele pode voltar a ser energizado num religamento.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "A sua casa está sem energia, mas os vizinhos têm. Onde você olha primeiro?", options: [
+      { text: "O disjuntor geral, no quadro ou no padrão de entrada", correct: true, feedback: "O problema é da sua casa ou do seu ramal." },
+      { text: "O poste do transformador", feedback: "Os vizinhos do mesmo transformador têm luz." },
+      { text: "As notícias", feedback: "Não é um apagão regional." },
+    ] },
+    { type: 'multipla', prompt: "Metade das tomadas funciona e o chuveiro de 220 V não esquenta. O que provavelmente aconteceu?", options: [
+      { text: "Falta de uma fase antes do medidor", correct: true, feedback: "Só os circuitos da fase que sobrou funcionam." },
+      { text: "O disjuntor geral desarmou", feedback: "Nesse caso, a casa inteira apagaria." },
+      { text: "Um apagão regional", feedback: "Num apagão, nada funcionaria." },
+    ] },
+    { type: 'multipla', prompt: "A luz piscou uma vez na tempestade e voltou. O que foi?", options: [
+      { text: "O religamento automático depois de uma falta que sumiu sozinha", correct: true, feedback: "É a proteção funcionando bem." },
+      { text: "O elo fusível queimou", feedback: "Com o elo queimado, a energia não voltaria sozinha." },
+      { text: "O neutro rompeu", feedback: "Neutro rompido não pisca e volta." },
+    ] },
+    { type: 'multipla', prompt: "Por que gerador ligado direto na tomada é perigoso para quem conserta a rede?", options: [
+      { text: "Porque ele energiza a rede da rua, pelo transformador, que vira elevador", correct: true, feedback: "Os 127 V da casa viram 13,8 kV na rede primária." },
+      { text: "Porque o gerador queima o medidor", feedback: "O perigo maior é para as pessoas na rede." },
+      { text: "Porque o gerador consome a energia da rua", feedback: "O problema é o contrário: ele manda energia para a rua." },
+    ] },
+    { type: 'numerica', prompt: "No apagão de 2023 foram interrompidos 23.368 MW de 67.507 MW atendidos. Que porcentagem da carga caiu?", answer: 34.6, tolerance: 0.2, unit: "%", explanation: "23.368 / 67.507 ≈ 0,346, perto de 35 %." },
+    { type: 'multipla', prompt: "Viu um fio caído na calçada depois de uma ventania. O que fazer?", options: [
+      { text: "Afastar todos, não tocar e ligar para a distribuidora e para o 193", correct: true, feedback: "Ele pode estar energizado ou voltar a ser num religamento." },
+      { text: "Afastar o fio com um cabo de vassoura de madeira", feedback: "Madeira úmida conduz, e a tensão pode ser de 13,8 kV." },
+      { text: "Esperar a luz voltar para ver se ele está energizado", feedback: "Trate todo fio caído como energizado." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Comece pelo **tamanho** do problema: casa, parte da casa, rua, bairro ou região.
+- Cada tamanho aponta uma **camada**: disjuntor da casa, fase faltando, poste, alimentador ou transmissão.
+- O morador **olha, pergunta, testa tomadas e mede**; a rede, o poste, o ramal e o medidor são da distribuidora.
+- Piscadas são o **religamento**; regiões inteiras apagando são o **alívio de carga** protegendo o sistema.
+- Fio caído, gerador sem chave de transferência e velas são os perigos reais de um apagão.
+
+Você seguiu a energia da saída da usina até a tomada, e agora sabe onde procurar quando ela não chega. Como ela é gerada, nas turbinas das hidrelétricas e nos aerogeradores, é o assunto do módulo de energia eólica e hidrelétrica.

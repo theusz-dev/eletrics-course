@@ -1,0 +1,166 @@
+---
+titulo: 'A subestação: disjuntores, seccionadoras e proteção'
+modulo: m36-da-usina-a-tomada
+ordem: 7
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Reconhecer os equipamentos de um vão de subestação e a função de cada um
+  - Diferenciar disjuntor de seccionadora e explicar por que a ordem da manobra importa
+  - Descrever como o relé, o transformador de corrente e o disjuntor desligam um curto em décimos de segundo
+  - Explicar o religamento automático e por que a luz pisca nos dias de tempestade
+prerequisitos:
+  - m36-da-usina-a-tomada/03-transformadores-da-rede
+  - m07-instalacoes/03-disjuntores-dr-e-dps
+tags: [subestação, disjuntor, seccionadora, SF6, transformador de corrente, relé de proteção, religamento, intertravamento, manobra, para-raios]
+seguranca: nenhum
+---
+
+import ManobraNaSubestacao from '../../../lessons/m36/ManobraNaSubestacao.tsx';
+import ProtecaoDoAlimentador from '../../../lessons/m36/ProtecaoDoAlimentador.tsx';
+
+Na sua casa, um disjuntor de 20 A desliga o chuveiro em curto, e você religa com o dedo. Numa subestação, o "disjuntor" de uma linha de 138 kV tem o tamanho de um carro, interrompe dezenas de milhares de ampères em 50 milésimos de segundo e é comandado por um computador que conversa com a subestação do outro lado da linha. A ideia, porém, é a mesma da aula <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" />: perceber o defeito e desligar só o trecho com problema, rápido.
+
+## Um vão de linha
+
+Uma subestação é organizada em **vãos** (ou bays): cada linha, cada transformador, cada alimentador tem o seu conjunto de equipamentos, ligado ao **barramento**, os tubos de alumínio que distribuem a energia dentro da subestação.
+
+<Model3D
+  part="substation-bay"
+  annotations
+  controls={['breakerClosed', 'disconnectorsClosed', 'earthed']}
+  caption="Vão de linha de 138 kV em maquete 1:50, com as três fases lado a lado, da barra (à esquerda) ao pórtico onde a linha sai (à direita). Abra o disjuntor e as seccionadoras e feche a lâmina de terra."
+/>
+
+Da barra para a linha, os equipamentos de cada fase são:
+
+- **Seccionadora de barra.** Uma chave que abre deixando um afastamento grande e **visível** entre os contatos.
+- **Disjuntor.** Interrompe a corrente, até a de curto, dentro de uma câmara cheia de gás SF6, um gás que isola muito bem e apaga o arco. Em 13,8 kV, são comuns os disjuntores a vácuo.
+- **Transformador de corrente** (<Term id="transformador-de-corrente">TC</Term>). Reduz os milhares de ampères da linha para alguns ampères, que alimentam os relés e os medidores. Um **transformador de potencial** faz o mesmo com a tensão.
+- **Seccionadora de linha**, com uma **lâmina de terra**, que liga a linha à malha de terra para a manutenção.
+- <Term id="para-raios">Para-raios</Term> de óxido de zinco, que escoa para a terra os surtos de raios que chegam pela linha.
+
+Embaixo de tudo, enterrada, fica a **malha de terra**: uma rede de cabos de cobre que mantém o chão da subestação todo no mesmo potencial, para quem anda nela durante um curto não ficar sob uma tensão de passo perigosa.
+
+## Disjuntor e seccionadora não são a mesma coisa
+
+Os dois abrem o circuito, mas para coisas diferentes:
+
+| | Disjuntor | <Term id="seccionadora">Seccionadora</Term> |
+| --- | --- | --- |
+| Interrompe corrente de carga | Sim | **Não** |
+| Interrompe curto | Sim | **Não** |
+| Tem câmara para apagar o arco | Sim (SF6 ou vácuo) | Não |
+| Mostra a abertura de longe | Não, os contatos ficam dentro da câmara | **Sim**, o corte é visível |
+| Para que serve | Ligar, desligar e proteger | Isolar um equipamento já desligado, para trabalhar nele com segurança |
+
+Abrir uma seccionadora com corrente passando é um dos acidentes mais graves de uma subestação: o arco que se forma entre as lâminas não tem como se apagar, cresce, pode virar um curto entre fases e atinge quem estiver perto. Por isso a manobra segue uma ordem e os equipamentos têm <Term id="intertravamento">intertravamentos</Term>, que impedem a operação errada.
+
+### A ordem da manobra
+
+Para **liberar uma linha** para a manutenção:
+
+<Steps>
+  <Step title="Abrir o disjuntor">Ele interrompe a corrente de carga na câmara dele.</Step>
+  <Step title="Abrir as seccionadoras">Primeiro a da linha, depois a da barra. Agora há um corte visível dos dois lados do disjuntor.</Step>
+  <Step title="Confirmar a outra ponta">A subestação do outro lado da linha faz a mesma manobra. Uma linha desligada de um lado continua energizada pelo outro.</Step>
+  <Step title="Confirmar a ausência de tensão e aterrar">Com a linha sem tensão nas duas pontas, fecha-se a lâmina de terra. No local do serviço, a equipe ainda instala o aterramento temporário antes de tocar nos cabos.</Step>
+</Steps>
+
+Para devolver a linha, a ordem é a inversa: abrir a lâmina de terra, fechar as seccionadoras e, por último, fechar o disjuntor.
+
+## Explore: libere a linha
+
+<ManobraNaSubestacao client:visible />
+
+Com os intertravamentos ligados, tente primeiro abrir a seccionadora de linha. Depois faça a manobra na ordem certa até a linha ficar liberada. Por fim, clique em Recomeçar, desligue os intertravamentos e abra a seccionadora de linha com o disjuntor fechado.
+
+**O que você deve ter visto.** Com os intertravamentos, a seccionadora se recusa a abrir enquanto o disjuntor está fechado, e a lâmina de terra se recusa a fechar enquanto a outra ponta não foi aberta. Na ordem certa (disjuntor, seccionadora de linha, seccionadora de barra, outra ponta, terra), a linha fica liberada. Sem os intertravamentos, abrir a seccionadora com carga produz o arco.
+
+## A proteção: perceber e desligar
+
+Quando um galho, um raio ou uma ave provoca um curto na rede, a corrente sobe para muitas vezes a normal. Quem percebe é o <Term id="rele-de-protecao">relé de proteção</Term>, que lê os TCs e os TPs o tempo todo. Os mais comuns:
+
+- **Sobrecorrente:** corrente acima do ajuste manda abrir; quanto maior a corrente, mais rápido.
+- **Distância:** usado nas linhas, calcula a impedância "vista" a partir da tensão e da corrente, e com isso estima a que distância está o curto. Curto dentro da linha, abre na hora.
+- **Diferencial:** usado nos transformadores, compara a corrente que entra com a que sai. Se não bate, a corrente está "fugindo" lá dentro: defeito interno.
+
+Os ajustes são combinados para que abra só o disjuntor mais perto do defeito: é a **seletividade**, a mesma ideia do quadro da sua casa, em que o disjuntor do chuveiro deve abrir antes do geral.
+
+### O religamento automático
+
+Na rede aérea, a maioria dos curtos some sozinha: o galho cai, o raio passa, o arco se apaga quando a corrente para. Por isso o disjuntor do alimentador, depois de abrir, espera uns instantes e **fecha de novo**: é o <Term id="religamento-automatico">religamento automático</Term>. Se o curto sumiu, a energia volta e fica. Se continua (uma árvore sobre os fios), o relé abre de novo e o disjuntor **bloqueia** até alguém ver o que aconteceu.
+
+<ProtecaoDoAlimentador client:visible />
+
+Provoque as duas faltas com o religamento ligado. Depois desligue o religamento e provoque o galho de novo.
+
+**O que você deve ter visto.** Com o galho, o disjuntor abre em 100 ms e religa 1 s depois: o bairro vê só uma piscada de pouco mais de um segundo. Com a árvore, o religamento dura 100 ms: o curto volta, o disjuntor abre de novo aos 1.200 ms e bloqueia. Sem o religamento, até o galho, que já tinha caído, deixa o bairro no escuro até a equipe chegar.
+
+## Exemplo resolvido: a corrente no TC
+
+Um alimentador de 13,8 kV leva 8 MVA. O TC tem relação 600/5 A. Qual corrente chega ao relé em operação normal, e num curto de 12 vezes a corrente normal?
+
+**1. A corrente no alimentador.**
+
+$$
+I = \frac{8.000.000}{1{,}732 \cdot 13.800} \approx 335\,\text{A}
+$$
+
+**2. No secundário do TC.** A relação é 600 para 5, ou 120:
+
+$$
+I_{\text{relé}} = \frac{335}{120} \approx 2{,}8\,\text{A}
+$$
+
+**3. No curto.** Doze vezes mais: uns 4.000 A no alimentador e 33,5 A no relé. O relé foi ajustado para algo entre os dois e manda abrir.
+
+<RealCase title="A piscada na tempestade">
+
+Num dia de tempestade, a luz da sua casa apaga por um segundo e volta, os relógios do micro-ondas e do forno zeram, e a TV reinicia. Muita gente acha que foi um defeito. Foi o contrário: um raio ou um galho provocou um curto no alimentador do bairro, a proteção abriu o disjuntor da subestação em décimos de segundo, e o religamento automático devolveu a energia um segundo depois, com o problema já desaparecido. Sem o religamento, o bairro ficaria horas no escuro esperando uma equipe percorrer a rede, para descobrir que não havia nada a consertar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Achar que seccionadora aberta é a mesma coisa que linha desligada.** A outra ponta pode estar energizando a linha. Só a ausência de tensão confirmada e o aterramento garantem.
+- **Achar que o disjuntor aberto basta para trabalhar.** O disjuntor pode ser fechado por engano ou por um comando remoto. Por isso as seccionadoras dão o corte visível e são bloqueadas e sinalizadas.
+- **Entrar numa subestação.** Só pessoas com treinamento específico e autorização, seguindo a NR-10, entram numa subestação. As cercas e placas estão lá porque a tensão salta pelo ar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual equipamento interrompe a corrente de um curto?", options: [
+      { text: "O disjuntor", correct: true, feedback: "Só ele tem a câmara para apagar o arco." },
+      { text: "A seccionadora", feedback: "A seccionadora só opera sem corrente." },
+      { text: "O transformador de corrente", feedback: "O TC só mede a corrente para o relé." },
+    ] },
+    { type: 'multipla', prompt: "Na manobra para liberar uma linha, o que se abre primeiro?", options: [
+      { text: "O disjuntor", correct: true, feedback: "Depois dele, as seccionadoras, sem corrente." },
+      { text: "A seccionadora de barra", feedback: "Abrir uma seccionadora com carga produz um arco." },
+      { text: "A lâmina de terra", feedback: "A lâmina de terra se fecha por último." },
+    ] },
+    { type: 'numerica', prompt: "Um TC tem relação 400/5 A. A linha leva 320 A. Qual corrente chega ao relé?", answer: 4, tolerance: 0.01, unit: "A", explanation: "400/5 = 80; 320/80 = 4 A." },
+    { type: 'multipla', prompt: "Num dia de vento, a luz piscou duas vezes e apagou de vez. O que provavelmente aconteceu?", options: [
+      { text: "Um curto permanente: o religamento tentou, o curto voltou e o disjuntor bloqueou", correct: true, feedback: "Uma árvore sobre a rede, por exemplo." },
+      { text: "Um curto que sumiu sozinho", feedback: "Nesse caso a energia teria voltado no religamento." },
+      { text: "Um defeito no seu quadro", feedback: "As piscadas vêm da proteção da rede, não da casa." },
+    ] },
+    { type: 'multipla', prompt: "Para que serve a lâmina de terra da linha?", options: [
+      { text: "Ligar a linha desligada à terra, para a equipe trabalhar sem risco de reenergização", correct: true, feedback: "Ela fecha só com a linha sem tensão nas duas pontas." },
+      { text: "Aterrar o neutro do transformador", feedback: "Não é essa a função." },
+      { text: "Proteger a linha de raios", feedback: "Quem faz isso são os para-raios e o cabo para-raios." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um **vão** liga uma linha à **barra**: seccionadoras, disjuntor, TC, lâmina de terra e para-raios.
+- O **disjuntor** interrompe carga e curto; a **seccionadora** só isola, sem corrente, com **corte visível**.
+- A manobra tem ordem, e os **intertravamentos** impedem a operação errada.
+- O **relé** lê os TCs e TPs e manda abrir; a **seletividade** desliga só o trecho com defeito.
+- O **religamento automático** é a piscada da tempestade: resolve as faltas que somem sozinhas.
+
+A energia sai da subestação do bairro em 13,8 kV e vai para os postes: <LinkAula id="m36-da-usina-a-tomada/08-o-poste-da-rua" />.

@@ -1,0 +1,144 @@
+---
+titulo: O medidor e a conta de luz
+modulo: m36-da-usina-a-tomada
+ordem: 9
+nivel: B
+duracaoMin: 35
+objetivos:
+  - Explicar como o medidor eletrônico mede a energia e usar o LED de pulsos para estimar a potência da casa
+  - Montar a conta de luz a partir das leituras, do tipo de ligação e da bandeira
+  - Entender o custo de disponibilidade, as bandeiras tarifárias, os tributos e a iluminação pública
+  - Dizer para onde vai cada parte do valor pago
+prerequisitos:
+  - m07-instalacoes/01-da-rua-ate-a-tomada
+  - m36-da-usina-a-tomada/08-o-poste-da-rua
+tags: [medidor de energia, kWh, conta de luz, tarifa, bandeira tarifária, custo de disponibilidade, ICMS, iluminação pública, ANEEL]
+seguranca: rede
+---
+
+import ContaDeLuz from '../../../lessons/m36/ContaDeLuz.tsx';
+
+A conta chegou mais alta e ninguém em casa mudou nada. A primeira reação é desconfiar do medidor. Antes disso, vale entender o que ele mede e o que entra na conta: nem tudo que você paga é a energia que gastou, e uma parte do aumento pode ter vindo da cor da bandeira do mês. Esta aula acompanha a energia pelo último pedaço do caminho, do medidor até o boleto.
+
+## O medidor eletrônico
+
+<Model3D
+  part="energy-meter"
+  annotations
+  caption="Medidor eletrônico de energia, em tamanho real: o mostrador em kWh, o LED de pulsos e a tampa dos bornes com o lacre da distribuidora."
+/>
+
+O medidor antigo tinha um disco de alumínio girando: a corrente e a tensão criavam campos que empurravam o disco, e um contador mecânico contava as voltas. O eletrônico faz a mesma conta com números. Ele mede a tensão e a corrente milhares de vezes por segundo, multiplica uma pela outra a cada instante para ter a potência, e soma essa potência ao longo do tempo. A soma é a energia, em <Term id="quilowatt-hora">quilowatts-hora</Term>:
+
+$$
+E = P \cdot t \qquad 1\,\text{kWh} = 1.000\,\text{W} \cdot 1\,\text{h}
+$$
+
+O mostrador mostra a energia **acumulada** desde que o medidor foi instalado, como o hodômetro de um carro. O consumo do mês é a diferença entre duas leituras.
+
+### O LED de pulsos
+
+Ao lado do mostrador há um LED vermelho que pisca. Cada piscada é uma fração fixa de energia, impressa no medidor: a **constante**, por exemplo 1.000 imp/kWh (um pulso a cada watt-hora). Quanto mais carga ligada, mais rápido ele pisca. Com um cronômetro, dá para estimar a potência da casa sem abrir nada:
+
+$$
+P = \frac{3.600}{t \cdot C}\ \text{kW}
+$$
+
+com $t$ o tempo entre dois pulsos, em segundos, e $C$ a constante, em imp/kWh. Com 1.000 imp/kWh e um pulso a cada 2 s, a casa está consumindo $3.600 / (2 \cdot 1.000) = 1{,}8$ kW.
+
+Isso também serve para achar um consumo escondido: desligue tudo o que conseguir e veja se o LED continua piscando rápido. Se continuar, há algo ligado que você não sabe, ou uma fuga na instalação.
+
+## O que entra na conta
+
+A conta de uma casa (o "grupo B1", residencial) tem estas partes, com nomes que mudam um pouco de distribuidora para distribuidora:
+
+- **A energia consumida, na tarifa.** A tarifa homologada pela ANEEL soma a **TE** (tarifa de energia, que paga a geração) e a **TUSD** (tarifa de uso do sistema de distribuição, que paga a rede, inclusive a transmissão). Valores típicos ficam perto de R$ 0,80 por kWh antes dos impostos, mas cada distribuidora tem a sua.
+- **O custo de disponibilidade.** Mesmo sem consumo, a casa paga um mínimo, porque a rede está pronta para ela: o equivalente a **30 kWh** na ligação monofásica, **50 kWh** na bifásica e **100 kWh** na trifásica. É o <Term id="custo-de-disponibilidade">custo de disponibilidade</Term>.
+- **A bandeira tarifária.** Quando as represas estão baixas e o sistema precisa ligar termelétricas, que geram mais caro, o mês ganha uma <Term id="bandeira-tarifaria">bandeira</Term> amarela ou vermelha, com um acréscimo por kWh. Os valores de 2025, a cada 100 kWh: amarela R$ 1,885; vermelha patamar 1, R$ 4,463; vermelha patamar 2, R$ 7,877.
+- **Os tributos.** O ICMS (estadual, perto de 17 % a 20 % conforme o estado) e o PIS/COFINS (federais, alguns por cento, que variam todo mês). Eles são cobrados **por dentro**: fazem parte da própria base, e por isso a conta divide o valor por $(1 - \text{alíquotas})$ em vez de somar a porcentagem.
+- **A contribuição de iluminação pública** (CIP ou COSIP), da prefeitura, que paga as luminárias das ruas.
+
+Há também tarifas especiais: a **tarifa social**, com desconto para famílias de baixa renda inscritas no cadastro do governo, e a **tarifa branca**, opcional, com preço diferente conforme o horário do consumo.
+
+## Explore: monte a sua conta
+
+<ContaDeLuz client:visible />
+
+Comece com o exemplo pronto: 200 kWh numa casa bifásica, com bandeira amarela. Mude a bandeira para verde e depois para vermelha patamar 2. Por fim, ponha uma leitura atual só 20 kWh acima da anterior, como numa casa de praia fechada.
+
+**O que você deve ter visto.** Com a bandeira amarela, a conta fica perto de R$ 227,69, e o kWh sai na média por R$ 1,06 com tudo incluído. Na verde, cai para R$ 222,79; na vermelha patamar 2, sobe para R$ 243,25: a bandeira mais cara somou uns R$ 20 sem você mudar nada em casa. Com só 20 kWh numa casa bifásica, você paga os 50 kWh do custo de disponibilidade. E a barra mostra que perto de um quarto do valor são tributos, e menos de um terço vai para a geração da energia.
+
+## Para onde vai o dinheiro
+
+Tirando a iluminação pública, uma divisão típica da conta, segundo a associação das distribuidoras com dados da ANEEL, é mais ou menos esta: **30 %** para a geração da energia, **10 %** para a transmissão, **26 %** para a distribuição (a rede da sua cidade, as equipes, o atendimento), **15 %** para encargos do setor (subsídios, programas e fundos definidos em lei) e **18 %** para tributos. Os números mudam de ano para ano e entre estados; o simulador usa essa divisão com os tributos calculados.
+
+Repare que a distribuidora fica com cerca de um quarto. O resto ela arrecada e repassa: às geradoras, às transmissoras, ao governo e aos fundos do setor.
+
+## Exemplo resolvido: a conta de 200 kWh
+
+Leituras: 12.345 kWh no mês passado e 12.545 kWh agora. Casa bifásica, bandeira amarela, tarifa de R$ 0,80/kWh, ICMS de 18 %, PIS/COFINS de 5 % e iluminação pública de R$ 15.
+
+**1. O consumo.** $12.545 - 12.345 = 200$ kWh, acima do mínimo de 50 kWh da bifásica.
+
+**2. A energia e a bandeira, sem tributos.**
+
+$$
+200 \cdot 0{,}80 = 160{,}00 \qquad 200 \cdot \frac{1{,}885}{100} \approx 3{,}77
+$$
+
+Somando, R$ 163,77.
+
+**3. Os tributos por dentro.**
+
+$$
+\frac{163{,}77}{1 - 0{,}18 - 0{,}05} = \frac{163{,}77}{0{,}77} \approx 212{,}69
+$$
+
+Os tributos são $212{,}69 - 163{,}77 = 48{,}92$ reais.
+
+**4. O total.** Com a iluminação pública: $212{,}69 + 15{,}00 = 227{,}69$ reais.
+
+E quanto custa o banho? Um chuveiro de 5.500 W ligado 20 minutos por dia gasta $5{,}5 \cdot \tfrac{1}{3} \approx 1{,}83$ kWh por dia, uns 55 kWh no mês: perto de R$ 58 a R$ 1,06 o kWh.
+
+<RealCase title="A conta que dobrou">
+
+Uma família estranhou a conta que dobrou de um mês para o outro. Antes de reclamar, conferiram a leitura impressa na conta com o mostrador do medidor: batia. Depois, com tudo desligado à noite, olharam o LED de pulsos, que continuava piscando a cada 3 segundos, uns 1,2 kW. Desligando os disjuntores um por um, o LED parou no circuito do quintal: a boia da caixa-d'água tinha travado e a bomba estava ligada direto, fazia semanas. Consertada a boia, a conta voltou ao normal. Quando a leitura não bate com o medidor, aí sim a reclamação vai para a distribuidora, que é obrigada a verificar.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Abrir a tampa dos bornes ou mexer no lacre do medidor.** É da distribuidora, tem tensão antes do disjuntor geral e violar o lacre é crime. Ler o mostrador e olhar o LED pelo visor é seguro.
+- **Achar que o medidor "gira mais rápido" à toa.** Medidores são aferidos. Se desconfiar, faça o teste do LED com tudo desligado e, se ainda achar errado, peça a verificação à distribuidora.
+- **Esquecer o custo de disponibilidade.** Consumir pouco não zera a conta.
+- **Comparar contas de meses com bandeiras diferentes.** Compare os kWh, não os reais.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: "O medidor tem constante de 1.000 imp/kWh e o LED pisca a cada 4 s. Qual é a potência da casa?", answer: 0.9, tolerance: 0.01, unit: "kW", explanation: "P = 3.600 / (4 × 1.000) = 0,9 kW." },
+    { type: 'numerica', prompt: "As leituras foram 8.210 kWh e 8.392 kWh. Qual foi o consumo do mês?", answer: 182, tolerance: 0, unit: "kWh", explanation: "8.392 − 8.210 = 182 kWh." },
+    { type: 'multipla', prompt: "Uma casa trifásica consumiu 60 kWh no mês. Quanto é faturado?", options: [
+      { text: "100 kWh, o custo de disponibilidade da trifásica", correct: true, feedback: "Abaixo do mínimo, paga-se o mínimo." },
+      { text: "60 kWh", feedback: "60 kWh está abaixo do mínimo da trifásica." },
+      { text: "30 kWh", feedback: "30 kWh é o mínimo da monofásica." },
+    ] },
+    { type: 'multipla', prompt: "Por que o mês vem com bandeira vermelha?", options: [
+      { text: "Porque gerar a energia ficou mais caro, por exemplo com termelétricas ligadas", correct: true, feedback: "A bandeira repassa esse custo por kWh." },
+      { text: "Porque a sua casa consumiu demais", feedback: "A bandeira vale para todos, não depende do seu consumo." },
+      { text: "Porque a conta está atrasada", feedback: "Atraso gera multa e juros, não bandeira." },
+    ] },
+    { type: 'numerica', prompt: "A conta sem tributos deu R$ 100. Com ICMS de 18 % e PIS/COFINS de 5 % cobrados por dentro, qual é o valor com tributos?", answer: 129.87, tolerance: 0.05, unit: "R$", explanation: "100 / (1 − 0,18 − 0,05) = 100 / 0,77 ≈ R$ 129,87." },
+  ]}
+/>
+
+## Resumo
+
+- O medidor eletrônico multiplica **tensão e corrente** a cada instante e soma a **energia em kWh**.
+- O **LED de pulsos** mostra a potência da casa: $P = 3.600/(t \cdot C)$.
+- A conta soma **energia na tarifa** (TE + TUSD), **bandeira**, **tributos por dentro** e **iluminação pública**.
+- Há um **mínimo** de 30, 50 ou 100 kWh, conforme a ligação.
+- **Menos de um terço** do valor paga a geração; o resto é rede, encargos e tributos.
+
+E quando a energia some? A última aula é a oficina do apagão: <LinkAula id="m36-da-usina-a-tomada/10-oficina-apagao" />.
