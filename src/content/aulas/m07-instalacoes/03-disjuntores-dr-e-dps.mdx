@@ -29,16 +29,16 @@ Nesta aula você vai abrir o disjuntor, entender as curvas B, C e D, ver como o 
 
 ## Três falhas, três vigias
 
-Um circuito pode dar errado de três jeitos principais, e mais um que vem de fora:
+Um circuito pode dar errado de três jeitos, e um quarto problema vem de fora, pela rede:
 
 | Falha | O que acontece | Quem desliga |
 | --- | --- | --- |
-| **Sobrecarga** | Aparelhos demais no mesmo circuito: a corrente passa um pouco da que o fio aguenta, por muito tempo | A parte térmica do disjuntor, em segundos ou minutos |
-| **Curto-circuito** | Fase e neutro (ou fase e terra, no esquema TN) se encontram sem nada no meio: a corrente vai a centenas de ampères | A parte magnética do disjuntor, na hora |
-| **Fuga para a terra** | Parte da corrente escapa por outro caminho, como uma carcaça aterrada ou o corpo de uma pessoa | O DR |
-| **Surto** | Um pico de milhares de volts por uma fração de milissegundo, vindo de um raio ou de manobras na rede | O DPS |
+| **Sobrecarga** | Aparelhos demais no circuito: a corrente passa um pouco do que o fio aguenta, por muito tempo | Parte térmica do disjuntor, em segundos ou minutos |
+| **Curto-circuito** | Fase encontra neutro (ou terra, no esquema TN) sem nada no meio: centenas de ampères | Parte magnética do disjuntor, na hora |
+| **Fuga para a terra** | Parte da corrente escapa por outro caminho, como uma carcaça aterrada ou uma pessoa | DR |
+| **Surto** | Pico de milhares de volts por menos de um milissegundo, vindo de raio ou de manobra na rede | DPS |
 
-A sobrecarga e o curto são correntes **grandes**, que estragam o fio e podem começar um incêndio. A fuga por uma pessoa é **pequena**, de dezenas de miliampères, mas mata. O surto é uma tensão alta demais. Problemas tão diferentes precisam de sensores diferentes.
+A sobrecarga e o curto são correntes **grandes**, que estragam o fio e podem começar um incêndio. A fuga por uma pessoa é **pequena**, de dezenas de miliampères, mas mata. O surto é uma **tensão** alta demais. Problemas tão diferentes precisam de sensores diferentes, e por isso o quadro tem três aparelhos.
 
 ## O disjuntor por dentro
 
@@ -191,8 +191,6 @@ As causas mais comuns:
 - **Umidade numa caixa de passagem** ou numa emenda do circuito.
 
 O eletricista acha o defeito por eliminação: desliga os disjuntores dos circuitos daquele DR, arma o DR e religa um circuito de cada vez. Dentro do circuito suspeito, desconecta os aparelhos; se o DR ainda desarma, o problema está na fiação, e ele mede a isolação com um instrumento próprio. Um alicate de fuga abraçando fase e neutro juntos mostra a corrente que não está voltando.
-
-E se a pergunta for **"qual disjuntor eu compro para o circuito X?"**, o roteiro é o do exemplo resolvido: a corrente do circuito, o fio que aguenta mais que ela, um disjuntor entre os dois, a curva pela carga, os polos pelo circuito e a capacidade de interrupção pelo projeto. Trocar o disjuntor por um maior porque ele "cai" é o jeito mais comum de tirar a proteção de um fio.
 </RealCase>
 
 ## Erros comuns e segurança
@@ -228,7 +226,7 @@ E se a pergunta for **"qual disjuntor eu compro para o circuito X?"**, o roteiro
       tolerance: 0.05,
       unit: '× In',
       explanation:
-        'I = 3.300 W ÷ 127 V ≈ 26 A, e k = 26 ÷ 10 = 2,6. É uma sobrecarga: o bimetal desarma em menos de meio minuto. Na simulação, a queda de tensão na rede deixa a corrente em 24,4 A (2,4 × In), e o disjuntor desarma em cerca de 20 s.',
+        'I = 3.300 W ÷ 127 V ≈ 26 A, e k = 26 ÷ 10 = 2,6. É uma sobrecarga: no modelo do simulador, o bimetal desarma em menos de meio minuto. Na simulação, a queda de tensão na rede deixa a corrente em 24,4 A (2,4 × In), e o disjuntor desarma em cerca de 20 s.',
     },
     {
       type: 'multipla',

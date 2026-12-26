@@ -34,11 +34,15 @@ A tomada de três furos da sua casa recebe três condutores, cada um com uma fun
 - O <Term id="neutro">neutro</Term> é o caminho de volta. A corrente que um aparelho recebe pela fase volta pelo neutro até o transformador da rua.
 - O terra, ou **condutor de proteção (PE)**, liga as partes metálicas dos aparelhos ao <Term id="aterramento">aterramento</Term> da instalação. Num circuito sem defeito, **nenhuma corrente passa por ele**. Ele só trabalha quando alguma coisa dá errado.
 
-A NBR 5410, a norma brasileira das instalações de baixa tensão, reserva cores para dois deles: o neutro, quando identificado por cor, é azul-claro, e o condutor de proteção é verde-amarelo (ou verde). A fase pode ter outra cor; preto, vermelho e marrom são comuns. Mas nem todo instalador seguiu a norma. **Cor de fio não é medida**: meça.
+A NBR 5410, a norma brasileira das instalações de baixa tensão, reserva cores para dois deles: o neutro, quando identificado por cor, é azul-claro, e o condutor de proteção é verde-amarelo (ou verde). A fase pode ter outra cor; preto, vermelho e marrom são comuns.
+
+<Callout type="dica" title="Cor de fio não é medida">
+Nem todo instalador seguiu a norma, e numa casa antiga o fio azul pode ser fase. Antes de mexer, meça.
+</Callout>
 
 ### Por que o neutro fica perto de 0 V
 
-Os 127 V da tomada existem entre a fase e o neutro. Então por que se diz que o neutro "não tem tensão"? Porque a concessionária liga o centro do enrolamento do transformador da rua à terra, e o padrão de entrada da casa costuma aterrar o neutro de novo (a aula <LinkAula id="m07-instalacoes/01-da-rua-ate-a-tomada" /> mostra onde). Com o neutro preso à terra, a tensão dele em relação ao chão fica perto de zero, e a fase fica com os 127 V em relação ao chão.
+Os 127 V da tomada existem entre a fase e o neutro. Então por que se diz que o neutro "não tem tensão"? Porque a concessionária liga à terra o ponto comum dos enrolamentos do transformador da rua, de onde sai o neutro, e o padrão de entrada da casa costuma aterrar o neutro de novo (a aula <LinkAula id="m07-instalacoes/01-da-rua-ate-a-tomada" /> mostra onde). Com o neutro preso à terra, a tensão dele em relação ao chão fica perto de zero, e a fase fica com os 127 V em relação ao chão.
 
 Perto de zero não é zero. O neutro carrega a corrente de volta, e um fio com corrente tem uma pequena queda de tensão: com aparelhos ligados, o neutro de uma tomada costuma ter alguns volts em relação ao terra (típico). E um neutro rompido pode ficar com a tensão inteira da fase. Por isso o neutro é tratado como energizado.
 
@@ -121,7 +125,7 @@ O **chão** onde ela pisa é o símbolo de terra do esquema. No TT, o terra da c
 
 <Simulation circuit="m07/maquina-de-lavar" height={440} />
 
-Aperte o play (▶) e faça os testes nesta ordem. Os multímetros mostram a tensão da carcaça ao chão e as correntes pela pessoa, no disjuntor e no fio terra. Toque em **Reiniciar** (a seta circular) entre os testes, para religar o que desarmou.
+Aperte o play (▶) e faça os testes nesta ordem. Cada item diz o que fazer e o que você deve ver. Os multímetros mostram a tensão da carcaça ao chão e as correntes pela pessoa, no disjuntor e no fio terra. Toque em **Reiniciar** (a seta circular) entre os testes, para religar o que desarmou.
 
 1. **Sem terra e sem DR.** Escolha a falha "Fio da fase encostado na carcaça". A máquina continua funcionando, e a carcaça fica com cerca de 125 V em relação ao chão. Faça a pessoa encostar: cerca de 107 mA pelo corpo, e em meio segundo o choque chega à zona AC-4, a de risco de fibrilação. O disjuntor não percebe nada, no TN ou no TT.
 2. **Com terra, no TN.** Reinicie, ligue a carcaça ao terra (PE) e escolha a mesma falha. A corrente de falta passa de 200 A, e o disjuntor desarma por curto-circuito no primeiro instante, antes de alguém conseguir encostar.

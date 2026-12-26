@@ -37,7 +37,7 @@ Para responder, siga a energia desde o poste da rua até a tomada. Nesta aula vo
   <EntradaDeEnergia />
 </Figure>
 
-### Do poste à rua: média e baixa tensão
+### Média e baixa tensão
 
 A energia chega ao bairro pela rede de **média tensão**, os fios mais altos do poste, com milhares de volts (13,8 kV é um valor comum, típico). Tensão alta permite levar muita potência com pouca corrente, e corrente baixa esquenta pouco os cabos: é o efeito Joule que você viu em <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia" />.
 
@@ -52,7 +52,11 @@ Por que dois números, e de onde vem o 220 entre duas fases de 127? Isso é assu
 
 ### O ramal de ligação
 
-Do poste, os cabos descem até a casa: é o <Term id="ramal-de-ligacao">ramal de ligação</Term>. Ele pode ser aéreo ou subterrâneo, e pertence à distribuidora. Repare num detalhe importante: **antes do medidor não existe disjuntor do lado da casa**. Esses cabos estão sempre energizados, e só a distribuidora pode desligá-los.
+Do poste, os cabos descem até a casa: é o <Term id="ramal-de-ligacao">ramal de ligação</Term>. Ele pode ser aéreo ou subterrâneo, e pertence à distribuidora.
+
+<Callout type="atencao" title="Antes do medidor, nada desliga">
+Do lado da casa, não existe disjuntor antes do medidor. O ramal e os bornes de entrada do medidor ficam sempre energizados, e só a distribuidora pode desligá-los.
+</Callout>
 
 ### O padrão de entrada
 
@@ -141,13 +145,19 @@ A simulação mostra o quadro de uma casa pequena numa rede de 220 V entre fase 
 3. Depois do desarme, o chuveiro e as luzes continuam ligados? Quanto marca o geral?
 4. Volte para TV e geladeira e religue o disjuntor das tomadas. Por fim, desligue o disjuntor geral.
 
-As luzes puxam uns 0,91 A, a TV e a geladeira 2 A, e o chuveiro 24,9 A. O geral marca cerca de 27,8 A, exatamente a soma. Com tudo junto nas tomadas, elas passam a puxar quase 30 A, uma vez e meia os 20 A do disjuntor, e o geral fica com cerca de 55,7 A, ainda abaixo dos 63 A dele. O disjuntor das tomadas desarma depois de pouco mais de um minuto (no relógio da simulação; num disjuntor real, o tempo varia de um modelo para outro). Só aquele circuito apaga: o geral cai para uns 25,8 A, com as luzes e o chuveiro funcionando. Com o geral desligado, todas as correntes vão a zero.
+**O que você deve ter visto.** As luzes puxam uns 0,91 A, a TV e a geladeira 2 A, e o chuveiro 24,9 A. O geral marca cerca de 27,8 A: exatamente a soma.
+
+Com tudo junto nas tomadas, elas puxam quase 30 A, uma vez e meia os 20 A do disjuntor. O geral vai a cerca de 55,7 A, ainda abaixo dos 63 A dele. O disjuntor das tomadas desarma depois de pouco mais de um minuto (no relógio da simulação; num disjuntor real, o tempo varia de um modelo para outro).
+
+Só aquele circuito apaga: o geral cai para uns 25,8 A, com as luzes e o chuveiro funcionando. Com o geral desligado, todas as correntes vão a zero.
 
 Repare que o disjuntor não desarmou na hora: com uma sobrecarga moderada, ele espera esquentar. Isso é de propósito, e você vai ver o porquê em <LinkAula id="m07-instalacoes/03-disjuntores-dr-e-dps" />.
 
 ## Exemplo resolvido: a corrente no geral
 
 Na casa da simulação, as luzes, a TV com a geladeira e o chuveiro estão ligados. Quanto passa pelo disjuntor geral?
+
+**Dados:** rede de 220 V; iluminação com 2 lâmpadas de 100 W; TV e geladeira somando 440 W; chuveiro de 5.500 W.
 
 **Passo 1: a corrente de cada circuito**, com $I = P / V$ e $V = 220\,\text{V}$:
 
@@ -263,7 +273,7 @@ Nunca segure a alavanca do disjuntor para cima, não prenda com fita e não troq
       prompt:
         'Numa casa de 220 V, estão ligados um ferro de passar de 1.100 W (circuito de tomadas) e o chuveiro de 5.500 W. Qual é a corrente no disjuntor geral?',
       answer: 30,
-      tolerance: 0.5,
+      tolerance: 0.02,
       unit: 'A',
       explanation: 'Ferro: 1.100 ÷ 220 = 5 A. Chuveiro: 5.500 ÷ 220 = 25 A. O geral conduz a soma: 5 + 25 = 30 A.',
     },
@@ -271,7 +281,7 @@ Nunca segure a alavanca do disjuntor para cima, não prenda com fita e não troq
       type: 'numerica',
       prompt: 'A leitura do medidor era 8.150 kWh no mês passado e hoje é 8.390 kWh. Qual foi o consumo?',
       answer: 240,
-      tolerance: 0.5,
+      tolerance: 0.01,
       unit: 'kWh',
       explanation: 'O consumo é a diferença entre as leituras: 8.390 − 8.150 = 240 kWh.',
     },
