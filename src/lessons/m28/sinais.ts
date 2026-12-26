@@ -113,8 +113,9 @@ export function fmSpectrum(
 }
 
 /**
- * Signal-to-noise gain of FM over AM with the same received power, for a
- * single tone (the classic 3β²(β + 1)), in dB.
+ * Signal-to-noise improvement of the FM demodulator above threshold, for a
+ * single tone (the classic 3β²(β + 1), input noise taken in the Carson
+ * bandwidth), in dB.
  */
 export const fmAdvantageDb = (beta: number) => 10 * Math.log10(3 * beta * beta * (beta + 1));
 

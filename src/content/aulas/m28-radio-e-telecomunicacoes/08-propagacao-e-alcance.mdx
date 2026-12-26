@@ -18,29 +18,36 @@ seguranca: nenhum
 
 import AlcanceDoRadio from '../../../lessons/m28/AlcanceDoRadio.tsx';
 
-O vigia do condomínio tem um rádio comunicador que fala bem com a portaria do outro lado do terreno, mas não com o colega no estacionamento do prédio vizinho, que fica mais perto. À noite, o rádio AM da guarita pega uma emissora de outro estado, que de dia nem existe. E o sensor de chuva com rádio LoRa que você instalou no sítio funciona a 8 km, enquanto o Wi-Fi da casa mal passa da varanda. Cada um desses casos é uma regra de **propagação**: o jeito como a onda viaja de uma antena à outra.
+O vigia do condomínio tem um rádio comunicador que fala bem com a portaria do outro lado do terreno, mas não com o colega no estacionamento do prédio vizinho, que fica mais perto. À noite, o rádio AM da guarita pega uma emissora de outro estado, que de dia nem existe. E o sensor com rádio LoRa instalado no sítio funciona a 10 km, enquanto o Wi-Fi da casa mal passa da varanda.
+
+Cada um desses casos segue uma regra de **propagação**: o jeito como a onda viaja de uma antena à outra.
 
 ## Três caminhos para a onda
 
 **Onda de superfície.** Abaixo de uns 3 MHz, a onda "cola" no chão e acompanha a curvatura da Terra, perdendo energia aos poucos para o solo. É assim que as rádios AM de ondas médias cobrem dezenas a centenas de quilômetros de dia. O solo úmido e o mar ajudam; a areia seca atrapalha.
 
-**Onda refletida na ionosfera.** Entre uns 60 km e 400 km de altura, o sol arranca elétrons do ar e forma a <Term id="ionosfera">ionosfera</Term>. As camadas altas refletem as ondas de alguns megahertz de volta para o chão, muito longe. De dia, uma camada mais baixa absorve as ondas médias; à noite ela some, e a emissora AM de outro estado aparece. As **ondas curtas**, de 3 MHz a 30 MHz, usam essa reflexão de dia e de noite para atravessar continentes.
+**Onda refletida na ionosfera.** Entre uns 60 km e 400 km de altura, o sol arranca elétrons do ar e forma a <Term id="ionosfera">ionosfera</Term>. As camadas altas refletem as ondas de alguns megahertz de volta para o chão, muito longe. De dia, uma camada mais baixa absorve as ondas médias. À noite ela some, e a emissora AM de outro estado aparece. As **ondas curtas**, de 3 MHz a 30 MHz, usam essa reflexão de dia e de noite para atravessar continentes.
 
 **Visada direta.** Acima de uns 30 MHz (FM, TV, celular, Wi-Fi), a onda atravessa a ionosfera e não volta, e o chão a absorve rápido. O sinal precisa de um caminho quase livre entre as antenas, a **visada**. Prédios e morros fazem sombra; a curvatura da Terra também.
 
 ## O horizonte de rádio
 
-Com visada direta, o alcance acaba no horizonte. A atmosfera curva a onda um pouco para baixo, e por isso o <Term id="horizonte-de-radio">horizonte de rádio</Term> fica um pouco além do horizonte que o olho vê. Com as alturas $h_1$ e $h_2$ das duas antenas em metros:
+Com visada direta, o alcance acaba no horizonte. A atmosfera curva a onda um pouco para baixo, e por isso o <Term id="horizonte-de-radio">horizonte de rádio</Term> fica um pouco além do horizonte que o olho vê. Com as alturas $h_1$ e $h_2$ das duas antenas em metros, a distância $d$ até onde as duas ainda se "enxergam" é:
 
 $$
 d \approx 4{,}12\,\big(\sqrt{h_1} + \sqrt{h_2}\big)\ \text{km}
 $$
 
-Duas pessoas com rádio na mão, a 1,5 m do chão: $4{,}12 \cdot (1{,}22 + 1{,}22) \approx 10$ km em terreno plano, no melhor caso. Uma torre de TV de 100 m e uma antena no telhado a 10 m: $4{,}12 \cdot (10 + 3{,}16) \approx 54$ km. É por isso que as torres ficam em morros e são tão altas: a altura vale mais que a potência.
+Dois exemplos, em terreno plano e no melhor caso:
+
+- **Duas pessoas com rádio na mão**, a 1,5 m do chão: $4{,}12 \cdot (1{,}22 + 1{,}22) \approx 10$ km.
+- **Uma torre de TV de 100 m e uma antena no telhado a 10 m**: $4{,}12 \cdot (10 + 3{,}16) \approx 54$ km.
+
+É por isso que as torres ficam em morros e são tão altas.
 
 ## A perda no espaço livre
 
-Mesmo sem obstáculo nenhum, o sinal enfraquece com a distância, porque a energia se espalha numa esfera cada vez maior. A **perda no espaço livre**, em decibéis, com a distância em quilômetros e a frequência em megahertz:
+Mesmo sem obstáculo nenhum, o sinal enfraquece com a distância, porque a energia se espalha numa esfera cada vez maior, como a luz de uma lâmpada que ilumina menos quanto mais longe você está. A **perda no espaço livre** $L$, em decibéis, com a distância em quilômetros e a frequência em megahertz:
 
 $$
 L = 20\log_{10} d_{km} + 20\log_{10} f_{MHz} + 32{,}44
@@ -48,13 +55,17 @@ $$
 
 Dobrar a distância custa 6 dB. Dobrar a frequência também: na mesma distância, o Wi-Fi de 2,4 GHz perde 14 dB a mais que um rádio de 462 MHz, só pela frequência.
 
-O sinal recebido sai de uma conta em decibéis, como a da antena de TV, só que agora em <Term id="dbm">dBm</Term>, decibéis em relação a 1 mW (0 dBm = 1 mW; 20 dBm = 100 mW; −100 dBm = 0,1 picowatt):
+O sinal recebido sai de uma conta em decibéis, como a da antena de TV, só que agora em <Term id="dbm">dBm</Term>, decibéis em relação a 1 mW (0 dBm = 1 mW; 20 dBm = 100 mW; −100 dBm = 0,1 picowatt). Com $P_{tx}$ a potência do transmissor, $G_{tx}$ e $G_{rx}$ os ganhos das antenas e $L$ a perda no espaço livre:
 
 $$
 P_{rx} = P_{tx} + G_{tx} + G_{rx} - L - L_{obstáculos}
 $$
 
-O enlace funciona se $P_{rx}$ passa da <Term id="sensibilidade-do-receptor">sensibilidade</Term> do receptor, o menor sinal que ele entende, com uma **margem** de pelo menos uns 10 dB para chuva, folhas, gente passando e antena mal apontada.
+<Callout type="dica" title="Quando o enlace funciona">
+  O enlace funciona se o sinal recebido $P_{rx}$ passa da <Term id="sensibilidade-do-receptor">sensibilidade</Term>
+  do receptor (o menor sinal que ele entende) com uma **margem** de pelo menos uns 10 dB, para chuva,
+  folhas, gente passando e antena mal apontada.
+</Callout>
 
 ## A zona de Fresnel
 
@@ -70,13 +81,32 @@ Se mais de uns 40 % desse raio estiver bloqueado (por telhado, árvore ou pelo p
 
 <AlcanceDoRadio client:visible />
 
-Comece com os rádios comunicadores, a 3 km, entre casas, com os dois na mão (1,5 m). Leve a distância para 8 km e depois para 12 km. Então suba a antena B para 30 m, como uma antena no alto de um prédio. Por fim, troque para o Wi-Fi a 2 km em campo aberto, e depois para o LoRa a 10 km, com algumas árvores e a antena A a 10 m.
+**Sua tarefa:**
 
-**O que você deve ter visto.** A 3 km, o rádio comunicador chega com uns 24 dB de folga. A 8 km ainda funciona, com uns 15 dB. A 12 km, a outra pessoa está além do horizonte de 10 km e o enlace cai. Com a antena B a 30 m, o horizonte vai a uns 28 km e o enlace volta, com uns 12 dB de folga: a altura resolveu o que nenhuma potência resolveria. O Wi-Fi a 2 km não chega, nem com as antenas mais altas: a frequência alta perde muito e a sensibilidade é pior, porque ele leva muitos dados. O LoRa a 10 km passa com uns 24 dB de folga: frequência mais baixa e uma sensibilidade de −130 dBm, porque ele manda poucos dados, bem devagar.
+<Steps>
+  <Step title="Rádios na mão">Comece com os rádios comunicadores a 3 km, entre casas, com os dois na mão (1,5 m). Anote a margem.</Step>
+  <Step title="Afaste-se">Leve a distância para 8 km e depois para 12 km. Em que ponto o enlace cai, e por quê?</Step>
+  <Step title="Suba uma antena">A 12 km, suba a antena B para 30 m, como no alto de um prédio.</Step>
+  <Step title="Troque de rádio">Troque para o Wi-Fi a 2 km em campo aberto. Depois, para o LoRa a 10 km, com algumas árvores e a antena A a 10 m.</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- **3 km:** o rádio comunicador chega com uns 24 dB de folga. **8 km:** ainda funciona, com uns 15 dB.
+- **12 km:** a outra pessoa está além do horizonte de 10 km, e o enlace cai.
+- **Antena B a 30 m:** o horizonte vai a uns 28 km e o enlace volta, com uns 12 dB de folga. A altura resolveu o que nenhuma potência resolveria.
+- **Wi-Fi a 2 km:** não chega, nem com as antenas mais altas. A frequência alta perde muito, e a sensibilidade é pior porque ele leva muitos dados.
+- **LoRa a 10 km:** passa com uns 24 dB de folga. A frequência é mais baixa, e a sensibilidade chega a −130 dBm porque ele manda poucos dados, bem devagar.
 
 ## Exemplo resolvido: o sensor do sítio
 
-Um sensor de nível de caixa d'água com rádio LoRa de 915 MHz, 100 mW (20 dBm) e antena de 2 dBi, a 10 km da casa, com algumas árvores no caminho (12 dB, típico). A antena da casa está a 10 m e a do sensor a 1,5 m.
+**Dados:** um sensor de nível de caixa d'água, a 10 km da casa, tem:
+
+- rádio LoRa de 915 MHz e 100 mW (20 dBm);
+- antenas de 2 dBi nas duas pontas, a da casa a 10 m de altura e a do sensor a 1,5 m;
+- algumas árvores no caminho, que tiram uns 12 dB (típico).
+
+O enlace fecha?
 
 **1. O horizonte.** $4{,}12 \cdot (\sqrt{10} + \sqrt{1{,}5}) = 4{,}12 \cdot 4{,}38 \approx 18$ km. Os 10 km estão dentro.
 
@@ -94,11 +124,13 @@ $$
 P_{rx} = 20 + 2 + 2 - 111{,}7 - 12 - 6 \approx -105{,}7\,\text{dBm}
 $$
 
-**5. A margem.** A sensibilidade típica do LoRa no modo mais lento é −130 dBm: sobram uns 24 dB. O enlace funciona, com folga para chuva e folhas molhadas.
+**5. A margem.** A sensibilidade típica do LoRa no modo mais lento é −130 dBm: $-105{,}7 - (-130) \approx 24$ dB de sobra. O enlace funciona, com folga para chuva e folhas molhadas.
+
+**6. A conferência.** No explorador acima, o LoRa a 10 km, com algumas árvores e a antena A a 10 m, mostra os mesmos −105,7 dBm e uns 24 dB de margem.
 
 <RealCase title="O rádio que falava com a portaria e não com o estacionamento">
 
-O vigia de um condomínio falava bem com a portaria, a 600 m em linha reta sobre o gramado, mas não com o colega no subsolo do prédio vizinho, a 200 m. A distância não era o problema: entre os dois havia duas lajes de concreto armado e terra, que tiram dezenas de decibéis do sinal de 462 MHz. A solução foi o colega subir até a rampa de saída do estacionamento para falar, e, no fim, uma antena externa na guarita do subsolo, ligada por cabo ao rádio de base. Potência maior não era permitida nesse tipo de rádio, e também não resolveria.
+O vigia de um condomínio falava bem com a portaria, a 600 m em linha reta sobre o gramado, mas não com o colega no subsolo do prédio vizinho, a 200 m. A distância não era o problema: entre os dois havia duas lajes de concreto armado e terra, que tiram dezenas de decibéis do sinal de 462 MHz. No dia a dia, o colega passou a subir até a rampa de saída do estacionamento para falar, onde o sinal chegava. Para cobrir o subsolo de verdade, o condomínio contratou um sistema de rádio profissional, licenciado, com antena própria lá dentro. Aumentar a potência dos rádios de uso livre não era permitido, e também não resolveria: dezenas de decibéis de concreto não se vencem com o dobro da potência, que dá só 3 dB.
 
 </RealCase>
 
@@ -114,14 +146,14 @@ O vigia de um condomínio falava bem com a portaria, a 600 m em linha reta sobre
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Qual é o horizonte de rádio entre duas antenas a 16 m e 4 m de altura?", answer: 24.7, tolerance: 0.3, unit: "km", explanation: "4,12 × (4 + 2) = 24,7 km." },
-    { type: 'numerica', prompt: "Qual é a perda no espaço livre a 1 km em 2.400 MHz?", answer: 100, tolerance: 0.5, unit: "dB", explanation: "0 + 20 log 2.400 + 32,44 = 67,6 + 32,4 ≈ 100 dB." },
+    { type: 'numerica', prompt: "Qual é o horizonte de rádio entre duas antenas a 16 m e 4 m de altura?", answer: 24.7, tolerance: 0.01, unit: "km", explanation: "4,12 × (4 + 2) = 24,7 km." },
+    { type: 'numerica', prompt: "Qual é a perda no espaço livre a 1 km em 2.400 MHz?", answer: 100, tolerance: 0.01, unit: "dB", explanation: "0 + 20 log 2.400 + 32,44 = 67,6 + 32,4 ≈ 100 dB." },
     { type: 'multipla', prompt: "Por que a rádio AM de outro estado aparece só à noite?", options: [
       { text: "Porque à noite a camada que absorve as ondas médias some, e o sinal reflete na ionosfera", correct: true, feedback: "De dia, a camada baixa absorve a onda antes de ela refletir." },
       { text: "Porque à noite as emissoras aumentam a potência", feedback: "Muitas emissoras até baixam a potência à noite, justamente por isso." },
       { text: "Porque o rádio esquenta menos", feedback: "A temperatura do rádio não muda o alcance." },
     ] },
-    { type: 'numerica', prompt: "Um rádio transmite 27 dBm, as duas antenas têm 0 dBi e a perda total é de 120 dB. Qual é o sinal recebido?", answer: -93, tolerance: 0.5, unit: "dBm", explanation: "27 + 0 + 0 − 120 = −93 dBm." },
+    { type: 'numerica', prompt: "Um rádio transmite 27 dBm, as duas antenas têm 0 dBi e a perda total é de 120 dB. Qual é o sinal recebido?", answer: -93, tolerance: 0.01, unit: "dBm", explanation: "27 + 0 + 0 − 120 = −93 dBm." },
     { type: 'multipla', prompt: "Um enlace tem só 2 dB de margem. O que esperar?", options: [
       { text: "Funciona sempre", feedback: "Com tão pouca folga, qualquer chuva ou folha derruba." },
       { text: "Funciona às vezes e falha com chuva, folhas ou gente passando", correct: true, feedback: "Por isso se pede pelo menos uns 10 dB de margem." },

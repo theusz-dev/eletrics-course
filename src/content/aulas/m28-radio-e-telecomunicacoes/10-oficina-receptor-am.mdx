@@ -18,7 +18,9 @@ seguranca: baixa-tensao
 
 import RadioNaoToca from '../../../lessons/m28/RadioNaoToca.tsx';
 
-O rádio de galena da aula anterior toca no fone de cristal com a energia da própria onda. Nesta oficina, você monta esse rádio de verdade, acrescenta um transistor e uma bateria de 9 V para ligar numa caixinha de som, e aprende a consertar o conjunto. O método de conserto é o de qualquer receptor, do rádio de pilha ao celular: **seguir o sinal** na ordem em que ele anda e parar no primeiro ponto em que ele some.
+O rádio de galena toca no fone de cristal com a energia da própria onda. Nesta oficina, você monta esse rádio de verdade, acrescenta um transistor e uma bateria de 9 V para ligar numa caixinha de som, e aprende a consertar o conjunto.
+
+O método de conserto vale para qualquer receptor, do rádio de pilha ao celular: **seguir o sinal** na ordem em que ele anda e parar no primeiro ponto em que ele some.
 
 <Callout type="atencao" title="Antena e terra">
   A antena de fio fica longe de qualquer fio de energia, com isoladores nas pontas. O terra é uma haste
@@ -28,16 +30,16 @@ O rádio de galena da aula anterior toca no fone de cristal com a energia da pr�
 
 ## O receptor completo
 
-O sinal anda assim, e cada etapa tem uma medida que diz se ela está boa:
+O sinal anda pelas etapas abaixo, nesta ordem. Cada uma tem uma medida típica que diz se ela está boa:
 
-| Etapa | O que faz | Medida típica de um rádio bom |
-| --- | --- | --- |
-| Antena e terra | Captam a onda | Fios presos, antena isolada |
-| Circuito sintonizado | Escolhe a estação | Portadora de algumas centenas de milivolts a 1 V de pico |
-| Detector | Tira o envelope | Áudio de algumas centenas de milivolts sobre um nível contínuo |
-| Capacitor de acoplamento | Passa o áudio e barra o contínuo | Áudio na base, em torno de 1,5 V |
-| Transistor | Amplifica | Coletor perto de 5 V sem sinal; áudio uns 10 vezes maior |
-| Bateria | Alimenta o transistor | Perto de 9 V, firme nos picos |
+| Etapa (o que faz) | Medida típica de um rádio bom |
+| --- | --- |
+| **Antena e terra** (captam a onda) | Fios presos, antena isolada |
+| **Circuito sintonizado** (escolhe a estação) | Portadora de algumas centenas de milivolts a 1 V de pico |
+| **Detector** (tira o envelope) | Áudio de alguns décimos de volt sobre um nível contínuo |
+| **Capacitor de acoplamento** (passa o áudio, barra o contínuo) | Base em cerca de 1,5 V, com o áudio por cima |
+| **Transistor** (amplifica) | Coletor perto de 5 V sem sinal; áudio uns 10 vezes maior |
+| **Bateria** (alimenta) | Perto de 9 V, firme nos picos |
 
 ## O amplificador de áudio
 
@@ -47,15 +49,33 @@ $$
 A_v \approx \frac{R_C \parallel R_L}{R_E + r_e} = \frac{4{,}7\,\text{k}\Omega \parallel 10\,\text{k}\Omega}{220\,\Omega + 28\,\Omega} \approx 13
 $$
 
-em que $R_E$ é a parte do resistor de emissor sem capacitor e $r_e \approx 26\,\text{mV}/I_E$ é a resistência interna do emissor, uns 28 Ω com 0,9 mA. O capacitor de 1 µF na entrada deixa passar o áudio e impede que o nível contínuo do detector mude a polarização.
+em que:
+
+- $R_C \parallel R_L$ é o resistor do coletor (4,7 kΩ) em paralelo com a entrada da caixinha de som (10 kΩ), uns 3,2 kΩ;
+- $R_E$ é a parte do resistor de emissor sem capacitor (220 Ω);
+- $r_e \approx 26\,\text{mV}/I_E$ é a resistência interna do emissor, uns 28 Ω com 0,9 mA.
+
+O capacitor de 1 µF na entrada deixa passar o áudio e impede que o nível contínuo do detector mude a polarização.
 
 <Simulation circuit="m28/amplificador-do-receptor" instruments={['osciloscopio']} />
 
-Rode com o tom de 1 kHz e compare a base, o coletor e a saída. Depois abra o capacitor de acoplamento. Por fim, volte o capacitor e baixe a bateria para 5 V.
+**Sua tarefa:**
 
-**O que você deve ter visto.** Com tudo bom, o coletor fica perto de 5 V e oscila uns 1,1 V para cada lado; a saída tem cerca de 1,1 V de pico, 11 vezes os 0,1 V do detector (o ganho a partir da base, onde o sinal já chega um pouco menor, é o de 13 vezes da conta). Com o capacitor aberto, a base fica parada em cerca de 1,5 V e a saída, em zero: o áudio sumiu entre o detector e a base. Com a bateria em 5 V, o coletor cai para perto de 4 V e sobra pouca folga até a bateria: o pico de cima começa a ficar achatado, e com um som mais forte achata de vez.
+<Steps>
+  <Step title="Tudo bom">Rode com o tom de 1 kHz e compare, no osciloscópio, a base, o coletor e a saída. Anote os valores: são a referência do rádio bom.</Step>
+  <Step title="Capacitor aberto">Abra o capacitor de acoplamento. Onde o áudio some?</Step>
+  <Step title="Bateria fraca">Volte o capacitor e baixe a bateria para 5 V. O que acontece com o coletor e com o pico da saída?</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- **Tudo bom:** o coletor fica perto de 5 V e oscila uns 1,1 V para cada lado. A saída tem cerca de 1,1 V de pico, 11 vezes os 0,1 V do detector. É um pouco menos que os 13 da conta, que é aproximada.
+- **Capacitor aberto:** a base fica parada em cerca de 1,5 V e a saída, em zero. O áudio sumiu entre o detector e a base.
+- **Bateria em 5 V:** o coletor cai para perto de 4 V e sobra pouca folga até a bateria. O pico de cima começa a ficar achatado, e com um som mais forte achata de vez.
 
 ## A oficina completa
+
+O roteiro abaixo leva da tábua vazia ao rádio tocando na caixinha de som. Siga as seções na ordem: antena e terra primeiro, o amplificador e a bateria por último. No fim, meça cada etapa e anote os valores ao lado da tabela do receptor completo: eles serão a sua referência quando um rádio chegar com defeito.
 
 <Workshop id="receptor-am" />
 
@@ -63,21 +83,33 @@ Rode com o tom de 1 kHz e compare a base, o coletor e a saída. Depois abra o ca
 
 <RadioNaoToca client:visible />
 
-Resolva os sete. Em cada um, antes de clicar numa verificação, pense em qual etapa da tabela ela testa. Use as medidas de referência do rádio bom para comparar.
+**Sua tarefa:** resolva os sete. Em cada um, antes de clicar numa verificação, pense em qual etapa da tabela ela testa e compare com as medidas do rádio bom. Tente acertar cada defeito com o menor número de verificações.
 
-**O que você deve ter visto.** O rádio 1 tinha o terra solto: tudo funciona, mas fraco, e a mão de quem encosta muda o volume. No 2, o áudio existe no detector e some na base: capacitor de acoplamento aberto. No 3, a portadora chega ao circuito sintonizado e nada sai do detector: diodo aberto. No 4, nada estava quebrado: um carregador de celular e uma lâmpada LED do cômodo faziam o chiado. No 5, o fone no detector toca bem e o amplificador achata: bateria fraca. No 6, um trecho do dial mudo, com estalos: placas do capacitor variável encostando. No 7, nenhuma estação muda com o dial: bobina interrompida.
+**O que você deve ter visto.**
+
+| Rádio | O que aparece | Defeito |
+| --- | --- | --- |
+| 1 | Funciona, mas fraco; a mão encostando muda o volume | Terra solto |
+| 2 | Áudio no detector, nada na base | Capacitor de acoplamento aberto |
+| 3 | Portadora no circuito, nada no detector | Diodo aberto |
+| 4 | Chiado, sem nada quebrado | Carregador e lâmpada LED do cômodo |
+| 5 | Fone no detector toca bem; o amplificador achata | Bateria fraca |
+| 6 | Um trecho do dial mudo, com estalos | Placas do capacitor variável encostando |
+| 7 | Nenhuma estação muda com o dial | Bobina interrompida |
 
 ## Exemplo resolvido: o rádio que chia à noite
 
-Um cliente traz o receptor dizendo que "de noite fica um chiado e um zumbido por cima de tudo". Como seguir o sinal sem trocar peça nenhuma:
+**Dados:** um cliente traz o receptor dizendo que "de noite fica um chiado e um zumbido por cima de tudo". Como achar a causa sem trocar peça nenhuma?
 
 **1. Confirmar.** Na bancada, de dia, o rádio toca limpo. O defeito não aparece fora da casa do cliente: forte suspeita de interferência do lugar, não do rádio.
 
-**2. Ouvir o ruído.** Gire o dial para um ponto sem estação. Um chiado em rajadas que muda de tom, mais um zumbido de 120 Hz, é típico de fonte chaveada barata: carregadores, lâmpadas LED, reatores.
+**2. Ouvir o ruído.** Gire o dial para um ponto sem estação. Um chiado em rajadas que muda de tom, mais um zumbido de 120 Hz (o dobro dos 60 Hz da rede), é típico de fonte chaveada barata: carregadores, lâmpadas LED, reatores.
 
 **3. A prova.** Na casa, desligue um por um os aparelhos do cômodo, pelo disjuntor ou tirando da tomada. Quando o ruído some, achou o culpado. À noite, quando as lâmpadas acendem, piora: é por isso que o cliente só reclamava de noite.
 
-**4. A solução.** Afastar a antena do aparelho, trocar a lâmpada ou o carregador por um de melhor qualidade, ou pôr um anel de ferrite no cabo dele. Nenhuma peça do rádio foi trocada.
+**4. A solução.** Afastar a antena do aparelho, trocar a lâmpada ou o carregador por um de melhor qualidade, ou pôr um anel de ferrite no cabo dele.
+
+**5. A conferência.** Com o culpado desligado, o rádio toca limpo à noite, na casa do cliente, como tocava na bancada. Nenhuma peça do rádio foi trocada.
 
 <RealCase title="O rádio de pilha da avó">
 
@@ -102,7 +134,7 @@ Um rádio AM de pilha "não pegava mais nada", só um murmúrio. As pilhas eram 
       { text: "Entre o detector e a saída: acoplamento, transistor ou bateria", correct: true, feedback: "O sinal existe até o detector e some depois." },
       { text: "No diodo", feedback: "O fone no detector prova que o diodo funciona." },
     ] },
-    { type: 'numerica', prompt: "Com Rc ∥ RL = 3,2 kΩ, RE sem capacitor de 220 Ω e re de 28 Ω, qual é o ganho aproximado do estágio?", answer: 13, tolerance: 0.5, explanation: "3.200 / (220 + 28) ≈ 12,9." },
+    { type: 'numerica', prompt: "Com Rc ∥ RL = 3,2 kΩ, RE sem capacitor de 220 Ω e re de 28 Ω, qual é o ganho aproximado do estágio?", answer: 13, tolerance: 0.05, explanation: "3.200 / (220 + 28) ≈ 12,9." },
     { type: 'multipla', prompt: "O coletor do transistor mede 9 V sem sinal, com bateria de 9 V. O que isso indica?", options: [
       { text: "Transistor cortado ou aberto: não passa corrente no resistor do coletor", correct: true, feedback: "Sem corrente, o coletor fica na tensão da bateria." },
       { text: "Transistor saturado", feedback: "Saturado, o coletor fica perto de 1 V." },
@@ -113,7 +145,7 @@ Um rádio AM de pilha "não pegava mais nada", só um murmúrio. As pilhas eram 
       { text: "Bateria fraca", feedback: "Bateria fraca não dependeria do lugar." },
       { text: "Bobina interrompida", feedback: "Bobina aberta deixaria o rádio sem sintonia nenhuma." },
     ] },
-    { type: 'numerica', prompt: "O transistor tem 0,9 mA de corrente no emissor. Qual é o re, em ohms (26 mV / IE)?", answer: 28.9, tolerance: 0.5, unit: "Ω", explanation: "26 mV / 0,9 mA ≈ 28,9 Ω." },
+    { type: 'numerica', prompt: "O transistor tem 0,9 mA de corrente no emissor. Qual é o re, em ohms (26 mV / IE)?", answer: 28.9, tolerance: 0.02, unit: "Ω", explanation: "26 mV / 0,9 mA ≈ 28,9 Ω." },
     { type: 'multipla', prompt: "Girando o eixo do capacitor variável com o ohmímetro, ele marca zero num trecho. O que fazer?", options: [
       { text: "Trocar o diodo", feedback: "O defeito é no capacitor." },
       { text: "Com o rádio desligado, achar a placa torta e endireitá-la", correct: true, feedback: "As placas encostando põem o circuito em curto naquele trecho." },

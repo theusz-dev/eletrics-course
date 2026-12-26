@@ -18,23 +18,25 @@ seguranca: nenhum
 
 import SuperHeterodino from '../../../lessons/m28/SuperHeterodino.tsx';
 
-Abra qualquer rádio de pilha, da feira ou de marca, e você vai achar umas bobininhas em latas de metal com núcleo colorido, e um filtro de cerâmica marcado 455 ou 10.7. Essas peças são o coração de um truque inventado em 1918 e usado até hoje em rádios, TVs e celulares: em vez de tentar escolher cada estação direto, o receptor **muda a estação de lugar** para uma frequência fixa, onde é fácil filtrar bem.
+Abra qualquer rádio de pilha, da feira ou de marca, e você vai achar umas bobininhas em latas de metal com núcleo colorido, e um filtro de cerâmica marcado 455 ou 10.7 (455 kHz ou 10,7 MHz). Essas peças são o coração de um truque inventado em 1918 e usado até hoje em rádios, TVs e celulares: em vez de tentar escolher cada estação direto, o receptor **muda a estação de lugar** para uma frequência fixa, onde é fácil filtrar bem.
 
 ## O problema do circuito sintonizado sozinho
 
-Na aula anterior, o rádio de galena separava mal as estações: com $Q = 40$ em 1.000 kHz, a faixa que passa tem 25 kHz, mais que dois canais de AM. Pôr vários circuitos sintonizados em sequência ajuda, mas todos precisam girar juntos e ficar alinhados no dial inteiro, o que é caro e difícil. E um filtro bem estreito numa frequência alta é ainda mais difícil de fazer.
+O rádio de galena separa mal as estações. Com $Q = 40$ em 1.000 kHz, a faixa que passa tem 25 kHz, mais que dois canais de AM. Pôr vários circuitos sintonizados em sequência ajuda, mas todos precisam girar juntos e ficar alinhados no dial inteiro, o que é caro e difícil. E um filtro bem estreito numa frequência alta é ainda mais difícil de fazer.
 
 ## A ideia: mudar a estação de lugar
 
-Quando duas senoides de frequências $f_1$ e $f_2$ são multiplicadas, aparecem a soma $f_1 + f_2$ e a diferença $|f_1 - f_2|$, as mesmas bandas laterais da aula de AM. O <Term id="super-heterodino">receptor super-heteródino</Term> usa isso:
+Pense numa costureira que só tem uma máquina, fixa na bancada. Em vez de levar a máquina até cada peça, ela traz cada peça até a máquina. O receptor faz o mesmo com as estações: em vez de afinar o filtro para cada uma, ele leva cada estação até um filtro fixo. (A comparação para aí: a estação não é "levada", ela é copiada para outra frequência, como você vai ver.)
 
-1. Um **oscilador local**, dentro do rádio, gera uma senoide que fica sempre 455 kHz acima da estação escolhida.
+A cópia usa uma conta que você já viu na aula de AM. Quando duas senoides de frequências $f_1$ e $f_2$ são multiplicadas, aparecem a soma $f_1 + f_2$ e a diferença $|f_1 - f_2|$. O <Term id="super-heterodino">receptor super-heteródino</Term> usa isso:
+
+1. Um <Term id="oscilador-local">oscilador local</Term>, dentro do rádio, gera uma senoide que fica sempre 455 kHz acima da estação escolhida.
 2. Um **misturador** multiplica o sinal da antena pelo oscilador.
 3. A diferença, para a estação escolhida, cai sempre em 455 kHz: a <Term id="frequencia-intermediaria">frequência intermediária</Term> (FI).
 4. Um **filtro de FI**, fixo, bem estreito e bem afinado de fábrica, deixa passar só 455 kHz ± 4,5 kHz.
 5. Amplificadores de FI dão quase todo o ganho, e o detector tira o som.
 
-Girar o dial muda o <Term id="oscilador-local">oscilador local</Term> (e um circuito sintonizado na entrada, que gira junto), e a estação escolhida sempre vai parar no mesmo filtro. Para sintonizar 1.000 kHz, o oscilador vai para 1.455 kHz:
+Girar o dial muda o oscilador local (e um circuito sintonizado na entrada, que gira junto), e a estação escolhida sempre vai parar no mesmo filtro. Para sintonizar 1.000 kHz, o oscilador vai para 1.455 kHz:
 
 $$
 f_{OL} = f_{estação} + f_{FI} = 1.000 + 455 = 1.455\,\text{kHz}
@@ -58,23 +60,39 @@ Quem barra a imagem é o circuito sintonizado antes do misturador, o **pré-sele
 
 <SuperHeterodino client:visible />
 
-Comece sem pré-seletor ($Q = 0$), com o dial em 890 kHz. Depois leve o dial para 700 kHz. Em seguida, suba o $Q$ do pré-seletor aos poucos até a recepção ficar limpa.
+**Sua tarefa:**
 
-**O que você deve ter visto.** Em 890 kHz, a estação de futebol entra limpa. Em 700 kHz sem pré-seletor, o rádio toca a rádio local de 1.610 kHz, que entrou pela imagem, e a estação certa, mais fraca, some por baixo. Com $Q$ por volta de 30, as duas aparecem misturadas. Só com $Q$ perto de 100 a imagem cai 45 dB e a estação de 700 kHz fica limpa. Num rádio de verdade, o pré-seletor é a própria antena de ferrite com o capacitor variável.
+<Steps>
+  <Step title="Uma estação sem problema">Sem pré-seletor ($Q = 0$), ponha o dial em 890 kHz. O que você ouve?</Step>
+  <Step title="Caia na imagem">Leve o dial para 700 kHz. Onde fica o oscilador, e onde fica a imagem?</Step>
+  <Step title="Barre a imagem">Suba o $Q$ do pré-seletor aos poucos até a recepção ficar limpa. Com que $Q$ isso acontece?</Step>
+</Steps>
+
+**O que você deve ter visto.**
+
+- **Em 890 kHz**, a estação de futebol entra limpa.
+- **Em 700 kHz sem pré-seletor**, o oscilador vai a 1.155 kHz e a imagem cai em 1.610 kHz, onde há uma rádio local forte. O rádio toca essa rádio local, e a estação certa, mais fraca, some por baixo.
+- **Com $Q$ por volta de 30**, as duas aparecem misturadas. Só com $Q$ perto de 100 a imagem cai uns 45 dB e a estação de 700 kHz fica limpa.
+
+Num rádio de verdade, o pré-seletor é a própria antena de ferrite com o capacitor variável.
 
 ## Controle automático de ganho
 
-Uma rádio a 2 km chega milhares de vezes mais forte que uma a 200 km. Se o ganho fosse fixo, a forte saturaria os amplificadores e a fraca mal se ouviria. O <Term id="controle-automatico-de-ganho">controle automático de ganho</Term> (CAG) mede o nível contínuo na saída do detector, que acompanha a força da portadora, e usa essa tensão para baixar o ganho dos amplificadores de FI quando o sinal é forte. O volume fica quase igual entre estações fortes e fracas, e o sinal não some debaixo de uma ponte de uma hora para outra.
+Uma rádio a 2 km chega milhares de vezes mais forte que uma a 200 km. Se o ganho fosse fixo, a forte saturaria os amplificadores e a fraca mal se ouviria.
+
+O <Term id="controle-automatico-de-ganho">controle automático de ganho</Term> (CAG) resolve isso. Ele mede o nível contínuo na saída do detector, que acompanha a força da portadora, e usa essa tensão para baixar o ganho dos amplificadores de FI quando o sinal é forte. O volume fica quase igual entre estações fortes e fracas, e cai menos de repente quando o carro passa debaixo de uma ponte.
 
 ## Exemplo resolvido: o rádio FM e a aviação
 
-Um rádio FM com FI de 10,7 MHz está sintonizado em 107,9 MHz. Onde fica a imagem?
+**Dados:** um rádio FM com FI de 10,7 MHz está sintonizado em 107,9 MHz, perto de um aeroporto. Onde fica a imagem?
 
-**1. O oscilador.** $107{,}9 + 10{,}7 = 118{,}6$ MHz.
+**1. O oscilador.** $107{,}9\,\text{MHz} + 10{,}7\,\text{MHz} = 118{,}6\,\text{MHz}$.
 
 **2. A imagem.** $107{,}9 + 2 \cdot 10{,}7 = 129{,}3$ MHz.
 
-**3. Quem está lá.** A faixa de 118 a 137 MHz é da aviação. Um rádio FM barato, com pré-seletor fraco, perto de um aeroporto pode tocar a conversa da torre em cima da música. E o próprio oscilador, em 118,6 MHz, pode vazar pela antena e atrapalhar a aviação: é por isso que todo receptor precisa de homologação, e não só os transmissores.
+**3. A conferência.** A imagem fica uma FI acima do oscilador: $118{,}6 + 10{,}7 = 129{,}3$ MHz. Confere.
+
+**4. Quem está lá.** A faixa de 118 a 137 MHz é da aviação. Um rádio FM barato, com pré-seletor fraco, perto de um aeroporto pode tocar a conversa da torre em cima da música. E o próprio oscilador, em 118,6 MHz, pode vazar pela antena e atrapalhar a aviação: é por isso que todo receptor precisa de homologação, e não só os transmissores.
 
 <RealCase title="O rádio que pegava a mesma estação em dois lugares do dial">
 
@@ -87,14 +105,14 @@ Um rádio AM portátil tocava a rádio local em dois pontos: no lugar certo, 1.4
 - **Mexer nos núcleos das bobinas de FI sem instrumento.** As bobininhas em latas são ajustadas de fábrica com gerador de sinais. Girar o núcleo "para ver" desalinha a FI e o rádio fica surdo. Se mexer, marque a posição original.
 - **Confundir imagem com interferência de canal vizinho.** A imagem está a duas vezes a FI de distância, não ao lado.
 - **Achar que a FI é a frequência da estação.** O filtro e os amplificadores de FI trabalham sempre na mesma frequência, qualquer que seja a estação.
-- **Ligar o rádio desmontado na tomada.** Muitos rádios de mesa antigos têm o chassi ligado direto à rede, sem transformador. Rádio de tomada se conserta com transformador isolador e com quem tem formação para isso.
+- **Ligar o rádio desmontado na tomada.** Muitos rádios de mesa antigos têm o chassi ligado direto à rede de 127 V ou 220 V, sem transformador: encostar no chassi pode dar choque. Rádio de tomada se conserta com transformador isolador e por quem tem formação para isso.
 
 ## Exercícios
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um rádio AM com FI de 455 kHz está sintonizado em 1.200 kHz. Em que frequência fica o oscilador local?", answer: 1655, tolerance: 1, unit: "kHz", explanation: "1.200 + 455 = 1.655 kHz." },
-    { type: 'numerica', prompt: "E a frequência imagem desse rádio?", answer: 2110, tolerance: 1, unit: "kHz", explanation: "1.200 + 2 × 455 = 2.110 kHz, fora da faixa de AM." },
+    { type: 'numerica', prompt: "Um rádio AM com FI de 455 kHz está sintonizado em 1.200 kHz. Em que frequência fica o oscilador local?", answer: 1655, tolerance: 0.001, unit: "kHz", explanation: "1.200 + 455 = 1.655 kHz." },
+    { type: 'numerica', prompt: "E a frequência imagem desse rádio?", answer: 2110, tolerance: 0.001, unit: "kHz", explanation: "1.200 + 2 × 455 = 2.110 kHz, fora da faixa de AM." },
     { type: 'multipla', prompt: "Quem barra a frequência imagem?", options: [
       { text: "O filtro de FI", feedback: "A imagem chega ao filtro de FI exatamente na FI: ele não a distingue." },
       { text: "O circuito sintonizado antes do misturador, o pré-seletor", correct: true, feedback: "É ele que atenua o que está longe da estação escolhida." },
@@ -105,7 +123,7 @@ Um rádio AM portátil tocava a rádio local em dois pontos: no lugar certo, 1.4
       { text: "Dispensar a antena", feedback: "Ele continua precisando de antena." },
       { text: "Funcionar sem pilha", feedback: "Ele tem oscilador e amplificadores: precisa de energia." },
     ] },
-    { type: 'numerica', prompt: "Um rádio FM com FI de 10,7 MHz está em 98,1 MHz. Qual é a frequência imagem?", answer: 119.5, tolerance: 0.05, unit: "MHz", explanation: "98,1 + 2 × 10,7 = 119,5 MHz, na faixa de aviação." },
+    { type: 'numerica', prompt: "Um rádio FM com FI de 10,7 MHz está em 98,1 MHz. Qual é a frequência imagem?", answer: 119.5, tolerance: 0.002, unit: "MHz", explanation: "98,1 + 2 × 10,7 = 119,5 MHz, na faixa de aviação." },
     { type: 'multipla', prompt: "O que o CAG faz quando você sintoniza uma estação muito forte?", options: [
       { text: "Baixa o ganho dos amplificadores de FI", correct: true, feedback: "E o volume fica perto do das estações fracas." },
       { text: "Desliga o oscilador local", feedback: "O oscilador continua funcionando." },
