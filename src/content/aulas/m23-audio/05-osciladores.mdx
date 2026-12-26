@@ -26,11 +26,13 @@ Um <Term id="oscilador">oscilador</Term> precisa de:
 2. **realimentação** que reforce o sinal em vez de contrariá-lo;
 3. algo que marque o **tempo** de cada ciclo.
 
+Pense num balanço: um empurrão pequeno na hora certa, a cada ida, mantém o movimento. Empurrar na hora errada o freia. O ganho é o empurrão, a realimentação que reforça é empurrar no momento certo, e o tempo de cada ida é o ritmo do balanço. A analogia para aí: o balanço tem um ritmo próprio pelo comprimento da corda, e no circuito quem marca o ritmo são resistores e capacitores.
+
 A microfonia é um oscilador sem querer: o microfone capta a caixa, o amplificador aumenta, a caixa repete. Quando cada volta sai maior que a anterior, o apito cresce até o amplificador saturar.
 
 ## Onda quadrada: o 555
 
-O CI 555 no modo **astável** carrega um <Term id="capacitor">capacitor</Term> até dois terços da alimentação, descarrega até um terço e recomeça. A saída fica alternando entre ligada e desligada: uma onda quadrada.
+O CI 555 no modo **astável** (que não para em nenhum estado) carrega um <Term id="capacitor">capacitor</Term> até dois terços da alimentação, descarrega até um terço e recomeça. A saída fica alternando entre ligada e desligada: uma onda quadrada.
 
 $$
 f \approx \frac{1{,}44}{(R_1 + 2 R_2) \cdot C}
@@ -46,25 +48,33 @@ Aperte o play e "Ouvir o alto-falante". O painel mostra a frequência que está 
 2. Afine na nota lá, **440 Hz**. Em que valor o potenciômetro ficou?
 3. No osciloscópio, veja o capacitor subindo e descendo enquanto a saída pula.
 
-## Exemplo resolvido
+O que você deve encontrar: girar a afinação para resistência maior deixa o tom mais grave, porque o capacitor demora mais para carregar. A nota lá aparece com o potenciômetro um pouco abaixo de 16 kΩ, perto de 15,5 kΩ. No osciloscópio, a curva do capacitor (VC) sobe e desce entre 3 V e 6 V, um e dois terços dos 9 V, e a saída (VOUT) troca de nível cada vez que ela chega a um desses limites.
 
-Com $R_1 = 1\,\text{k}\Omega$, $R_2 = 16\,\text{k}\Omega$ e $C = 100\,\text{nF}$:
+## Exemplo resolvido: a nota do 555
+
+Dados: $R_1 = 1\,\text{k}\Omega$, $R_2 = 16\,\text{k}\Omega$ e $C = 100\,\text{nF}$, os valores iniciais da simulação.
+
+**Passo 1: a soma dos resistores.** $R_1 + 2R_2 = 1.000 + 32.000 = 33.000\,\Omega$.
+
+**Passo 2: a frequência.**
 
 $$
-f = \frac{1{,}44}{(1.000 + 32.000) \cdot 0{,}0000001} = 436\,\text{Hz}
+f = \frac{1{,}44}{33.000\,\Omega \cdot 100 \cdot 10^{-9}\,\text{F}} \approx 436\,\text{Hz}
 $$
 
-O simulador mostra cerca de 425 Hz, porque o modelo inclui os detalhes da saída e da descarga do CI. Num circuito real, a tolerância dos componentes muda ainda mais: por isso o ajuste é com potenciômetro.
+**Conferindo.** O simulador mostra cerca de 425 Hz, porque o modelo inclui os detalhes da saída e da descarga do CI. Num circuito real, a tolerância dos componentes muda ainda mais: por isso o ajuste é com potenciômetro.
 
 ## Senoide: a ponte de Wien
 
-A onda quadrada soa rica e "eletrônica" porque carrega muitos harmônicos (múltiplos da frequência principal). Um tom puro é uma senoide. A **ponte de Wien** usa um operacional com duas realimentações:
+A onda quadrada soa rica e "eletrônica" porque carrega muitos harmônicos: senoides de 3, 5, 7 vezes a frequência principal, somadas a ela. Um tom puro é uma senoide só. Para fazê-la, a **ponte de Wien** usa um operacional com duas realimentações:
 
-- uma rede com R e C, ligada à entrada +, que só devolve o sinal em fase numa frequência:
+- uma rede com R e C, ligada à entrada +, que só devolve o sinal em fase (subindo e descendo junto com a saída) numa frequência:
 
 $$
 f = \frac{1}{2 \pi R C}
 $$
+
+em que $R$ e $C$ são os valores dos dois resistores e dos dois capacitores da rede, iguais entre si;
 
 - um divisor resistivo, ligado à entrada −, que acerta o ganho.
 
@@ -72,11 +82,13 @@ A rede de R e C entrega um terço da saída, então o ganho precisa ser **3**. M
 
 <Simulation circuit="m23/ponte-de-wien" instruments={[{ kind: 'osciloscopio', series: ['VOUT', 'VP'] }]} />
 
+Aperte o play e "Ouvir o alto-falante".
+
 1. Ouça com RF em 12 kΩ e compare com o 555.
 2. Baixe RF para 8 kΩ. O que acontece?
 3. Suba para 30 kΩ e observe a forma da onda e a frequência.
 
-Com R = 10 kΩ e C = 36 nF a conta dá 442 Hz. Com 8 kΩ o ganho fica abaixo de 3 e há silêncio. Com 30 kΩ o som fica mais forte, a onda se deforma e a frequência cai um pouco.
+O que você deve encontrar: com R = 10 kΩ e C = 36 nF a conta dá 442 Hz. Com 8 kΩ o ganho fica abaixo de 3 e há silêncio. Com 30 kΩ o som fica mais forte, a onda se deforma e a frequência cai um pouco.
 
 <RealCase title="O cristal dos relógios">
 Onde a frequência precisa ser exata, como num relógio ou num microcontrolador, o par RC dá lugar a um cristal de quartzo, que vibra numa frequência muito estável. A ideia é a mesma: ganho, realimentação e um elemento que marca o tempo.
@@ -100,6 +112,14 @@ Onde a frequência precisa ser exata, como num relógio ou num microcontrolador,
       tolerance: 0.02,
       unit: 'Hz',
       explanation: '1 ÷ (2π × 10.000 × 0,000000015) ≈ 1.061 Hz.',
+    },
+    {
+      type: 'numerica',
+      prompt: '555 astável com R1 = 1 kΩ, R2 = 10 kΩ e C = 100 nF. Qual a frequência, aproximadamente?',
+      answer: 686,
+      tolerance: 0.03,
+      unit: 'Hz',
+      explanation: 'R1 + 2·R2 = 21.000 Ω. f ≈ 1,44 ÷ (21.000 × 0,0000001) ≈ 686 Hz.',
     },
     {
       type: 'multipla',

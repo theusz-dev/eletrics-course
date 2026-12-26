@@ -86,16 +86,22 @@ $$
 em que $\eta$ (letra grega "eta") é o rendimento, $P_\text{falante}$ a potência entregue ao alto-falante e $P_\text{fonte}$ a tirada da fonte. Para uma senoide de pico $V_p$ num estágio AB ideal, com fonte de $\pm V_{CC}$ e carga $R$:
 
 $$
-P_\text{falante} = \frac{V_p^2}{2R} \qquad P_\text{fonte} \approx \frac{2 \cdot V_{CC} \cdot V_p}{\pi \cdot R}
+\begin{aligned}
+P_\text{falante} &= \frac{V_p^2}{2R} \\[4pt]
+P_\text{fonte} &\approx \frac{2 \cdot V_{CC} \cdot V_p}{\pi \cdot R}
+\end{aligned}
 $$
 
 O calor precisa sair do chip do transistor até o ar. Cada trecho desse caminho tem uma <Term id="resistencia-termica">resistência térmica</Term>, em °C/W: quantos graus sobem para cada watt que passa. Elas se somam como resistores em série:
 
 $$
-T_J = T_A + P_\text{calor} \cdot R_{\theta SA} + \frac{P_\text{calor}}{2} \cdot (R_{\theta JC} + R_{\theta CS})
+\begin{aligned}
+T_J = T_A &+ P_\text{calor} \cdot R_{\theta SA} \\
+&+ \frac{P_\text{calor}}{2} \cdot (R_{\theta JC} + R_{\theta CS})
+\end{aligned}
 $$
 
-em que $T_J$ é a temperatura da junção (o chip), $T_A$ a do ambiente, $R_{\theta JC}$ a do chip até o encapsulamento, $R_{\theta CS}$ a do encapsulamento ao dissipador (mica e pasta térmica) e $R_{\theta SA}$ a do <Term id="dissipador">dissipador</Term> ao ar. A metade aparece porque são dois transistores no mesmo dissipador. A junção de silício costuma ter o limite de 150 °C.
+em que $T_J$ é a temperatura da junção (o chip), $T_A$ a do ambiente, $R_{\theta JC}$ a do chip até o encapsulamento, $R_{\theta CS}$ a do encapsulamento ao dissipador (mica e pasta térmica) e $R_{\theta SA}$ a do <Term id="dissipador">dissipador</Term> ao ar. A metade aparece porque são dois transistores no mesmo dissipador. O limite típico da junção de silício é 150 °C; a folha de dados do transistor diz o valor exato.
 
 ## Exemplo resolvido: 20 W com dissipador
 
@@ -107,11 +113,18 @@ Um amplificador em ±24 V entrega uma senoide de 20 W em 8 Ω. Os dois transisto
 
 **Passo 3: o calor e o rendimento.** $34{,}2 - 20 = 14{,}2\,\text{W}$ de calor, e $\eta = 20 / 34{,}2 = 59\,\%$.
 
-**Passo 4: a temperatura.** $25 + 14{,}2 \cdot 3 + 7{,}1 \cdot (2 + 1) = 89\,^\circ\text{C}$. Funciona, mas o dissipador fica quente demais para segurar.
+**Passo 4: a temperatura.** $25 + 14{,}2 \cdot 3 + 7{,}1 \cdot (2 + 1) = 89\,^\circ\text{C}$.
+
+**Conferindo.** 89 °C fica abaixo dos 150 °C da junção, com folga. Funciona, mas o dissipador fica quente demais para segurar. A calculadora abaixo começa com estes mesmos números: confira os 59 % e os 89 °C.
 
 <CalorNoAmplificador client:visible />
 
-Experimente: no exemplo, tire o dissipador. Depois volte e compare as três classes com a potência em zero, que é o amplificador ligado em silêncio.
+Experimente:
+
+1. Com os valores do exemplo, escolha "Sem dissipador". O que acontece com a temperatura?
+2. Volte ao dissipador e leve a potência a zero, que é o amplificador ligado em silêncio. Compare as três classes.
+
+Sem dissipador, só o encapsulamento troca calor com o ar, e a conta passa muito do limite da junção: o transistor queima. Em silêncio, a classe A esquenta **mais** do que tocando: ela tira da fonte a mesma potência o tempo todo, e sem som tudo vira calor. A AB esquenta pouco, só com a corrente de repouso, e a D quase nada.
 
 <Model3D part="transistor-to220" props={{ code: 'TIP41C', heatsink: true, temperature: 90 }} annotations caption="Um transistor de saída no dissipador, com o isolante de mica. A aba metálica é ligada ao coletor: sem o isolante, o dissipador ficaria na tensão da fonte." />
 
