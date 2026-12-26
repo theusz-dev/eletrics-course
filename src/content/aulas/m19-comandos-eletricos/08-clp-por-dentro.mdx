@@ -20,15 +20,6 @@ rascunho: false
 
 import CicloDeVarredura from '../../../lessons/m19/clp/CicloDeVarredura';
 
-<Callout type="seguranca-rede">
-  Um painel com CLP costuma ter 24 V nas entradas e 127 V ou 220 V a poucos centímetros, na
-  alimentação e nas saídas. Antes de tocar em qualquer borne, desligue o disjuntor, bloqueie e
-  sinalize, e teste a ausência de tensão com um instrumento que você acabou de testar numa fonte
-  energizada. Lembre que uma saída a relé pode receber tensão de outro circuito. Não trabalhe sozinho
-  em painel energizado e, na dúvida, chame um profissional habilitado. Os exercícios desta aula são
-  todos simulados.
-</Callout>
-
 A fábrica quer que a esteira pare sozinha depois de 20 caixas. Com contatores e relés, isso pede mais aparelhos, mais fios e uma tarde de painel aberto. Com um <Term id="clp">CLP</Term>, o sensor e o motor continuam onde estão: o que muda é o programa.
 
 ## O que é um CLP
@@ -43,7 +34,10 @@ Na partida direta, o selo e o desliga eram feitos com fios. No CLP, cada botão,
   caption="CLP compacto genérico. Use a vista explodida para ver as três camadas: tampa com os LEDs, placa do processador e placa de potência com os relés."
 />
 
-Abra a vista explodida e procure: os **optoacopladores** atrás das entradas, que passam o sinal por luz e isolam o processador do campo, e os **relés** das saídas, na placa de trás.
+Abra a vista explodida e procure duas coisas:
+
+- os <Term id="optoacoplador">optoacopladores</Term> atrás das entradas, que passam o sinal por luz e isolam o processador dos fios de campo;
+- os **relés** das saídas, na placa de trás.
 
 ### Entradas
 
@@ -54,12 +48,14 @@ Cada entrada tem um LED. Ele mostra o que o CLP está recebendo, e é o primeiro
 
 ### Saídas
 
-| Tipo de saída | Como é | Bom para | Cuidado |
-| --- | --- | --- | --- |
-| A relé | Um contato seco, sem tensão própria | Cargas em CA ou CC, como bobinas e sinaleiros | Desgasta com o uso e é lenta para acionar muitas vezes por segundo |
-| A transistor | Chave eletrônica em CC | Acionamentos rápidos, pulsos, 24 V | Só CC, com corrente baixa |
+- **A relé:** um contato seco, sem tensão própria. Serve para cargas em CA ou CC, como bobinas e sinaleiros. Desgasta com o uso e é lenta para acionar muitas vezes por segundo.
+- **A transistor:** uma chave eletrônica em CC. Boa para acionamentos rápidos e pulsos em 24 V. Só funciona em CC, com corrente baixa.
 
 Nos dois casos, a saída **não alimenta o motor**: ela liga a bobina de um contator ou de um relé, respeitando o limite de corrente do manual. Bobina pede proteção contra o pico que aparece ao desligar (diodo em CC, supressor em CA).
+
+<Callout type="perigo" title="Tensão de outro circuito">
+O painel com CLP costuma ter 24 V nas entradas e 127 V ou 220 V a poucos centímetros, na alimentação e nas saídas. Uma saída a relé pode receber tensão de outro circuito: com o CLP desligado, o borne dela ainda pode estar energizado. Teste a ausência de tensão em cada borne antes de tocar.
+</Callout>
 
 ## O ciclo de varredura
 
@@ -81,6 +77,8 @@ Faça estas experiências:
 3. Use **Toque rápido em B1** no meio de uma volta. O que acontece com o pedido?
 4. Deixe o motor ligado e aperte **B0**. Quantos passos até Q0 desligar no borne?
 
+O que você deve ver: o bit I0 só muda no passo da **leitura**. O bit Q0 muda quando o primeiro degrau roda, mas o **borne** Q0 só liga no passo de atualizar as saídas. Se B1 for apertado depois da leitura, o programa só percebe na volta seguinte. Um toque rápido que começa e termina entre duas leituras se perde. Com B0 acontece o mesmo caminho: leitura, degrau, saída.
+
 ### Quanto tempo leva
 
 Se um ciclo dura $t_\text{ciclo}$, uma entrada que mudou logo depois da leitura só aparece na saída no fim do ciclo seguinte. No pior caso, o atraso do programa é de cerca de duas voltas:
@@ -91,7 +89,15 @@ $$
 
 Fora isso, somam-se o filtro da entrada e o tempo do relé de saída.
 
-**Exemplo resolvido.** Um CLP com ciclo de 10 ms responde, no pior caso, em cerca de $2 \times 10 = 20$ ms. Uma caixa passa na frente do sensor e fica visível por 5 ms. Como o pulso é mais curto que o ciclo, ela pode cair inteira entre duas leituras e não ser contada. A saída é usar uma **entrada rápida** (contador de alta velocidade), que muitos modelos têm, ou alongar o sinal no sensor.
+### Exemplo resolvido: a caixa que passa rápido
+
+**Dados:** ciclo de 10 ms. Uma caixa passa na frente do sensor e fica visível por 5 ms.
+
+1. Tempo de resposta no pior caso: $2 \times 10\,\text{ms} = 20\,\text{ms}$.
+2. Compare o pulso com o ciclo: 5 ms é menos que 10 ms. A caixa pode aparecer e sumir inteira entre duas leituras.
+3. Conclusão: essa caixa pode não ser contada.
+
+A saída é usar uma **entrada rápida** (contador de alta velocidade), que muitos modelos têm, ou alongar o sinal no sensor. **Conferência:** com um pulso de 30 ms, mais longo que o ciclo, pelo menos uma leitura cairia dentro dele.
 
 ## As linguagens da IEC 61131-3
 
@@ -108,7 +114,7 @@ Cada fabricante tem seu software, seus endereços (`%I0.0`, `X0`, `I1`) e suas p
 
 <RealCase title="O portão da doca que 'esquecia' o sensor">
 
-Numa doca, o portão às vezes não parava no fim de curso. O programa estava certo e o LED da entrada piscava na hora. O problema era o contrário: o fim de curso, mal regulado, só encostava por um instante quando o portão passava rápido. Regular o came para o contato ficar fechado por mais tempo resolveu. Antes de culpar o programa, olhe o LED e pense no ciclo.
+Numa doca, o portão às vezes não parava no fim de curso. O programa estava certo e o LED da entrada piscava na hora. O problema era o contrário: o <Term id="fim-de-curso">fim de curso</Term>, mal regulado, só encostava por um instante quando o portão passava rápido. Regular o came para o contato ficar fechado por mais tempo resolveu. Antes de culpar o programa, olhe o LED e pense no ciclo.
 
 </RealCase>
 

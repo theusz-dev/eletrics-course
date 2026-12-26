@@ -19,16 +19,11 @@ rascunho: false
 import OficinaCLP from '../../../lessons/m19/oficina/OficinaCLP';
 import { getPoster } from '../../../three/catalog';
 
-<Callout type="seguranca-rede">
-  Bombas e esteiras reais trabalham em 127 V, 220 V ou trifásico. Antes de abrir o painel, desligue o
-  disjuntor, bloqueie, sinalize e teste a ausência de tensão com um instrumento que você acabou de
-  testar numa fonte energizada. Máquina comandada por CLP pode partir sozinha: trate-a sempre como se
-  fosse ligar a qualquer momento. Não trabalhe sozinho em painel energizado e chame um profissional
-  habilitado quando não tiver segurança. Esta oficina é simulada; a montagem proposta no fim é em 24 V,
-  sem carga na rede.
-</Callout>
+Sábado de manhã, o prédio está sem água. A caixa de cima está vazia e a cisterna está cheia. O painel da bomba tem um CLP com uma fileira de luzinhas. Quem sabe ler essas luzes acha o defeito em minutos. É isso que você vai treinar.
 
-Sábado de manhã, o prédio está sem água. A caixa de cima está vazia, a cisterna está cheia e o painel da bomba tem um CLP com uma fileira de luzinhas. Quem sabe ler essas luzes acha o defeito em minutos. É isso que você vai treinar.
+<Callout type="perigo" title="Máquina com CLP pode partir sozinha">
+Bombas e esteiras reais trabalham em 127 V, 220 V ou trifásico, e o programa pode ligá-las a qualquer momento: basta uma boia mudar. Trate a máquina sempre como se fosse partir. Esta oficina é simulada, e a montagem proposta no fim é em 24 V, sem carga na rede.
+</Callout>
 
 ## O método
 
@@ -42,7 +37,18 @@ A cada ponto, a pergunta é a mesma: o sinal chegou até aqui? O defeito está e
 
 ### A caixa d’água
 
-Duas boias na caixa fazem a **histerese**: a bomba liga embaixo e só desliga em cima, sem ficar ligando e desligando no mesmo nível. A boia da cisterna impede a bomba de rodar a seco.
+Duas boias na caixa fazem a <Term id="histerese">histerese</Term>: a bomba liga embaixo e só desliga em cima, sem ficar ligando e desligando no mesmo nível. A boia da cisterna impede a bomba de rodar a seco. A lista de entradas e saídas fica assim:
+
+| Endereço | Componente | Vale 1 quando |
+| --- | --- | --- |
+| I0 | Boia baixa | a água está acima dela |
+| I1 | Boia alta | a caixa está cheia |
+| I2 | Boia da cisterna | há água na cisterna |
+| I3 | Térmico (NF) | o térmico está armado |
+| Q0 | Contator da bomba | — |
+| Q1 | Sinaleiro de falha | — |
+
+Lido em palavras: a bomba liga quando a água desce abaixo da boia baixa, se mantém pelo selo e para quando a boia alta sobe, quando a cisterna esvazia ou quando o térmico desarma.
 
 ### A esteira
 
@@ -60,6 +66,8 @@ Faça nesta ordem:
 4. Escolha **Sortear um defeito escondido** e descubra qual é antes de conferir.
 5. Repita com a **esteira**.
 
+O que você deve ver: com a cisterna vazia, I2 vai a 0, a bomba para e o sinaleiro de falha Q1 acende. No defeito sorteado, siga o método: compare os LEDs de entrada com o que a máquina está fazendo, depois o LED de Q0, depois o contator. O primeiro ponto que não bate com o esperado indica onde procurar.
+
 <Model3D
   part="scene-plc-plant"
   props={{ process: 'caixa', level: 55 }}
@@ -70,13 +78,18 @@ Faça nesta ordem:
 
 ## Exemplo resolvido: o nível da caixa
 
-A boia baixa está em 30% e a alta em 90%. Numa caixa de 1.000 L, entre as duas há:
+**Dados:** boia baixa em 30% e alta em 90%, numa caixa de 1.000 L. A bomba enche 1.200 L por hora.
+
+1. O volume entre as duas boias é:
 
 $$
-V = (0{,}90 - 0{,}30) \times 1.000\,\text{L} = 600\,\text{L}
+V = (0{,}90 - 0{,}30) \times 1{.}000\,\text{L} = 600\,\text{L}
 $$
 
-Se a bomba enche 1.200 L por hora e ninguém usa água, cada acionamento dura $600 / 1.200 = 0{,}5$ h, ou seja, 30 minutos. São valores de exemplo. Com as boias muito próximas, o volume cai, a bomba parte muitas vezes e o motor sofre com as correntes de partida.
+2. Sem ninguém usar água, cada acionamento dura $600 \div 1{.}200 = 0{,}5\,\text{h}$, ou seja, 30 minutos.
+3. **Conferência:** 1.200 L/h × 0,5 h = 600 L, o volume entre as boias.
+
+São valores de exemplo. Com as boias muito próximas, o volume cai, a bomba parte muitas vezes e o motor sofre com as correntes de partida.
 
 ## Exemplo resolvido: um diagnóstico
 

@@ -23,7 +23,7 @@ O operador bate no botão vermelho e a esteira para. Meses antes, um dos contato
 
 Num comando comum, você pergunta: "funciona?". Num comando de segurança, a pergunta é: "o que acontece quando uma peça falhar?". Contatos colam, fios partem, contatores soldam. A resposta aceitável é sempre a mesma: a máquina vai para o estado seguro, que quase sempre é **parada**.
 
-Quem decide o quanto de proteção é preciso é a **apreciação de riscos**: um estudo que olha a máquina, o que pode ferir, com que gravidade e com que frequência alguém chega perto. O resultado define, entre outras coisas, a <em>categoria de segurança</em> do circuito. Isso é trabalho de profissional habilitado, e esta aula não ensina a fazê-lo.
+Quem decide o quanto de proteção é preciso é a <Term id="apreciacao-de-riscos">apreciação de riscos</Term>: um estudo que olha a máquina, o que pode ferir, com que gravidade e com que frequência alguém chega perto. O resultado define, entre outras coisas, a <em>categoria de segurança</em> do circuito. Isso é trabalho de profissional habilitado, e esta aula não ensina a fazê-lo.
 
 ## A parada de emergência
 
@@ -38,20 +38,26 @@ A <Term id="parada-de-emergencia">parada de emergência</Term> é o botão cogum
   part="emergency-stop"
   annotations
   explode
-  caption="Botão de emergência com dois blocos de contato NF. Em Ajustar, aperte o botão e use o corte e a vista explodida."
+  caption="Botão de emergência com dois blocos de contato NF."
 />
+
+Em **Ajustar**, aperte o botão e use o corte. Repare que ele fica afundado depois de apertado, e que os **dois** blocos de contato abrem juntos.
 
 Os contatos são **NF** (normalmente fechados), pelo mesmo motivo do botão de desligar da <LinkAula id="m19-comandos-eletricos/02-partida-direta" />: um fio partido para a máquina.
 
 ## Dois canais e um relé que vigia
 
-Um único contato NF protege contra o fio partido, mas não contra o contato colado: você aperta e nada acontece. A saída é a <strong>redundância</strong>: dois contatos, em dois caminhos separados (os dois **canais**), e um <Term id="rele-de-seguranca">relé de segurança</Term> comparando um com o outro. A NR-12 define esse relé como um componente feito para acionar e supervisionar funções de segurança, com três princípios: **redundância**, **diversidade** e **autoteste**. Em caso de falha, a máquina deve parar e não iniciar um novo ciclo até o defeito ser sanado.
+Um único contato NF protege contra o fio partido, mas não contra o contato colado: você aperta e nada acontece.
+
+A saída é a **redundância**: dois contatos, em dois caminhos separados (os dois **canais**), e um <Term id="rele-de-seguranca">relé de segurança</Term> comparando um com o outro. Se um canal abre e o outro não, o relé percebe a diferença e trava.
+
+A NR-12 define esse relé como um componente feito para acionar e supervisionar funções de segurança, com três princípios: **redundância**, **diversidade** e **autoteste**. Em caso de falha, a máquina deve parar e não iniciar um novo ciclo até o defeito ser sanado.
 
 No circuito:
 
 - **A1-A2:** alimentação em 24 V.
 - **S11-S12** e **S21-S22:** os dois canais, cada um passando por um contato do botão.
-- **Y1-Y2:** o rearme. Passa pelo botão de rearme e por um contato NF de cada contator, o **contato espelho**. Se um contator estiver soldado, o NF dele não fecha e o rearme não acontece.
+- **Y1-Y2:** o rearme. Passa pelo botão de rearme e por um contato NF de cada contator, o <Term id="contato-espelho">contato espelho</Term>. Se um contator estiver soldado, o NF dele não fecha e o rearme não acontece.
 - **13-14** e **23-24:** as saídas de segurança, que alimentam as bobinas de K1 e K2. Os contatos principais dos dois ficam em série: se um soldar, o outro ainda abre.
 
 ## Explore: quebre um canal
@@ -67,7 +73,12 @@ O motor da esteira aparece como uma lâmpada. Os dois contatores têm bobina de 
 5. Volte para **Sem defeito**. Aperte e solte a emergência, depois rearme.
 6. Com a máquina ligada, escolha **Fio do canal 1 partido**.
 
-O que você deve ver: o relé só arma na **soltura** do rearme, então um botão travado fechado não o liga sozinho. Com um contato colado, o motor para na hora pelo outro canal; meio segundo depois, o relé acusa **falha** e não aceita rearme. Consertado o defeito, ele ainda exige ver os **dois canais abertos** antes de rearmar. Com o fio partido, a máquina para sozinha e a falha aparece.
+O que você deve ver:
+
+- O relé só arma na **soltura** do rearme. Assim, um botão travado fechado não o liga sozinho.
+- Com um contato colado, o motor para na hora pelo outro canal. Meio segundo depois, o relé acusa **falha** e não aceita rearme.
+- Consertado o defeito, ele ainda exige ver os **dois canais abertos** antes de rearmar.
+- Com o fio partido, a máquina para sozinha e a falha aparece.
 
 O tempo de 0,5 s é deste modelo didático. Relés reais têm comportamento e tempos próprios, descritos no manual, e muitos também testam curto entre os canais com pulsos, o que o simulador não mostra. Este circuito ensina a ideia: não o copie para uma máquina.
 
@@ -81,7 +92,22 @@ O item 12.11.3 da NR-12 pede que intervenções sejam feitas por pessoas capacit
 2. bloqueio mecânico e elétrico, na posição desligado ou fechado, dos dispositivos de corte, com **cartão ou etiqueta** informando horário e data, motivo e nome do responsável;
 3. medidas para que nada depois do ponto de corte ainda gere risco.
 
-Na prática: cada pessoa põe o **próprio cadeado** e guarda a chave. Depois, confirme que não há energia: aperte o botão de ligar (nada deve se mover) e meça com um instrumento que você acabou de testar.
+Na prática, a sequência é esta:
+
+<Steps>
+  <Step title="Pare a máquina e desligue o dispositivo de corte">
+    Pelo comando normal, e depois na chave ou disjuntor que isola a máquina.
+  </Step>
+  <Step title="Ponha o seu cadeado e a sua etiqueta">
+    Cada pessoa que vai trabalhar põe o **próprio cadeado** e guarda a chave consigo.
+  </Step>
+  <Step title="Libere as outras energias">
+    Ar comprimido, óleo, molas e peças suspensas também precisam ser descarregados ou travados.
+  </Step>
+  <Step title="Confirme que não há energia">
+    Aperte o botão de ligar (nada deve se mover) e meça a ausência de tensão com um instrumento que você acabou de testar.
+  </Step>
+</Steps>
 
 ## NR-10: atenção, o texto está mudando
 
@@ -89,7 +115,7 @@ A <Term id="nr-10">NR-10</Term> cuida da segurança em instalações e serviços
 
 Um ponto que muda é a ordem dos primeiros passos para considerar uma instalação desenergizada:
 
-| | Texto em vigor até a mudança (item 10.5.1) | Nova redação (item 10.13.1) |
+| | Texto atual (10.5.1) | Nova redação (10.13.1) |
 |---|---|---|
 | 1º | seccionamento | seccionamento ou desligamento |
 | 2º | impedimento de reenergização | constatação da ausência de tensão |

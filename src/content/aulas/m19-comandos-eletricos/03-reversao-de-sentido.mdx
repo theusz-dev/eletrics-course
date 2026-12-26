@@ -17,22 +17,18 @@ seguranca: rede
 rascunho: false
 ---
 
-<Callout type="seguranca-rede">
+A talha de uma oficina sobe e desce com o mesmo motor. O portão de um galpão abre e fecha. Nos dois casos, o painel faz o motor girar para os dois lados sem ninguém trocar fio. E existe um jeito de errar essa ligação que termina em estouro dentro do painel.
 
-Faça esta aula no simulador ou numa bancada protegida. Antes de tocar num painel real, desligue o disjuntor, sinalize e bloqueie, teste a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, e nunca trabalhe sozinho. Painel energizado é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
-
-</Callout>
-
-A talha de uma oficina sobe e desce com o mesmo motor. O portão de um galpão abre e fecha. Nos dois casos, o painel precisa fazer o motor girar para os dois lados, sem que ninguém troque fio nenhum. E há um jeito de errar essa ligação que termina em estouro dentro do painel.
+Faça esta aula no simulador. Painel energizado é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
 
 ## Trocar duas fases
 
 No motor trifásico, o sentido de giro vem da ordem em que as três fases chegam. Elas criam um <Term id="campo-girante">campo girante</Term>, e o rotor vai atrás dele (aula <LinkAula id="m08-motores/03-motor-de-inducao-trifasico" />). Se você **trocar duas das três fases**, a ordem se inverte, o campo gira ao contrário e o motor também.
 
-| Contator | Terminal U | Terminal V | Terminal W | Giro |
-| --- | --- | --- | --- | --- |
-| K1 (avanço) | L1 | L2 | L3 | direto |
-| K2 (reverso) | L3 | L2 | L1 | contrário |
+| Contator | U · V · W recebem | Giro |
+| --- | --- | --- |
+| K1 (avanço) | L1 · L2 · L3 | direto |
+| K2 (reverso) | L3 · L2 · L1 | contrário |
 
 Trocar quais duas fases não importa. O costume é cruzar L1 com L3 e deixar L2 reta. Trocar as três em rodízio (L1 por L2, L2 por L3, L3 por L1) **não** inverte nada.
 
@@ -40,7 +36,7 @@ Trocar quais duas fases não importa. O costume é cruzar L1 com L3 e deixar L2 
 
 A força usa dois contatores lado a lado. K1 liga as fases retas; K2 liga as mesmas fases com duas cruzadas. Os dois saem para o mesmo relé térmico e o mesmo motor.
 
-Agora imagine os dois fechados ao mesmo tempo. O terminal U estaria ligado a L1 por K1 e a L3 por K2. Isso une L1 e L3 sem nada no meio: um <Term id="curto-circuito">curto-circuito</Term> entre fases. Pelos contatos passariam milhares de ampères, até a proteção abrir, com arco e contatos soldados ou destruídos.
+Agora imagine os dois fechados ao mesmo tempo. O terminal U estaria ligado a L1 por K1 e a L3 por K2. Isso une L1 e L3 sem nada no meio: um <Term id="curto-circuito">curto-circuito</Term> entre fases. Pelos contatos passariam milhares de ampères até a proteção abrir, com arco e contatos soldados ou destruídos.
 
 ## Intertravamento
 
@@ -49,7 +45,9 @@ Agora imagine os dois fechados ao mesmo tempo. O terminal U estaria ligado a L1 
 - **Elétrico:** o contato auxiliar **21-22 (NF)** de cada contator fica em série com a bobina **do outro**. Enquanto K1 está atracado, o 21-22 dele está aberto, e apertar o botão de reverso não faz nada.
 - **Mecânico:** uma peça encaixada entre os dois contatores trava a armadura de um enquanto a do outro está puxada. Funciona mesmo com um contato soldado, um fio trocado ou alguém empurrando o contator com uma ferramenta.
 
-Por que os dois? O elétrico depende de o contato estar bom e de o fio estar certo. E o contato NF só abre depois que a armadura já se moveu: se os dois botões forem apertados exatamente no mesmo instante, os dois contatores podem fechar juntos. O mecânico segura esses casos. Alguns comandos acrescentam ainda um terceiro cuidado, botões de dois contatos, em que apertar um sentido corta o ramo do outro.
+Por que os dois? O elétrico depende de o contato estar bom e de o fio estar certo. Além disso, o contato NF só abre depois que a armadura já se moveu. Se os dois botões forem apertados exatamente no mesmo instante, os dois contatores podem fechar juntos. O mecânico segura esses casos.
+
+Alguns comandos acrescentam um terceiro cuidado: botões de dois contatos, em que apertar um sentido corta o ramo do outro.
 
 ## Explore: inverta e depois veja o que o intertravamento evita
 
@@ -63,7 +61,12 @@ Por que os dois? O elétrico depende de o contato estar bom e de o fio estar cer
 4. Reinicie. Ligue as duas chaves de **defeito**, X1 e X2, que curto-circuitam os dois contatos 21-22. É como ter um painel sem intertravamento.
 5. Aperte B1 e espere. Depois aperte **B2** e olhe os fusíveis F1 e F3 e as mensagens.
 
-O que você deve ver: com B1, o motor gira a cerca de +1.746 rpm, puxando 2,3 A. Com o intertravamento, B2 não faz nada enquanto K1 está ligado. Depois de parar, B2 leva o motor a −1.746 rpm (o sinal indica o sentido contrário). Sem intertravamento, os dois contatores fecham juntos e **F1 e F3 rompem** com uma corrente de milhares de ampères. L2 não entra no curto, porque vai para o mesmo terminal nos dois contatores.
+O que você deve ver:
+
+- Com B1, o motor gira a cerca de +1.746 rpm, puxando 2,3 A.
+- Com o intertravamento, B2 não faz nada enquanto K1 está ligado: o 21-22 de K1 está aberto no ramo de K2.
+- Depois de parar, B2 leva o motor a −1.746 rpm (o sinal indica o sentido contrário).
+- Sem intertravamento, os dois contatores fecham juntos e **F1 e F3 rompem** com uma corrente de milhares de ampères. L2 não entra no curto, porque vai para o mesmo terminal nos dois contatores.
 
 ## Parar antes de inverter
 
@@ -73,13 +76,20 @@ O comando desta aula obriga a passar pelo B0, mas não obriga a esperar o motor 
 
 ### Exemplo resolvido: quanto o motor muda de rotação
 
-O motor está a +1.746 rpm e passa a −1.746 rpm. A mudança total é:
+**Dados:** o motor está a +1.746 rpm e passa a −1.746 rpm.
+
+1. A mudança total de rotação é:
 
 $$
-\Delta n = 1746 - (-1746) = 3492\,\text{rpm}
+\Delta n = 1{.}746 - (-1{.}746) = 3{.}492\,\text{rpm}
 $$
 
-em que $\Delta n$ é a variação de rotação. Numa partida do repouso, a variação é só de $1746\,\text{rpm}$. Inverter em movimento pede o **dobro** de mudança de velocidade, com corrente alta durante mais tempo. Mais tempo de corrente alta é mais calor no enrolamento e nos contatos.
+em que $\Delta n$ é a variação de rotação.
+
+2. Compare com uma partida do repouso: de 0 a 1.746 rpm, a variação é de 1.746 rpm.
+3. Conclusão: inverter em movimento pede o **dobro** de mudança de velocidade, com corrente alta durante mais tempo. Mais tempo de corrente alta é mais calor no enrolamento e nos contatos.
+
+**Conferência:** no simulador, a inversão em movimento passou de 21 A, contra 19 A da partida do repouso.
 
 <RealCase title="A talha que parou de subir">
 
@@ -94,7 +104,7 @@ Numa oficina, a talha desce mas não sobe, e o contator de subida nem estala. O 
 - **Usar o 21-22 do próprio contator** no seu ramo: ele atraca, abre o próprio circuito e fica batendo.
 - **Retirar ou curto-circuitar o intertravamento** para "testar". Ele existe para evitar o curto que você viu.
 - **Confiar só no elétrico** e dispensar a trava mecânica.
-- **Inverter cargas perigosas sem parada e fim de curso.** Uma talha precisa de chave de fim de curso, e o projeto define o que mais.
+- **Inverter cargas perigosas sem parada e fim de curso.** Uma talha precisa de chave de <Term id="fim-de-curso">fim de curso</Term>, e o projeto define o que mais.
 
 ## Exercícios
 

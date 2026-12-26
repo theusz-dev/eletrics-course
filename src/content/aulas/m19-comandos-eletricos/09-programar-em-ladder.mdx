@@ -19,18 +19,13 @@ rascunho: false
 
 import LadderLab from '../../../lessons/m19/ladder/LadderLab';
 
-<Callout type="seguranca-rede">
-  Programar também move máquina. Antes de testar num painel de verdade, garanta que ninguém está ao
-  alcance das partes móveis. Para mexer em fios ou bornes, desligue o disjuntor, bloqueie, sinalize e
-  teste a ausência de tensão com um instrumento que você acabou de testar. Não trabalhe sozinho em
-  painel energizado. Aqui tudo roda no simulador.
-</Callout>
-
-Você já sabe ler um diagrama de comando: fase de um lado, contatos no caminho, bobina no fim. O <Term id="ladder">Ladder</Term> é esse desenho deitado dentro do CLP. Se o caminho fecha, a bobina liga.
+Você já sabe ler um diagrama de comando: fase de um lado, contatos no caminho, bobina no fim. O <Term id="ladder">Ladder</Term> é esse desenho deitado dentro do CLP. Se o caminho fecha, a bobina liga. Nesta aula você monta seus próprios programas e testa numa máquina simulada.
 
 ## Ler um degrau
 
-Entre duas barras verticais ficam os **degraus**. A energia "sai" da barra da esquerda e tenta chegar à bobina. Essa energia é uma imagem para raciocinar: dentro do CLP não passa corrente por contato nenhum, há só cálculo com bits.
+Entre duas barras verticais ficam os **degraus**. A energia "sai" da barra da esquerda e tenta chegar à bobina, à direita.
+
+Essa energia é só uma imagem para raciocinar, e a analogia para aí: dentro do CLP não passa corrente por contato nenhum, há só cálculo com bits.
 
 | Símbolo | Nome | Deixa passar quando |
 | --- | --- | --- |
@@ -43,7 +38,11 @@ Contatos em **série** fazem um **E**: todos precisam conduzir. Contatos em **pa
 
 ### O contato do programa e o botão de verdade
 
-Esta é a parte que mais confunde. O contato do programa testa um **bit**, e o bit repete o que chega ao borne. O botão desliga B0 é **NF** no painel, então em repouso a entrada I1 vale 1. No programa, você usa um contato **NA** de I1: ele conduz em repouso e abre quando alguém aperta B0, ou quando o fio rompe.
+Esta é a parte que mais confunde. O contato do programa testa um **bit**, e o bit repete o que chega ao borne.
+
+<Callout type="dica" title="Botão NF, contato NA no programa">
+O botão desliga B0 é **NF** no painel, então em repouso a entrada I1 vale 1. No programa, use um contato **NA** de I1: ele conduz em repouso e abre quando alguém aperta B0, ou quando o fio rompe.
+</Callout>
 
 ### Temporizador e contador
 
@@ -62,11 +61,11 @@ Escolha um desafio, monte o programa e acione a máquina. O CLP está em RUN: vo
 
 <LadderLab client:visible />
 
-Tente cada desafio antes de abrir a solução. Quando ela aparecer, compare: há várias respostas certas.
+Comece pelo desafio **2. Partida direta com selo**. Monte o programa do exemplo resolvido logo abaixo e acrescente um segundo degrau: um contato **NF** de I2 ligando o sinaleiro de falha **Q1**. Aperte **Verificar o desafio**. Se aparecer "Desafio cumprido", acione B1 e B0 na máquina e veja o motor ligar e desligar. Depois tente os outros desafios antes de abrir a solução. Há várias respostas certas.
 
 ## Exemplo resolvido: a partida com selo
 
-Queremos: B1 liga, B0 e o térmico desligam. Endereços: B1 em I0 (NA), B0 em I1 (NF), térmico em I2 (NF), contator em Q0.
+**Dados:** B1 liga; B0 e o térmico desligam. Endereços: B1 em I0 (NA), B0 em I1 (NF), térmico em I2 (NF), contator em Q0.
 
 1. Ligar: contato NA de **I0**.
 2. Manter depois de soltar: contato NA de **Q0** em **paralelo** com I0.
@@ -80,7 +79,14 @@ $$
 Q0 = (I0 + Q0) \cdot I1 \cdot I2
 $$
 
-em que $+$ é "ou" e $\cdot$ é "e". Em repouso: $I0 = 0$, $I1 = I2 = 1$, $Q0 = 0$, logo $(0 + 0) \cdot 1 \cdot 1 = 0$. Apertando B1: $(1 + 0) \cdot 1 \cdot 1 = 1$. Soltando: $(0 + 1) \cdot 1 \cdot 1 = 1$, e é o selo trabalhando.
+em que $+$ é "ou" e $\cdot$ é "e". **Conferência**, nas quatro situações:
+
+| Situação | Conta | Q0 |
+| --- | --- | --- |
+| Repouso ($I0 = 0$, $I1 = I2 = 1$) | $(0 + 0) \cdot 1 \cdot 1$ | 0 |
+| Apertando B1 | $(1 + 0) \cdot 1 \cdot 1$ | 1 |
+| Soltando B1 (o selo trabalha) | $(0 + 1) \cdot 1 \cdot 1$ | 1 |
+| Apertando B0 ($I1 = 0$) | $(0 + 1) \cdot 0 \cdot 1$ | 0 |
 
 ## A ordem dos degraus importa
 
@@ -105,6 +111,7 @@ Em transportadores compridos, quem aperta o botão não vê a outra ponta. Por i
 - **Usar Set sem pensar em quem faz o Reset**, inclusive em falta de energia e em falha.
 - **Testar só o caminho feliz.** Aperte liga e desliga juntos, solte um fio, abra o térmico.
 - **Confiar o desliga de emergência ao programa.** Ele precisa cortar por um circuito de segurança próprio.
+- **Testar um programa novo com gente perto da máquina.** Programar também move máquina: antes de pôr em RUN num painel de verdade, garanta que ninguém está ao alcance das partes móveis.
 
 ## Exercícios
 
