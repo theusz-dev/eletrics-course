@@ -49,9 +49,21 @@ Quando a bateria enche, alguém precisa jogar fora o que sobra. Satélites usam 
 
 O painel é uma fileira de quatro células de tripla junção (cerca de 10,8 V em aberto), ligada pelo diodo de bloqueio a uma bateria de lítio de 7,4 V (duas células em série). A carga de 25 Ω representa os equipamentos de bordo.
 
-Comece em pleno sol. Leve o sol a zero, como num eclipse. Volte o sol, ligue o **curto do painel com a estrutura**. Por fim, com o sol a zero e sem o curto, ponha o **diodo em curto**; depois ligue os dois defeitos juntos.
+Faça os testes nesta ordem e olhe a **corrente da bateria** em cada um (positiva: descarregando; negativa: carregando):
 
-**O que você deve ter visto.** Ao sol, o painel manda cerca de 0,42 A a uns 7,8 V, uns 3,3 W: perto do máximo dele, porque a bateria segura a tensão num bom ponto. A bateria carrega com uns 0,13 A, e os equipamentos recebem 2,2 W. No eclipse, a bateria assume, com 0,3 A. Com o painel em curto, o diodo isola o defeito: a bateria continua alimentando tudo, só não carrega mais. Com o diodo em curto, no escuro, a bateria vaza uns 35 mA de volta pelas células, mais de 10 % do consumo, a cada eclipse. E com os dois defeitos juntos, a bateria despeja **49 A** no curto: na vida real, a trilha abre, a célula de lítio esquenta, e o satélite acaba ali.
+1. Pleno sol, sem defeitos.
+2. Sol a zero, como num eclipse.
+3. Sol de volta e **curto do painel com a estrutura** ligado.
+4. Sol a zero, sem o curto do painel, e **diodo em curto**.
+5. Os dois defeitos juntos.
+
+**O que você deve ter visto.**
+
+- **Ao sol:** o painel manda cerca de 0,42 A a uns 7,8 V (uns 3,3 W), perto do máximo dele, porque a bateria segura a tensão num bom ponto. A bateria carrega com uns 0,13 A, e os equipamentos recebem 2,2 W.
+- **No eclipse:** a bateria assume, com 0,3 A.
+- **Painel em curto:** o diodo isola o defeito. A bateria continua alimentando tudo, só não carrega mais.
+- **Diodo em curto, no escuro:** a bateria vaza uns 35 mA de volta pelas células, mais de 10 % do consumo, a cada eclipse.
+- **Os dois defeitos juntos:** a bateria despeja **49 A** no curto. Na vida real, a trilha abre, a célula de lítio esquenta, e o satélite acaba ali.
 
 ## Chaves com limite de corrente
 
@@ -61,7 +73,7 @@ Se a câmera entra em curto, só a chave da câmera desliga; o rádio e o comput
 
 ## Exemplo resolvido: o painel ao sol
 
-Pelo simulador, ao sol: barramento em 7,42 V, painel em 7,78 V e 0,42 A.
+Dados, lidos no simulador em pleno sol: barramento em 7,42 V, painel em 7,78 V e 0,42 A, carga de 25 Ω.
 
 **1. A queda no diodo.** $7{,}78 - 7{,}42 = 0{,}36$ V, típica de um Schottky com essa corrente.
 

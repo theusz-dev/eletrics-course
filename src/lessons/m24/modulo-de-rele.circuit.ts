@@ -8,7 +8,7 @@ export default defineCircuit({
   id: 'm24/modulo-de-rele',
   title: 'Módulo de relé: o circuito que vai virar placa',
   description:
-    'Uma fonte de 3,3 V e uma chave fazem o papel do pino de um microcontrolador. O sinal vai, por um resistor de 1 kΩ, à base de um transistor NPN e, por outro resistor de 1 kΩ, a um LED verde. O transistor liga ao negativo a bobina de um relé de 5 V, que tem um diodo de roda livre em paralelo e um capacitor de 100 µF na alimentação. O contato normalmente aberto do relé acende uma lâmpada de 12 V e 5 W, alimentada por uma fonte separada.',
+    'Uma fonte de 3,3 V e uma chave fazem o papel do pino de um microcontrolador. O sinal vai, por um resistor de 1 kΩ (ajustável até 100 kΩ), à base de um transistor NPN e, por outro resistor de 1 kΩ, a um LED verde. O transistor liga ao negativo a bobina de um relé de 5 V, que tem um diodo de roda livre em paralelo e um capacitor de 100 µF na alimentação. O contato normalmente aberto do relé acende uma lâmpada de 12 V e 5 W, alimentada por uma fonte separada.',
   analysis: { kind: 'transient', dt: 0.0005, speed: 1 },
   elements: [
     { id: 'V1', type: 'dc-voltage', a: [0, 6], b: [0, 28], label: 'Placa', params: { voltage: 5 } },
@@ -36,7 +36,23 @@ export default defineCircuit({
       label: 'Comando',
       control: { param: 'closed', label: 'Comando do microcontrolador', kind: 'toggle' },
     },
-    { id: 'R1', type: 'resistor', a: [20, 14], b: [28, 14], params: { resistance: 1000 } },
+    {
+      id: 'R1',
+      type: 'resistor',
+      a: [20, 14],
+      b: [28, 14],
+      label: 'R1',
+      params: { resistance: 1000 },
+      control: {
+        param: 'resistance',
+        label: 'Resistor de base',
+        kind: 'slider',
+        min: 1000,
+        max: 100000,
+        log: true,
+        unit: 'Ω',
+      },
+    },
     { id: 'R2', type: 'resistor', a: [20, 18], b: [20, 23], params: { resistance: 1000 } },
     { id: 'LD1', type: 'led', a: [20, 23], b: [20, 28], label: 'LD1', params: { color: 'green' } },
     {

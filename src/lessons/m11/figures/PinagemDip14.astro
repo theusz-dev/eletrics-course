@@ -24,7 +24,7 @@ const kind = (p: number) =>
 const pins = Array.from({ length: 14 }, (_, k) => k + 1);
 ---
 
-<svg viewBox="0 0 640 290" width="640" height="290" class="fig" aria-hidden="true">
+<svg viewBox="0 0 640 266" width="640" height="266" class="fig" aria-hidden="true">
   {pins.map((p) => {
     const x = px(p);
     const bottom = p <= 7;
@@ -48,9 +48,6 @@ const pins = Array.from({ length: 14 }, (_, k) => k + 1);
   </text>
   <text x="300" y="158" class="sub">
     quatro portas E de duas entradas
-  </text>
-  <text x="300" y="282" class="legend">
-    Vista de cima, chanfro à esquerda: pino 1 embaixo à esquerda, contagem no sentido anti-horário.
   </text>
 </svg>
 
@@ -111,10 +108,5 @@ const pins = Array.from({ length: 14 }, (_, k) => k + 1);
   }
   .gnd {
     fill: var(--fg);
-  }
-  .legend {
-    fill: var(--fg-muted);
-    font-size: 12px;
-    text-anchor: middle;
   }
 </style>

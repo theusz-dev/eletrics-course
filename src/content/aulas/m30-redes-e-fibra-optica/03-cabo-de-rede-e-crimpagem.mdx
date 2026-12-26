@@ -35,6 +35,8 @@ O plugue é o <Term id="rj45">RJ45</Term>, de oito contatos. Os plugues também 
   caption="Plugue RJ45 crimpado, ampliado, com os contatos para cima. Os oito fios estão na ordem T568B, do pino 1 à esquerda ao pino 8 à direita."
 />
 
+Gire o plugue e repare em três detalhes que você vai conferir em todo cabo que crimpar: as oito pontas de cobre encostadas na parede da frente, a capa do cabo presa por baixo da cunha de trás e a ordem das cores vista por cima. Se qualquer um dos três falhar, o cabo pode passar no teste e dar defeito depois.
+
 ## A ordem das cores
 
 Com a trava do plugue para baixo e os contatos virados para você, o pino 1 fica à esquerda. A ordem mais usada no Brasil é a <Term id="t568b">T568B</Term>:
@@ -50,7 +52,11 @@ Com a trava do plugue para baixo e os contatos virados para você, o pino 1 fica
 | 7 | Branco-marrom | Branco-marrom | 7-8 |
 | 8 | Marrom | Marrom | 7-8 |
 
-O detalhe que confunde todo mundo está nos pinos 3 e 6: eles formam um par, mas ficam separados, com o par azul no meio. Os pares não ficam lado a lado no plugue, porque o padrão herdou a posição do par azul das tomadas de telefone.
+<Callout type="dica" title="O par que fica separado">
+  Os pinos 3 e 6 formam um par, mas ficam separados no plugue, com o par azul no meio (pinos 4 e 5).
+  É herança das tomadas de telefone. Quem crimpa "pelas cores lado a lado" separa esse par sem
+  perceber.
+</Callout>
 
 As duas ordens funcionam igual. O que importa é usar **a mesma nas duas pontas**: é o **cabo direto**, o certo para ligar qualquer coisa. Uma ponta T568A e outra T568B formam um **cabo cruzado**, que era usado para ligar dois computadores sem switch. Hoje quase todas as portas detectam e acertam o cruzamento sozinhas (o recurso se chama Auto MDI-X), mas o padrão continua sendo o cabo direto.
 
@@ -98,7 +104,7 @@ O cabo começa com as cores lado a lado nas duas pontas. Faça, na ordem:
 
 ## Exemplo resolvido: a rede presa em 94 Mb/s
 
-Um cliente tem plano de 500 Mb/s. No Wi-Fi perto do roteador, mede 420 Mb/s. No notebook ligado por cabo, nunca passa de 94 Mb/s.
+**Dados.** Plano de 500 Mb/s. No Wi-Fi perto do roteador: 420 Mb/s. No notebook ligado por cabo: nunca passa de 94 Mb/s. Como o Wi-Fi está mais rápido que o cabo, a internet chega bem: o defeito está no cabo ou na porta.
 
 **1. O número.** 94 Mb/s é o que sobra de uma porta de 100 Mb/s depois dos cabeçalhos dos pacotes. É a assinatura de um link de 100 Mb/s, não de uma internet lenta.
 
@@ -148,7 +154,7 @@ Num escritório com doze computadores, três perdiam a rede várias vezes por di
       { text: "Um cabo cruzado", correct: true, feedback: "Os pares laranja e verde trocam de lugar entre as pontas." },
       { text: "Um cabo de 10 Gb/s", feedback: "A ordem das cores não muda a categoria do cabo." },
     ] },
-    { type: 'numerica', prompt: "Quantos milímetros de fio, mais ou menos, devem ficar fora da capa antes de entrar no plugue?", answer: 12, tolerance: 3, unit: "mm", explanation: "Uns 12 mm: o suficiente para chegar aos contatos com a capa presa pela cunha." },
+    { type: 'numerica', prompt: "Quantos milímetros de fio, mais ou menos, devem ficar fora da capa antes de entrar no plugue?", answer: 12, tolerance: 0.25, unit: "mm", explanation: "Uns 12 mm: o suficiente para chegar aos contatos com a capa presa pela cunha." },
   ]}
 />
 

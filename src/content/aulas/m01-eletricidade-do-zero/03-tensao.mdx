@@ -24,14 +24,18 @@ A central do portão tem dois bornes marcados "+12V" e "GND" para alimentar a fo
 
 Na aula <LinkAula id="m01-eletricidade-do-zero/02-corrente-eletrica" /> você viu que a <Term id="corrente-eletrica">corrente</Term> é o movimento de <Term id="carga-eletrica">cargas</Term> por um caminho fechado. Mas as cargas não se movem sozinhas. Os elétrons livres de um fio solto na mesa ficam só sacudindo para lá e para cá, sem ir a lugar nenhum. Para que eles andem numa direção, alguma coisa precisa empurrá-los. Esse empurrão é a <Term id="tensao">tensão</Term>.
 
-Uma forma boa de pensar é em energia. Quando uma carga atravessa uma <Term id="bateria">pilha</Term>, a pilha entrega energia a ela, como quem sobe uma bola até o alto de uma escada. Depois, ao percorrer o circuito, a carga devolve essa energia: na lâmpada ela vira luz e calor, no motor ela vira movimento. A tensão entre dois pontos mede **quanta energia cada carga ganha ou perde** ao ir de um ponto até o outro.
+Uma forma boa de pensar é em energia. Quando uma carga atravessa uma <Term id="bateria">pilha</Term>, a pilha entrega energia a ela, como quem sobe uma bola até o alto de uma escada. Depois, ao percorrer o circuito, a carga devolve essa energia: na lâmpada ela vira luz e calor, no motor ela vira movimento.
+
+<Callout type="dica" title="A ideia central">
+A tensão entre dois pontos mede **quanta energia cada carga ganha ou perde** ao ir de um ponto até o outro.
+</Callout>
 
 Repare em duas consequências dessa ideia:
 
 - **Tensão existe sem corrente.** Uma pilha guardada na gaveta tem 1,5 V entre os terminais, mas nenhuma corrente, porque não há caminho fechado. É como a bola no alto da escada: a energia está lá, esperando um caminho para descer.
 - **Tensão é sempre uma comparação.** Dizer que a bola está "a 3 metros" só faz sentido se você disser a partir de onde: do chão, da mesa, do degrau. Com a tensão é igual. Por isso o nome técnico é **diferença de potencial**, ou ddp.
 
-## Formalização: o volt
+## O volt: energia por carga
 
 A unidade de tensão é o <Term id="volt">volt</Term> (V). Um volt quer dizer que cada coulomb de carga ganha (ou perde) um joule de energia entre os dois pontos:
 
@@ -59,7 +63,7 @@ $$
 Energia por tempo é potência, o assunto da aula <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia" />.
 </DeepDive>
 
-## Sempre entre dois pontos: a referência
+## A referência (GND)
 
 Se a tensão é sempre uma comparação, para falar da tensão "de um ponto" precisamos combinar um ponto de comparação. Esse ponto é a **referência**, e por definição ele tem 0 V. Num circuito alimentado por pilha, bateria ou fonte, a referência quase sempre é o **negativo** da alimentação. Nos esquemas e nas placas ela aparece com vários nomes:
 
@@ -102,7 +106,9 @@ A regra do passo 3 vale para qualquer circuito: numa volta completa, a soma das 
 
 ## Exemplo resolvido: a tensão entre dois pontos quaisquer
 
-Com os valores do simulador (bateria de 12 V), qual é a tensão entre B e D? E entre A e C? E entre C e B?
+Qual é a tensão entre B e D? E entre A e C? E entre C e B?
+
+**Dados** (do simulador, com a bateria em 12 V): A = 12 V, B = 10 V, C = 6 V e D = 0 V.
 
 **Entre B e D.** Basta subtrair os valores dos pontos:
 
@@ -136,11 +142,13 @@ Toda pilha tem dois materiais diferentes separados por uma substância que condu
 
 <PilhaEmCorte />
 
+Gire a pilha em corte abaixo e encontre as três partes do desenho: o zinco no centro, o dióxido de manganês em volta e o prego de latão que leva a corrente até o polo negativo.
+
 <Model3D
   part="battery-aa"
   cutaway
   annotations
-  caption="Pilha alcalina AA em corte: o zinco em gel no centro, o dióxido de manganês em volta e o prego de latão que leva a corrente até o polo negativo."
+  caption="Pilha alcalina AA em corte: zinco em gel no centro, dióxido de manganês em volta e o prego de latão que leva a corrente ao polo negativo."
 />
 
 O valor da tensão vem da química, não do tamanho. Uma pilha AAA e uma pilha D têm a mesma tensão; a grande guarda mais material e aguenta mais tempo. Os valores abaixo são típicos, com a célula carregada e sem carga ligada:
@@ -156,7 +164,11 @@ O valor da tensão vem da química, não do tamanho. Uma pilha AAA e uma pilha D
 
 O nome técnico de um conjunto de células é bateria, mas no Brasil se chama de "pilha" a célula avulsa e de "bateria" quase todo o resto.
 
-A bateria de 9 V mostra isso bem: aberta, ela tem seis células pequenas empilhadas em série dentro da mesma capa.
+### Pilhas em série
+
+Quando o + de uma pilha encosta no − da próxima, como dentro de uma lanterna, as tensões se somam. É por isso que duas pilhas AA dão 3 V, e seis células de chumbo dão os 12 V da bateria do carro. Você já fez isso na lanterna da aula <LinkAula id="m00-comece-aqui/01-como-usar-este-curso" />.
+
+A bateria de 9 V faz a mesma coisa dentro de uma capa só. Abra o modelo abaixo e conte as células empilhadas: quanto dá a soma das tensões delas? São seis células de 1,5 V em série, então $6 \times 1{,}5 = 9\,\text{V}$.
 
 <Model3D
   part="battery-9v"
@@ -165,17 +177,15 @@ A bateria de 9 V mostra isso bem: aberta, ela tem seis células pequenas empilha
   caption="Bateria de 9 V aberta: seis células de 1,5 V ligadas em série."
 />
 
-### Pilhas em série
-
-Quando o + de uma pilha encosta no − da próxima, como dentro de uma lanterna, as tensões se somam. É por isso que duas pilhas AA dão 3 V, e seis células de chumbo dão os 12 V da bateria do carro. Você já fez isso na lanterna da aula <LinkAula id="m00-comece-aqui/01-como-usar-este-curso" />.
-
 E se uma pilha entrar invertida? Ela passa a subtrair em vez de somar. Num controle remoto de quatro pilhas com uma ao contrário:
 
 $$
 1{,}5 + 1{,}5 + 1{,}5 - 1{,}5 = 3\,\text{V}
 $$
 
-O aparelho, que precisava de 6 V, fica com metade e não funciona, e a pilha invertida é forçada a receber corrente ao contrário, o que pode fazê-la vazar. Ligar pilhas lado a lado, todos os + juntos e todos os − juntos, mantém a tensão e soma a capacidade, mas só é seguro com pilhas iguais e com a mesma carga; o assunto volta na aula <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />.
+O aparelho, que precisava de 6 V, fica com metade e não funciona. Pior: a pilha invertida é forçada a receber corrente ao contrário, o que pode fazê-la vazar.
+
+Ligar pilhas lado a lado, todos os + juntos e todos os − juntos, mantém a tensão e soma a capacidade, mas só é seguro com pilhas iguais e com a mesma carga; o assunto volta na aula <LinkAula id="m02-circuitos-cc/07-fontes-reais-e-baterias" />.
 
 ## A analogia da água (e onde ela falha)
 

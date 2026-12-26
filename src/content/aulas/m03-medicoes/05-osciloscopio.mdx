@@ -23,23 +23,28 @@ import ScopeGroundClip from '../../../lessons/m03/figures/ScopeGroundClip.astro'
 
 O receptor do portão reinicia sozinho de vez em quando. Você mede a fonte de 12 V da central e o multímetro mostra um tranquilo `12.0 V`. O problema não aparece porque o multímetro mostra uma **média**, atualizada poucas vezes por segundo. O que derruba o receptor acontece dentro de cada centésimo de segundo, e para ver isso é preciso um instrumento que desenhe a tensão ao longo do tempo: o <Term id="osciloscopio">osciloscópio</Term>.
 
-Nesta aula você vai aprender a ler a tela do osciloscópio, ajustar as escalas, parar a imagem com o disparo e medir sinais reais num osciloscópio virtual. No fim, uma regra de segurança que todo técnico precisa saber antes de encostar a ponta em qualquer coisa.
+Nesta aula você vai aprender a ler a tela do osciloscópio, ajustar as escalas, parar a imagem com o disparo e medir sinais num osciloscópio virtual. No fim, uma regra de segurança que todo técnico precisa saber antes de encostar a ponta em qualquer coisa: a garra do terra nunca vai na rede.
 
 ## O que o osciloscópio mostra
 
 <Model3D
   part="oscilloscope"
   annotations
-  caption="Osciloscópio digital de dois canais mostrando uma senoide de 60 Hz: a tela com a grade de divisões, os botões de VOLTS/DIV e TEMPO/DIV, o gatilho e as entradas BNC dos canais."
+  caption="Osciloscópio digital de dois canais mostrando uma senoide de 60 Hz: a tela com a grade de divisões, os botões de VOLTS/DIV e TEMPO/DIV, o disparo e as entradas BNC dos canais."
 />
+
+Gire o modelo e ache os três grupos de comandos que você vai usar o tempo todo: a escala vertical (VOLTS/DIV), a escala de tempo (TEMPO/DIV) e o disparo. As entradas dos canais ficam embaixo da tela.
 
 O osciloscópio é um gráfico de **tensão no tempo** que se redesenha dezenas de vezes por segundo. A altura do traço é a tensão naquele instante; da esquerda para a direita, o tempo passa. Uma pilha aparece como uma linha reta e parada. A saída de um transformador aparece como uma senoide, subindo e descendo 60 vezes por segundo.
 
 Pense no monitor cardíaco de um hospital, que desenha os batimentos numa tela. A analogia vale até aqui: o monitor rola a imagem sem parar, enquanto o osciloscópio redesenha sempre a mesma janela de tempo, começando no mesmo ponto da onda. É por isso que um sinal que se repete aparece parado na tela, como uma fotografia.
 
-A tela é dividida em quadrados, as **divisões**: quase sempre 10 na horizontal e 8 na vertical, com tracinhos menores nas linhas do meio. Você mede contando divisões e multiplicando pela escala:
+A tela é dividida em quadrados, as **divisões**: quase sempre 10 na horizontal e 8 na vertical, com tracinhos menores nas linhas do meio. Você mede contando divisões e multiplicando pela escala.
 
-<Figure caption="Figura 1. A tela de um osciloscópio com uma senoide. A escala vertical é 1 V por divisão e a horizontal, 0,5 ms por divisão. O disparo (o triângulo no alto e o círculo no centro) fixa o instante em que a onda cruza 0 V subindo.">
+<Figure
+  caption="Figura 1. Uma senoide a 1 V/div e 0,5 ms/div. O disparo (triângulo no alto, círculo no centro) fixa o instante em que a onda cruza 0 V subindo."
+  alt="Tela de osciloscópio com grade de 10 por 8 divisões e uma senoide que ocupa 4 divisões de altura, do vale ao pico, e 2 divisões de largura por ciclo."
+>
   <ScopeScreen />
 </Figure>
 
@@ -76,11 +81,18 @@ V_\text{ef} &= \frac{V_p}{\sqrt{2}} \approx 0{,}707 \cdot V_p
 \end{aligned}
 $$
 
-Na Figura 1, a onda ocupa 4 divisões de pico a pico, então $V_{pp} = 4 \cdot 1\,\text{V} = 4\,\text{V}$ e o pico é 2 V. Um ciclo ocupa 2 divisões: $T = 2 \cdot 0{,}5\,\text{ms} = 1\,\text{ms}$, e a frequência é $1 / 0{,}001\,\text{s} = 1\,000\,\text{Hz}$, ou 1 kHz. Um multímetro em CA mostraria $2 \cdot 0{,}707 \approx 1{,}41\,\text{V}$ para esse mesmo sinal.
+Na Figura 1:
+
+1. A onda ocupa 4 divisões de pico a pico: $V_{pp} = 4 \cdot 1\,\text{V} = 4\,\text{V}$, e o pico é 2 V.
+2. Um ciclo ocupa 2 divisões: $T = 2 \cdot 0{,}5\,\text{ms} = 1\,\text{ms}$.
+3. A frequência é $f = 1 / 0{,}001\,\text{s} = 1.000\,\text{Hz}$, ou 1 kHz.
+4. Um multímetro em CA mostraria $2\,\text{V} \cdot 0{,}707 \approx 1{,}41\,\text{V}$ para esse mesmo sinal.
 
 ## O disparo: a imagem parada
 
-Se o osciloscópio começasse cada desenho num instante qualquer, cada imagem pegaria a onda num ponto diferente, e as imagens se sobreporiam deslocadas: o traço "corre" pela tela ou vira um borrão. O <Term id="trigger">disparo</Term> (*trigger*) resolve isso. O osciloscópio espera o sinal cruzar um **nível** escolhido, subindo (borda de subida) ou descendo (borda de descida), e começa cada desenho nesse momento. Como o sinal se repete, todos os desenhos ficam iguais e a imagem para.
+Se o osciloscópio começasse cada desenho num instante qualquer, cada imagem pegaria a onda num ponto diferente, e as imagens se sobreporiam deslocadas: o traço "corre" pela tela ou vira um borrão.
+
+O <Term id="trigger">disparo</Term> (*trigger*) resolve isso. O osciloscópio espera o sinal cruzar um **nível** escolhido, subindo (borda de subida) ou descendo (borda de descida), e começa cada desenho nesse momento. Como o sinal se repete, todos os desenhos ficam iguais e a imagem para.
 
 O disparo tem modos:
 
@@ -133,7 +145,11 @@ Na simulação, o canal 1 está em CC e o canal 2 em CA. O acoplamento CA está 
 
 <Simulation circuit="m03/osc-ondulacao" instruments={['osciloscopio', 'multimetro']} />
 
-**Tarefa:** aperte o play e, com o capacitor de filtro bom, compare os canais. No canal 1, a 5 V/div, a fonte é uma linha reta (as medidas automáticas até acusam os 200 mV, mas na tela não dá para ver); no canal 2, a 50 mV/div, aparece a ondulação de 120 Hz, de 0,2 V de pico a pico. Agora troque para "Ressecado" e aperte "Autoajuste": a ondulação vai a 2 V de pico a pico. Na aba Multímetro, em CC, os dois casos mostram 12,0 V. Em CA, o multímetro mostra o valor eficaz da ondulação: cerca de 0,07 V com o capacitor bom e 0,71 V com o ressecado.
+**Tarefas:**
+
+1. Aperte o play e, com o capacitor de filtro bom, compare os canais. No canal 1, a 5 V/div, a fonte é uma linha reta (as medidas automáticas até acusam os 200 mV, mas na tela não dá para ver). No canal 2, a 50 mV/div, aparece a ondulação de 120 Hz, de 0,2 V de pico a pico.
+2. Troque para "Ressecado" e aperte "Autoajuste": a ondulação vai a 2 V de pico a pico.
+3. Na aba Multímetro, em CC, os dois casos mostram 12,0 V. Em CA, o multímetro mostra o valor eficaz da ondulação: cerca de 0,07 V com o capacitor bom e 0,71 V com o ressecado.
 
 Repare: o multímetro em CA também denuncia a ondulação, só não mostra a forma dela. É um bom teste rápido para quem não tem osciloscópio.
 
@@ -143,17 +159,22 @@ Os dois canais compartilham a mesma base de tempo, então dá para ver se um sin
 
 <Simulation circuit="m03/osc-rc-fase" instruments={['osciloscopio']} />
 
-**Tarefa:** aperte o play e veja as medidas depois do autoajuste: o canal 2 é menor, com cerca de 7 V de pico a pico (3,5 V de pico). Agora baixe o tempo por divisão para 1 ms/div. O disparo põe o canal 1 cruzando o zero, subindo, bem no centro da tela; conte quantas divisões depois o canal 2 cruza o zero subindo. São cerca de 2,1 divisões: 2,1 ms de atraso. Comparado com o período de 16,7 ms, esse atraso é um oitavo de ciclo:
+**Tarefas:**
+
+1. Aperte o play e veja as medidas depois do autoajuste: o canal 2 é menor, com cerca de 7 V de pico a pico (3,5 V de pico).
+2. Baixe o tempo por divisão para 1 ms/div. O disparo põe o canal 1 cruzando o zero, subindo, bem no centro da tela. Conte quantas divisões depois o canal 2 cruza o zero subindo.
+
+São cerca de 2,1 divisões: 2,1 ms de atraso. Comparado com o período de 16,7 ms, esse atraso é um oitavo de ciclo:
 
 $$
 \frac{2{,}1\,\text{ms}}{16{,}7\,\text{ms}} \cdot 360° \approx 45°
 $$
 
-Agora suba a frequência para 600 Hz. O capacitor não consegue acompanhar a variação rápida, e a tensão nele fica abaixo de 0,6 V de pico. É o princípio dos filtros, que você vai ver na aula <LinkAula id="m06-corrente-alternada/06-ressonancia-e-filtros" />.
+Agora suba a frequência para 600 Hz e veja o canal 2. O capacitor não consegue acompanhar a variação rápida, e a tensão nele fica abaixo de 0,6 V de pico. É o princípio dos filtros, que você vai ver na aula <LinkAula id="m06-corrente-alternada/06-ressonancia-e-filtros" />.
 
 ## A ponta de prova ×1 e ×10
 
-A <Term id="ponta-de-prova">ponta de prova</Term> do osciloscópio é um cabo blindado com um conector **BNC** (o de baioneta, que encaixa e gira) numa ponta e, na outra, um gancho que segura no terminal e uma garra jacaré curta: a **garra do terra**. Quase toda ponta tem uma chave **×1 / ×10**.
+A <Term id="ponta-de-prova">ponta de prova</Term> do osciloscópio é um cabo blindado. Numa ponta fica um conector **BNC** (o de baioneta, que encaixa e gira). Na outra, um gancho que segura no terminal e uma garra jacaré curta: a **garra do terra**. Quase toda ponta tem uma chave **×1 / ×10**.
 
 Na posição ×10, um resistor de 9 MΩ dentro da ponta forma, com a entrada de 1 MΩ do osciloscópio, um <Term id="divisor-de-tensao">divisor de tensão</Term> por dez:
 
@@ -164,13 +185,20 @@ V_\text{entrada} &= V_\text{sinal} \cdot \frac{1\,\text{M}\Omega}{9\,\text{M}\Om
 \end{aligned}
 $$
 
-O canal do osciloscópio, ajustado também em ×10, multiplica de volta e mostra o valor certo. Por que dividir o sinal para multiplicar depois? Porque em ×10 a ponta apresenta 10 MΩ ao circuito, em vez de 1 MΩ, e uma capacitância muito menor. Ela atrapalha menos o circuito e enxerga sinais bem mais rápidos: em ×1, uma ponta comum só funciona bem até alguns megahertz. Use ×10 como padrão e ×1 só para sinais muito pequenos e lentos.
+O canal do osciloscópio, ajustado também em ×10, multiplica de volta e mostra o valor certo.
 
-A regra de ouro: **o fator da ponta e o do canal precisam ser iguais.** Com a ponta em ×10 e o canal em ×1, tudo aparece dez vezes menor; ao contrário, dez vezes maior.
+Por que dividir o sinal para multiplicar depois? Porque em ×10 a ponta apresenta 10 MΩ ao circuito, em vez de 1 MΩ, e uma capacitância muito menor. Ela atrapalha menos o circuito e enxerga sinais bem mais rápidos: em ×1, uma ponta comum só funciona bem até alguns megahertz. Use ×10 como padrão e ×1 só para sinais muito pequenos e lentos.
+
+<Callout type="dica" title="Ponta e canal no mesmo fator">
+O fator da ponta e o do canal precisam ser iguais. Com a ponta em ×10 e o canal em ×1, tudo aparece dez vezes menor; ao contrário, dez vezes maior.
+</Callout>
 
 A ponta ×10 tem ainda um pequeno capacitor ajustável, a **compensação**. Todo osciloscópio tem uma saída de calibração com uma onda quadrada (tipicamente 1 kHz e alguns volts). Encoste a ponta nela e gire o parafuso de ajuste, na ponta ou no conector, até a onda ficar quadrada:
 
-<Figure caption="Figura 2. A onda quadrada de calibração com a ponta ×10 mal ajustada e bem ajustada. Faça esse ajuste sempre que ligar a ponta num osciloscópio ou canal diferente.">
+<Figure
+  caption="Figura 2. A onda quadrada de calibração com a ponta ×10 mal ajustada e bem ajustada. Refaça o ajuste ao trocar de osciloscópio ou de canal."
+  alt="Três ondas quadradas, da esquerda para a direita: com os cantos arredondados (ponta subcompensada), com cantos retos (compensada, o ajuste certo) e com picos nas bordas (sobrecompensada)."
+>
   <ProbeCompensation />
 </Figure>
 
@@ -180,7 +208,10 @@ A ponta ×10 tem ainda um pequeno capacitor ajustável, a **compensação**. Tod
 Num osciloscópio comum, ligado na tomada, a garra do terra de todas as pontas e a carcaça dos conectores BNC estão ligadas ao pino terra do cabo de força. Prender essa garra na fase da rede, ou em qualquer ponto de um circuito ligado direto na rede, é fazer um curto-circuito pela ponta: faísca, garra derretida, ponta e osciloscópio destruídos, e o disjuntor ou o DR desarmando.
 </Callout>
 
-<Figure caption="Figura 3. Com a garra do terra na fase, a corrente encontra um caminho sem resistência: garra, malha do cabo, carcaça do osciloscópio e pino terra da tomada.">
+<Figure scroll
+  caption="Figura 3. Com a garra do terra na fase, a corrente encontra um caminho sem resistência até o pino terra da tomada."
+  alt="Esquema do curto: da fase, a corrente passa pela garra do terra, pela malha do cabo da ponta, pela carcaça do osciloscópio e volta pelo pino terra do cabo de força."
+>
   <ScopeGroundClip />
 </Figure>
 
@@ -337,4 +368,4 @@ Com o disparo em modo único e o nível um pouco abaixo de 12 V em acoplamento C
 - Use a ponta em ×10, com o canal no mesmo fator, e faça a compensação na saída de calibração.
 - A garra do terra está ligada ao terra da tomada: nunca na rede nem em circuitos ligados direto nela.
 
-Na próxima aula, você vai montar circuitos sem solda na [protoboard e alimentá-los com uma fonte de bancada](../06-protoboard-e-fonte-de-bancada/).
+Na próxima aula, <LinkAula id="m03-medicoes/06-protoboard-e-fonte-de-bancada" />, você monta circuitos sem solda e os alimenta com segurança.

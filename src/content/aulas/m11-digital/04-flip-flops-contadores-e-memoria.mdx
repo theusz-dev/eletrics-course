@@ -18,7 +18,7 @@ seguranca: baixa-tensao
 
 import ContadorOndas from '../../../lessons/m11/figures/ContadorOndas.astro';
 
-Aperte o botão de uma lâmpada com interruptor de toque, daqueles de pulsar: ela acende e continua acesa depois que você tira o dedo. Aperte de novo e ela apaga. O botão só fica fechado enquanto você aperta, mas o circuito **lembra** do que aconteceu. As portas da aula anterior não fazem isso: a saída de uma porta depende só das entradas daquele instante. Tire o dedo, e a saída volta.
+Aperte o botão de uma lâmpada com interruptor de toque, daqueles de pulsar: ela acende e continua acesa depois que você tira o dedo. Aperte de novo e ela apaga. O botão só fica fechado enquanto você aperta, mas o circuito **lembra** do que aconteceu. As portas lógicas que você já viu não fazem isso: a saída de uma porta depende só das entradas daquele instante. Tire o dedo, e a saída volta.
 
 Para lembrar, o circuito precisa de **estado**. Nesta aula você vai ver como duas portas ligadas em laço guardam um bit, como o clock organiza a hora de mudar, como uma fileira de flip-flops conta e divide frequência, e onde ficam guardados os controles cadastrados na central do portão quando falta energia.
 
@@ -26,11 +26,16 @@ Para lembrar, o circuito precisa de **estado**. Nesta aula você vai ver como du
 
 Pegue duas portas NÃO-OU e ligue a saída de cada uma numa entrada da outra. Sobram duas entradas livres: **S** (de *set*, ligar) e **R** (de *reset*, desligar). A saída da porta de cima é **Q**, e a da de baixo é o contrário, $\overline{Q}$.
 
-Com S e R em 0, cada porta só inverte o que vem da outra. Se Q está em 1, a porta de baixo recebe 1 e dá 0; a porta de cima recebe 0 e 0 e dá 1. Q continua em 1, sustentado pelo laço. Se Q está em 0, o mesmo raciocínio mostra que Q continua em 0. O circuito tem dois estados estáveis e fica no que estiver. É a **trava SR** (*latch*), a memória de um bit mais simples que existe.
+Com S e R em 0, cada porta só inverte o que vem da outra. Acompanhe o laço: se Q está em 1, a porta de baixo recebe 1 e dá 0; a porta de cima recebe 0 e 0 e dá 1. Q continua em 1, sustentado pelo laço. Se Q está em 0, o mesmo raciocínio mostra que Q continua em 0. O circuito tem dois estados estáveis e fica no que estiver. É a **trava SR** (*latch*), a memória de um bit mais simples que existe.
 
-- Um pulso em **S** força $\overline{Q}$ para 0, e o laço leva Q para 1. Solte S: Q fica em 1.
-- Um pulso em **R** força Q para 0. Solte R: Q fica em 0.
-- S e R juntos em 1 levam as duas saídas a 0. Não é um estado proibido para o circuito, mas é uma combinação sem sentido (Q e $\overline{Q}$ deveriam ser opostos), e quando os dois botões são soltos ao mesmo tempo não dá para saber onde a trava vai parar.
+| S | R | O que acontece com Q |
+|:-:|:-:|---|
+| 0 | 0 | Fica como estava (memória) |
+| 1 | 0 | Vai a 1 e fica, mesmo depois de soltar S |
+| 0 | 1 | Vai a 0 e fica, mesmo depois de soltar R |
+| 1 | 1 | Q e $\overline{Q}$ vão a 0: combinação a evitar |
+
+Um pulso em **S** força $\overline{Q}$ para 0, e o laço leva Q para 1. Um pulso em **R** faz o contrário. S e R juntos em 1 não queimam nada, mas não fazem sentido (Q e $\overline{Q}$ deveriam ser opostos), e se os dois forem soltos ao mesmo tempo não dá para saber onde a trava vai parar.
 
 Se você já viu a partida de motor com contato de selo na aula <LinkAula id="m05-magnetismo/06-reles-e-contatores" />, reconheça o desenho: o botão liga, um contato do próprio contator mantém a bobina energizada, e o botão desliga corta o laço. É a mesma trava, feita com um relé no lugar das portas.
 
@@ -57,6 +62,8 @@ Repare no capacitor C1, de 10 µF, entre o 5 V e a entrada R. Quando o circuito 
 ## O clock: todos mudam juntos
 
 A trava SR muda na hora em que a entrada muda. Num circuito com centenas de bits, isso vira bagunça: cada sinal chega por um caminho de comprimento diferente, e por alguns nanossegundos as entradas passam por combinações erradas. A solução é combinar uma hora para mudar. Um sinal de onda quadrada, o **<Term id="clock">clock</Term>**, marca essa hora, e os circuitos só mudam na **borda de subida** dele, quando ele passa de 0 para 1.
+
+Pense num maestro: os músicos podem ler a partitura quando quiserem, mas só tocam a nota no gesto dele. (A comparação para aí: o clock não escolhe o que cada bit guarda, só a hora.)
 
 O **<Term id="flip-flop">flip-flop</Term> tipo D** é a memória de um bit que obedece ao clock. Ele tem uma entrada de dado, **D**, e a entrada de clock. Na subida do clock, a saída Q copia D. Fora da subida, D pode mudar à vontade: Q não muda.
 
@@ -145,6 +152,8 @@ $$
 
 **Passo 3: com 14 estágios.** $32.768 / 2^{14} = 32.768 / 16.384 = 2$ Hz. É o que sai do último estágio de um CD4060: dois pulsos por segundo, e falta um flip-flop D como divisor por 2 para chegar a 1 Hz.
 
+**Conferência.** $2^{15} = 2^{10} \cdot 2^5 = 1.024 \cdot 32 = 32.768$. Confere.
+
 **Resposta.** 15 estágios. É por isso que os cristais de relógio têm esse valor esquisito: 32.768 é uma potência de 2, e um contador simples chega exatamente a 1 Hz. Os cristais de relógio de computadores e de microcontroladores, que guardam a hora com a máquina desligada, usam a mesma frequência pelo mesmo motivo.
 
 ## Memória
@@ -212,7 +221,7 @@ A central do automatizador (aula <LinkAula id="m16-portao/03-a-central-por-dentr
       prompt:
         'Um clock de 1 MHz passa por um contador de 10 bits. Qual a frequência da última saída, em Hz? (Arredonde para o inteiro mais próximo.)',
       answer: 977,
-      tolerance: 1,
+      tolerance: 0.01,
       unit: 'Hz',
       explanation: 'f = 1.000.000 Hz / 2¹⁰ = 1.000.000 / 1.024 ≈ 977 Hz.',
     },
@@ -249,3 +258,5 @@ A central do automatizador (aula <LinkAula id="m16-portao/03-a-central-por-dentr
 - O **clock** marca a hora de mudar. O **flip-flop D** copia D para Q na subida do clock e segura o valor até a próxima subida.
 - Com $\overline{Q}$ ligado a D, o flip-flop divide a frequência por 2. Em fila, os divisores formam um **contador binário**: $n$ bits contam até $2^n - 1$ e dividem a frequência por $2^n$. 15 estágios levam os 32.768 Hz do cristal de relógio a 1 Hz.
 - A **RAM** é rápida mas perde tudo sem energia. A **EEPROM** e a **flash** guardam os dados sem energia, com um número limitado de gravações.
+
+Na próxima aula, você vai abrir o chip que mede tempo com um resistor e um capacitor: <LinkAula id="m11-digital/05-ci-555">o CI 555</LinkAula>.

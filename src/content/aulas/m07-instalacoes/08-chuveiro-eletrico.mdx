@@ -89,20 +89,29 @@ com $P$ em watts (W), $V$ a tensão da rede em volts (V), $R$ a resistência do 
 Para um chuveiro de 220 V e 7.500 W no inverno (valores típicos; os do seu estão na etiqueta), a resistência de cada posição é:
 
 $$
-R_\text{inverno} = \frac{V^2}{P} = \frac{220^2}{7.500} = \frac{48.400}{7.500} \approx 6{,}45\,\Omega
-\qquad
-I = \frac{220}{6{,}45} \approx 34{,}1\,\text{A}
+\begin{aligned}
+R_\text{inverno} &= \frac{V^2}{P} = \frac{(220\,\text{V})^2}{7.500\,\text{W}} \approx 6{,}45\,\Omega \\[4pt]
+I &= \frac{V}{R} = \frac{220\,\text{V}}{6{,}45\,\Omega} \approx 34{,}1\,\text{A}
+\end{aligned}
 $$
 
 Na posição **verão**, a corrente passa pelo fio inteiro. Se o terminal do meio estiver na metade, a resistência dobra, 12,9 Ω, e a potência cai pela metade: 3.750 W e uns 17 A. Na posição **desligado**, a chave não fecha nenhum caminho.
 
-Compare com o chuveiro de 5.500 W da aula 1.5: 8,8 Ω e 25 A no inverno. Mais potência quer dizer menos resistência e mais corrente, e é a corrente que decide o fio e o disjuntor do circuito.
+Compare com o chuveiro de 5.500 W da aula <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia" />: 8,8 Ω e 25 A no inverno. Mais potência quer dizer menos resistência e mais corrente, e é a corrente que decide o fio e o disjuntor do circuito.
 
 **Mude a chave com o registro fechado.** Com a água correndo, os contatos abrem e fecham 34 A, fazem faísca e se desgastam. Muitos fabricantes pedem isso no manual.
 
 Os **chuveiros eletrônicos**, com um botão giratório no lugar das posições, dosam a potência sem degraus. Dentro deles há um <Term id="triac">TRIAC</Term> fazendo <Term id="controle-de-fase">controle de fase</Term>, o mesmo princípio do dimmer (aula <LinkAula id="m09-semicondutores/09-tiristores-e-isolamento" />). O botão no mínimo não é desligamento: para mexer no chuveiro, desligue o disjuntor.
 
+A potência não diz sozinha quanto a água esquenta: depende também de quanta água passa. Experimente:
+
 <AguaDoChuveiro client:visible poster={getPoster('shower-stall')} />
+
+1. Deixe o chuveiro no **inverno**, a água da caixa em **Inverno no Sul (15 °C)** e a vazão em 8 L/min. A que temperatura a água sai?
+2. Feche o registro aos poucos, até a água ficar "quente e gostosa". Que vazão você encontrou?
+3. Passe a chave para **verão** com a mesma vazão. Quanto a água esquentou agora?
+
+Com 8 L/min, os 7.500 W esquentam a água só uns 13 °C, e ela sai a uns 28 °C, fria. Perto de 5 L/min, o aquecimento sobe para uns 21 °C, e a água sai a uns 37 °C. No verão, com metade da potência, o aquecimento cai à metade com a mesma vazão. É por isso que, no frio, se fecha um pouco o registro: menos água, mais quente. Só não feche demais: com água fraca, o diafragma pode não segurar os contatos direito (veja o diafragma, acima).
 
 ### Por que o chuveiro costuma ser de 220 V
 

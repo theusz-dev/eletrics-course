@@ -58,7 +58,12 @@ Os botões ficam **em paralelo**: o do monofone e o botão de saída do jardim f
 3. Troque o cabo para 40 m de cabo de interfone e aperte o botão. Quanto chega à fechadura? Ela abre?
 4. Agora use dois pares do mesmo cabo juntos. O que muda?
 
-Sem carga, o transformador entrega uns 13,2 V: a tensão nominal de 12 V é a de carga plena, e sem corrente não há queda nos enrolamentos. Os dois botões dão a mesma corrente, uns 0,97 A, porque fecham o mesmo caminho. Com 40 m de cabo de interfone, o cabo tem quase 11 Ω (ida e volta), quase tanto quanto a bobina: chegam uns 6,6 V e 0,55 A, abaixo dos 0,6 A que ela precisa. Com dois pares juntos, a resistência cai à metade, a corrente sobe para uns 0,72 A e ela abre de novo.
+**O que você deve ver:**
+
+1. **Sem carga:** uns 13,2 V. Os 12 V nominais valem com o transformador em carga plena; sem corrente, não há queda nos enrolamentos.
+2. **Os dois botões:** a mesma corrente, uns 0,97 A, porque fecham o mesmo caminho.
+3. **40 m de cabo de interfone:** o cabo tem quase 11 Ω (ida e volta), quase tanto quanto a bobina. Chegam uns 6,6 V e 0,55 A, abaixo dos 0,6 A que a fechadura precisa: ela não abre.
+4. **Dois pares juntos:** a resistência do cabo cai à metade, a corrente sobe para uns 0,72 A e a fechadura volta a abrir.
 
 ## Planejar: qual cabo usar
 
@@ -76,25 +81,31 @@ em que $\rho \approx 0{,}0172\ \Omega\cdot\text{mm}^2/\text{m}$ é a resistivida
 2. A 60 m, quantos pares desse cabo você precisaria juntar?
 3. Troque para cabo PP de 0,75 mm². Até onde ele chega?
 
-Com cabo de interfone de 0,40 mm e um par, a fechadura abre até uns 33 m. A 60 m, dois pares chegam a uns 66 m: dá, mas sem muita folga, e três pares deixam sobra. O cabo PP de 0,75 mm² chega a quase 200 m com um par só: para portões longe da casa, ele resolve sem truques.
+**Respostas:** com cabo de interfone de 0,40 mm e um par, a fechadura abre até uns 33 m. A 60 m, dois pares chegam a uns 66 m: dá, mas sem muita folga; três pares deixam sobra. O cabo PP de 0,75 mm² chega a quase 200 m com um par só: para portões longe da casa, ele resolve sem truques.
 
 ## Exemplo resolvido: a fechadura que só dá um tranco
 
-Na casa da abertura, o cabo de interfone tem fios de 0,40 mm de diâmetro: seção de $\pi \cdot 0{,}2^2 \approx 0{,}126\ \text{mm}^2$. Por 40 m, ida e volta:
+**Dados:** é a casa do começo da aula. O cabo de interfone tem quatro pares, com fios de 0,40 mm de diâmetro, e vai a 40 m do portão. A bobina tem 12 Ω e precisa de 0,6 A; o transformador entrega 13,2 V em vazio e tem uns 0,9 Ω de resistência interna.
 
-$$
-R_\text{cabo} = \frac{2 \times 0{,}0172 \times 40}{0{,}126} \approx 10{,}9\ \Omega
-$$
+<Steps>
+  <Step title="Calcule a seção do fio">
+    Raio de 0,2 mm: $A = \pi \cdot 0{,}2^2 \approx 0{,}126\ \text{mm}^2$.
+  </Step>
+  <Step title="Calcule a resistência do cabo, ida e volta">
+    $R_\text{cabo} = 2 \times 0{,}0172 \times 40 / 0{,}126 \approx 10{,}9\ \Omega$.
+  </Step>
+  <Step title="Calcule a corrente na fechadura">
+    Tudo em série: $I = 13{,}2\ \text{V} / (0{,}9 + 10{,}9 + 12)\ \Omega \approx 0{,}55\ \text{A}$. Falta pouco para os 0,6 A, e é por isso que ela só dá o tranco.
+  </Step>
+  <Step title="Confirme com o multímetro">
+    Com o botão apertado, o multímetro em V~ nos bornes da fechadura mostra uns 6,6 V ($0{,}55\ \text{A} \times 12\ \Omega$), quando deveria mostrar perto de 12 V.
+  </Step>
+  <Step title="Corrija sem cabo novo">
+    Use dois pares juntos para a fechadura: a resistência cai para uns 5,5 Ω e a corrente sobe para $13{,}2 / (0{,}9 + 5{,}5 + 12) \approx 0{,}72\ \text{A}$.
+  </Step>
+</Steps>
 
-Somando a bobina (12 Ω) e a resistência interna do transformador (uns 0,9 Ω), a corrente é:
-
-$$
-I = \frac{13{,}2\ \text{V}}{0{,}9 + 10{,}9 + 12\ \Omega} \approx 0{,}55\ \text{A}
-$$
-
-A fechadura precisa de 0,6 A: falta pouco, e é por isso que ela dá o tranco. A medida que confirma o diagnóstico: com o botão apertado, o multímetro em V~ nos bornes da fechadura mostra uns 6,6 V, quando deveria mostrar perto de 12 V.
-
-O cabo tem quatro pares. Usando dois pares juntos para a fechadura, a resistência cai para 5,5 Ω e a corrente sobe para 0,72 A: o portão abre, sem cabo novo.
+**Conferência:** 0,72 A fica uns 20 % acima dos 0,6 A, a folga que o caso abaixo recomenda.
 
 <RealCase title="A fechadura que abria no verão e falhava no inverno">
 

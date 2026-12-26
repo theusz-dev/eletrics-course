@@ -32,7 +32,12 @@ Dentro do <Term id="acelerometro">acelerômetro</Term> há uma pequena **massa d
 
 Essa tecnologia de peças mecânicas microscópicas feitas como um chip se chama <Term id="mems">MEMS</Term> (sistemas microeletromecânicos). Os mesmos chips costumam trazer um <Term id="giroscopio">giroscópio</Term>, que mede a velocidade de rotação: daí os módulos de "6 eixos".
 
-Um detalhe que confunde todo mundo: **parado em cima da mesa, o acelerômetro marca 1 g para cima** no eixo z. Ele não sente o movimento, sente a força nas molas, e a gravidade puxa a massa para baixo o tempo todo. Em queda livre, ele marca zero. É por isso que ele sabe qual lado está para cima, e por isso que montar o sensor girado muda tudo para o modelo.
+<Callout type="dica" title="Parado, ele marca 1 g">
+  Em cima da mesa, o acelerômetro marca **1 g para cima** no eixo z. Ele não sente o movimento, sente a
+  força nas molas, e a gravidade puxa a massa para baixo o tempo todo. Em queda livre, marca zero. É por
+  isso que ele sabe qual lado está para cima, e por isso que montar o sensor girado muda tudo para o
+  modelo.
+</Callout>
 
 ## Falando com o sensor
 
@@ -70,7 +75,18 @@ Nove números no lugar de 300. O modelo fica menor, treina com menos exemplos e 
 
 <JanelaDoAcelerometro client:visible />
 
-Comece com "sacudir", 50 amostras por segundo e janela de 2 s. Anote a frequência do eixo x e quantos números a janela tem. Depois baixe a taxa para 8 e depois para 6 por segundo. Por fim, escolha "parado na mesa" e olhe a média de cada eixo.
+<Steps>
+  <Step title="Sacuda no ritmo certo">
+    Escolha "sacudir", 50 amostras por segundo e janela de 2 s. Anote a frequência do eixo x e quantos
+    números a janela tem.
+  </Step>
+  <Step title="Amostre devagar">
+    Baixe a taxa para 8 e depois para 6 por segundo. A frequência que aparece ainda é a da sacudida?
+  </Step>
+  <Step title="Deixe parado">
+    Escolha "parado na mesa" e olhe a média de cada eixo.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** A 50 por segundo, os pontos acompanham a sacudida e o eixo x marca 5,0 Hz; a janela tem 300 números, 600 bytes. A 8 por segundo, os pontos desenham uma onda de 3 Hz, e a 6 por segundo, de 1 Hz: o movimento é o mesmo, mas as amostras mentem. Parado, os eixos x e y ficam perto de zero e o z perto de 1 g, a gravidade.
 
@@ -95,13 +111,13 @@ Um aplicativo de corrida feito com um módulo acelerômetro contava centenas de 
 - **Esquecer a gravidade.** O eixo que aponta para cima marca 1 g parado. Para medir só o movimento, subtraia a média.
 - **Amostrar devagar demais.** O falseamento não dá erro: ele dá números errados que parecem certos. Use o filtro interno do sensor quando ele existir.
 - **Montar o sensor diferente do treino.** Girado, invertido, ou noutro lugar do corpo, o mesmo gesto gera outros números.
-- **Ligar o módulo no 5 V do I2C de outra placa sem conferir.** A maioria dos módulos tem regulador e aceita 5 V no VCC, mas os pinos SCL e SDA do chip são de 3,3 V. Confira antes de ligar.
+- **Ligar o módulo a uma placa de 5 V sem conferir.** Muitos módulos têm regulador e aceitam 5 V no VCC, mas o chip trabalha em 3,3 V, e os pinos SCL e SDA também. Com uma placa de 5 V, como a Uno, confira na documentação do módulo se ele tem conversor de nível; se não tiver, use um.
 
 ## Exercícios
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Quantos números tem uma janela de 1,5 s, lida 40 vezes por segundo, nos três eixos?", answer: 180, tolerance: 0.5, explanation: "40 × 1,5 × 3 = 180." },
+    { type: 'numerica', prompt: "Quantos números tem uma janela de 1,5 s, lida 40 vezes por segundo, nos três eixos?", answer: 180, tolerance: 0.01, explanation: "40 × 1,5 × 3 = 180." },
     { type: 'numerica', prompt: "Um movimento de 7 Hz é amostrado 10 vezes por segundo. Que frequência aparece nas amostras?", answer: 3, tolerance: 0.01, unit: "Hz", explanation: "|7 − 10 × arred(0,7)| = |7 − 10| = 3 Hz." },
     { type: 'multipla', prompt: "O que um acelerômetro parado na mesa marca no eixo vertical?", options: [
       { text: "1 g, por causa da gravidade", correct: true, feedback: "Ele sente a força nas molas, e a gravidade puxa a massa o tempo todo." },

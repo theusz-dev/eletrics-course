@@ -59,7 +59,19 @@ Os valores são típicos, de dados sintéticos.
 
 <NeuronioQueSepara client:visible />
 
-O neurônio começa olhando só para o pico: $w_1 = 1$, $w_2 = 0$ e $b = -2{,}5$, uma reta vertical em 2,5 g. Conte os erros. Depois suba o peso do tempo parado e ajuste o viés até acertar tudo. Por fim, tente com o peso do tempo parado negativo.
+O neurônio começa olhando só para o pico: $w_1 = 1$, $w_2 = 0$ e $b = -2{,}5$, uma reta vertical em 2,5 g.
+
+<Steps>
+  <Step title="Conte os erros">
+    Com os valores iniciais, quantas quedas o neurônio perde? Quantos alarmes falsos ele dá?
+  </Step>
+  <Step title="Use o tempo parado">
+    Suba o peso do tempo parado e ajuste o viés até acertar os 40 movimentos.
+  </Step>
+  <Step title="Inverta o sinal">
+    Ponha o peso do tempo parado negativo. Para que lado a reta inclina?
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** Olhando só o pico, o neurônio não perde nenhuma queda, mas dá cinco alarmes falsos: as corridas e os pulos mais fortes passam de 2,5 g. Com $w_1 = 1$, $w_2 = 0{,}2$ e $b = -3{,}75$ ele acerta os 40 movimentos: a reta fica inclinada e separa o canto de cima à direita, pico forte **e** muito tempo parado. Com o peso do tempo parado negativo, a reta inclina para o outro lado e quem fica parado passa a contar contra a queda: o neurônio aprende o contrário do que deveria.
 
@@ -72,12 +84,25 @@ A conta $z = w_1 x_1 + w_2 x_2 + b$ é exatamente o que faz um **somador inverso
 O primeiro amplificador soma: entrada 1 por 10 kΩ (peso 1), entrada 2 por 20 kΩ (peso 0,5) e uma fonte de −5 V por 20 kΩ, que é o viés de −2,5 V. Como o somador é inversor, a saída dele é
 
 $$
-V_S = -\left(\frac{R_f}{R_1}x_1 + \frac{R_f}{R_2}x_2 - 2{,}5\,\text{V}\right) = -(x_1 + 0{,}5\,x_2 - 2{,}5\,\text{V})
+\begin{aligned}
+V_S &= -\left(\frac{R_f}{R_1}x_1 + \frac{R_f}{R_2}x_2 - 2{,}5\,\text{V}\right) \\
+    &= -(x_1 + 0{,}5\,x_2 - 2{,}5\,\text{V})
+\end{aligned}
 $$
 
 O segundo amplificador, sem realimentação e alimentado com 5 V, compara $V_S$ com zero e acende o LED quando $V_S$ fica negativo, isto é, quando a soma ponderada passa do viés.
 
-Comece com a entrada 1 em 1,5 V e a entrada 2 em 1 V. Meça a saída do somador. Suba a entrada 1 devagar até o LED acender. Depois troque o peso da entrada 2 para 2 e repita.
+<Steps>
+  <Step title="Leia o somador">
+    Com a entrada 1 em 1,5 V e a entrada 2 em 1 V, leia a saída do somador. O LED está aceso?
+  </Step>
+  <Step title="Faça o neurônio disparar">
+    Suba a entrada 1 devagar, de 0,1 V em 0,1 V, até o LED acender. Anote a tensão.
+  </Step>
+  <Step title="Mude um peso">
+    Troque o peso da entrada 2 para 2 (5 kΩ) e repita. Com que tensão o LED acende agora?
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** Com 1,5 V e 1 V, a soma é $1{,}5 + 0{,}5 = 2$ V, abaixo dos 2,5 V do viés: a saída do somador fica em +0,5 V e o LED apagado. Com a entrada 1 em 2,1 V, a soma passa para 2,6 V, a saída do somador vai a −0,1 V e o comparador acende o LED com uns 7 mA. Com peso 2 na entrada 2, a mesma entrada 2 de 1 V já vale 2 V na soma, e o LED acende com a entrada 1 acima de 0,5 V.
 
@@ -90,7 +115,10 @@ Com $w_1 = 1$, $w_2 = 0{,}2$ e $b = -3{,}75$, e saída sigmoide:
 **1. Uma queda.** Pico de 3,2 g, 6 s parada:
 
 $$
-z = 1 \cdot 3{,}2 + 0{,}2 \cdot 6 - 3{,}75 = 0{,}65 \quad\Rightarrow\quad \sigma(0{,}65) = \frac{1}{1 + e^{-0{,}65}} \approx 0{,}66
+\begin{aligned}
+z &= 1 \cdot 3{,}2 + 0{,}2 \cdot 6 - 3{,}75 = 0{,}65 \\
+\sigma(0{,}65) &= \frac{1}{1 + e^{-0{,}65}} \approx 0{,}66
+\end{aligned}
 $$
 
 Confiança de 66 % em "queda". Passa do limiar de 0,5.
@@ -98,12 +126,15 @@ Confiança de 66 % em "queda". Passa do limiar de 0,5.
 **2. Um pulo.** Pico de 3,0 g, 0,3 s parado:
 
 $$
-z = 3{,}0 + 0{,}06 - 3{,}75 = -0{,}69 \quad\Rightarrow\quad \sigma(-0{,}69) \approx 0{,}33
+\begin{aligned}
+z &= 1 \cdot 3{,}0 + 0{,}2 \cdot 0{,}3 - 3{,}75 = -0{,}69 \\
+\sigma(-0{,}69) &\approx 0{,}33
+\end{aligned}
 $$
 
-Não é queda.
+Confiança de 33 %, abaixo do limiar: não é queda.
 
-**3. A conta no chip.** Duas multiplicações, duas somas e uma exponencial. Um microcontrolador de 8 bits faz isso em poucos microssegundos.
+**3. A conferência e a conta no chip.** No widget acima, com esses pesos, os 40 movimentos ficam do lado certo da reta. Cada resposta custa duas multiplicações, duas somas e uma exponencial: um microcontrolador de 8 bits faz isso em menos de um milissegundo.
 
 <RealCase title="O alarme que chamava a filha toda manhã">
 

@@ -37,21 +37,23 @@ Antes de procurar a peça, confirme o curto e descubra em que linha ele está. P
 
 ## A ideia da injeção de tensão
 
-Um curto é uma resistência pequena, de décimos de ohm, num lugar só. Se você empurrar corrente pela linha, quase toda a potência vai ser dissipada exatamente ali:
+A ideia é fazer a peça em curto se denunciar pelo calor. Um curto é uma resistência pequena, de décimos de ohm, num lugar só. Se você empurrar corrente pela linha, quase toda a potência vai ser dissipada exatamente ali:
 
 $$
 P = I^2 \cdot R
 $$
 
-Com 1 A num curto de 0,08 Ω, são 0,08 W concentrados numa peça de meio milímetro. Parece pouco, mas é o bastante para ela ficar alguns graus mais quente que as vizinhas em segundos. Com 2 A, a potência quadruplica: 0,32 W. O cobre da linha também tem resistência, de milésimos de ohm por milímetro, mas dissipa quase nada, porque $R$ é muito menor.
+onde $P$ é a potência em watts, $I$ a corrente em ampères e $R$ a resistência do curto em ohms. Com 1 A num curto de 0,08 Ω, são 0,08 W concentrados numa peça de meio milímetro. Parece pouco, mas é o bastante para ela ficar alguns graus mais quente que as vizinhas em segundos. Com 2 A, a potência quadruplica: 0,32 W. O cobre da linha também tem resistência, de milésimos de ohm por milímetro, mas dissipa quase nada, porque $R$ é muito menor.
 
-Na prática:
+Na prática, com a bateria desconectada:
 
-1. Ligue a fonte **entre o terra e um capacitor da linha em curto**, com a saída desligada.
-2. Ajuste a **tensão abaixo da tensão normal da linha**. Para a `VDD_MAIN`, de 3,85 V, comece em 1 V. Para uma linha de 1,1 V, não passe de 1 V.
-3. Comece com o **limite de corrente baixo**, como 0,5 A ou 1 A.
-4. Ligue a saída. A fonte entra em limite: a luz CC acende e a tensão cai para poucos décimos de volt.
-5. Observe a placa e suba a corrente aos poucos, se nada aparecer.
+<Steps>
+  <Step title="Ligue os cabos com a saída desligada">Positivo num capacitor da linha em curto, negativo no terra.</Step>
+  <Step title="Ajuste a tensão abaixo da tensão normal da linha">Para a `VDD_MAIN`, de 3,85 V, comece em 1 V. Para uma linha de 1,1 V, não passe de 1 V.</Step>
+  <Step title="Comece com o limite de corrente baixo">Algo como 0,5 A ou 1 A.</Step>
+  <Step title="Ligue a saída">A fonte entra em limite: a luz CC acende e a tensão cai para poucos décimos de volt.</Step>
+  <Step title="Observe e suba a corrente aos poucos">Só aumente o limite se nenhuma peça se destacar.</Step>
+</Steps>
 
 O cuidado com a tensão é para o momento em que o curto *abre*: um capacitor rachado pode se partir com o calor, o curto desaparece e a fonte, que estava em limite, entrega de uma vez a tensão ajustada para todas as peças da linha. Por isso ela nunca fica acima do valor normal da linha.
 
@@ -60,7 +62,7 @@ O cuidado com a tensão é para o momento em que o curto *abre*: um capacitor ra
 - **Câmera térmica.** Mostra a placa em cores: a peça em curto aparece como um ponto claro. É o método mais rápido, e as câmeras de celular ficaram baratas.
 - **Breu (colofônia).** Uma ponta de ferro encostada num pedaço de breu solta um vapor que condensa sobre a placa como uma película branca. Com a injeção, a película derrete e solta fumaça primeiro em cima da peça mais quente, perto de 75 °C.
 - **Álcool isopropílico.** Uma gota sobre a área: ele seca primeiro onde a placa está mais quente.
-- **Milivoltímetro.** Sem calor nenhum: com a corrente passando, meça a tensão em cada capacitor da linha. A tensão cai ao longo do cobre e é **menor no ponto do curto**. A diferença é de décimos de milivolt, então use a escala de milivolts e pontas finas. É o método para curtos de resistência baixíssima, que quase não esquentam.
+- **Milivoltímetro.** Sem calor nenhum: com a corrente passando, meça a tensão em cada capacitor da linha. A tensão cai ao longo do cobre e é **menor no ponto do curto**. As diferenças vão de décimos de milivolt a alguns milivolts, então use a escala de milivolts e pontas finas. É o método para curtos de resistência baixíssima, que quase não esquentam.
 
 ## Explore: a caça ao curto
 
@@ -109,7 +111,7 @@ Os capacitores cerâmicos minúsculos são camadas finíssimas de cerâmica e me
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Com 1,5 A num curto de 0,1 Ω, quantos watts se dissipam no curto?", answer: 0.225, tolerance: 0.005, unit: "W", explanation: "P = I² × R = 1,5² × 0,1 = 0,225 W." },
+    { type: 'numerica', prompt: "Com 1,5 A num curto de 0,1 Ω, quantos watts se dissipam no curto?", answer: 0.225, tolerance: 0.02, unit: "W", explanation: "P = I² × R = 1,5² × 0,1 = 0,225 W." },
     { type: 'multipla', prompt: "Até que tensão você ajustaria a fonte para injetar numa linha de 1,1 V em curto?", options: [
       { text: "4 V, para esquentar mais rápido", feedback: "Se o curto abrir, 4 V numa linha de 1,1 V queima o processador." },
       { text: "No máximo 1 V", correct: true, feedback: "Abaixo da tensão normal da linha: nada se danifica se o curto abrir." },
@@ -118,7 +120,7 @@ Os capacitores cerâmicos minúsculos são camadas finíssimas de cerâmica e me
     { type: 'multipla', prompt: "No método do milivoltímetro, onde a tensão é menor?", options: [
       { text: "No ponto de injeção", feedback: "Ali ela é maior: a corrente ainda não percorreu o cobre." },
       { text: "Na peça em curto", correct: true, feedback: "A tensão cai ao longo do cobre até o curto." },
-      { text: "É igual em todos os capacitores", feedback: "Há diferenças de décimos de milivolt, e são elas que apontam o curto." },
+      { text: "É igual em todos os capacitores", feedback: "Há diferenças pequenas, de milivolts ou menos, e são elas que apontam o curto." },
     ] },
     { type: 'vf', prompt: "Uma linha de CPU que mede poucos ohms para o terra está sempre em curto.", answer: false, explanation: "Algumas linhas têm resistência baixa por natureza. Compare com a placa boa." },
     { type: 'multipla', prompt: "Por que o breu precisa de mais corrente que a câmera térmica?", options: [
@@ -126,7 +128,7 @@ Os capacitores cerâmicos minúsculos são camadas finíssimas de cerâmica e me
       { text: "Porque o breu isola a placa", feedback: "A película é fina e não impede o aquecimento." },
       { text: "Porque o breu conduz corrente", feedback: "Ele é isolante." },
     ] },
-    { type: 'numerica', prompt: "A fonte mostra 0,24 V e 2 A durante a injeção. Qual é a resistência total vista por ela?", answer: 0.12, tolerance: 0.005, unit: "Ω", explanation: "R = V / I = 0,24 / 2 = 0,12 Ω, somando cabos, cobre e o curto." },
+    { type: 'numerica', prompt: "A fonte mostra 0,24 V e 2 A durante a injeção. Qual é a resistência total vista por ela?", answer: 0.12, tolerance: 0.02, unit: "Ω", explanation: "R = V / I = 0,24 / 2 = 0,12 Ω, somando cabos, cobre e o curto." },
   ]}
 />
 

@@ -27,7 +27,7 @@ Ligue duas baterias ao mesmo circuito, uma de 12 V e outra de 9 V, e tente preve
 
 As <Term id="leis-de-kirchhoff">leis de Kirchhoff</Term> são duas, e nenhuma delas é realmente nova. São a conservação da carga e a conservação da energia, escritas na linguagem dos circuitos.
 
-<Figure caption="Figura 1. À esquerda, a lei dos nós: 3 A chegam ao nó e saem divididos em 1 A e 2 A. À direita, a lei das malhas: dando uma volta completa no sentido da seta tracejada, a fonte soma 12 V, os resistores tiram 4 V e 8 V, e o total é zero.">
+<Figure caption="Figura 1. Lei dos nós: 3 A chegam ao nó e saem divididos em 1 A e 2 A. Lei das malhas: na volta indicada pela seta tracejada, a fonte soma 12 V, os resistores tiram 4 V e 8 V, e o total é zero.">
   <KirchhoffLaws />
 </Figure>
 
@@ -103,17 +103,17 @@ $$
 \begin{aligned}
 I_1 &= \frac{12 - V_A}{100} \\[4pt]
 I_2 &= \frac{V_A - 9}{100} \\[4pt]
-I_3 &= \frac{V_A}{1000}
+I_3 &= \frac{V_A}{1.000}
 \end{aligned}
 $$
 
 **2. Aplicar a lei dos nós em A.** Chega $I_1$; saem $I_2$ e $I_3$:
 
 $$
-\frac{12 - V_A}{100} = \frac{V_A - 9}{100} + \frac{V_A}{1000}
+\frac{12 - V_A}{100} = \frac{V_A - 9}{100} + \frac{V_A}{1.000}
 $$
 
-**3. Resolver.** Multiplicando os dois lados por 1000:
+**3. Resolver.** Multiplicando os dois lados por 1.000:
 
 $$
 10\,(12 - V_A) = 10\,(V_A - 9) + V_A
@@ -133,11 +133,11 @@ $$
 \begin{aligned}
 I_1 &= \frac{12 - 10}{100} = 0{,}02\,\text{A} = 20\,\text{mA} \\[4pt]
 I_2 &= \frac{10 - 9}{100} = 10\,\text{mA} \\[4pt]
-I_3 &= \frac{10}{1000} = 10\,\text{mA}
+I_3 &= \frac{10}{1.000} = 10\,\text{mA}
 \end{aligned}
 $$
 
-**5. Conferir com a lei das malhas.** Na malha da esquerda: $12 - 100 \times 0{,}02 - 1000 \times 0{,}01 = 12 - 2 - 10 = 0$.
+**5. Conferir com a lei das malhas.** Na malha da esquerda: $12 - 100 \times 0{,}02 - 1.000 \times 0{,}01 = 12 - 2 - 10 = 0$.
 
 I2 deu positiva, então a corrente vai mesmo do nó A para a fonte V2, como a seta. Se tivesse dado negativa, bastaria saber que ela vai ao contrário; nada mais na conta mudaria. Os resultados batem com os multímetros dos dois simuladores acima: 20 mA, 10 mA e 10 mA nos amperímetros e 10 V em R3, que é a própria tensão do nó A.
 
@@ -164,13 +164,15 @@ A lei das malhas também explica o papel dos cabos. Na partida, a bateria boa te
 
 **A ordem dos cabos.** Siga sempre o manual do carro, porque alguns modelos têm pontos próprios para a chupeta. A sequência mais usada é esta:
 
-1. Desligue os dois carros, com a ignição e os acessórios desligados, e confira se as duas baterias são de 12 V. Os carros não podem se encostar.
-2. Prenda uma garra vermelha no positivo (+) da bateria descarregada.
-3. Prenda a outra garra vermelha no positivo (+) da bateria boa.
-4. Prenda uma garra preta no negativo (−) da bateria boa.
-5. Prenda a última garra preta numa parte de metal sem pintura do motor ou do chassi do carro parado, longe da bateria.
-6. Ligue o carro bom, espere alguns minutos e tente dar a partida no outro.
-7. Para tirar os cabos, faça o caminho inverso: primeiro a garra preta do chassi do carro que recebeu a ajuda e, por último, a garra vermelha da bateria dele.
+<Steps>
+  <Step title="Prepare os dois carros">Desligue a ignição e os acessórios dos dois e confira se as duas baterias são de 12 V. Os carros não podem se encostar.</Step>
+  <Step title="Vermelho no positivo da bateria descarregada">Prenda uma garra vermelha no polo positivo (+) da bateria do carro parado.</Step>
+  <Step title="Vermelho no positivo da bateria boa">Prenda a outra garra vermelha no polo positivo (+) da bateria que vai ajudar.</Step>
+  <Step title="Preto no negativo da bateria boa">Prenda uma garra preta no polo negativo (−) da bateria boa.</Step>
+  <Step title="Preto no chassi do carro parado">Prenda a última garra preta numa parte de metal sem pintura do motor ou do chassi do carro parado, longe da bateria.</Step>
+  <Step title="Dê a partida">Ligue o carro bom, espere alguns minutos e tente dar a partida no outro.</Step>
+  <Step title="Tire os cabos na ordem inversa">Primeiro a garra preta do chassi do carro que recebeu a ajuda e, por último, a garra vermelha da bateria dele.</Step>
+</Steps>
 
 A última ligação costuma soltar uma faísca. Fazendo essa ligação longe da bateria, a faísca acontece longe dos gases que ela pode liberar.
 
@@ -222,7 +224,7 @@ Baterias de chumbo-ácido podem liberar gás hidrogênio, principalmente quando 
       tolerance: 0.01,
       unit: 'V',
       explanation:
-        'A lei dos nós em A fica (12 − VA)/100 = (VA − 12)/100 + VA/1000. Multiplicando por 1000: 120 − 10·VA = 10·VA − 120 + VA, ou seja, 21·VA = 240 e VA ≈ 11,43 V.',
+        'A lei dos nós em A fica (12 − VA)/100 = (VA − 12)/100 + VA/1.000. Multiplicando por 1.000: 120 − 10·VA = 10·VA − 120 + VA, ou seja, 21·VA = 240 e VA ≈ 11,43 V.',
     },
     {
       type: 'multipla',

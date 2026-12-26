@@ -52,6 +52,10 @@ Teste no conversor acima:
 
 Com 1 bit, o conversor só sabe dizer "abaixo" ou "acima de 2,5 V": é a entrada digital da aula <LinkAula id="m11-digital/01-analogico-e-digital" />. Com 3 bits, os degraus de 0,625 V ainda aparecem. Com 8 bits (19,5 mV), a escada já cola no sinal. Já com poucas amostras, nem 10 bits ajudam: com 4 por segundo a forma fica grosseira, e com 1,5 por segundo os pontos desenham uma onda lenta que não existe.
 
+<Callout type="dica" title="Duas perguntas diferentes">
+Os **bits** dizem quão fino é cada degrau da medida. A **taxa de amostragem** diz quantas vezes por segundo a medida é feita. Um conversor bom nas duas coisas é preciso **e** rápido; faltando uma, o resultado sai errado, por mais que a outra seja boa.
+</Callout>
+
 ### O critério de Nyquist
 
 Para registrar um sinal que oscila $f$ vezes por segundo, é preciso amostrar **mais que o dobro** disso:
@@ -73,12 +77,17 @@ Abaixo disso aparece o **aliasing**: as amostras se encaixam numa onda mais lent
 **Passo 3: do código para a temperatura.** Com 62: $62 \cdot 4{,}88\ \text{mV} = 302{,}7\ \text{mV}$, ou seja, **30,3 °C**. Em programa:
 
 ```text
-int codigo = analogRead(A0);              // 0 a 1023
-float volts = codigo * 5.0 / 1024.0;      // um degrau = 4,88 mV
-float graus = volts * 100.0;              // LM35: 10 mV por °C
+// Código de 0 a 1023:
+int codigo = analogRead(A0);
+// Um degrau = 4,88 mV:
+float volts = codigo * 5.0 / 1024.0;
+// LM35: 10 mV por °C:
+float graus = volts * 100.0;
 ```
 
 **Passo 4: a resolução em graus.** Um degrau de 4,88 mV vale $4{,}88 / 10 = 0{,}49$ °C. O Arduino só percebe a temperatura de meio em meio grau.
+
+**Conferência.** Volte do código 61 para a temperatura: $61 \cdot 4{,}88\ \text{mV} = 297{,}7\ \text{mV}$, ou 29,8 °C. A diferença para os 30 °C reais é menor que um degrau (0,49 °C), como esperado.
 
 **Resposta.** 61 a 30 °C; o código 62 vira 30,3 °C; cada degrau é cerca de meio grau. Para um termômetro de cozinha, serve. Para ver décimos de grau, use um conversor com mais bits, uma referência menor (a de 1,1 V interna do ATmega328P dá degraus de 1,07 mV, ou 0,11 °C) ou um sensor com saída digital.
 
@@ -119,7 +128,7 @@ $$
 
 Com 5 V e 25 %, a média é 1,25 V. No Arduino, `analogWrite(pino, 64)` dá um ciclo de trabalho de $64/255 \approx 25\ \%$, a uns 490 Hz.
 
-Muitas cargas fazem a média sozinhas: um motor CC tem inércia, e o olho não vê um LED piscando centenas de vezes por segundo, só o brilho médio (aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />). Quando o circuito precisa de uma tensão de verdade, um filtro RC passa-baixas (aula <LinkAula id="m04-passivos/04-circuito-rc" />) transforma o PWM numa tensão contínua, com uma pequena ondulação.
+Muitas cargas fazem a média sozinhas: um motor CC tem inércia, como um volante pesado que não para entre um empurrão e outro, e o olho não vê um LED piscando centenas de vezes por segundo, só o brilho médio (aula <LinkAula id="m08-motores/02-ponte-h-e-pwm" />). Quando o circuito precisa de uma tensão de verdade, um filtro RC passa-baixas (aula <LinkAula id="m04-passivos/04-circuito-rc" />) transforma o PWM numa tensão contínua, com uma pequena ondulação.
 
 ## Explore: o PWM filtrado
 
@@ -177,7 +186,7 @@ Com 5 V, 25 %, 100 Hz, 10 kΩ e 10 µF: $5 \cdot 0{,}25 \cdot 0{,}75 / (100 \cdo
       type: 'numerica',
       prompt: 'Um ADC de 8 bits tem referência de 5 V. Qual o tamanho de cada degrau, em mV? (Uma casa decimal.)',
       answer: 19.5,
-      tolerance: 0.1,
+      tolerance: 0.01,
       unit: 'mV',
       explanation: '5 V ÷ 2⁸ = 5 ÷ 256 ≈ 0,0195 V = 19,5 mV.',
     },
@@ -229,3 +238,5 @@ Com 5 V, 25 %, 100 Hz, 10 kΩ e 10 µF: $5 \cdot 0{,}25 \cdot 0{,}75 / (100 \cdo
 - Para não perder o sinal, amostre a **mais que o dobro** da sua maior frequência (Nyquist). Abaixo disso, aparece uma onda falsa (aliasing).
 - O **conversor DA** R-2R soma os bits com pesos 1, 2, 4, 8...: $V = V_{\text{alto}} \cdot \text{código} / 2^n$. O máximo fica um degrau abaixo da referência.
 - O **PWM** liga e desliga a saída numa frequência fixa; a média é $D \cdot V_{\text{alto}}$. Motores e o olho fazem a média sozinhos; um filtro RC a transforma em tensão, trocando velocidade por ondulação.
+
+Este é o fim do módulo. No próximo, essas peças se juntam num chip só: <LinkAula id="m12-microcontroladores/01-o-que-e-um-microcontrolador">o que é um microcontrolador</LinkAula>.

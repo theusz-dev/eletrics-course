@@ -19,9 +19,9 @@ import CamerasNoTerreno from '../../../lessons/m21/CamerasNoTerreno';
 
 Roubaram a bicicleta da garagem e a câmera gravou tudo: uma mancha cinza do tamanho de um polegar andando no escuro. A imagem existia, mas não dizia quem. O problema não foi o preço da câmera, e sim onde ela estava e o que se esperava dela.
 
-## A ideia: dividir pixels pela largura
+## A ideia: pixels por metro
 
-A câmera tem um número fixo de pixels de largura. Eles se espalham por tudo o que a lente cobre. Uma lente aberta vê muito, com poucos pixels em cada metro. Uma fechada vê pouco, com muitos.
+A câmera tem um número fixo de <Term id="pixel">pixels</Term> de largura. Eles se espalham por tudo o que a lente cobre. Uma lente aberta vê muito, com poucos pixels em cada metro. Uma fechada vê pouco, com muitos. O que decide se dá para ver um rosto é quantos pixels caem em cada metro da cena, a uma certa distância.
 
 $$
 \text{ppm} = \frac{\text{pixels de largura}}{2 \cdot d \cdot \tan(\theta / 2)}
@@ -29,7 +29,16 @@ $$
 
 em que $d$ é a distância em metros, $\theta$ o ângulo horizontal da lente e **ppm** é pixels por metro.
 
-A escala DORI, ligada à norma IEC 62676-4, usa valores de referência: cerca de **25** ppm para detectar, **62** para observar, **125** para reconhecer e **250** para identificar. Trate-os como guia: luz ruim, movimento e compressão tiram detalhe mesmo com muitos pixels.
+O denominador é a largura da cena que a lente cobre naquela distância. A escala DORI, ligada à norma IEC 62676-4, usa estes valores de referência:
+
+| Nível | ppm | O que dá para fazer |
+| --- | --- | --- |
+| Detectar | 25 | ver que há alguém |
+| Observar | 62 | ver a roupa e o que a pessoa faz |
+| Reconhecer | 125 | reconhecer alguém que você já conhece |
+| Identificar | 250 | dizer com segurança quem é |
+
+Trate-os como guia: luz ruim, movimento e compressão tiram detalhe mesmo com muitos pixels.
 
 ## Explore: o campo de visão
 
@@ -40,17 +49,26 @@ A escala DORI, ligada à norma IEC 62676-4, usa valores de referência: cerca de
 3. Sem mudar a distância, aumente a resolução e depois feche a lente para 40°. Qual rende mais?
 4. Some quatro câmeras a 4 Mbit/s por 15 dias. Que disco é preciso?
 
+O que você deve ver:
+
+1. **192 ppm**, nível de reconhecer.
+2. A 12 m, cai para **80 ppm**: só dá para observar.
+3. A 12 m, o 4K com lente de 90° chega a 160 ppm; o Full HD com lente de 40° passa de 200 ppm. Fechar a lente rende mais.
+4. Cerca de **2,6 TB** (a conta está em "Quanto disco?", abaixo).
+
 Fechar a lente multiplica o detalhe sem comprar nada a mais, mas o que fica fora do ângulo não aparece. Muitas instalações usam duas câmeras: uma aberta para saber o que aconteceu e outra fechada num ponto de passagem (o portão) para saber quem.
 
-## Exemplo resolvido
+## Exemplo resolvido: dá para identificar?
 
-Câmera Full HD, 90°, pessoa a 5 m.
+**Dados:** câmera Full HD (1.920 pixels de largura), lente de 90°, pessoa a 5 m.
 
 **1. Largura coberta:** $2 \times 5 \times \tan 45° = 10\,\text{m}$.
 
-**2. Pixels por metro:** $1.920 \div 10 = 192$. Dá para reconhecer (125), mas não para identificar um desconhecido (250).
+**2. Pixels por metro:** $1.920\,\text{px} \div 10\,\text{m} = 192\,\text{ppm}$. Dá para reconhecer (125 ppm), mas não para identificar um desconhecido (250 ppm).
 
 **3. Para identificar**, com a mesma câmera a 5 m: a largura precisa ser $1.920 \div 250 \approx 7{,}7\,\text{m}$, ou seja, uma lente de cerca de 75°.
+
+**4. Conferência:** com 75°, a largura é $2 \times 5 \times \tan 37{,}5° \approx 7{,}7\,\text{m}$, e $1.920 \div 7{,}7 \approx 250\,\text{ppm}$.
 
 ## Posição
 
@@ -78,7 +96,7 @@ $$
 \text{GB por dia} = \frac{\text{Mbit/s}}{8} \times 86.400 \div 1.000
 $$
 
-A 4 Mbit/s são 43,2 GB por dia por câmera; quatro câmeras em 15 dias pedem cerca de 2,6 TB. Gravar só com movimento, compactar com H.265 e reduzir quadros economizam muito, ao custo de perder cenas se o detector falhar.
+A 4 Mbit/s são 43,2 GB por dia por câmera. Quatro câmeras em 15 dias pedem $43{,}2 \times 4 \times 15 \approx 2.592\,\text{GB}$, cerca de 2,6 TB. Gravar só com movimento, compactar com H.265 e reduzir quadros economizam muito, ao custo de perder cenas se o detector falhar.
 
 ## Privacidade e senhas
 
@@ -110,7 +128,7 @@ Alguém instalou uma câmera na sala, abriu uma porta no roteador para assistir 
       type: 'numerica',
       prompt: 'Uma cena de 12 m de largura numa câmera de 1.920 pixels. Quantos pixels por metro?',
       answer: 160,
-      tolerance: 1,
+      tolerance: 0.01,
       unit: 'ppm',
       explanation: '1.920 ÷ 12 = 160.',
     },
@@ -133,7 +151,7 @@ Alguém instalou uma câmera na sala, abriu uma porta no roteador para assistir 
       type: 'numerica',
       prompt: 'Uma câmera a 2 Mbit/s grava o dia todo. Quantos GB por dia?',
       answer: 21.6,
-      tolerance: 0.2,
+      tolerance: 0.01,
       unit: 'GB',
       explanation: '2 ÷ 8 × 86.400 ÷ 1.000 = 21,6 GB.',
     },

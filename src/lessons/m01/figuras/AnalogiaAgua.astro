@@ -8,6 +8,7 @@ import Figure from '../../../components/Figure.astro';
 
 <Figure
   wide
+  scroll
   alt="À esquerda, uma bomba leva água de um reservatório baixo até uma caixa alta. Da caixa, a água desce de volta ao reservatório por um cano que tem um trecho estreito. Uma seta dupla marca a diferença de altura entre o nível da caixa e o do reservatório. À direita, o circuito equivalente: uma bateria ligada a um resistor, com uma seta indicando a corrente."
   caption="A analogia da água. A bomba faz o papel da bateria, a diferença de altura faz o papel da tensão, a vazão faz o papel da corrente e o trecho estreito do cano faz o papel da resistência."
 >
@@ -137,7 +138,9 @@ import Figure from '../../../components/Figure.astro';
 </Figure>
 
 <style>
+  /* Keeps the labels readable on phones: the figure scrolls sideways. */
   .fig-agua {
+    min-width: 34rem;
     color: var(--fg);
   }
 

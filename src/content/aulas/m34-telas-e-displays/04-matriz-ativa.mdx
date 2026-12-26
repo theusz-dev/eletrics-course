@@ -35,13 +35,13 @@ $$
 
 No jeito mais simples, a <Term id="matriz-passiva">matriz passiva</Term>, não há nada além dos eletrodos. O cristal de cada cruzamento recebe a tensão da sua coluna o tempo todo, mas a tensão certa só durante 1/N do quadro, enquanto a sua linha está selecionada. No resto do tempo ele recebe as tensões pensadas para os outros subpixels da mesma coluna.
 
-Como o cristal responde à tensão **eficaz** do quadro inteiro, isso tem um limite matemático. O melhor que se consegue, com N linhas, é esta razão entre a tensão eficaz de um subpixel que deve ficar escuro e a de um que deve ficar claro:
+Como o cristal responde à tensão **eficaz** do quadro inteiro, isso tem um limite matemático. Compare um subpixel **ligado** (que deve ficar escuro) com um **desligado** (que deve ficar claro). Com N linhas, o melhor que se consegue é esta razão entre as tensões eficazes dos dois:
 
 $$
 \frac{V_{lig}}{V_{desl}} = \sqrt{\frac{\sqrt{N} + 1}{\sqrt{N} - 1}}
 $$
 
-Com 16 linhas, a razão é 1,29; com 240, só 1,07. Se o subpixel desligado fica logo abaixo do limiar do cristal, o ligado mal passa dele.
+Com 16 linhas, a razão é 1,29; com 240, só 1,07. Ou seja: se o subpixel desligado fica logo abaixo do limiar do cristal, o ligado mal passa dele, e os dois ficam quase do mesmo tom.
 
 ## Explore: quantas linhas cabem
 
@@ -49,7 +49,7 @@ Com 16 linhas, a razão é 1,29; com 240, só 1,07. Se o subpixel desligado fica
 
 Na matriz passiva, comece com 8 linhas e vá aumentando até 1080. Anote o contraste em cada passo. Depois troque para matriz ativa.
 
-**O que você deve ter visto.** Com 8 linhas, o contraste é de uns 5:1; com 16, cerca de 2:1, como num display de caracteres de 16 × 2 (por isso eles têm o trimpot de contraste); com 64, 1,3:1; com 240, praticamente não há imagem. Com a matriz ativa, o contraste não depende mais do número de linhas e chega aos 1.000:1 típicos de um LCD. Os celulares e notebooks dos anos 1990 usavam matrizes passivas com um cristal de curva mais íngreme (o STN) para ir até umas 480 linhas, com imagem lavada, cores pobres e rastros no movimento.
+**O que você deve ter visto.** Com 8 linhas, o contraste é de uns 5:1; com 16, cerca de 2:1, como num display de caracteres de 16 × 2 (por isso eles têm o <Term id="trimpot">trimpot</Term> de contraste); com 64, 1,3:1; com 240, praticamente não há imagem. Com a matriz ativa, o contraste não depende mais do número de linhas e chega aos 1.000:1 típicos de um LCD. Os celulares e notebooks dos anos 1990 usavam matrizes passivas com um cristal de curva mais íngreme (o STN) para ir até umas 480 linhas, com imagem lavada, cores pobres e rastros no movimento.
 
 ## A matriz ativa
 
@@ -66,8 +66,10 @@ Quando a linha é selecionada, o gate sobe e todos os TFTs dela conduzem: cada s
   props={{ red: 0.2, green: 1, blue: 0.6 }}
   explode
   annotations
-  caption="O mesmo pixel ampliado, com as camadas separadas. No vidro de baixo ficam o TFT de cada subpixel, no canto, o eletrodo transparente e as linhas de varredura e de dados, de metal."
+  caption="O mesmo pixel, com as camadas separadas. O TFT e as linhas de metal ficam no vidro de baixo."
 />
+
+Nas anotações, ache o TFT no canto de cada subpixel e as linhas de varredura e de dados que passam entre eles. Repare que o TFT e as linhas tapam parte da área do subpixel: essa luz se perde, e o assunto volta na próxima aula.
 
 ## Explore: um subpixel na bancada
 
@@ -117,7 +119,7 @@ Um monitor Full HD a 60 Hz tem 15,4 µs por linha. Um TFT ligado se comporta com
 
 <RealCase title="O pixel aceso no monitor novo">
 
-Um designer recebeu um monitor novo com um ponto verde aceso perto do centro, que não sumia com nenhuma imagem. É um **pixel preso**: o TFT daquele subpixel verde está em curto ou o subpixel perdeu a isolação, e ele fica com a tensão que o deixa claro (numa tela normalmente branca, sem tensão). O contrário, um ponto sempre preto, é um **pixel morto**. Não há conserto na bancada: o TFT está dentro do vidro. Os fabricantes definem quantos pixels defeituosos aceitam por tela; acima disso, é troca na garantia. Os aplicativos que piscam cores rapidamente às vezes destravam um subpixel lento, mas não um TFT defeituoso.
+Um designer recebeu um monitor novo com um ponto verde aceso perto do centro, que não sumia com nenhuma imagem. É um **pixel preso**: um defeito no TFT daquele subpixel verde (em curto ou aberto) faz o subpixel ficar sempre com a mesma tensão, e essa tensão o deixa claro. O contrário, um ponto sempre preto, é um **pixel morto**. Não há conserto na bancada: o TFT está dentro do vidro. Os fabricantes definem quantos pixels defeituosos aceitam por tela; acima disso, é troca na garantia. Os aplicativos que piscam cores rapidamente às vezes destravam um subpixel lento, mas não um TFT defeituoso.
 
 </RealCase>
 
@@ -131,7 +133,7 @@ Um designer recebeu um monitor novo com um ponto verde aceso perto do centro, qu
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Uma tela de 720 linhas a 60 Hz. Quanto tempo tem cada linha para ser escrita, em microssegundos?", answer: 23.1, tolerance: 0.2, unit: "µs", explanation: "1 / (720 × 60) = 23,1 µs." },
+    { type: 'numerica', prompt: "Uma tela de 720 linhas a 60 Hz. Quanto tempo tem cada linha para ser escrita, em microssegundos?", answer: 23.1, tolerance: 0.01, unit: "µs", explanation: "1 / (720 × 60) = 23,1 µs." },
     { type: 'numerica', prompt: "Quantos fios de linha e de coluna tem uma tela colorida de 1280 × 720?", answer: 4560, tolerance: 0, explanation: "1280 × 3 = 3840 colunas, mais 720 linhas: 4560 fios." },
     { type: 'multipla', prompt: "Por que a matriz passiva perde contraste com muitas linhas?", options: [
       { text: "Cada subpixel só recebe a tensão certa 1/N do tempo, e o cristal responde à tensão eficaz do quadro todo", correct: true, feedback: "A diferença entre ligado e desligado encolhe com N." },

@@ -21,12 +21,8 @@ import BancadaAparelho from '../../../lessons/m18/BancadaAparelho';
 
 A luz da geladeira acende, mas a comida está quente. Encostando o ouvido atrás, você escuta um zumbido de alguns segundos, um clique e silêncio. Minutos depois, tudo de novo. O vizinho diz que o compressor morreu. Pode ser. Mas a mesma cena acontece quando quebra uma peça de encaixe que cabe na palma da mão.
 
-<Callout type="seguranca-rede">
-  Tire a geladeira da tomada antes de afastar a tampa dos terminais do compressor, e deixe o plugue à
-  vista. No ar-condicionado, desligue o disjuntor do circuito, sinalize o quadro e confira a ausência de
-  tensão com um instrumento que você acabou de testar. Descarregue os capacitores antes de tocar neles.
-  Não fure, corte nem solde a tubulação: muitas geladeiras usam gás inflamável. Nunca trabalhe sozinho em
-  rede energizada, e chame um técnico em refrigeração para tudo o que envolve o gás.
+<Callout type="perigo" title="Neste aparelho">
+  Tire a geladeira da tomada antes de afastar a tampa dos terminais do compressor. No ar-condicionado, desligue o disjuntor do circuito. Descarregue os capacitores antes de tocar neles. **Não fure, corte nem solde a tubulação:** muitas geladeiras usam gás inflamável, e tudo o que envolve o gás é com o técnico em refrigeração.
 </Callout>
 
 ## A geladeira não fabrica frio
@@ -176,13 +172,13 @@ Uma geladeira de dez anos zumbe e desiste. O primeiro orçamento é de compresso
       { text: "O protetor térmico abrindo pela corrente alta", correct: true, feedback: "O motor não partiu, a corrente ficou alta e o protetor o desligou." },
       { text: "O relé PTC mudando de posição", feedback: "O PTC é uma pastilha sem partes móveis. Ele não faz clique." },
     ] },
-    { type: 'numerica', prompt: "Num compressor, C e R medem 12 Ω, e C e S medem 28 Ω. Quanto deve medir entre S e R?", answer: 40, tolerance: 1, unit: "Ω", explanation: "Os dois enrolamentos ficam em série: 12 + 28 = 40 Ω." },
+    { type: 'numerica', prompt: "Num compressor, C e R medem 12 Ω, e C e S medem 28 Ω. Quanto deve medir entre S e R?", answer: 40, tolerance: 0.025, unit: "Ω", explanation: "Os dois enrolamentos ficam em série: 12 + 28 = 40 Ω." },
     { type: 'multipla', prompt: "Por que a geladeira religada logo depois de desligar costuma não partir?", options: [
       { text: "O gás acabou de se gastar", feedback: "O gás circula num circuito fechado e não se gasta." },
       { text: "O PTC está quente e as pressões ainda não se igualaram", correct: true, feedback: "Quente, o PTC não alimenta o enrolamento de partida, e o pistão encontra pressão alta." },
       { text: "A tensão da rede cai depois de cada partida", feedback: "A queda dura só o tempo da partida." },
     ] },
-    { type: 'numerica', prompt: "Uma geladeira consome 80 W e fica ligada metade do tempo. Quantos kWh ela gasta em 30 dias?", answer: 28.8, tolerance: 0.5, unit: "kWh", explanation: "0,080 kW × 24 h × 0,5 × 30 = 28,8 kWh." },
+    { type: 'numerica', prompt: "Uma geladeira consome 80 W e fica ligada metade do tempo. Quantos kWh ela gasta em 30 dias?", answer: 28.8, tolerance: 0.017, unit: "kWh", explanation: "0,080 kW × 24 h × 0,5 × 30 = 28,8 kWh." },
     { type: 'multipla', prompt: "O compressor mede certo entre os três pinos, mas mostra 5 kΩ do pino C para a carcaça. O que fazer?", options: [
       { text: "Usar, porque os enrolamentos estão bons", feedback: "A corrente passaria para a carcaça, e quem encostasse poderia levar um choque." },
       { text: "Trocar o relé de partida", feedback: "O relé não tem ligação com essa medida. A falha é na isolação dentro do compressor." },

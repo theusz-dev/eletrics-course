@@ -22,35 +22,44 @@ import Planner from '../../../lessons/m20/Planner.tsx';
 
 Chegou a hora de juntar tudo. Pegue uma conta de luz de verdade, a sua ou a de alguém da família, e saia desta aula com um anteprojeto: quantos painéis, qual inversor, o que mais precisa e o que perguntar a quem vai instalar.
 
-<Callout type="seguranca-rede">
-  Este é um anteprojeto para entender e conferir. Projeto, instalação e conexão são de profissional habilitado. Para mexer na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
-  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
-  um eletricista habilitado se não tiver segurança.
-</Callout>
+O anteprojeto serve para entender e conferir. O projeto, a instalação e a conexão continuam sendo de profissional habilitado.
 
 ## O roteiro
 
-1. **Consumo:** média de 12 meses e tipo de ligação.
-2. **Alvo:** consumo menos o custo de disponibilidade (30, 50 ou 100 kWh).
-3. **Sol:** horas de sol pleno da cidade, na direção e inclinação do telhado.
-4. **Painéis:** $N = \lceil E_\text{alvo} \div (P \times h \times 0{,}8 \times 30) \rceil$, com $P$ em kW.
-5. **Área:** cerca de 1,75 m² por painel de 330 W, já com as folgas. Painéis maiores mudam a conta.
-6. **Strings e inversor:** tensão no frio e no calor, corrente por entrada.
-7. **Proteções, cabos e estrutura.**
-8. **Dinheiro:** economia anual contra o custo.
+Cada etapa usa uma aula anterior do módulo:
+
+<Steps>
+  <Step title="Consumo">Média de 12 meses e tipo de ligação, tirados da conta.</Step>
+  <Step title="Alvo">
+    Consumo menos o <Term id="custo-de-disponibilidade">custo de disponibilidade</Term> (30, 50 ou 100 kWh).
+  </Step>
+  <Step title="Sol">Horas de sol pleno da cidade, na direção e inclinação do telhado.</Step>
+  <Step title="Painéis">
+    Divida o alvo pela geração mensal de um painel, $P \times h \times 0{,}8 \times 30$, com $P$ em kW, e
+    arredonde para cima.
+  </Step>
+  <Step title="Área">
+    Cerca de 1,75 m² por painel de 330 W, já com as folgas. Painéis maiores mudam a conta.
+  </Step>
+  <Step title="Strings e inversor">Tensão no frio e no calor, corrente por entrada.</Step>
+  <Step title="Proteções, cabos e estrutura">Lado CC, lado CA e aterramento.</Step>
+  <Step title="Dinheiro">Economia anual contra o custo.</Step>
+</Steps>
 
 ## Explore: o planejador
 
 <Planner client:visible />
 
-1. Preencha a casa da aula 20.1: São Paulo, norte, 20°, 300 kWh, bifásica. O plano dá 7 painéis e um inversor de 2 kW.
-2. Troque o telhado para leste e veja se o número muda.
-3. Ponha 900 kWh em Curitiba, leste, trifásica: 24 painéis em duas strings.
+1. Preencha a casa da aula 20.1: São Paulo, norte, 20°, 300 kWh, bifásica. O plano dá 7 painéis, 2,31 kWp, cerca de 3.200 kWh por ano e um inversor de 2 kW.
+2. Troque o telhado para leste. O sol cai de 4,74 h para 4,43 h, e o plano pede 8 painéis e um inversor de 3 kW.
+3. Ponha 900 kWh em Curitiba, leste, trifásica: 24 painéis em duas strings de 12.
 4. Agora use os seus dados e anote o resultado.
 
 O planejador não vê sombra, não conhece o seu telhado nem a sua distribuidora. Ele serve para você saber se uma proposta está no lugar certo.
 
 ## A lista de materiais
+
+Esta é a lista de materiais que uma proposta completa deve trazer:
 
 | Item | O que conferir |
 |------|----------------|
@@ -72,7 +81,7 @@ $$
 \text{anos} = \frac{\text{investimento}}{\text{economia mensal} \times 12}
 $$
 
-Um sistema de R$ 12.000 que economiza R$ 220 por mês se paga em cerca de 4,5 anos. Considere ainda o Fio B crescente, a perda lenta de potência dos painéis (em torno de 0,5 % ao ano, típico), a limpeza e uma troca de inversor ao longo de 25 anos. Os preços mudam muito: peça pelo menos três propostas.
+Um sistema de R$ 12.000 que economiza R$ 220 por mês se paga em $12.000 \div (220 \times 12) \approx 4{,}5$ anos. Considere ainda o Fio B crescente, a perda lenta de potência dos painéis (em torno de 0,5 % ao ano, típico), a limpeza e uma troca de inversor ao longo de 25 anos. Os preços mudam muito: peça pelo menos três propostas.
 
 ## Analisando uma proposta
 
@@ -93,7 +102,16 @@ Peça por escrito e compare:
 
 ## Exemplo resolvido: a casa de 300 kWh
 
-Alvo: $300 - 50 = 250$ kWh. Cada painel em São Paulo, ao norte, gera $0{,}33 \times 4{,}74 \times 0{,}8 \times 30 \approx 37{,}6$ kWh. São $250 \div 37{,}6 = 6{,}6$, ou seja, **7 painéis**, 2,31 kWp, cerca de 12 m² de telhado. Uma string de sete fica em torno de 236 V no ponto de máxima potência a 25 °C, dentro do MPPT, e o inversor de 2 kW atende. A geração esperada é de 3.200 kWh por ano.
+**Dados:** 300 kWh por mês, ligação bifásica, São Paulo, telhado ao norte com 20°, painéis de 330 W (33,7 V no ponto de máxima potência), inversor com MPPT de 90 a 500 V.
+
+1. **Alvo:** $300 - 50 = 250$ kWh por mês.
+2. **Um painel por mês:** $0{,}33 \times 4{,}74 \times 0{,}8 \times 30 \approx 37{,}5$ kWh.
+3. **Painéis:** $250 \div 37{,}5 \approx 6{,}7$; arredondando para cima, **7 painéis**, ou 2,31 kWp.
+4. **Área:** $7 \times 1{,}75 \approx 12$ m² de telhado.
+5. **String:** $7 \times 33{,}7 \approx 236$ V a 25 °C, dentro da faixa do MPPT. O inversor de 2 kW atende.
+6. **Geração no ano:** $7 \times 37{,}5 \times 12 \approx 3.150$ kWh.
+
+**Conferência:** o planejador mostra os mesmos 7 painéis, 2,31 kWp e cerca de 3.200 kWh por ano (a diferença vem dos arredondamentos).
 
 <DeepDive title="Depois de instalado">
   O dimensionamento termina quando a geração real confirma a estimada. Anote a geração de cada mês pelo aplicativo do inversor e compare com a tabela da proposta, lembrando que um mês nublado não diz nada e um ano inteiro diz muito. Uma queda de 10 a 15 % sem explicação pede investigação: sujeira, sombra de uma árvore que cresceu, um conector com defeito ou uma string parada.
@@ -121,6 +139,7 @@ Alvo: $300 - 50 = 250$ kWh. Cada painel em São Paulo, ao norte, gera $0{,}33 \t
     { type: 'numerica', prompt: 'Consumo de 450 kWh, ligação trifásica. Qual o alvo de geração mensal?', answer: 350, tolerance: 0.02, unit: 'kWh', explanation: '450 − 100 = 350 kWh.' },
     { type: 'numerica', prompt: 'Painéis de 0,55 kWp, 5 h de sol, 80 % de rendimento. Quanto um gera em 30 dias?', answer: 66, tolerance: 0.02, unit: 'kWh', explanation: '0,55 × 5 × 0,8 × 30 = 66 kWh.' },
     { type: 'numerica', prompt: 'Um sistema de R$ 15.000 economiza R$ 250 por mês. Em quantos anos se paga, sem outras correções?', answer: 5, tolerance: 0.02, unit: 'anos', explanation: '15.000 ÷ 3.000 = 5 anos.' },
+    { type: 'numerica', prompt: 'O alvo é de 350 kWh por mês e cada painel gera 66 kWh por mês. Quantos painéis são necessários?', answer: 6, tolerance: 0.001, unit: 'painéis', explanation: '350 ÷ 66 ≈ 5,3. Arredondando para cima, 6 painéis.' },
     { type: 'multipla', prompt: 'O que é indispensável numa proposta?', options: [{ text: 'Geração mês a mês com as premissas usadas', correct: true, feedback: 'Sem elas não dá para conferir a conta.' }, { text: 'A promessa de conta zero', feedback: 'Promessa assim é sinal de alerta.' }, { text: 'Só o preço final', feedback: 'Preço sem equipamento e garantia não se compara.' }] },
   ]}
 />

@@ -18,20 +18,19 @@ seguranca: rede
 
 import Piramide from '../../../lessons/m29/Piramide.tsx';
 
-<Callout type="seguranca-rede">
-  Máquinas automáticas têm 127 V, 220 V ou 380 V no painel, ar comprimido nos cilindros e peças que se
-  movem sem aviso, porque quem decide é o programa. Antes de pôr a mão em qualquer parte: desligue o
-  disjuntor e a válvula geral de ar, bloqueie com cadeado e etiqueta, alivie o ar, e teste a ausência de
-  tensão com um instrumento que você acabou de testar numa fonte energizada. Não trabalhe sozinho em
-  painel energizado e, na dúvida, chame um profissional habilitado, como pedem a <Term id="nr-10">NR-10</Term>
-  e a <Term id="nr-12">NR-12</Term>. Todos os exercícios deste módulo são simulados.
+<Callout type="perigo" title="Numa máquina automática, a peça se mexe sem aviso">
+  Além de 127 V, 220 V ou 380 V no painel, a máquina tem ar comprimido nos cilindros e peças que se movem
+  quando o programa decide. Desligar o disjuntor não basta: feche também a válvula geral de ar, alivie a
+  pressão e tranque os dois com cadeado e etiqueta (o <Term id="bloqueio-e-etiquetagem">bloqueio e
+  etiquetagem</Term>). É o que pedem a <Term id="nr-10">NR-10</Term> e a <Term id="nr-12">NR-12</Term>.
+  Todos os exercícios deste módulo são simulados.
 </Callout>
 
 Uma linha de envase de água enche 60 garrafas por minuto, o dia inteiro. Ninguém aperta botão para cada garrafa: um sensor vê a garrafa chegar, o <Term id="clp">CLP</Term> abre a válvula pelo tempo certo, uma esteira leva a garrafa para a tampadora, e uma tela na sala ao lado mostra quantas foram feitas e por que a linha parou às 14:32. No <LinkAula id="m19-comandos-eletricos">módulo de comandos elétricos</LinkAula> você ligou motores, sensores e um CLP com Ladder. Este módulo leva isso para dentro da fábrica.
 
 ## Quatro níveis, quatro velocidades
 
-Uma fábrica automatizada costuma ser desenhada em camadas. Cada camada trabalha numa escala de tempo diferente e conversa com a de cima e a de baixo:
+Uma fábrica automatizada costuma ser desenhada em camadas. Cada camada decide numa velocidade diferente e conversa com a de cima e a de baixo:
 
 | Nível | O que tem | Em quanto tempo decide |
 | --- | --- | --- |
@@ -42,7 +41,11 @@ Uma fábrica automatizada costuma ser desenhada em camadas. Cada camada trabalha
 
 O desenho é chamado de **pirâmide da automação**: muitos aparelhos embaixo, poucos sistemas em cima. Uma linha tem centenas de sensores, algumas dezenas de CLPs e inversores, algumas telas e um sistema de gestão.
 
-A regra que vale para o resto do módulo: **cada nível só decide o que consegue decidir no tempo dele.** A IHM não liga a válvula da garrafa, porque a tela atualiza a cada meio segundo e a garrafa passa em um. Quem liga é o CLP. E o sistema de gestão não para a esteira quando uma garrafa tomba: ele nem fica sabendo na hora.
+<Callout type="dica" title="A regra do módulo inteiro">
+  Cada nível só decide o que consegue decidir no tempo dele.
+</Callout>
+
+A IHM não liga a válvula da garrafa: a tela atualiza a cada meio segundo, e a garrafa passa em um. Quem liga é o CLP. O sistema de gestão também não para a esteira quando uma garrafa tomba. Ele nem fica sabendo na hora.
 
 ## Explore: quem faz o quê
 
@@ -63,26 +66,34 @@ Você já conhece os sensores digitais de três fios (indutivo, capacitivo, ópt
 <Model3D
   part="pneumatic-cylinder"
   annotations
-  caption="Cilindro pneumático de dupla ação: o ar entra por trás para avançar e pela frente para recuar. Os sensores na camisa dizem ao CLP onde o êmbolo está."
+  caption="Cilindro pneumático de dupla ação: o ar entra por trás para avançar e pela frente para recuar."
 />
+
+Gire o modelo e ache as duas entradas de ar e os sensores presos na camisa (o tubo do cilindro). Em **Ajustar**, mude a posição da haste e veja o LED de cada sensor. Em que nível da pirâmide ficam esses sensores? No campo: eles dizem ao CLP se o êmbolo está recuado ou avançado, e o CLP decide o próximo movimento.
 
 ## Malha aberta e malha fechada
 
-Quando o CLP liga a válvula da enchedora por 3,0 segundos e confia que a garrafa encheu, isso é **malha aberta**: ninguém confere o resultado. Se a pressão da água cair, a garrafa sai meio vazia e o CLP nem fica sabendo.
+Pense em encher um copo no filtro. De olhos fechados, você conta "três segundos" e tira o copo: se a água vier mais fraca, o copo sai pela metade. De olhos abertos, você para quando a água chega na marca. Na máquina, os olhos são um sensor: onde não há sensor, o CLP não vê nada, por mais esperto que seja o programa.
 
-Quando uma balança pesa a garrafa e o CLP fecha a válvula ao chegar a 500 g, isso é **malha fechada**: a medida volta para o controle, que corrige. É a <Term id="realimentacao">realimentação</Term>.
+- **Malha aberta** é o jeito de olhos fechados. O CLP liga a válvula da enchedora por um tempo fixo e confia que a garrafa encheu. Ninguém confere o resultado: se a pressão da água cair, a garrafa sai meio vazia e o CLP nem fica sabendo.
+- **Malha fechada** é o jeito de olhos abertos. Uma balança pesa a garrafa e o CLP fecha a válvula ao chegar a 500 g. A medida volta para o controle, que corrige. Essa volta da medida se chama <Term id="realimentacao">realimentação</Term>.
 
 A malha fechada custa um sensor a mais e um programa um pouco mais esperto, mas aguenta variações que ninguém previu. A aula de <LinkAula id="m29-automacao-industrial/06-controle-pid-de-processo">controle PID</LinkAula> mostra como fazer isso com temperatura, onde a correção precisa ser suave.
 
 ### Exemplo resolvido: a enchedora em malha aberta
 
-A válvula deixa passar 0,20 L/s com a pressão normal da rede. O CLP abre por 2,5 s:
+**Dados:** a válvula deixa passar 0,20 L/s com a pressão normal da rede, e o CLP a abre por 2,5 s.
 
-$$
-V = Q \cdot t = 0{,}20\,\tfrac{\text{L}}{\text{s}} \cdot 2{,}5\,\text{s} = 0{,}50\,\text{L}
-$$
+1. Volume com a pressão normal, onde $V$ é o volume, $Q$ a vazão e $t$ o tempo aberto:
 
-onde $V$ é o volume, $Q$ a vazão e $t$ o tempo aberto. Se a pressão cai e a vazão vai a 0,16 L/s, os mesmos 2,5 s dão só 0,40 L: 20 % a menos em cada garrafa, sem nenhum alarme. Com a balança na malha fechada, o CLP simplesmente deixa a válvula aberta mais tempo, até a garrafa pesar o certo.
+   $$
+   V = Q \cdot t = 0{,}20\,\tfrac{\text{L}}{\text{s}} \cdot 2{,}5\,\text{s} = 0{,}50\,\text{L}
+   $$
+
+2. A pressão cai e a vazão vai a 0,16 L/s. Os mesmos 2,5 s dão $0{,}16 \cdot 2{,}5 = 0{,}40\,\text{L}$.
+3. Diferença: $0{,}10\,\text{L}$ em $0{,}50\,\text{L}$, ou 20 % a menos em cada garrafa, sem nenhum alarme.
+
+**Conferência:** a perda de volume (20 %) é igual à perda de vazão (de 0,20 para 0,16 L/s, também 20 %), como deve ser com tempo fixo. Com a balança na malha fechada, o CLP deixaria a válvula aberta por mais tempo, $0{,}50 \div 0{,}16 \approx 3{,}1\,\text{s}$, até a garrafa pesar o certo.
 
 ## Como os níveis conversam
 
@@ -123,7 +134,7 @@ Uma linha de garrafas PET parava duas ou três vezes por tarde. O operador rearm
       { text: "Porque a norma proíbe telas na fábrica", feedback: "Não há proibição assim; telas são comuns." },
     ] },
     { type: 'vf', prompt: "Ligar uma válvula por um tempo fixo, sem medir o resultado, é controle em malha fechada.", answer: false, explanation: "É malha aberta: nada volta para conferir se o resultado saiu certo." },
-    { type: 'numerica', prompt: "Uma válvula passa 0,25 L/s. Por quanto tempo o CLP deve abri-la para encher 1,5 L?", answer: 6, tolerance: 0.05, unit: "s", explanation: "t = V ÷ Q = 1,5 ÷ 0,25 = 6 s." },
+    { type: 'numerica', prompt: "Uma válvula passa 0,25 L/s. Por quanto tempo o CLP deve abri-la para encher 1,5 L?", answer: 6, tolerance: 0.02, unit: "s", explanation: "t = V ÷ Q = 1,5 ÷ 0,25 = 6 s." },
     { type: 'multipla', prompt: "A parada de emergência da linha deve ser feita por:", options: [
       { text: "Um botão na tela da IHM", feedback: "A tela pode travar; não é um dispositivo de segurança." },
       { text: "Uma linha a mais no programa do CLP comum", feedback: "CLP comum não tem a redundância exigida." },

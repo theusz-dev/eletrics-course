@@ -22,7 +22,9 @@ Abra a bateria de uma bicicleta elétrica, de um patinete, de uma furadeira sem 
 
 ## A célula por fora
 
-Os nomes das células cilíndricas dizem o tamanho: **18650** tem 18 mm de diâmetro e 65 mm de comprimento; **21700**, 21 por 70 mm. A 21700 é a mais comum nos produtos novos, porque guarda de 50 a 70 % mais energia que uma 18650 ocupando cerca de 45 % mais volume, e uma bateria com menos células tem menos solda para dar defeito.
+O nome de uma célula cilíndrica é o tamanho dela: **18650** tem 18 mm de diâmetro e 65 mm de comprimento; **21700**, 21 por 70 mm.
+
+A 21700 domina os produtos novos. Ela ocupa uns 45 % mais volume que a 18650, mas guarda de 50 a 70 % mais energia. E uma bateria com menos células tem menos soldas para dar defeito.
 
 Por fora você vê três coisas:
 
@@ -32,7 +34,7 @@ Por fora você vê três coisas:
 
 <Model3D part="li-ion-cell" props={{ format: '21700', chemistry: 'nmc' }} explode cutaway annotations caption="Célula 21700. Use a vista explodida para tirar o plástico e a tampa, e o corte para ver o rolo de eletrodos." />
 
-Na vista explodida, repare que a lata continua prateada debaixo do plástico. Ligue **Plástico rasgado** nos controles: com um rasgo perto da tampa, qualquer tira de níquel ou fio que encoste ali liga o positivo ao negativo, direto, sem nada no meio. Por isso uma célula com o plástico danificado é trocada, nunca remendada com fita.
+Abra a vista explodida e repare: a lata continua prateada debaixo do plástico. Depois ligue **Plástico rasgado** nos controles e olhe a borda da tampa. Com um rasgo ali, qualquer tira de níquel ou fio que encoste liga o positivo ao negativo, direto, sem nada no meio. Por isso uma célula com o plástico danificado é trocada, nunca remendada com fita.
 
 ## A célula por dentro
 
@@ -42,7 +44,7 @@ No corte aparece um **rolo** de camadas finíssimas, enroladas como um rocambole
 2. **separador**, um plástico poroso com alguns centésimos de milímetro;
 3. **folha de cobre** coberta com o **ânodo**, quase sempre de grafite.
 
-Tudo fica encharcado num **eletrólito**, um solvente orgânico com sal de lítio, que deixa passar íons mas não elétrons. Uma tira de alumínio liga o cátodo à tampa e uma de cobre liga o ânodo ao fundo da lata.
+Tudo fica encharcado num **<Term id="eletrolito">eletrólito</Term>**, um solvente orgânico com sal de lítio, que deixa passar íons mas não elétrons. Uma tira de alumínio liga o cátodo à tampa e uma de cobre liga o ânodo ao fundo da lata.
 
 A tampa não é só um contato. Debaixo dela há:
 
@@ -65,41 +67,62 @@ O separador é o que impede o desastre. Se ele fura (uma batida, uma rebarba de 
 
 ## Químicas diferentes, tensões diferentes
 
-O que muda de uma célula para outra é principalmente o material do cátodo (e, no LTO, o do ânodo). Cada química tem uma tensão própria:
+O que muda de uma célula para outra é principalmente o material do cátodo (e, no LTO, o do ânodo). A sigla diz o material: NMC é níquel, manganês e cobalto; LFP é fosfato de ferro e lítio (LiFePO4); LTO é titanato de lítio. Cada química tem uma tensão própria:
 
-| Química | Nominal | Cheia | Vazia | Energia típica | Ciclos típicos até 80 % | Onde aparece |
-|---|---|---|---|---|---|---|
-| NMC | 3,6 V | 4,2 V | 3,0 V | 200 a 270 Wh/kg | 500 a 1.500 | bicicletas, patinetes, muitos carros |
-| LFP (LiFePO4) | 3,2 V | 3,65 V | 2,5 V | 120 a 180 Wh/kg | 2.000 a 6.000 | carros de entrada, ônibus, baterias de casa |
-| LTO | 2,4 V | 2,8 V | 1,6 V | 60 a 90 Wh/kg | mais de 10.000 | ônibus de recarga rápida, usos especiais |
+| Química | Nominal | Cheia | Vazia |
+|---|---|---|---|
+| NMC | 3,6 V | 4,2 V | 3,0 V |
+| LFP | 3,2 V | 3,65 V | 2,5 V |
+| LTO | 2,4 V | 2,8 V | 1,6 V |
 
-São valores típicos: vale o que diz a <Term id="folha-de-dados">folha de dados</Term> da célula. O padrão é claro: quem guarda mais energia por quilo aguenta menos ciclos e é mais sensível a abuso. Numa bicicleta, onde cada quilo conta, a NMC domina. Num carro de entrada ou num banco de casa, onde durar 10 anos importa mais, a LFP ganhou espaço.
+E cada uma tem o seu ponto forte:
+
+| Química | Energia típica | Ciclos (até 80 %) | Onde aparece |
+|---|---|---|---|
+| NMC | 200 a 270 Wh/kg | 500 a 1.500 | bicicletas, patinetes, muitos carros |
+| LFP | 120 a 180 Wh/kg | 2.000 a 6.000 | carros de entrada, ônibus, baterias de casa |
+| LTO | 60 a 90 Wh/kg | mais de 10.000 | ônibus de recarga rápida, usos especiais |
+
+São valores típicos: vale o que diz a <Term id="folha-de-dados">folha de dados</Term> da célula.
+
+<Callout type="dica">
+  Quem guarda mais energia por quilo aguenta menos ciclos e é mais sensível a abuso. Numa bicicleta, onde cada quilo conta, a NMC domina. Num carro de entrada ou num banco de casa, onde durar 10 anos importa mais, a LFP ganhou espaço.
+</Callout>
 
 ## Explore: a tensão diz quanto falta?
 
 <CurvasDeCelula client:visible />
 
-1. Deixe a carga em 50 % e compare as três tensões.
+1. Deixe o <Term id="estado-de-carga">estado de carga</Term> em 50 % e compare as três tensões.
 2. Leve a carga de 20 % para 80 %. Quanto muda a tensão da NMC? E a da LFP?
 3. Vá para 5 % e para 0 %. Em que parte da curva a tensão despenca?
 
-A NMC muda cerca de 0,4 V entre 20 e 80 %. Um voltímetro dá uma boa ideia da carga dela. A LFP muda pouco mais de 0,1 V no mesmo trecho: medir a tensão em repouso diz quase nada sobre quanto falta, e um sistema com LFP precisa contar os ampères-hora que entram e saem. As duas pontas da curva são íngremes em todas as químicas. É lá que o BMS trabalha.
+O que você deve ver:
+
+- A **NMC** muda cerca de 0,4 V entre 20 e 80 % (de 3,55 V para 3,95 V). Um voltímetro dá uma boa ideia da carga dela.
+- A **LFP** muda pouco mais de 0,1 V no mesmo trecho. Medir a tensão em repouso diz quase nada sobre quanto falta: um sistema com LFP precisa contar os ampères-hora que entram e saem.
+- Nas **pontas** da curva (abaixo de uns 10 % e perto de 100 %), a tensão muda depressa em todas as químicas. É lá que o BMS trabalha.
 
 Repare também que essas são tensões **em repouso**. Com corrente saindo, a tensão nos terminais cai por causa da <Term id="resistencia-interna">resistência interna</Term>, assunto da aula 2.
 
 ## Exemplo resolvido: a energia de uma célula
 
-Uma célula 21700 NMC de 5.000 mAh guarda quanta energia?
+**Dados:** uma célula 21700 NMC de 5.000 mAh, com 3,6 V nominais e cerca de 70 g. Quanta energia ela guarda?
 
 A energia é tensão vezes carga. Use a tensão **nominal**, que é a média ao longo da descarga:
 
 $$
-E = V_{\text{nom}} \times Q = 3{,}6\,\text{V} \times 5\,\text{Ah} = 18\,\text{Wh}
+E = V_{\text{nom}} \times Q
 $$
 
-Aqui $E$ é a energia em watt-hora, $V_{\text{nom}}$ a tensão nominal em volts e $Q$ a capacidade em <Term id="ampere-hora">ampère-hora</Term> (5.000 mAh são 5 Ah).
+Aqui $E$ é a energia em watt-hora, $V_{\text{nom}}$ a tensão nominal em volts e $Q$ a capacidade em <Term id="ampere-hora">ampère-hora</Term>.
 
-Com cerca de 70 g por célula, são $18 \div 0{,}07 \approx 257$ Wh/kg, dentro da faixa da tabela. Uma bateria de bicicleta de 500 Wh precisa de umas 28 dessas células; um carro com 60 kWh, de umas 3.300. A conta exata depende de como elas são associadas, que é a próxima aula.
+1. **Capacidade em Ah:** 5.000 mAh são 5 Ah.
+2. **Energia:** $E = 3{,}6\,\text{V} \times 5\,\text{Ah} = 18\,\text{Wh}$.
+3. **Energia por quilo:** $18\,\text{Wh} \div 0{,}07\,\text{kg} \approx 257\,\text{Wh/kg}$.
+4. **Conferência:** 257 Wh/kg cai dentro da faixa da NMC na tabela (200 a 270 Wh/kg). A conta faz sentido.
+
+Com esse número, uma bateria de bicicleta de 500 Wh precisa de umas 28 dessas células; um carro com 60 kWh, de umas 3.300. A conta exata depende de como elas são associadas, que é a próxima aula.
 
 <DeepDive title="Por que o lítio">
   O lítio é o metal mais leve que existe e um dos que mais "querem" perder elétrons. Essa combinação dá muita tensão por célula (3 a 4 V, contra 1,2 V do níquel-metal-hidreto) com pouca massa. O preço é que o eletrólito não pode ser à base de água, porque a água se decomporia nessas tensões. Ele é um solvente orgânico, inflamável. É por isso que uma célula de lítio danificada pode pegar fogo e uma pilha alcalina não.
@@ -128,9 +151,9 @@ Com cerca de 70 g por célula, são $18 \div 0{,}07 \approx 257$ Wh/kg, dentro d
 <Quiz
   questions={[
     { type: 'numerica', prompt: 'Quanta energia guarda uma célula 18650 NMC de 3.000 mAh, com 3,6 V nominais?', answer: 10.8, tolerance: 0.02, unit: 'Wh', explanation: '3,6 V × 3 Ah = 10,8 Wh.' },
-    { type: 'numerica', prompt: 'E uma 21700 LFP de 2.500 mAh, com 3,2 V nominais?', answer: 8, tolerance: 0.02, unit: 'Wh', explanation: '3,2 × 2,5 = 8 Wh. Com capacidade parecida, a LFP guarda menos por ter tensão menor.' },
-    { type: 'multipla', prompt: 'Numa célula cilíndrica, qual parte é o polo negativo?', options: [{ text: 'A lata de aço inteira', correct: true, feedback: 'Isso: por isso o plástico de fora não pode rasgar.' }, { text: 'Só o fundo', feedback: 'O fundo é negativo, mas a lata inteira também é.' }, { text: 'O anel de papelão da tampa', feedback: 'O anel é isolante.' }] },
-    { type: 'multipla', prompt: 'O que impede o cátodo de encostar no ânodo dentro da célula?', options: [{ text: 'O separador poroso', correct: true, feedback: 'Isso. Se ele fura, há curto interno.' }, { text: 'O eletrólito', feedback: 'O eletrólito leva os íons; quem separa é o separador.' }, { text: 'O CID', feedback: 'O CID desliga a tampa quando a pressão sobe.' }] },
+    { type: 'numerica', prompt: 'E uma célula LFP de 2.500 mAh, com 3,2 V nominais?', answer: 8, tolerance: 0.02, unit: 'Wh', explanation: '3,2 × 2,5 = 8 Wh. Com capacidade parecida, a LFP guarda menos por ter tensão menor.' },
+    { type: 'multipla', prompt: 'Numa célula cilíndrica, qual parte é o polo negativo?', options: [{ text: 'A lata de aço inteira', correct: true, feedback: 'Isso: por isso o plástico de fora não pode rasgar.' }, { text: 'Só o fundo', feedback: 'O fundo é negativo, mas as laterais da lata também são. Um rasgo no plástico expõe o negativo bem ao lado da tampa positiva.' }, { text: 'O anel de papelão da tampa', feedback: 'O anel é isolante: ele separa a borda da lata (negativo) da tampa (positivo).' }] },
+    { type: 'multipla', prompt: 'O que impede o cátodo de encostar no ânodo dentro da célula?', options: [{ text: 'O separador poroso', correct: true, feedback: 'Isso. Se ele fura, há curto interno.' }, { text: 'O eletrólito', feedback: 'O eletrólito leva os íons; quem separa é o separador.' }, { text: 'O CID', feedback: 'O CID fica na tampa e desliga a célula quando a pressão sobe; ele não separa os eletrodos.' }] },
     { type: 'vf', prompt: 'Medir a tensão em repouso de uma célula LFP é um bom jeito de saber se ela está com 30 ou com 70 % de carga.', answer: false, explanation: 'Entre 20 e 80 % a tensão da LFP muda pouco mais de 0,1 V; é preciso contar os ampères-hora.' },
     { type: 'vf', prompt: 'Uma célula com o plástico rasgado perto da tampa pode fazer curto se uma tira de metal encostar ali.', answer: true, explanation: 'A lata exposta é o negativo, ao lado da tampa positiva.' },
   ]}

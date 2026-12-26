@@ -6,21 +6,18 @@
  */
 const panels = [
   {
-    x: 0,
     title: 'Curto (RL = 0)',
     load: 'short',
     lines: ['I = 3 A', 'V na carga = 0 V', 'P na carga = 0 W'],
     bar: 0,
   },
   {
-    x: 235,
     title: 'Carga igual a r (RL = 4 Ω)',
     load: 'matched',
     lines: ['I = 1,5 A', 'V na carga = 6 V', 'P na carga = 9 W'],
     bar: 1,
   },
   {
-    x: 470,
     title: 'Aberto (RL enorme)',
     load: 'open',
     lines: ['I = 0 A', 'V na carga = 12 V', 'P na carga = 0 W'],
@@ -29,9 +26,9 @@ const panels = [
 ] as const;
 ---
 
-<svg viewBox="0 0 690 236" width="690" height="236" class="fig" aria-hidden="true">
+<div class="panels">
   {panels.map((p) => (
-    <g transform={`translate(${p.x} 0)`}>
+    <svg viewBox="0 0 220 236" width="220" height="236" class="fig" aria-hidden="true">
       <text x="110" y="20" class="title">
         {p.title}
       </text>
@@ -74,12 +71,22 @@ const panels = [
       ))}
       <rect x="30" y="212" width="160" height="12" rx="6" class="bar-bg" />
       {p.bar > 0 && <rect x="30" y="212" width={160 * p.bar} height="12" rx="6" class="bar" />}
-    </g>
+    </svg>
   ))}
-</svg>
+</div>
 
 <style>
+  /* One drawing per situation, so the three stack on narrow screens instead of shrinking. */
+  .panels {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 1rem;
+    width: 100%;
+  }
   .fig {
+    flex: 0 1 220px;
+    height: auto;
     font-family: var(--font-sans);
     fill: none;
     stroke-width: 2.25;

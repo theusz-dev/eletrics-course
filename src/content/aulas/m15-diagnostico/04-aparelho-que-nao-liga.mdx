@@ -22,26 +22,26 @@ seguranca: rede
 import { getPoster } from '../../../three/catalog';
 import RoteiroNaoLiga from '../../../lessons/m15/RoteiroNaoLiga.tsx';
 
-"Não liga" é o defeito que mais chega às bancadas, e o que mais assusta quem começa, porque não dá pista nenhuma: nenhum LED, nenhum som, nada. Mas é justamente o mais fácil de seguir com método, porque a energia percorre um caminho só, da tomada (ou da bateria) até o primeiro circuito da placa. Em algum ponto desse caminho ela para.
+"Não liga" é o defeito que mais chega às bancadas. É também o que mais assusta quem começa, porque não dá pista nenhuma: nenhum LED, nenhum som, nada. Mas ele tem uma vantagem: a energia percorre um caminho só, da tomada (ou da bateria) até o primeiro circuito da placa. Em algum ponto desse caminho ela para, e o método acha esse ponto.
 
-Nesta aula você vai seguir esse caminho do começo ao fim, primeiro numa placa de 12 V (a placa temporizadora do módulo 14), num caso guiado interativo, e depois ver como o mesmo roteiro se aplica a um aparelho ligado à rede.
+Nesta aula você segue esse caminho do começo ao fim. Primeiro numa placa de 12 V (a placa temporizadora do módulo 14), num caso guiado interativo. Depois, você vê como o mesmo roteiro vale para um aparelho ligado à rede.
 
 ## O roteiro do "não liga"
 
 <Steps>
-<Step title="1. A energia chega?">
+<Step title="A energia chega?">
 Meça a fonte (ou a tomada) e o cabo. Uma fonte de parede com o fio partido perto do plugue é uma causa comum e boba. Meça na entrada da placa, com a ponta preta no GND.
 </Step>
-<Step title="2. Até onde ela vai?">
+<Step title="Até onde ela vai?">
 Siga o caminho da energia: fusível, chave, diodo de proteção, regulador. Meça **com o aparelho ligado**, um ponto de cada vez, dividindo ao meio. O ponto onde a tensão some é onde o defeito está.
 </Step>
-<Step title="3. Achou um fusível aberto? Desligue e procure o curto">
-A partir daqui, as medições são de **resistência**, com o aparelho **desligado** e os capacitores descarregados. Meça da alimentação, depois do fusível, para o GND.
+<Step title="Achou um fusível aberto? Desligue e procure o curto">
+Um fusível aberto quase sempre indica um <Term id="curto-circuito">curto-circuito</Term> depois dele. A partir daqui, as medições são de **resistência**, com o aparelho **desligado** e os capacitores descarregados. Meça da alimentação, depois do fusível, para o GND.
 </Step>
-<Step title="4. Isole o curto">
+<Step title="Isole o curto">
 Cada peça ligada entre a alimentação e o GND é suspeita. Levante uma perna de cada uma (comece pelas mais prováveis: capacitores de filtro, diodos de proteção, reguladores) e meça de novo. Quando o curto some, o culpado é a peça que você soltou.
 </Step>
-<Step title="5. Conserte e ligue com cuidado">
+<Step title="Conserte e ligue com cuidado">
 Troque o culpado e a vítima (o fusível) por peças de mesmo valor e tipo. Ligue com proteção (a lâmpada em série, nos aparelhos de rede) e teste tudo.
 </Step>
 </Steps>
@@ -79,27 +79,44 @@ A placa temporizadora chegou "morta". Você é o técnico. Em cada etapa, escolh
 3. Na etapa 5, o que a leitura do C1 sozinho, fora da placa, confirma?
 4. Releia o registro do atendimento no fim. Ele seria útil para outro técnico?
 
-O caminho limpo tem seis ações, uma por etapa. Medir na saída do F1 divide ao meio os dois suspeitos (F1 e D1): na trilha, a tensão some do mesmo jeito com qualquer um dos dois aberto. E medir o C1 sozinho (0,3 Ω) confirma que o curto é dele e não de uma trilha ou de outra peça: sem essa confirmação, você poderia trocar o capacitor e continuar com o curto.
+**O que você deve ver.** O caminho limpo tem seis ações, uma por etapa. Medir na saída do F1 divide ao meio os dois suspeitos (F1 e D1): na trilha, a tensão some do mesmo jeito com qualquer um dos dois aberto. E medir o C1 sozinho (0,3 Ω) confirma que o curto é dele e não de uma trilha ou de outra peça: sem essa confirmação, você poderia trocar o capacitor e continuar com o curto.
 
 ## Exemplo resolvido: lendo o curto
 
-Na etapa 4 do caso, o ohmímetro mostra 0,4 Ω entre a trilha de +12 V e o GND. Por que isso é um curto, e não o capacitor "carregando"?
+**Dados.** Na etapa 4 do caso, com a placa sem energia e o F1 fora, o ohmímetro mostra **0,4 Ω**, parado, entre a trilha de +12 V e o GND. A fonte da placa é de 12 V. Por que isso é um curto, e não o capacitor "carregando"?
 
-Num circuito bom, a trilha de alimentação vê os capacitores de filtro descarregados. A bateria do multímetro começa a carregá-los, e a leitura começa baixa e **sobe** (como na aula <LinkAula id="m15-diagnostico/02-testando-componentes" />). Com o C1 de 470 µF, a subida leva alguns segundos e termina em dezenas de quilo-ohms (a resistência das outras peças da placa). Uma leitura **parada** abaixo de 1 Ω é outra coisa: um caminho direto. Calcule a corrente que a fonte tentaria mandar por esse curto:
+<Steps>
+<Step title="Compare com uma placa boa">
+Numa placa boa, a trilha de alimentação vê os capacitores de filtro descarregados. A bateria do multímetro começa a carregá-los, e a leitura começa baixa e **sobe** (como na aula <LinkAula id="m15-diagnostico/02-testando-componentes" />). Com o C1 de 470 µF, a subida leva alguns segundos e termina em dezenas de quilo-ohms (a resistência das outras peças da placa).
+</Step>
+<Step title="Leia a leitura parada">
+Uma leitura **parada** abaixo de 1 Ω é outra coisa: um caminho direto entre +12 V e GND. É um curto.
+</Step>
+<Step title="Calcule a corrente do curto">
+Pela lei de Ohm, a corrente que a fonte tentaria mandar por esse caminho é
 
 $$
 I = \frac{V}{R} = \frac{12\,\text{V}}{0{,}4\,\Omega} = 30\,\text{A}
 $$
+</Step>
+</Steps>
 
-Nenhuma fonte de parede de 12 V dá 30 A: ela entraria em proteção ou a tensão desabaria. Mas antes disso, os primeiros instantes de corrente alta bastam para romper o F1 de 1 A, que é exatamente o trabalho dele. Sem o fusível, quem esquentaria seria a trilha ou o próprio capacitor.
+**Conferência.** Nenhuma fonte de parede de 12 V dá 30 A: ela entraria em proteção ou a tensão desabaria. Mas os primeiros instantes de corrente alta bastam para romper o F1 de 1 A, 30 vezes menor. Isso bate com o sintoma: fusível aberto, placa morta. É o trabalho do fusível; sem ele, quem esquentaria seria a trilha ou o próprio capacitor.
 
 ## E num aparelho ligado à rede?
 
 O roteiro é o mesmo: tomada, cabo, fusível, chave, ponte retificadora, capacitor de filtro, fonte. Mas duas coisas mudam, e as duas são de segurança.
 
-**Tensões perigosas.** Na entrada de uma fonte de rede há 127 V ou 220 V e, depois da ponte retificadora, o capacitor de filtro chega a uns 180 V (em 127 V) ou 310 V (em 220 V), os valores de pico (aula <LinkAula id="m06-corrente-alternada/02-pico-eficaz-e-medio" />). Esse capacitor continua carregado depois de desligado. As medições de tensão com o aparelho ligado só podem ser feitas com pontas de prova em boas condições, multímetro da categoria certa, uma mão só (a outra longe da bancada) e, de preferência, com o aparelho num <Term id="transformador-isolador">transformador isolador</Term>. Se você não tem experiência ou o equipamento, **as medições de resistência, sem energia, já resolvem a maioria dos casos** de "não liga".
+**Tensões perigosas.** Na entrada de uma fonte de rede há 127 V ou 220 V. Depois da ponte, o capacitor de filtro chega a uns 180 V (em 127 V) ou 310 V (em 220 V), os valores de pico (aula <LinkAula id="m06-corrente-alternada/02-pico-eficaz-e-medio" />). E ele continua carregado depois de desligado.
 
-**A primeira ligação depois do conserto.** Em vez de ligar direto na tomada, o técnico usa a **lâmpada em série**: uma lâmpada incandescente (de 60 W a 100 W) ligada em série com o aparelho. Se ainda houver curto, a lâmpada acende forte e limita a corrente, e nada mais queima. Se o aparelho estiver bom, a lâmpada dá uma piscada (o capacitor carregando) e fica fraca ou apagada. É uma caixinha simples, uma tomada com a lâmpada em série, mas que deve ser montada com a fiação de rede feita direito, numa caixa fechada.
+Medir tensão com o aparelho ligado exige pontas de prova em boas condições, multímetro da categoria certa, uma mão só (a outra longe da bancada) e, de preferência, o aparelho ligado num <Term id="transformador-isolador">transformador isolador</Term>. Se você não tem experiência ou esse equipamento, não meça ligado: **as medições de resistência, sem energia, já resolvem a maioria dos casos** de "não liga".
+
+**A primeira ligação depois do conserto.** Em vez de ligar direto na tomada, o técnico usa a <Term id="lampada-em-serie">lâmpada em série</Term>: uma lâmpada incandescente (de 60 W a 100 W) ligada em série com o aparelho.
+
+- **Ainda há curto:** a lâmpada acende forte e limita a corrente. Nada mais queima.
+- **Aparelho bom:** a lâmpada dá uma piscada (o capacitor carregando) e fica fraca ou apagada.
+
+É uma caixinha simples, uma tomada com a lâmpada em série, mas deve ser montada com a fiação de rede feita direito, numa caixa fechada. Ela protege o aparelho, **não você**: a corrente que ela deixa passar é muito maior que a de um choque perigoso.
 
 <Callout type="perigo" title="Fonte de rede aberta: tensões que matam">
 Dentro de uma fonte ligada à rede há partes com 127 V, 220 V e mais de 300 V CC, inclusive no lado "frio" quando há defeito. Nunca toque na placa com o aparelho ligado, nunca trabalhe sozinho com o aparelho energizado e, antes de pôr a mão, meça a tensão no capacitor de filtro principal e descarregue-o. Se não se sentir seguro, leve o aparelho a uma assistência técnica.
@@ -107,7 +124,7 @@ Dentro de uma fonte ligada à rede há partes com 127 V, 220 V e mais de 300 V C
 
 <RealCase title="O carregador que não carrega">
 
-Um carregador de celular parou. A tomada está boa (127 V medidos com o multímetro em CA). Desligado da tomada, o técnico abre e mede a entrada: o resistor-fusível da entrada (um resistor de poucos ohms que faz papel de fusível) está aberto. Com ele fora, a resistência entre os pinos da tomada, do lado de dentro do fusível, mostra **1 Ω**: curto. Levantando uma perna de cada suspeito, o curto some com o transistor da fonte chaveada (aula <LinkAula id="m10-fontes/02-fontes-chaveadas" />). Num carregador barato, o conserto custa mais que um carregador novo, e o diagnóstico mostrou isso em dez minutos, sem gastar peça nenhuma.
+Um carregador de celular parou. A tomada está boa (127 V medidos com o multímetro em CA). Desligado da tomada, o técnico abre e mede a entrada: o resistor-fusível (um resistor de poucos ohms que faz papel de fusível) está aberto. Depois de descarregar o capacitor de filtro, ele mede a resistência entre os terminais + e − desse capacitor, na saída da <Term id="ponte-retificadora">ponte retificadora</Term>: **1 Ω**, parada. É um curto. Levantando uma perna de cada suspeito, o curto some com o transistor da fonte chaveada (aula <LinkAula id="m10-fontes/02-fontes-chaveadas" />). Num carregador barato, o conserto custa mais que um carregador novo, e o diagnóstico mostrou isso em dez minutos, sem gastar peça nenhuma.
 
 </RealCase>
 
@@ -148,7 +165,7 @@ O roteiro do "não liga" se repete na central do portão: disjuntor, fusível da
       prompt:
         'A trilha de +12 V de uma placa mede 0,4 Ω para o GND. Qual corrente uma fonte ideal de 12 V tentaria mandar por esse curto, em ampères?',
       answer: 30,
-      tolerance: 0.5,
+      tolerance: 0.017,
       unit: 'A',
       explanation: 'I = V / R = 12 / 0,4 = 30 A. Bem acima do fusível de 1 A, que rompe.',
     },

@@ -25,9 +25,22 @@ Você liga um aquecedor numa extensão fina e, depois de meia hora, o fio está 
 
 Na aula <LinkAula id="m01-eletricidade-do-zero/03-tensao" /> você viu que a <Term id="tensao">tensão</Term> empurra as cargas. Mas quanta <Term id="corrente-eletrica">corrente</Term> passa com um certo empurrão? Depende do caminho. Dentro de um fio de cobre, um <Term id="condutor">condutor</Term>, os elétrons livres não andam em linha reta: eles esbarram o tempo todo nos átomos do metal, que vibram. A cada esbarrão, um pouco da energia que o elétron recebeu da fonte vira vibração dos átomos, ou seja, calor. A <Term id="resistencia-eletrica">resistência elétrica</Term> mede o quanto um caminho dificulta a passagem da corrente.
 
-Pense num corredor por onde passa uma multidão. Um corredor mais comprido tem mais obstáculos no caminho. Um corredor mais largo deixa passar mais gente ao mesmo tempo. E se o chão estiver cheio de móveis, passa menos gente que num corredor vazio. Com a resistência de um fio é igual, como você vai ver logo abaixo. A analogia do corredor ajuda a lembrar o que aumenta e o que diminui a resistência, mas não diga mais que isso: as pessoas não se empurram como os elétrons.
+Pense num corredor por onde passa uma multidão:
 
-A unidade de resistência é o <Term id="ohm">ohm</Term>, cujo símbolo é a letra grega ômega (Ω). Valores típicos: um pedaço de 1 m de fio de 2,5 mm² tem cerca de 0,007 Ω; o filamento de uma lâmpada incandescente acesa tem dezenas a centenas de ohms; a resistência de um chuveiro tem poucos ohms; os resistores de uma placa eletrônica vão de alguns ohms a milhões de ohms (MΩ).
+- um corredor mais **comprido** tem mais obstáculos no caminho;
+- um corredor mais **largo** deixa passar mais gente ao mesmo tempo;
+- um chão **cheio de móveis** deixa passar menos gente que um corredor vazio.
+
+Com a resistência de um fio é igual, como você vai ver logo abaixo. A analogia serve só para lembrar o que aumenta e o que diminui a resistência. Ela deixa de valer no resto: num corredor cada pessoa anda quando quer, enquanto num fio todos os elétrons são empurrados juntos pela tensão.
+
+A unidade de resistência é o <Term id="ohm">ohm</Term>, cujo símbolo é a letra grega ômega (Ω). Valores típicos:
+
+| O quê | Resistência típica |
+| --- | --- |
+| 1 m de fio de 2,5 mm² | cerca de 0,007 Ω |
+| Resistência de chuveiro | poucos ohms |
+| Filamento de lâmpada incandescente acesa | dezenas a centenas de ohms |
+| Resistores de uma placa eletrônica | de alguns ohms a milhões de ohms (MΩ) |
 
 ## Do que depende a resistência de um fio
 
@@ -94,7 +107,9 @@ Dá para ler cada forma em palavras:
 - $V = R \cdot I$: para empurrar uma corrente por uma resistência, é preciso uma tensão. Por isso todo fio "come" um pouco de tensão quando há corrente nele.
 - $R = V/I$: medindo tensão e corrente, você descobre a resistência.
 
-**Dica das unidades.** Em eletrônica, as correntes são de miliampères e as resistências de quilo-ohms. As contas ficam fáceis se você usar os dois juntos: volts divididos por quilo-ohms dão miliampères. Por exemplo, $9\,\text{V} \div 1\,\text{k}\Omega = 9\,\text{mA}$.
+<Callout type="dica" title="Volts, quilo-ohms e miliampères">
+Em eletrônica, as correntes são de miliampères e as resistências de quilo-ohms. Use os dois juntos e as contas ficam curtas: **volts divididos por quilo-ohms dão miliampères**. Por exemplo, $9\,\text{V} \div 1\,\text{k}\Omega = 9\,\text{mA}$.
+</Callout>
 
 ## Explore: a Lei de Ohm no simulador
 
@@ -110,11 +125,11 @@ Faça nesta ordem e anote a corrente de cada passo:
 4. Volte para 1 kΩ e mude só a tensão: 3 V, 6 V, 12 V. A corrente acompanha: 3 mA, 6 mA, 12 mA. É a proporção que Ohm encontrou.
 5. Resolva os desafios abaixo da simulação. O último pede 50 mA com só 5 V: qual resistência faz isso?
 
-Os resistores de verdade são assim:
+Os resistores de verdade são assim. Este é um de 1 kΩ, como o do passo 2: gire a peça e repare nas faixas coloridas pintadas no corpo, que indicam o valor.
 
-<Model3D part="resistor" props={{ ohms: 1000 }} />
+<Model3D part="resistor" props={{ ohms: 1000 }} caption="Resistor de 1 kΩ. As faixas coloridas são o código do valor." />
 
-Este é um resistor de 1 kΩ, como o do passo 2. As faixas coloridas indicam o valor; ler esse código é assunto da aula <LinkAula id="m04-passivos/01-resistores" />.
+Ler esse código é assunto da aula <LinkAula id="m04-passivos/01-resistores" />.
 
 ## Exemplos resolvidos
 
@@ -124,7 +139,7 @@ $$
 I = \frac{V}{R} = \frac{12\,\text{V}}{4.700\,\Omega} \approx 0{,}00255\,\text{A} = 2{,}55\,\text{mA}
 $$
 
-Com a dica das unidades: $12 \div 4{,}7 \approx 2{,}55\,\text{mA}$. Confira no simulador: 12 V e 4,7 kΩ (é um dos desafios).
+Com a dica das unidades: $12 \div 4{,}7 \approx 2{,}55\,\text{mA}$. **Conferência:** $4{,}7\,\text{k}\Omega \times 2{,}55\,\text{mA} \approx 12\,\text{V}$. No simulador, ponha 12 V e 4,7 kΩ (é um dos desafios).
 
 **2. Achar a tensão.** Um sensor tem 2 kΩ e, funcionando, passam 6 mA por ele. Qual tensão ele recebe?
 
@@ -132,7 +147,7 @@ $$
 V = R \cdot I = 2.000\,\Omega \times 0{,}006\,\text{A} = 12\,\text{V}
 $$
 
-Ou, direto: $2\,\text{k}\Omega \times 6\,\text{mA} = 12\,\text{V}$.
+Ou, direto: $2\,\text{k}\Omega \times 6\,\text{mA} = 12\,\text{V}$. **Conferência:** $12\,\text{V} \div 2\,\text{k}\Omega = 6\,\text{mA}$.
 
 **3. Achar a resistência.** Uma lâmpada incandescente de 127 V acesa puxa 0,5 A. Qual é a resistência do filamento nessa situação?
 
@@ -140,7 +155,7 @@ $$
 R = \frac{V}{I} = \frac{127\,\text{V}}{0{,}5\,\text{A}} = 254\,\Omega
 $$
 
-Repare no "nessa situação". Com a lâmpada apagada e fria, um multímetro mediria bem menos que isso, como você vai ver agora.
+**Conferência:** $127\,\text{V} \div 254\,\Omega = 0{,}5\,\text{A}$. Repare no "nessa situação": com a lâmpada apagada e fria, um multímetro mediria bem menos que isso, como você vai ver agora.
 
 ## A curva I×V
 
@@ -198,7 +213,7 @@ São 80 W espalhados ao longo da extensão, como uma lâmpada antiga acesa dentr
 O que fazer com isso: para aparelhos de corrente alta (aquecedor, ferro de passar, forno elétrico, ar-condicionado portátil), use a tomada direto ou uma extensão de bitola compatível, desenrolada por inteiro. Não ligue uma extensão na outra e não use benjamins para juntar vários aparelhos potentes. E repare no plugue: um contato frouxo também é uma resistência, só que concentrada num ponto pequeno, e esquenta mais ainda que o fio. A escolha dos fios da instalação é o assunto da aula <LinkAula id="m07-instalacoes/04-fios-e-cabos" />.
 </RealCase>
 
-As extensões mais baratas usam o cordão paralelo de 0,75 mm². Em corte, dá para ver como é pouco cobre para 10 A:
+As extensões mais baratas usam o cordão paralelo de 0,75 mm². Gire o modelo em corte e compare a área de cobre com a grossura do plástico: é pouco cobre para 10 A.
 
 <Model3D
   part="cable"
@@ -216,7 +231,7 @@ Na simulação, a tomada aparece como uma fonte contínua de 127 V, o valor efic
 1. Com a extensão fina, passe o dedo ou o mouse sobre o aquecedor e sobre os fios de 0,75 mm². Confira os cerca de 118 V no aquecedor e os 8,6 V nos fios.
 2. Acione a chave para trocar pela extensão de 2,5 mm². O aquecedor sobe para cerca de 124 V e o calor nos fios cai para uns 26 W.
 
-Agora faça a conta para a sua extensão. A bitola costuma vir impressa no cabo, como "2 x 1,5 mm²":
+Agora faça a conta para a sua extensão. A bitola costuma vir impressa no cabo, como "2 x 1,5 mm²". Na calculadora abaixo, escolha a bitola, o comprimento e a potência do aparelho. Comece pelo caso da aula (0,75 mm², 20 m, 1.270 W) e troque para 2,5 mm²: o calor nos fios cai para cerca de um terço. Depois dobre o comprimento: o que acontece com o calor? Ele quase dobra, porque o dobro de fio tem o dobro de resistência.
 
 <CalculadoraExtensao client:visible />
 

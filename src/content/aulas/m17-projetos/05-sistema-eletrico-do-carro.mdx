@@ -40,7 +40,7 @@ O carro tem **um** sistema de corrente contínua de 12 V (nominal):
   caption="Bateria de carro de 12 V e 60 Ah: o borne positivo vai ao motor de partida e à caixa de fusíveis; o negativo vai à carroceria (a massa)."
 />
 
-Na partida, o motor de arranque puxa de 100 A a 200 A da bateria por alguns segundos. É por isso que os cabos da bateria são grossos (16 mm² a 35 mm²) e que um borne oxidado, com poucos décimos de ohm, já impede a partida: com 150 A, 0,05 Ω derrubam 7,5 V.
+Na partida, o motor de arranque puxa de 100 A a 200 A da bateria por alguns segundos. É por isso que os cabos da bateria são grossos (16 mm² a 35 mm²) e que um borne oxidado, com poucos centésimos de ohm, já impede a partida: com 150 A, 0,05 Ω derrubam 7,5 V ($150 \times 0{,}05$).
 
 ## Explore: o farol com relé
 
@@ -51,7 +51,12 @@ Na partida, o motor de arranque puxa de 100 A a 200 A da bateria por alguns segu
 3. Troque o fusível de 15 A por um de 5 A e ligue os faróis. O que acontece, e quando?
 4. Volte para o de 15 A e encoste o fio do farol na carroceria. O que o fusível faz?
 
-Com a chave ligada, o fusível conduz uns 9,4 A (dois faróis de 55 W) e a chave do painel só uns 0,16 A: ela liga apenas a bobina do <Term id="rele">relé</Term>, e o contato do relé, perto da bateria e dos faróis, leva a corrente grande por fios curtos e grossos. Com o fusível de 5 A, ele rompe logo ao ligar: a lâmpada fria tem resistência baixa e puxa um pico de corrente várias vezes maior que a nominal. E o fio encostado na carroceria é um curto direto para a massa: o fusível rompe e salva o chicote.
+**O que você deve ver:**
+
+1. **Correntes:** uns 9,4 A no fusível (dois faróis de 55 W) e só uns 0,16 A na chave do painel.
+2. **Por quê:** a chave liga apenas a bobina do <Term id="rele">relé</Term>. O contato do relé, perto da bateria e dos faróis, leva a corrente grande por fios curtos e grossos.
+3. **Fusível de 5 A:** rompe logo ao ligar. Os 9,4 A já são quase o dobro do valor dele, e a lâmpada fria, com resistência baixa, ainda puxa um pico várias vezes maior na partida.
+4. **Fio na carroceria:** é um curto direto para a massa. O fusível rompe e salva o chicote.
 
 ## Por que usar relé
 
@@ -88,17 +93,22 @@ A ventoinha do radiador, com 180 W, puxa 15 A e pede o fusível de 20 A, a maior
 
 ## Exemplo resolvido: a bateria que descarrega parada
 
-Um carro parado no fim de semana amanhece sem partida. Com tudo desligado e as portas fechadas, um amperímetro em série com o borne negativo mostra **80 mA** de corrente. Uma corrente parasita normal (relógio, alarme, memória do rádio e da central) fica perto de 20 mA a 50 mA.
+**Dados:** um carro parado no fim de semana amanhece sem partida. A bateria é de 60 Ah. Com tudo desligado e as portas fechadas, um amperímetro em série com o borne negativo mostra **80 mA**. Uma corrente parasita normal (relógio, alarme, memória do rádio e da central) fica, tipicamente, entre 20 mA e 50 mA.
 
-A bateria é de 60 Ah. Para dar partida com segurança, ela precisa de pelo menos metade da carga, então só se podem gastar uns 30 Ah:
-
-$$
-t = \frac{30\ \text{Ah}}{0{,}080\ \text{A}} = 375\ \text{h} \approx 15\ \text{dias}
-$$
-
-Quinze dias parece muito, mas a bateria de um carro que roda pouco quase nunca está cheia: com 60 % de carga, só sobram uns 6 Ah até o limite, e $6 / 0{,}08 = 75$ h, ou três dias. É o fim de semana.
-
-Para achar o culpado, mantenha o amperímetro ligado e tire um fusível de cada vez: quando a corrente cair, o circuito daquele fusível é o que consome. Nesse caso, era a luz do porta-malas que não apagava.
+<Steps>
+  <Step title="Veja quanto a bateria pode perder">
+    Regra prática: para dar partida com segurança, a bateria precisa de pelo menos metade da carga. Cheia, ela pode perder uns 30 Ah.
+  </Step>
+  <Step title="Calcule o tempo com a bateria cheia">
+    $t = 30\ \text{Ah} / 0{,}080\ \text{A} = 375\ \text{h}$, uns 15 dias. Parece muito.
+  </Step>
+  <Step title="Refaça com a bateria real">
+    A bateria de um carro que roda pouco quase nunca está cheia. Com 60 % de carga (36 Ah), sobram só uns 6 Ah até o limite: $6\ \text{Ah} / 0{,}08\ \text{A} = 75\ \text{h}$, uns três dias. É o fim de semana.
+  </Step>
+  <Step title="Ache o culpado">
+    Mantenha o amperímetro ligado e tire um fusível de cada vez. Quando a corrente cair para a faixa normal, o circuito daquele fusível é o que consome. Nesse caso, era a luz do porta-malas que não apagava.
+  </Step>
+</Steps>
 
 <RealCase title="O alternador que não carregava">
 
@@ -108,7 +118,7 @@ A bateria nova descarregava em uma semana. Com o motor ligado, a tensão nos bor
 
 ## Medindo a bateria e o alternador
 
-Com o multímetro em tensão CC nos bornes da bateria:
+Com o multímetro em tensão CC nos bornes da bateria, compare com estes valores típicos de uma bateria de chumbo-ácido de 12 V:
 
 | Situação | Tensão | O que diz |
 | --- | --- | --- |

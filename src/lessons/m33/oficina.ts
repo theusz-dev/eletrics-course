@@ -33,7 +33,7 @@ export const CHECKS: PlantCheck[] = [
   {
     id: 'manometro-rodando',
     label: 'Manômetro na entrada da turbina, com a turbina rodando',
-    normal: '2,9 bar, firme',
+    normal: '3,0 bar, firme',
   },
   {
     id: 'rotacao',

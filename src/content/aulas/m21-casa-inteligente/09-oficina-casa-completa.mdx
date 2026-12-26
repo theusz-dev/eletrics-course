@@ -49,7 +49,7 @@ Ligue no <Term id="nobreak">nobreak</Term> o que precisa continuar: roteador, mo
 
 ### Exemplo resolvido: o tamanho da bateria
 
-Modem 8 W, roteador 10 W, central 7 W. Queremos 4 h numa bateria de 12 V, com 60 % de aproveitamento.
+**Dados:** modem de 8 W, roteador de 10 W, central de 7 W. Queremos 4 h numa bateria de 12 V, com 60 % de aproveitamento (valor típico).
 
 **1. Energia necessária:** $(8 + 10 + 7)\,\text{W} \times 4\,\text{h} = 100\,\text{Wh}$.
 
@@ -59,7 +59,9 @@ $$
 C = \frac{100\,\text{Wh}}{12\,\text{V} \times 0{,}6} \approx 13{,}9\,\text{Ah}
 $$
 
-Uma bateria de 18 Ah dá folga para o envelhecimento. Câmeras e switch PoE entram na soma se precisarem continuar, e mudam bastante o resultado.
+**3. Conferência:** $13{,}9\,\text{Ah} \times 12\,\text{V} \times 0{,}6 \approx 100\,\text{Wh}$, a energia do passo 1.
+
+Como 13,9 Ah não é um tamanho de prateleira, escolha o próximo acima. Uma bateria de 18 Ah dá folga para o envelhecimento. Câmeras e switch PoE entram na soma se precisarem continuar, e mudam bastante o resultado.
 
 ## Explore: monte e teste
 
@@ -68,16 +70,31 @@ Uma bateria de 18 Ah dá folga para o envelhecimento. Câmeras e switch PoE entr
 1. Antes de marcar nada, quantos testes passam?
 2. Marque as escolhas uma por vez e veja qual teste cada uma resolve.
 3. Que escolha sozinha não custa quase nada e protege contra um invasor?
-4. Há um teste que só passa com duas condições juntas. Qual, e por quê?
+4. O teste "sem energia" passa só com o nobreak. Na vida real, ele depende de mais uma coisa que não está na lista. Qual?
 
-Sem internet, a presença só funciona se a regra morar em casa. Sem energia, o aviso precisa do nobreak **e** de o provedor continuar no ar.
+O que você deve ver:
+
+1. Nenhum: os cinco falham.
+2. Cada escolha resolve um teste. A central local resolve o "sem internet": a presença só funciona se a regra morar em casa. Os interruptores ligados direto resolvem o "central parada".
+3. O broker com senha e sem porta aberta. É só configuração, sem comprar nada.
+4. O provedor. O aviso precisa do nobreak **e** de o equipamento do provedor continuar no ar, e isso não está nas suas mãos.
 
 ## Passo 5: instale por etapas
 
-1. Uma função por vez, testada antes da próxima.
-2. Interruptores e relés com o disjuntor desligado (aula <LinkAula id="m21-casa-inteligente/04-interruptores-e-reles-inteligentes" />).
-3. Alarme e cerca conforme a aula <LinkAula id="m21-casa-inteligente/07-alarme-e-cerca-eletrica" />; a cerca segue a lei e é instalada por profissional.
-4. Cópia de segurança da central depois de cada mudança.
+<Steps>
+<Step title="Uma função por vez">
+Instale e teste cada função antes de começar a próxima. Se algo falhar, você sabe o que mudou.
+</Step>
+<Step title="Relés com o disjuntor desligado">
+Interruptores e relés seguem a aula <LinkAula id="m21-casa-inteligente/04-interruptores-e-reles-inteligentes" />, sempre com o disjuntor desligado e a ausência de tensão testada.
+</Step>
+<Step title="Alarme e cerca por último">
+Siga a aula <LinkAula id="m21-casa-inteligente/07-alarme-e-cerca-eletrica" />. A cerca segue a lei e é instalada por profissional.
+</Step>
+<Step title="Cópia de segurança">
+Faça uma cópia de segurança da central depois de cada mudança.
+</Step>
+</Steps>
 
 ## Passo 6: o teste de fumaça da casa
 
@@ -124,7 +141,7 @@ No primeiro apagão, um morador descobriu que a bateria do nobreak, com cinco an
       type: 'numerica',
       prompt: 'Carga de 20 W por 3 h, bateria de 12 V com 60 % de aproveitamento. Qual capacidade mínima?',
       answer: 8.33,
-      tolerance: 0.2,
+      tolerance: 0.024,
       unit: 'Ah',
       explanation: '60 Wh ÷ (12 V × 0,6) = 8,33 Ah.',
     },
@@ -163,4 +180,4 @@ No primeiro apagão, um morador descobriu que a bateria do nobreak, com cinco an
 - Rede separada, senhas e nada exposto.
 - Teste a casa **sem internet e sem energia** antes que a vida teste por você.
 
-Você chegou ao fim da trilha de casa inteligente e segurança.
+Você chegou ao fim do módulo de casa inteligente e segurança. Antes de comprar o próximo aparelho, volte à lista do passo 1 e pergunte qual requisito ele atende.

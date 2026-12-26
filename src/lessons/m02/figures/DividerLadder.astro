@@ -8,14 +8,14 @@
 const y = (v: number) => 240 - (v / 12) * 200;
 
 const dividers = [
-  { x: 0, r1: '10 kΩ', r2: '10 kΩ', out: 6, title: 'R1 = R2: metade' },
-  { x: 330, r1: '10 kΩ', r2: '20 kΩ', out: 8, title: 'R2 = 2 × R1: dois terços' },
+  { r1: '10 kΩ', r2: '10 kΩ', out: 6, title: 'R1 = R2: metade' },
+  { r1: '10 kΩ', r2: '20 kΩ', out: 8, title: 'R2 = 2 × R1: dois terços' },
 ];
 ---
 
-<svg viewBox="0 0 680 290" width="680" height="290" class="fig" aria-hidden="true">
+<div class="panels">
   {dividers.map((d) => (
-    <g transform={`translate(${d.x} 0)`}>
+    <svg viewBox="0 0 335 290" width="335" height="290" class="fig" aria-hidden="true">
       <text x="150" y="20" class="title">
         {d.title}
       </text>
@@ -78,12 +78,22 @@ const dividers = [
       <text x="270" y={(y(d.out) + y(0)) / 2 + 4} class="small end r2-t">
         {d.out} V em R2
       </text>
-    </g>
+    </svg>
   ))}
-</svg>
+</div>
 
 <style>
+  /* One drawing per divider, so they stack on phones instead of shrinking. */
+  .panels {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 0;
+    width: 100%;
+  }
   .fig {
+    flex: 0 1 335px;
+    height: auto;
     font-family: var(--font-sans);
     fill: none;
     stroke-width: 2.5;

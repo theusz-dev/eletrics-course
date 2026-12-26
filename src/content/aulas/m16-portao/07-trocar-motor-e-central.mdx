@@ -58,7 +58,7 @@ As letras U, V e W não bastam para saber o tipo. A central Rossi para motor com
 
 ### O disjuntor e o terra
 
-Antes de comprar, abra o quadro e procure o <Term id="disjuntor">disjuntor</Term> do portão. O ideal é um circuito só dele, com o disjuntor identificado e um <Term id="dr">DR</Term> protegendo. Os manuais de motor da PPA pedem DR. Os manuais da Rossi e da Garen pedem que a alimentação siga a NBR 5410, a norma brasileira de instalações elétricas de baixa tensão, com disjuntor, um jeito de desligar só o automatizador (o seccionamento) e cabos adequados.
+Antes de comprar, abra o quadro e procure o <Term id="disjuntor">disjuntor</Term> do portão. O ideal é um circuito só dele, com o disjuntor identificado e um <Term id="dr">DR</Term> protegendo. Os manuais de motor da PPA pedem DR. Os manuais da Rossi e da Garen pedem que a alimentação siga a <Term id="nbr-5410">NBR 5410</Term>, a norma brasileira de instalações elétricas de baixa tensão, com disjuntor, um jeito de desligar só o automatizador (o seccionamento) e cabos adequados.
 
 Confira também se há fio de <Term id="aterramento">terra</Term> chegando à central e indo até a carcaça do motor. Sem disjuntor próprio, sem terra ou com cabos ressecados, a troca do motor fica para depois: primeiro um eletricista habilitado acerta a instalação.
 
@@ -87,7 +87,7 @@ O segundo teste na tomada é o que mais se pula, e pega o erro mais traiçoeiro:
 Algumas centrais têm bateria ou nobreak próprio para funcionar na falta de energia. Com eles, a placa continua energizada mesmo com o disjuntor desligado. Desconecte a bateria também, depois do disjuntor.
 </Callout>
 
-A NR-10, a norma regulamentadora de segurança em instalações e serviços em eletricidade, organiza essas mesmas ideias para quem trabalha com eletricidade por profissão: desligar, impedir que religuem, confirmar a ausência de tensão e sinalizar. O manual dos motores deslizantes da Intelbras cita a NR-10 junto com a NR-35, a de trabalho em altura. Em casa valem as mesmas ideias, e mais três: nunca trabalhar sozinho, nunca com chuva sobre a central, e chamar um eletricista habilitado quando faltar segurança.
+A <Term id="nr-10">NR-10</Term>, a norma regulamentadora de segurança em instalações e serviços em eletricidade, organiza essas mesmas ideias para quem trabalha com eletricidade por profissão: desligar, impedir que religuem, confirmar a ausência de tensão e sinalizar. O manual dos motores deslizantes da Intelbras cita a NR-10 junto com a NR-35, a de trabalho em altura. Em casa valem as mesmas ideias, e mais três: nunca trabalhar sozinho, nunca com chuva sobre a central, e chamar um eletricista habilitado quando faltar segurança.
 
 ## Fotografe e etiquete antes de soltar
 
@@ -113,7 +113,7 @@ $$
 V(t) = V_0 \cdot e^{-t/\tau}, \qquad \tau = R \cdot C
 $$
 
-Aqui $V(t)$ é a tensão no capacitor (em volts) depois de $t$ segundos, $V_0$ é a tensão no início da descarga, $R$ é a resistência do resistor (em ohms), $C$ é a capacitância (em farads) e $\tau$ (a letra grega "tau") é a constante de tempo, em segundos. A cada $\tau$, a tensão cai para cerca de 37 % do que era. A corrente no primeiro instante é $I_0 = V_0 / R$, e a energia guardada é $E = \tfrac{1}{2} C V_0^2$, em joules.
+Aqui $V(t)$ é a tensão no capacitor (em volts) depois de $t$ segundos, $V_0$ é a tensão no início da descarga, $R$ é a resistência do resistor (em ohms), $C$ é a capacitância (em farads) e $\tau$ (a letra grega "tau") é a <Term id="constante-de-tempo">constante de tempo</Term>, em segundos. A cada $\tau$, a tensão cai para cerca de 37 % do que era. A corrente no primeiro instante é $I_0 = V_0 / R$, e a energia guardada é $E = \tfrac{1}{2} C V_0^2$, em joules.
 
 ### Explore: descarregue o capacitor
 
@@ -132,7 +132,7 @@ Um motor de 127 V usa um capacitor de 40 µF, que ficou carregado com 180 V. Voc
 5. **Tempo até 5 V.** $t = \tau \cdot \ln(V_0 / 5\,\text{V}) = 0{,}4 \cdot \ln 36 \approx 0{,}4 \cdot 3{,}58 \approx 1{,}4\,\text{s}$.
 6. **Energia.** $E = \tfrac{1}{2} \cdot 0{,}000040 \cdot 180^2 \approx 0{,}65\,\text{J}$.
 
-Na simulação, a tensão passa de 5 V para baixo um pouco depois de 1 s e chega perto de 1,2 V em 2 s. Na prática, segure o resistor encostado por alguns segundos e meça de novo antes de tocar. A energia é pequena, mas um choque de 180 V faz você puxar a mão com força, e é aí que a pessoa se corta na carcaça ou cai da escada.
+Na simulação, a tensão passa de 5 V para baixo perto de 1,4 s depois de fechar a chave e chega a cerca de 1,2 V em 2 s. Na prática, segure o resistor encostado por alguns segundos e meça de novo antes de tocar. A energia é pequena, mas um choque de 180 V faz você puxar a mão com força, e é aí que a pessoa se corta na carcaça ou cai da escada.
 
 <DeepDive title="E num motor de 220 V?">
 O pico de 220 V é $220 \cdot \sqrt{2} \approx 311\,\text{V}$. Com um capacitor típico de 15 µF e o mesmo resistor de 10 kΩ, $\tau = 10.000 \cdot 0{,}000015 = 0{,}15\,\text{s}$ e a tensão fica abaixo de 5 V em $0{,}15 \cdot \ln(311/5) \approx 0{,}6\,\text{s}$.
@@ -152,12 +152,26 @@ A montagem é o caminho inverso, com uma regra que vale para qualquer equipament
 
 <PlacaCD1 destaque={['rede', 'motor']} caption="Figura 1. O lado da rede da central CD-1: F, N e terra recebem a alimentação; COM, ABRE e FECHA recebem os fios do motor; os dois CAP recebem o capacitor. Na montagem, o terra é ligado primeiro, e F e N por último." />
 
-1. **Terra.** O fio de terra vai à carcaça do motor e ao borne ⏚ da central. A partir daí, qualquer fio que encoste numa parte metálica encontra o caminho de proteção.
-2. **Motor.** O fio comum vai ao borne COM, e as duas pontas dos enrolamentos vão aos bornes ABRE e FECHA.
-3. **Capacitor.** Os dois fios do capacitor vão aos bornes CAP. Ele não tem polaridade. Use o valor em µF e a tensão em VCA pedidos na etiqueta do motor.
-4. **Baixa tensão.** Conector do fim de curso (FCA, GND, FCF), fotocélula (+12V, GND, FOTO) e botoeira (BOT, GND), com os fios longe dos fios da rede.
-5. **Revisão.** Confira cada fio contra as fotos, as etiquetas e o manual.
-6. **Rede.** Só agora, com o disjuntor ainda desligado, ligue a fase em F e o neutro (ou a segunda fase) em N.
+<Steps>
+  <Step title="Terra">
+    O fio de terra vai à carcaça do motor e ao borne ⏚ da central. A partir daí, qualquer fio que encoste numa parte metálica encontra o caminho de proteção.
+  </Step>
+  <Step title="Motor">
+    O fio comum vai ao borne COM, e as duas pontas dos enrolamentos vão aos bornes ABRE e FECHA.
+  </Step>
+  <Step title="Capacitor">
+    Os dois fios do capacitor vão aos bornes CAP. Ele não tem polaridade. Use o valor em µF e a tensão em VCA pedidos na etiqueta do motor.
+  </Step>
+  <Step title="Baixa tensão">
+    Conector do fim de curso (FCA, GND, FCF), fotocélula (+12V, GND, FOTO) e botoeira (BOT, GND), com os fios longe dos fios da rede.
+  </Step>
+  <Step title="Revisão">
+    Confira cada fio contra as fotos, as etiquetas e o manual.
+  </Step>
+  <Step title="Rede, por último">
+    Só agora, com o disjuntor ainda desligado, ligue a fase em F e o neutro (ou a segunda fase) em N.
+  </Step>
+</Steps>
 
 Por que a rede por último? Enquanto F e N estão soltos e isolados, a central não tem como receber energia, mesmo que alguém religue o disjuntor por engano. Você monta tudo com uma segunda barreira além do disjuntor desligado.
 

@@ -55,13 +55,24 @@ O <Term id="sincronoscopio">sincronoscópio</Term> tem um ponteiro que mostra o 
 
 O jeito antigo, ainda usado em geradores pequenos, são as **lâmpadas de sincronismo**: uma lâmpada (ou duas em série, para aguentar a tensão) ligada sobre cada polo do disjuntor aberto. Ela acende com $\Delta V$: pisca no ritmo da diferença de frequência e apaga quando as tensões estão em fase. O operador fecha no meio do apagado.
 
-A regra prática: deixe o gerador um pouco mais **rápido** que a rede, para o ponteiro girar devagar no sentido horário. Assim, logo depois do fechamento, o gerador já entrega um pouco de potência, em vez de puxar da rede e funcionar como motor. E feche um pouco antes do topo, porque o disjuntor leva alguns centésimos de segundo para fechar os contatos.
+## Sincronização manual, passo a passo
+
+<Steps>
+  <Step title="Conferir a sequência de fases">Uma vez, na montagem ou depois de qualquer mexida nos cabos, com um indicador de sequência de fases.</Step>
+  <Step title="Levar o gerador perto da rotação síncrona">Abra a turbina devagar até a frequência chegar perto de 60 Hz.</Step>
+  <Step title="Igualar a tensão">Ajuste a corrente de campo até a tensão do gerador ficar igual à da rede.</Step>
+  <Step title="Deixar o gerador um pouco mais rápido">O ponteiro deve girar devagar no sentido horário. Assim, logo depois do fechamento, o gerador já entrega um pouco de potência, em vez de puxar da rede e funcionar como motor.</Step>
+  <Step title="Fechar um pouco antes do topo">O disjuntor leva alguns centésimos de segundo para fechar os contatos. Feche um pouco antes de o ponteiro chegar ao topo, para os contatos se tocarem com as tensões em fase.</Step>
+</Steps>
 
 ## Explore: feche o disjuntor na hora certa
 
 <Sincronoscopio client:visible />
 
-Tente fechar logo de cara e veja o que acontece. Depois iguale a tensão em 100 %, baixe a frequência até o ponteiro girar devagar, uma volta a cada 10 s ou mais, e feche quando ele passar pela faixa verde.
+1. Feche o disjuntor logo de cara e veja a corrente.
+2. Iguale a tensão em 100 %.
+3. Baixe a frequência até o ponteiro girar devagar, uma volta a cada 10 s ou mais.
+4. Feche quando o ponteiro passar pela faixa verde. Desta vez, o que o resultado diz?
 
 **O que você deve ter visto.** Com o ponteiro longe do topo, a corrente salta para várias vezes a nominal: com 150°, perto de 7,5 vezes. Com 60,25 Hz o ponteiro dá uma volta em 4 s e é difícil acertar, e mesmo acertando o escorregamento passa do limite. Com 60,05 Hz, ele leva 20 s por volta e dá tempo de fechar dentro dos limites típicos: menos de 10° de diferença, menos de 0,1 Hz e menos de 5 % de tensão. A lâmpada sobre o disjuntor apaga exatamente quando o ponteiro passa pelo topo.
 
@@ -98,9 +109,9 @@ Numa pequena central hidrelétrica, depois da troca de um painel, o gerador foi 
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um gerador está a 60,2 Hz e a rede a 60,0 Hz. Quantos segundos o ponteiro do sincronoscópio leva para dar uma volta?", answer: 5, tolerance: 0.05, unit: "s", explanation: "Uma volta a cada 1/Δf = 1/0,2 = 5 s." },
+    { type: 'numerica', prompt: "Um gerador está a 60,2 Hz e a rede a 60,0 Hz. Quantos segundos o ponteiro do sincronoscópio leva para dar uma volta?", answer: 5, tolerance: 0.02, unit: "s", explanation: "Uma volta a cada 1/Δf = 1/0,2 = 5 s." },
     { type: 'numerica', prompt: "Gerador e rede com a mesma tensão (1 pu), defasados 60°. Qual é a tensão sobre o disjuntor aberto, em pu?", answer: 1, tolerance: 0.01, unit: "pu", explanation: "2 × sen(30°) = 1 pu: a própria tensão." },
-    { type: 'numerica', prompt: "Com X″d = 0,25 pu, qual é a corrente de um fechamento a 180°, em vezes a nominal?", answer: 8, tolerance: 0.1, explanation: "ΔV = 2 pu; 2/0,25 = 8 vezes a nominal." },
+    { type: 'numerica', prompt: "Com X″d = 0,25 pu, qual é a corrente de um fechamento a 180°, em vezes a nominal?", answer: 8, tolerance: 0.02, explanation: "ΔV = 2 pu; 2/0,25 = 8 vezes a nominal." },
     { type: 'multipla', prompt: "Por que se deixa o gerador um pouco mais rápido que a rede antes de fechar?", options: [
       { text: "Para ele já entregar potência logo depois do fechamento, sem virar motor", correct: true, feedback: "E o ponteiro gira devagar no sentido horário." },
       { text: "Para compensar a perda no transformador", feedback: "O motivo é o sentido da potência logo após o fechamento." },

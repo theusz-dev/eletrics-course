@@ -39,7 +39,10 @@ em que $P$ é a potência média e $\omega = 2\pi \cdot 60$ rad/s.
 Com três fases equilibradas, cada uma pulsa do mesmo jeito, mas atrasada de 120° da anterior. Somando as três:
 
 $$
-\text{sen}^2(\omega t) + \text{sen}^2(\omega t - 120°) + \text{sen}^2(\omega t - 240°) = \frac{3}{2}
+\begin{aligned}
+&\text{sen}^2(\omega t) + \text{sen}^2(\omega t - 120°) \\
+&+ \text{sen}^2(\omega t - 240°) = \frac{3}{2}
+\end{aligned}
 $$
 
 A soma é **constante**. A energia chega num fluxo liso, sem trancos.
@@ -59,7 +62,7 @@ Isso importa na ponta de cada máquina. Um gerador de usina tem um eixo de dezen
 Compare sistemas para levar a mesma potência, pela mesma distância, com a mesma perda e a mesma tensão entre os fios. O que muda é quanto alumínio vai nos cabos.
 
 - **Monofásico, 2 fios.** A corrente é $I = P/V$ e passa pelos dois fios, ida e volta.
-- **Trifásico, 3 fios.** A corrente em cada fio é $I = P/(\sqrt{3}\,V)$, quase metade. São três fios, mas cada um pode ter **metade** da seção do monofásico para a mesma perda total.
+- **Trifásico, 3 fios.** A corrente em cada fio é $I = P/(\sqrt{3}\,V)$, pouco mais da metade (0,58 vez). São três fios, mas cada um pode ter **metade** da seção do monofásico para a mesma perda total.
 
 Fazendo as contas (a lista abaixo do gráfico mostra o resultado), o trifásico com três fios usa **75 %** do metal do monofásico. Com o neutro inteiro junto, voltaria a 100 %, e é por isso que a transmissão não leva neutro: com a carga equilibrada, ele não teria corrente nenhuma para carregar.
 
@@ -81,29 +84,36 @@ Quando a repartição fica ruim (um condomínio novo inteiro numa fase só, por 
 
 - A fase mais carregada esquenta o cabo e o transformador antes das outras.
 - A tensão dessa fase cai mais, e as casas nela recebem menos.
-- O neutro passa a carregar a diferença, e um neutro fraco ou mal conectado vira risco de neutro rompido (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />).
+- O neutro passa a carregar a diferença, e um neutro fraco ou mal conectado vira risco de <Term id="neutro-rompido">neutro rompido</Term> (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />).
 
 Nas linhas longas de transmissão existe um desequilíbrio mais sutil: as três fases não ficam na mesma posição na torre, e cada uma "enxerga" as outras e o chão de um jeito. Por isso as fases trocam de posição algumas vezes ao longo da linha, nas **torres de transposição**, para que no total as três fiquem iguais.
 
 ## Exemplo resolvido: o cabo de uma fábrica
 
-Uma fábrica recebe 600 kW de uma subestação a 2 km. A distribuidora compara duas opções em 13,8 kV, com a mesma perda: um ramal monofásico de dois fios ou um trifásico de três fios.
+**Dados:** uma fábrica recebe 600 kW de uma subestação a 2 km. A distribuidora compara duas opções em 13,8 kV, com a mesma perda: um ramal monofásico de dois fios ou um trifásico de três fios.
 
 **1. As correntes.**
 
 $$
-I_{\text{mono}} = \frac{600.000}{13.800} \approx 43{,}5\,\text{A} \qquad I_{\text{tri}} = \frac{600.000}{1{,}732 \cdot 13.800} \approx 25{,}1\,\text{A}
+I_{\text{mono}} = \frac{600.000}{13.800} \approx 43{,}5\,\text{A}
 $$
 
-**2. A seção para a mesma perda.** A perda no monofásico é $2\,R_1\,I_{\text{mono}}^2$; no trifásico, $3\,R_3\,I_{\text{tri}}^2$. Igualando:
+$$
+I_{\text{tri}} = \frac{600.000}{1{,}732 \cdot 13.800} \approx 25{,}1\,\text{A}
+$$
+
+**2. A seção para a mesma perda.** A perda no monofásico é $2\,R_1\,I_{\text{mono}}^2$; no trifásico, $3\,R_3\,I_{\text{tri}}^2$. Como $I_{\text{tri}} = I_{\text{mono}}/\sqrt{3}$, o quadrado dela é $I_{\text{mono}}^2/3$. Igualando:
 
 $$
-3\,R_3 \cdot \frac{I_{\text{mono}}^2}{3} = 2\,R_1\,I_{\text{mono}}^2 \quad\Rightarrow\quad R_3 = 2\,R_1
+\begin{aligned}
+3\,R_3 \cdot \frac{I_{\text{mono}}^2}{3} &= 2\,R_1\,I_{\text{mono}}^2 \\
+R_3 &= 2\,R_1
+\end{aligned}
 $$
 
 Cada fio do trifásico pode ter o **dobro** da resistência, ou seja, **metade** da seção.
 
-**3. O metal.** Se o monofásico precisasse de dois fios de 50 mm² (100 mm² no total), o trifásico precisaria de três de 25 mm² (75 mm²): 75 % do metal. Além disso, a fábrica ganha o que mais quer: motores trifásicos, mais simples e baratos.
+**3. O metal.** Se o monofásico precisasse de dois fios de 50 mm² (100 mm² no total), o trifásico precisaria de três de 25 mm² (75 mm²): 75 % do metal. **Conferência:** é o mesmo 75 % da lista abaixo do gráfico do simulador. Além disso, a fábrica ganha o que mais quer: motores trifásicos, mais simples e baratos.
 
 <RealCase title="A casa que só tem uma fase forte">
 
@@ -126,7 +136,7 @@ Num loteamento novo, as casas iam sendo ligadas uma a uma, e quem fazia as liga�
       { text: "Porque cada fase tem tensão contínua", feedback: "As três fases são alternadas." },
       { text: "Porque o neutro absorve os pulsos", feedback: "Com carga equilibrada, o neutro nem tem corrente." },
     ] },
-    { type: 'numerica', prompt: "Um sistema monofásico de dois fios precisa de 200 mm² de alumínio no total. Quanto precisaria um trifásico de três fios, para a mesma potência, perda e tensão entre fios?", answer: 150, tolerance: 1, unit: "mm²", explanation: "O trifásico de três fios usa 75 % do metal: 0,75 × 200 = 150 mm²." },
+    { type: 'numerica', prompt: "Um sistema monofásico de dois fios precisa de 200 mm² de alumínio no total. Quanto precisaria um trifásico de três fios, para a mesma potência, perda e tensão entre fios?", answer: 150, tolerance: 0.02, unit: "mm²", explanation: "O trifásico de três fios usa 75 % do metal: 0,75 × 200 = 150 mm²." },
     { type: 'numerica', prompt: "A rede primária tem 13,8 kV entre fases. Qual é a tensão de cada fase em relação à terra, num sistema em estrela?", answer: 7.97, tolerance: 0.02, unit: "kV", explanation: "13,8 / 1,732 ≈ 7,97 kV." },
     { type: 'multipla', prompt: "Onde nasce o neutro da sua casa?", options: [
       { text: "No gerador da usina, e vem pela linha de transmissão", feedback: "A transmissão só leva as três fases." },

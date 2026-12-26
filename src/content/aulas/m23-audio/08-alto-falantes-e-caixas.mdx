@@ -16,18 +16,24 @@ tags: [áudio, alto-falante, impedância, potência, série, paralelo, caixa ac�
 seguranca: baixa-tensao
 ---
 
-Você quer pôr mais uma caixa na varanda e emenda os fios nos mesmos bornes. O som sai, o amplificador esquenta e, na festa, desliga. A conta que faltou é curta.
+Você quer pôr mais uma caixa na varanda e emenda os fios nos mesmos bornes. O som sai, o amplificador esquenta e, na festa, desliga. A conta que faltou é curta, e esta aula mostra qual é.
 
 ## Por dentro
 
 <Model3D part="loudspeaker" annotations caption="Use o corte para ver a bobina no vão do ímã. Ligue “Tocando” para ver o conjunto móvel vibrar (exagerado e em câmera lenta)." />
 
-A bobina presa ao cone fica no campo do ímã. A corrente alternada empurra para um lado e para o outro. A suspensão de borracha e a "aranha" seguram o cone no centro.
+Gire o modelo e procure três partes: o ímã atrás, a bobina no vão dele e a "aranha", o anel ondulado de tecido logo atrás do cone. A vista explodida separa as peças e dá nome a cada uma.
 
-## Os dois números
+A bobina presa ao cone fica no campo do ímã. A corrente alternada empurra a bobina para um lado e para o outro, e o cone vai junto. A suspensão de borracha (na borda) e a aranha seguram o cone no centro e o puxam de volta.
 
-- **Impedância nominal** (4 Ω, 8 Ω, 16 Ω): quanto ele se opõe à corrente, em média, na faixa de uso. Veja <Term id="impedancia">impedância</Term>.
-- **Potência nominal** (em watts): quanto a bobina aguenta continuamente sem queimar. Não diz o quanto ele toca alto. Isso é a **sensibilidade**, em dB a 1 W e 1 m.
+## Os números da etiqueta
+
+Atrás do ímã costuma haver uma etiqueta com dois números:
+
+- **Impedância nominal** (4 Ω, 8 Ω, 16 Ω): quanto ele se opõe à corrente, em média, na faixa de uso. É a <Term id="impedancia">impedância</Term> que o amplificador vai "ver".
+- **Potência nominal** (em watts): quanto a bobina aguenta continuamente sem queimar.
+
+A potência não diz o quanto ele toca alto. Isso é a **sensibilidade**, em dB SPL medidos a 1 m com 1 W. Um alto-falante de 90 dB toca tão alto com 1 W quanto um de 87 dB com 2 W: cada 3 dB de sensibilidade valem o dobro da potência do amplificador.
 
 ## A impedância muda com a frequência
 
@@ -41,7 +47,7 @@ O gerador e o resistor de 1 kΩ mantêm a corrente quase fixa, então a curva ac
 2. Onde fica o ponto mais baixo?
 3. Por que a curva volta a subir nos agudos?
 
-O pico é a <Term id="ressonancia">ressonância</Term>, em 90 Hz: o cone se move com facilidade e o movimento gera uma tensão que se opõe à fonte. No meio da faixa a impedância fica perto do valor nominal, e nos agudos a indutância da bobina pesa.
+O que você deve encontrar: o pico é a <Term id="ressonancia">ressonância</Term>, em 90 Hz: o cone se move com facilidade e o movimento gera uma tensão que se opõe à fonte. No meio da faixa a impedância fica perto do valor nominal, e nos agudos a indutância da bobina pesa.
 
 ## Série e paralelo
 
@@ -55,15 +61,17 @@ em que $Z_1$ e $Z_2$ são as impedâncias. Dois de 8 Ω dão 16 Ω em série e 4
 
 <Simulation circuit="m23/associacao-de-alto-falantes" instruments={[{ kind: 'osciloscopio', series: ['VOUT', 'IOUT'] }]} />
 
-Aperte o play e abra a "Tabela de valores".
+Aperte o play e abra a "Tabela de valores". A chave "Sem o alto-falante B" começa ligada: B fica em curto, e só A toca.
 
 1. Só com A, anote corrente e potência.
-2. Abra S1 (B entra em série). O que acontece com a potência total?
-3. Feche S1 e ligue S2 (C em paralelo). Quanta corrente o amplificador fornece agora?
+2. Desligue "Sem o alto-falante B": B entra em série com A. O que acontece com a potência total?
+3. Religue essa chave e ligue "Ligar C em paralelo". Quanta corrente o amplificador fornece agora?
 
-## Exemplo resolvido
+O que você deve encontrar: em série, a impedância dobra para 16 Ω, a corrente cai à metade e a potência total também, dividida entre os dois. Em paralelo, a impedância cai para 4 Ω e o amplificador passa a fornecer o dobro da corrente. O exemplo a seguir faz essas contas.
 
-O amplificador entrega 3 V de pico, ou $3/\sqrt{2} = 2{,}12\,\text{V}$ eficazes.
+## Exemplo resolvido: série ou paralelo
+
+Dados: o amplificador da simulação entrega 3 V de pico (0,5 V de entrada com ganho 6), ou $3/\sqrt{2} = 2{,}12\,\text{V}$ eficazes. Os alto-falantes são de 8 Ω. Use $P = V^2/Z$.
 
 | Ligação | Impedância | Potência total |
 |---|---|---|
@@ -71,15 +79,20 @@ O amplificador entrega 3 V de pico, ou $3/\sqrt{2} = 2{,}12\,\text{V}$ eficazes.
 | Dois em série | 16 Ω | 0,28 W |
 | Dois em paralelo | 4 Ω | 1,13 W |
 
-No simulador o paralelo dá um pouco menos, perto de 1,06 W, porque a saída do amplificador perde alguns centésimos de volt quando fornece mais corrente. Ainda assim, em paralelo sai quase o dobro da potência porque sai quase o dobro da corrente. Um amplificador que só aceita 8 Ω não está preparado para isso.
+**Conferindo.** No simulador o paralelo dá um pouco menos, perto de 1,06 W, porque a saída do amplificador perde alguns centésimos de volt quando fornece mais corrente. Ainda assim, em paralelo sai quase o dobro da potência porque sai quase o dobro da corrente. Um amplificador que só aceita 8 Ω não está preparado para isso.
 
 ## A caixa e o divisor
 
 Com o alto-falante solto, o ar da frente do cone contorna a borda e anula o de trás, e os graves somem. A **caixa** separa os dois lados. Uma caixa fechada pequena eleva a ressonância e perde graves; uma maior desce mais. Caixas com duto aproveitam a onda de trás numa faixa estreita. As medidas certas dependem dos parâmetros do alto-falante, que o fabricante informa.
 
-Com dois ou três alto-falantes, um <Term id="divisor-de-frequencias">divisor de frequências</Term> dá a cada um a sua faixa:
+Com dois ou três alto-falantes, um <Term id="divisor-de-frequencias">divisor de frequências</Term> dá a cada um a sua faixa: uma bobina em série manda os graves ao woofer (o alto-falante grande) e um capacitor em série manda os agudos ao tweeter (o pequeno).
 
 <Simulation circuit="m06/divisor-frequencias" />
+
+1. Ache no gráfico onde as duas curvas se cruzam.
+2. Ligue "Tweeter ligado direto (sem o capacitor)". O que o tweeter passa a receber?
+
+O que você deve encontrar: as curvas se cruzam perto de 2,8 kHz, onde cada alto-falante recebe cerca de 71 % da tensão. Sem o capacitor, o tweeter recebe os graves com força total. Um tweeter de verdade não aguenta isso: o cone pequeno passa do curso e a bobina esquenta.
 
 <RealCase title="Som ambiente em vários cômodos">
 Em lojas e áreas comuns, muitas caixas num só amplificador somariam uma impedância impossível. A solução é a **linha de 70 V**: cada caixa tem um transformador, e todas ficam em paralelo numa tensão mais alta, com pouca corrente. Em casa, um seletor de caixas com proteção de impedância faz o papel.
@@ -121,6 +134,14 @@ Em lojas e áreas comuns, muitas caixas num só amplificador somariam uma imped�
         { text: 'Bobina em curto', feedback: 'Curto daria quase zero.' },
         { text: 'Bobina aberta', feedback: 'Aberta, o multímetro marcaria circuito aberto.' },
       ],
+    },
+    {
+      type: 'numerica',
+      prompt: 'Dois alto-falantes de 8 Ω ligados em série. Qual a impedância total?',
+      answer: 16,
+      tolerance: 0.01,
+      unit: 'Ω',
+      explanation: 'Em série as impedâncias se somam: 8 + 8 = 16 Ω. A corrente cai à metade.',
     },
     {
       type: 'vf',

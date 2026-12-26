@@ -53,7 +53,7 @@ O secundário tem 36 vezes mais espiras que o primário, e a corrente nele é 36
 
 ### Triângulo e estrela
 
-Os enrolamentos trifásicos podem ser ligados de dois jeitos (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />): em **triângulo**, cada bobina entre duas fases, sem neutro; ou em **estrela**, as três bobinas juntas num ponto, que vira o neutro. O transformador da subestação de distribuição e o do poste costumam ter o primário em triângulo e o secundário em estrela com o neutro aterrado. É do secundário em estrela que nasce o neutro da sua casa.
+Os enrolamentos trifásicos podem ser ligados de dois jeitos (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />): em <Term id="ligacao-triangulo">triângulo</Term>, cada bobina entre duas fases, sem neutro; ou em <Term id="ligacao-estrela">estrela</Term>, as três bobinas juntas num ponto, que vira o <Term id="neutro">neutro</Term>. O transformador da subestação de distribuição e o do poste costumam ter o primário em triângulo e o secundário em estrela com o neutro aterrado. É do secundário em estrela que nasce o neutro da sua casa.
 
 ## As perdas: no ferro e no cobre
 
@@ -69,10 +69,13 @@ Para o transformador de 25 MVA da simulação (valores típicos): 18 kW no ferro
 O transformador não é perfeito: as bobinas têm resistência e, principalmente, deixam um pouco do fluxo "escapar" (a reatância de dispersão). Juntas, elas formam a **impedância** do transformador, de 10 % típicos num transformador de subestação. Na prática:
 
 $$
-V_{\text{saída}} \approx V_{\text{entrada}} \cdot \text{relação} - \text{carga} \cdot (R\cos\varphi + X\,\text{sen}\,\varphi)
+\begin{aligned}
+V_{\text{saída}} \approx\ & V_{\text{entrada}} \cdot \text{relação} \\
+& - \text{carga} \cdot (R\cos\varphi + X\,\text{sen}\,\varphi)
+\end{aligned}
 $$
 
-Quanto mais carga, mais a tensão de saída cai. E no horário de pico a tensão do lado de 138 kV também afunda um pouco, porque a região inteira está carregada. Sem correção, a barra de 13,8 kV ficaria baixa justamente quando todo mundo está em casa.
+com $R$ e $X$ a resistência e a reatância do transformador e $\varphi$ o ângulo do fator de potência da carga. Quanto mais carga, mais a tensão de saída cai. E no horário de pico a tensão do lado de 138 kV também afunda um pouco, porque a região inteira está carregada. Sem correção, a barra de 13,8 kV ficaria baixa justamente quando todo mundo está em casa.
 
 ## O comutador de taps sob carga
 
@@ -90,7 +93,7 @@ Comece com o regulador desligado e o tap em zero. Ande com a hora do dia de 0 h 
 
 ## Exemplo resolvido: o rendimento na carga nominal
 
-O transformador de 25 MVA alimenta a carga nominal com fator de potência 0,92. Qual é o rendimento?
+**Dados:** o transformador de 25 MVA alimenta a carga nominal com fator de potência 0,92; perdas de 18 kW no ferro e 120 kW no cobre. Qual é o rendimento?
 
 **1. A potência entregue.**
 
@@ -106,7 +109,7 @@ $$
 \eta = \frac{23.000}{23.000 + 138} \approx 99{,}4\,\%
 $$
 
-Um rendimento altíssimo, mas os 138 kW perdidos são o calor de uns 25 chuveiros ligados ao mesmo tempo, o tempo todo: é por isso que o transformador precisa de óleo e de radiadores.
+**Conferência:** $138/23.138 \approx 0{,}6\,\%$ de perda, ou seja, 99,4 % de rendimento. Um rendimento altíssimo, mas os 138 kW perdidos são o calor de uns 25 chuveiros ligados ao mesmo tempo, o tempo todo: é por isso que o transformador precisa de óleo e de radiadores.
 
 <RealCase title="O estalo do comutador">
 
@@ -126,7 +129,7 @@ Quem trabalha numa subestação de distribuição conhece o barulho: um motor gi
 <Quiz
   questions={[
     { type: 'numerica', prompt: "Um transformador abaixa de 138 kV para 13,8 kV. Qual é a relação de espiras entre o primário e o secundário?", answer: 10, tolerance: 0.01, explanation: "138 / 13,8 = 10." },
-    { type: 'numerica', prompt: "Um transformador tem 120 kW de perdas no cobre na carga nominal. Quanto perde no cobre com metade da carga?", answer: 30, tolerance: 0.5, unit: "kW", explanation: "As perdas no cobre caem com o quadrado da carga: 120 × 0,5² = 30 kW." },
+    { type: 'numerica', prompt: "Um transformador tem 120 kW de perdas no cobre na carga nominal. Quanto perde no cobre com metade da carga?", answer: 30, tolerance: 0.02, unit: "kW", explanation: "As perdas no cobre caem com o quadrado da carga: 120 × 0,5² = 30 kW." },
     { type: 'multipla', prompt: "Qual perda existe mesmo com o transformador sem nenhuma carga?", options: [
       { text: "A perda no ferro", correct: true, feedback: "O núcleo é magnetizado o tempo todo." },
       { text: "A perda no cobre", feedback: "Sem carga, quase não passa corrente nas bobinas." },

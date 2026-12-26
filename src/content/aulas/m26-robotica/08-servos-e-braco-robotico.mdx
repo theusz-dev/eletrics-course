@@ -36,9 +36,9 @@ O servo recebe um pulso a cada 20 ms (50 vezes por segundo). A **largura** do pu
 
 No Arduino, a biblioteca `Servo` gera os pulsos: `servo.write(90)` manda o servo para o meio.
 
-## De onde o braço quer ir para os ângulos
+## Do ponto aos ângulos
 
-O programa não pensa "ombro a 63°, cotovelo a −84°"; ele quer **pôr a garra num ponto**. A conta que transforma o ponto em ângulos é a **cinemática inversa**. Num braço de duas juntas no plano, com braço $L_1$ e antebraço $L_2$, o ângulo do cotovelo sai da lei dos cossenos:
+O programa não pensa "ombro a 63°, cotovelo a −84°". Ele quer **pôr a garra num ponto**. A conta que transforma o ponto em ângulos é a **cinemática inversa**. Num braço de duas juntas no plano, com braço $L_1$ e antebraço $L_2$, o ângulo do cotovelo sai da lei dos cossenos:
 
 $$
 \cos\theta_2 = \frac{x^2 + y^2 - L_1^2 - L_2^2}{2 \cdot L_1 \cdot L_2}
@@ -48,13 +48,13 @@ em que $\theta_2$ é o ângulo do cotovelo, $x$ e $y$ as coordenadas do ponto a 
 
 ## Torque: o braço esticado pesa mais
 
-O peso na garra puxa para baixo, e o servo do ombro precisa segurar esse peso a uma certa distância **na horizontal**:
+O peso na garra puxa para baixo, e o servo do ombro precisa segurar esse peso a uma certa distância **na horizontal**. Esse esforço de giro é o <Term id="torque">torque</Term>:
 
 $$
 T = m \cdot d
 $$
 
-em que $T$ é o torque em kg·cm (a unidade das etiquetas de servo), $m$ a massa em kg e $d$ a distância horizontal do eixo do servo até a massa, em cm. O próprio braço e o servo do cotovelo também pesam e entram na conta. Por isso o braço esticado é o pior caso: a mesma pilha, mais longe, pesa mais para o ombro.
+em que $T$ é o torque em kg·cm (a unidade das etiquetas de servo; a rigor, kgf·cm, e 1 kgf·cm ≈ 0,1 N·m), $m$ a massa em kg e $d$ a distância horizontal do eixo do servo até a massa, em cm. O próprio braço e o servo do cotovelo também pesam e entram na conta. Por isso o braço esticado é o pior caso: a mesma pilha, mais longe, pesa mais para o ombro.
 
 ## Explore: o braço de dois servos
 
@@ -65,7 +65,12 @@ em que $T$ é o torque em kg·cm (a unidade das etiquetas de servo), $m$ a massa
 3. Ainda esticado, suba o peso para 100 g. Depois troque para o servo médio.
 4. Tente um ponto a 20 cm à frente e 5 cm de altura.
 
-No passo 1, o ombro segura uns 0,85 kg·cm, folgado para o servo de 1,5 kg·cm. Esticado, sobe para uns 1,3 kg·cm. Com 100 g esticado são uns 2,1 kg·cm: o servo pequeno cede, e só o médio segura. No passo 4, o ponto está fora do alcance: o braço tem 18 cm.
+O que você deve ver:
+
+- **Passo 1:** o ombro segura uns 0,85 kg·cm, folgado para o servo pequeno, de 1,5 kg·cm.
+- **Passo 2:** quase esticado, sobe para uns 1,3 kg·cm. A mesma carga, mais longe.
+- **Passo 3:** com 100 g esticado são uns 2,1 kg·cm. O servo pequeno cede, e só o médio segura.
+- **Passo 4:** o ponto está fora do alcance, porque braço e antebraço somam 18 cm.
 
 ## Exemplo resolvido
 
@@ -78,6 +83,8 @@ Um braço precisa levar um sensor de 80 g a 15 cm na horizontal do ombro. O bra�
 **Passo 3: o total.** $1{,}2 + 0{,}24 = 1{,}44\,\text{kg·cm}$, quase o limite do servo pequeno de 1,5 kg·cm.
 
 **Passo 4: a folga.** O movimento acelera o braço e pede mais torque que segurar parado, e a etiqueta costuma ser otimista. Com uma folga de duas vezes, escolha um servo de pelo menos 3 kg·cm.
+
+**Conferência:** a parcela maior é a do sensor, longe do ombro. Se ele ficasse a 8 cm em vez de 15 cm, o total cairia para $0{,}64 + 0{,}24 = 0{,}88\,\text{kg·cm}$.
 
 <DeepDive title="Por que o servo treme e esquenta">
 Quando o peso é maior que o torque, o servo não chega ao ângulo pedido. O controle interno vê o erro e manda força máxima o tempo todo: o motor fica travado, puxando a corrente de travamento (uns 0,7 A no servo pequeno, 2,5 A no médio, típicos). Ele treme porque o controle passa do ponto para um lado e para o outro, e esquenta porque essa corrente toda vira calor. Deixado assim, queima o motor ou espana a engrenagem de plástico.

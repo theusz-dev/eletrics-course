@@ -21,9 +21,9 @@ import SinePeakRms from '../../../lessons/m03/figures/SinePeakRms.astro';
 import Outlet from '../../../lessons/m03/figures/Outlet.astro';
 import '../../../lessons/m03/probe-switch.css';
 
-Antes de trocar o motor do portão, a pergunta mais importante é simples: **ainda tem tensão nesses fios?** Você desligou o disjuntor, mas será que era o disjuntor certo? E aquele fio que mostra 60 V mesmo com tudo desligado, está ligado ou não? Medir tensão é a medida que você mais vai fazer na vida, e é a única que pode provar que um fio está seguro para pegar com a mão.
+Antes de trocar o motor do portão, a pergunta mais importante é simples: **ainda tem tensão nesses fios?** Você desligou o disjuntor, mas será que era o disjuntor certo? E aquele fio que mostra 60 V mesmo com tudo desligado, está ligado ou não? Tensão é o que você mais vai medir na vida, e é a única medida que pode provar que um fio está seguro para pegar com a mão.
 
-Nesta aula você vai aprender a escolher onde ficam as pontas, medir corrente contínua e alternada sem confundir os modos, entender o que significa "127 V" e reconhecer a tensão fantasma, que engana muita gente.
+Nesta aula você vai aprender a escolher onde ficam as pontas, medir tensão contínua e alternada sem confundir os modos, entender o que significa "127 V" e reconhecer a tensão fantasma, que engana muita gente.
 
 ## Tensão é sempre entre dois pontos
 
@@ -38,7 +38,9 @@ $$
 - $V_\text{visor}$: o número que aparece no multímetro, em volts (V);
 - $V_\text{vermelha}$ e $V_\text{preta}$: a tensão de cada ponto, medida em relação a uma mesma referência.
 
-Se a vermelha estiver num ponto **mais baixo** que a preta, a conta dá negativa e aparece um sinal de menos no visor. Isso não estraga nada: o multímetro digital só avisa que as pontas estão "ao contrário". Nos multímetros de ponteiro, antigos, o ponteiro batia para trás, e por isso ainda se ouve que inverter as pontas é perigoso. No digital, não é.
+Se a vermelha estiver num ponto **mais baixo** que a preta, a conta dá negativa e aparece um sinal de menos no visor. Isso não estraga nada: o multímetro digital só avisa que as pontas estão "ao contrário".
+
+Nos multímetros de ponteiro, antigos, o ponteiro batia para trás, e por isso ainda se ouve que inverter as pontas é perigoso. No digital, não é.
 
 Em circuitos eletrônicos, é comum deixar a ponta preta presa no **negativo** da fonte (o "GND", ou terra do circuito) e passear com a vermelha pelos pontos. Assim cada leitura diz a tensão daquele ponto em relação ao negativo, que é como os esquemas e os manuais de conserto informam os valores.
 
@@ -55,7 +57,7 @@ Na simulação, uma bateria de 12 V alimenta três resistores em série: R1 de 2
 A resistência total é $2 + 1 + 3 = 6\,\text{k}\Omega$, então a corrente é
 
 $$
-I = \frac{12\,\text{V}}{6\,000\,\Omega} = 0{,}002\,\text{A} = 2\,\text{mA}
+I = \frac{12\,\text{V}}{6.000\,\Omega} = 0{,}002\,\text{A} = 2\,\text{mA}
 $$
 
 Cada resistor fica com $V = R \cdot I$: 4 V no de 2 kΩ, 2 V no de 1 kΩ e 6 V no de 3 kΩ. Medindo a partir do negativo, o ponto C (acima do resistor de 3 kΩ) está em 6 V, o ponto B está em $6 + 2 = 8\,\text{V}$ e o ponto A, ligado direto no positivo, em 12 V.
@@ -70,22 +72,29 @@ Se você deixar as duas pontas no mesmo ponto (as duas no negativo, por exemplo)
 
 Num multímetro com escala automática (AUTO), você só escolhe o tipo de tensão. Num manual, escolha a escala **acima** do valor esperado: para uma bateria de 12 V, a escala de 20 V; para a tomada, a de 200 V em V~ (para 127 V) ou a de 600 V (para 220 V). Na dúvida, comece pela maior.
 
-O tipo de tensão é o que mais engana:
+O que mais engana é o tipo de tensão:
 
 - **V⎓ (CC, DC):** tensão contínua, que fica sempre do mesmo lado. Pilhas, baterias, fontes de celular e de notebook, a saída da placa do portão para os sensores, a bateria do carro.
 - **V~ (CA, AC):** tensão alternada, que troca de sentido o tempo todo. A tomada, o quadro de luz, a saída de um transformador.
 
-Medindo a tomada em V⎓, o multímetro faz a média de uma onda que passa metade do tempo positiva e metade negativa. O resultado é perto de zero, **com a tomada ligada**. Medindo uma bateria em V~, o multímetro procura uma variação que não existe e também mostra zero. Um zero no visor só quer dizer alguma coisa se o modo estiver certo.
+Medindo a tomada em V⎓, o multímetro faz a média de uma onda que passa metade do tempo positiva e metade negativa. O resultado é perto de zero, **com a tomada ligada**. Medindo uma bateria em V~, o multímetro procura uma variação que não existe e também mostra zero (ou quase).
+
+<Callout type="dica" title="Zero só vale no modo certo">
+Antes de acreditar num zero, confira o modo: V~ para a tomada e o quadro, V⎓ para pilhas, baterias e fontes.
+</Callout>
 
 ## A tensão da tomada: pico e valor eficaz
 
 A tomada brasileira tem <Term id="corrente-alternada">corrente alternada</Term> de 60 Hz: a tensão sobe, desce, troca de sinal e volta, 60 vezes por segundo. Um ciclo inteiro dura $1/60\,\text{s} \approx 16{,}7\,\text{ms}$.
 
-<Figure caption="Figura 1. Dois ciclos da tomada de 127 V. A tensão chega a 179,6 V nos picos; o multímetro em V~ mostra o valor eficaz, 127 V; a média de um ciclo inteiro é zero.">
+<Figure
+  caption="Figura 1. Dois ciclos da tomada de 127 V: pico de 179,6 V, valor eficaz de 127 V (o que o multímetro mostra em V~) e média zero."
+  alt="Gráfico de uma senoide ao longo de dois ciclos, subindo até 179,6 V e descendo até −179,6 V, com uma linha em 127 V marcando o valor eficaz; a média de um ciclo é zero."
+>
   <SinePeakRms />
 </Figure>
 
-Então de onde vêm os 127 V? Eles são o <Term id="valor-eficaz">valor eficaz</Term> (em inglês, RMS): o valor de uma tensão contínua que esquentaria uma resistência do mesmo jeito. Para uma senoide, o pico é o valor eficaz multiplicado por $\sqrt{2}$:
+Então de onde vêm os 127 V? Pense num chuveiro: ligado na tomada, ele esquenta a água do mesmo jeito que esquentaria ligado numa bateria (imaginária) de 127 V. Esse valor "equivalente em calor" é o <Term id="valor-eficaz">valor eficaz</Term> (em inglês, RMS). Para uma senoide, o pico é o valor eficaz multiplicado por $\sqrt{2}$:
 
 $$
 \begin{aligned}
@@ -100,7 +109,7 @@ O povo ainda chama a rede de 127 V de "110", nome que ficou de quando a tensão 
 
 ### Explore: a tomada no simulador
 
-A simulação liga uma lâmpada incandescente de 127 V e 60 W numa tomada. Os instrumentos têm duas abas: o multímetro e o osciloscópio, que desenha a tensão ao longo do tempo e é o assunto da aula [Osciloscópio](../05-osciloscopio/).
+A simulação liga uma lâmpada incandescente de 127 V e 60 W numa tomada. Os instrumentos têm duas abas: o multímetro e o osciloscópio, que desenha a tensão ao longo do tempo e é o assunto da aula <LinkAula id="m03-medicoes/05-osciloscopio" />.
 
 <Simulation circuit="m03/tomada-127" instruments={['multimetro', 'osciloscopio']} autoplay />
 
@@ -111,13 +120,16 @@ A simulação liga uma lâmpada incandescente de 127 V e 60 W numa tomada. Os in
 3. Calcule a corrente da lâmpada: $I = P / V = 60\,\text{W} \div 127\,\text{V} \approx 0{,}47\,\text{A}$. Confira no multímetro, em CA. Acesa, a lâmpada tem cerca de $127 \div 0{,}47 \approx 269\,\Omega$, o valor que o simulador confere no segundo desafio.
 4. Mude a rede para 220 V e observe a lâmpada de 127 V.
 
-Na tarefa 4, a lâmpada recebe $(220/127)^2 \approx 3$ vezes a potência para a qual foi feita, cerca de 180 W, e o filamento rompe. Aparelhos de 127 V ligados em 220 V queimam; aparelhos de 220 V ligados em 127 V só funcionam fracos. Por isso, antes de ligar qualquer coisa numa casa que você não conhece, meça a tomada.
+Na tarefa 1, a leitura em CC cai para perto de zero, embora a tomada continue ligada: é a média da senoide. Na tarefa 2, o pico fica perto de 180 V. Na tarefa 4, a lâmpada recebe $(220/127)^2 \approx 3$ vezes a potência para a qual foi feita, cerca de 180 W, e o filamento rompe. Aparelhos de 127 V ligados em 220 V queimam; aparelhos de 220 V ligados em 127 V só funcionam fracos. Por isso, antes de ligar qualquer coisa numa casa que você não conhece, meça a tomada.
 
 ## Medindo a tomada
 
 A tomada brasileira (padrão NBR 14136) tem três furos: dois laterais e um no meio, deslocado, que é o terra. Dos laterais, um é a fase e o outro é o neutro, e a ordem não é garantida: depende de quem instalou. Com três medidas você descobre quem é quem e se a tomada está bem ligada.
 
-<Figure caption="Figura 2. Os furos de uma tomada de três pinos. A fase é o furo lateral que mostra tensão contra o terra; as três medidas em V~ estão logo abaixo.">
+<Figure
+  caption="Figura 2. Os furos da tomada de três pinos. A fase é o furo lateral que mostra tensão contra o terra."
+  alt="Desenho frontal de uma tomada de três furos: fase e neutro nos dois furos laterais e o terra no furo do meio, deslocado."
+>
   <Outlet />
 </Figure>
 
@@ -133,19 +145,25 @@ O 220 V também varia de cidade para cidade. Em muitas, a rede é 127/220 V: 127
 
 **Tarefa:** com a vermelha em VΩ, meça a tomada de fase a neutro, de fase a terra e de neutro a terra, primeiro em V⎓ e depois em V~. Depois meça a bateria do carro e a pilha. Por fim, tente o erro de medir a bateria do carro com a ponta vermelha no borne de 10A, e leia o que acontece com o fusível.
 
+Em V~, fase–neutro e fase–terra devem mostrar perto de 127 V e neutro–terra perto de zero; em V⎓, as três ficam perto de zero. Com a vermelha no 10A, o multímetro é um curto na bateria e o fusível rompe.
+
 Uma bateria de carro de 12 V carregada e em repouso (motor desligado há algumas horas) mostra tipicamente cerca de 12,6 V; perto de 12,2 V ela está pela metade, e abaixo de 12 V está descarregada. Com o motor ligado, o alternador carrega a bateria e a leitura sobe para algo como 13,8 V a 14,4 V. São valores típicos, que variam com o tipo de bateria e a temperatura.
 
 ## A tensão fantasma
 
 Você desliga o disjuntor, mede o fio que vai para o motor do portão e o multímetro mostra 60 V, 80 V. O disjuntor está com defeito? Na maioria das vezes, não: é a <Term id="tensao-fantasma">tensão fantasma</Term>.
 
-Dois fios correndo lado a lado no mesmo eletroduto funcionam como um <Term id="capacitor">capacitor</Term> pequeno: são dois condutores separados por um isolante. O fio desligado "pega" um pouco da tensão do vizinho que continua ligado. Essa ligação é muito fraca e não consegue alimentar nada, mas o multímetro comum tem 10 MΩ de entrada e quase não puxa corrente, então ele mostra uma tensão alta.
+Dois fios correndo lado a lado no mesmo eletroduto funcionam como um <Term id="capacitor">capacitor</Term> pequeno: são dois condutores separados por um isolante. O fio desligado "pega" um pouco da tensão do vizinho que continua ligado.
+
+Essa ligação é muito fraca e não consegue alimentar nada. Mas o multímetro comum tem 10 MΩ de entrada e quase não puxa corrente, então ele mostra uma tensão alta.
 
 <Simulation circuit="m03/tensao-fantasma" instruments={['multimetro', 'osciloscopio']} autoplay />
 
 **Tarefa:** com o multímetro comum (10 MΩ), veja quanto o fio desligado mostra em CA. Depois mude a entrada para baixa impedância (LoZ) e compare. Olhe também a corrente: quantos microampères esse fio consegue fornecer?
 
-Com a entrada de 10 MΩ, o fio mostra perto de 76 V, embora a corrente disponível seja de cerca de 8 µA, nada perto do que uma lâmpada precisa. Alguns multímetros têm a função **LoZ** (*low impedance*, baixa impedância), que coloca uma resistência de alguns quilo-ohms entre as pontas (tipicamente cerca de 3 kΩ). A tensão fantasma não aguenta essa carga e cai para perto de zero, enquanto um fio realmente ligado continua mostrando a tensão da rede.
+Com a entrada de 10 MΩ, o fio mostra perto de 76 V, embora a corrente disponível seja de cerca de 8 µA, nada perto do que uma lâmpada precisa.
+
+Alguns multímetros têm a função **LoZ** (*low impedance*, baixa impedância), que coloca uma resistência de alguns quilo-ohms entre as pontas (tipicamente cerca de 3 kΩ). A tensão fantasma não aguenta essa carga e cai para perto de zero, enquanto um fio realmente ligado continua mostrando a tensão da rede.
 
 Sem a função LoZ, a regra é: **na dúvida, o fio está energizado.** Confirme com o disjuntor certo desligado, procure de onde vem a tensão e, se não tiver certeza, chame um eletricista.
 
@@ -294,4 +312,4 @@ Na rede, segure as pontas só pela empunhadura, atrás do ressalto de proteção
 - Um fio desligado ao lado de um ligado pode mostrar tensão fantasma. A função LoZ separa o fantasma do real; sem ela, trate o fio como energizado.
 - Para provar que algo está desligado: testar o multímetro, medir, testar de novo.
 
-Na próxima aula, você vai [medir corrente](../03-medindo-corrente/), com o multímetro em série e com o alicate amperímetro.
+Na próxima aula, <LinkAula id="m03-medicoes/03-medindo-corrente" />, você mede corrente com o multímetro em série e com o alicate amperímetro.

@@ -81,13 +81,19 @@ $$
 
 Por isso a frequência de corte também se chama **ponto de −3 dB**. O gráfico com o ganho em decibéis e a fase em graus contra a frequência em escala logarítmica é o <Term id="diagrama-de-bode">diagrama de Bode</Term>. Nele, a queda de um filtro RC vira uma reta: −20 dB por década.
 
+<Callout type="dica" title="Três números para guardar">
+  −3 dB é a frequência de corte (70,7% da tensão). −6 dB é metade da tensão. Cada −20 dB a mais
+  divide a tensão por dez.
+</Callout>
+
 ### Exemplo resolvido: o filtro da aula do osciloscópio
 
-Na aula <LinkAula id="m03-medicoes/05-osciloscopio" />, um gerador de 5 V de pico alimentava um resistor de 1 kΩ em série com um capacitor de 2,7 µF, e em 600 Hz a tensão no capacitor ficava abaixo de 0,6 V. Agora dá para fazer a conta.
+Dados: na aula <LinkAula id="m03-medicoes/05-osciloscopio" />, um gerador de 5 V de pico alimentava um resistor de 1 kΩ em série com um capacitor de 2,7 µF. Em 600 Hz, a tensão no capacitor ficava abaixo de 0,6 V. Agora dá para fazer a conta.
 
 1. **Frequência de corte:** $f_c = 1 / (2\pi \cdot 1.000 \cdot 2{,}7 \times 10^{-6}) \approx 58{,}9\,\text{Hz}$.
 2. **Relação em 600 Hz:** $f / f_c = 600 / 58{,}9 \approx 10{,}2$, então $1 / \sqrt{1 + 10{,}2^2} \approx 0{,}098$.
-3. **Tensão no capacitor:** $5 \times 0{,}098 \approx 0{,}49\,\text{V}$ de pico. Em decibéis, $20 \cdot \log_{10} 0{,}098 \approx -20\,\text{dB}$.
+3. **Tensão no capacitor:** $5\,\text{V} \times 0{,}098 \approx 0{,}49\,\text{V}$ de pico. Em decibéis, $20 \cdot \log_{10} 0{,}098 \approx -20\,\text{dB}$.
+4. **Conferência:** 0,49 V fica abaixo dos 0,6 V vistos no osciloscópio, e −20 dB é a queda de um filtro RC uma década acima do corte.
 
 ## Explore: o filtro RC no gráfico de Bode
 
@@ -116,7 +122,7 @@ Com $L = 10\,\text{mH}$ e $C = 10\,\text{µF}$, $f_0 = 1 / (2\pi\sqrt{0{,}01 \ti
 <Plot
   data={REACTANCE_CURVES}
   xUnit="Hz"
-  title="reatâncias e impedância do RLC série (10 Ω, 10 mH, 10 µF)"
+  title="Reatâncias e impedância do RLC série (10 Ω, 10 mH, 10 µF)"
 />
 
 No gráfico, a reatância da bobina é uma reta que sobe, e a do capacitor uma curva que desce. Elas se cruzam perto de 500 Hz, e é ali que a impedância do conjunto cai ao mínimo: os 10 Ω do resistor.
@@ -125,10 +131,12 @@ Pense num balanço. Empurrado no ritmo certo, ele sobe cada vez mais com pouco e
 
 ## Explore: o pico da ressonância
 
+A simulação é o RLC do gráfico acima: um gerador de 1 V em série com o resistor (10, 30 ou 100 Ω), a bobina de 10 mH e o capacitor de 10 µF. O Bode vai de 40 Hz a 5 kHz e mostra a tensão no resistor, que acompanha a corrente, e a tensão no capacitor.
+
 <Simulation circuit="m06/rlc-ressonancia" height={260} />
 
 1. **Ache o pico.** Com o resistor de 10 Ω, a curva do resistor, que acompanha a corrente, sobe até 0 dB perto de 503 Hz. Ali o resistor recebe a tensão inteira do gerador: a bobina e o capacitor, juntos, valem zero. Longe dali, em 100 Hz ou em 2,5 kHz, a corrente fica uns 24 dB abaixo, menos de um décimo.
-2. **Olhe o capacitor.** Na ressonância, a curva dele passa de 0 dB: chega a uns +10 dB, mais de três vezes a tensão do gerador. Não é energia de graça. A tensão na bobina é igual e oposta, e as duas se cancelam fora do par.
+2. **Olhe o capacitor.** Na ressonância, a curva dele passa de 0 dB: chega a uns +10 dB, mais de três vezes a tensão do gerador. Não é energia de graça. A tensão na bobina é igual e oposta: somadas, as duas dão zero, e por isso o gerador não "vê" esses +10 dB.
 3. **Aumente o resistor para 30 Ω e depois 100 Ω.** O pico do capacitor cai para cerca de 1,2 vez a entrada e, com 100 Ω, some. A corrente continua máxima em 503 Hz, mas a curva fica larga: o circuito escolhe a frequência com menos precisão.
 
 <DeepDive title="O fator de qualidade">
@@ -159,12 +167,12 @@ O divisor mais simples, o de primeira ordem, tem só essas duas peças. A bobina
 
 ### Exemplo resolvido: escolhendo as peças para 3 kHz
 
-Para um woofer e um tweeter de 8 Ω, com a divisão perto de 3 kHz:
+Dados: woofer e tweeter de 8 Ω, com a divisão perto de 3 kHz. Que capacitor e que bobina usar?
 
 1. **Capacitor do tweeter:** $C = 1 / (2\pi \cdot 3.000 \cdot 8) \approx 6{,}63\,\text{µF}$. O valor comercial mais próximo é 6,8 µF, que dá $f_c = 1 / (2\pi \cdot 6{,}8 \times 10^{-6} \cdot 8) \approx 2.926\,\text{Hz}$.
 2. **Bobina do woofer:** $L = R / (2\pi f) = 8 / (2\pi \cdot 3.000) \approx 0{,}42\,\text{mH}$. Com 0,47 mH, $f_c = 8 / (2\pi \cdot 0{,}47 \times 10^{-3}) \approx 2.709\,\text{Hz}$.
 
-Os dois cortes ficam perto um do outro, e a transição entre os alto-falantes acontece em torno de 2,8 kHz.
+**Conferência:** os dois cortes ficam perto um do outro, e a transição entre os alto-falantes acontece em torno de 2,8 kHz. A simulação abaixo usa essas duas peças.
 
 <Simulation circuit="m06/divisor-frequencias" height={300} />
 

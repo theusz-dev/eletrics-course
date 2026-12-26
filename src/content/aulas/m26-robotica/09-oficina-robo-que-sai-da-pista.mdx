@@ -24,26 +24,48 @@ Quatro robôs chegam à bancada com a mesma queixa: "ele não segue a linha dire
 
 Um robô que sai da pista tem quatro suspeitos, as mesmas quatro partes da <LinkAula id="m26-robotica/01-o-robo-por-dentro">primeira aula</LinkAula>. Vá do mais simples ao mais trabalhoso:
 
-1. **Observe na pista.** Ele gira no lugar? Anda reto e sai na curva? Segue, mas devagar? Balança demais? Cada sintoma aponta um suspeito.
-2. **Alimentação.** Meça a bateria parado e com os motores girando. Uma queda grande com carga é bateria fraca ou mau contato.
-3. **Motores.** Com as rodas no ar, mande o mesmo PWM para as duas. Elas giram no mesmo sentido e na mesma velocidade?
-4. **Sensores.** Leia cada sensor sobre o branco e sobre a fita, um por um. Todos mudam bem?
-5. **Programa e ganhos.** Só depois que o resto passou. Se os ganhos funcionam num robô bom, provavelmente não são o problema.
+<Steps>
+  <Step title="Observe na pista">
+    Ele gira no lugar? Anda reto e sai na curva? Segue, mas devagar? Balança demais? Cada sintoma aponta um suspeito.
+  </Step>
+  <Step title="Meça a alimentação">
+    Meça a bateria parado e com os motores girando. Uma queda grande com carga é bateria fraca ou mau contato.
+  </Step>
+  <Step title="Teste os motores com as rodas no ar">
+    Mande o mesmo PWM para as duas rodas. Elas giram no mesmo sentido e na mesma velocidade?
+  </Step>
+  <Step title="Leia os sensores um por um">
+    Leia cada sensor sobre o branco e sobre a fita. Todos mudam bem?
+  </Step>
+  <Step title="Só então, programa e ganhos">
+    Mexa aqui só depois que o resto passou. Se os ganhos funcionam num robô bom, provavelmente não são o problema.
+  </Step>
+</Steps>
 
 ## O que cada sintoma sugere
 
-- **Gira em torno de si mesmo na largada:** um motor está ao contrário (fios trocados no borne ou sinal invertido no programa).
-- **Segue a linha, mas lento, e erra mais nas curvas:** a bateria não aguenta a carga. O PWM é uma porcentagem da tensão da bateria; com menos tensão, a mesma porcentagem anda menos.
-- **Segue, mas balança muito mais que o normal:** um sensor não lê. A posição da linha calculada pela média dos sensores dá um pulo quando a linha passa por ele.
-- **Anda reto e sai na primeira curva:** o programa acha que a linha está sempre no centro. Todos os sensores leem "linha" (barra alta demais, limiar errado ou luz forte) ou nenhum lê.
+| Sintoma na pista | Suspeito mais provável |
+| --- | --- |
+| Gira em torno de si mesmo na largada | Um motor ao contrário: fios trocados no borne ou sinal invertido no programa |
+| Segue a linha, mas lento, e abre nas curvas | Bateria que não aguenta a carga |
+| Segue, mas balança muito mais que o normal | Um sensor que não lê |
+| Anda reto e sai na primeira curva | Todos os sensores leem "linha" (barra alta, limiar errado, luz forte), ou nenhum lê |
+
+Por trás de cada linha da tabela:
+
+- **Bateria fraca:** o PWM é uma porcentagem da tensão da bateria. Com menos tensão, a mesma porcentagem anda menos.
+- **Sensor que não lê:** a posição da linha, calculada pela média dos sensores, dá um pulo quando a linha passa por ele.
+- **Todos leem igual:** o programa acha que a linha está sempre no centro e não corrige.
 
 ## Explore: os quatro robôs
 
-Escolha um robô, largue-o na pista e observe. Depois faça as medidas de bancada e escolha o diagnóstico.
+Para cada robô, siga o roteiro: largue-o na pista, anote o seu palpite pelo comportamento, faça as três medidas de bancada e só então escolha o diagnóstico.
 
 <Oficina client:visible />
 
-Faça os quatro. Antes de medir, escreva o seu palpite pelo comportamento na pista; depois confira se as medidas confirmam.
+Comece pelo **robô A**. Na pista, ele gira em torno de si mesmo logo na largada. Aperte "Testar as rodas no ar" e compare o sentido de cada roda. Depois confira as outras medidas: se estiverem normais, o que faz uma roda girar ao contrário da outra com o mesmo comando? Escolha o diagnóstico e veja a resposta da oficina.
+
+Depois faça os robôs B, C e D. Cada um tem um defeito diferente, e um deles é resolvido no exemplo abaixo. Se errar, compare de novo o comportamento na pista com as medidas antes de tentar outra resposta.
 
 ## Exemplo resolvido: o robô B
 
@@ -53,14 +75,16 @@ Faça os quatro. Antes de medir, escreva o seu palpite pelo comportamento na pis
 
 **Passo 3: a medida.** A bateria de duas células de lítio dá 6,4 V parada e cai para 4,6 V com os motores girando. Uma bateria boa dá uns 8 V parada e 7,7 V com carga.
 
-**Passo 4: a conclusão.** Com 4,6 V, os mesmos 70 % de PWM entregam pouco mais da metade da tensão de antes. Subir os ganhos não resolveria: recarregue a bateria (e veja se ela ainda segura carga). Com a bateria nova, o robô volta aos 12 s sem mexer no programa.
+**Passo 4: a conclusão.** Com 4,6 V, os mesmos 70 % de PWM entregam pouco mais da metade da tensão de antes. Subir os ganhos não resolveria: recarregue a bateria (e veja se ela ainda segura carga). Com a bateria carregada, o robô volta aos 12 s sem mexer no programa.
+
+**Conferência:** $4{,}6 / 7{,}7 \approx 0{,}6$. Com 60 % da tensão, o robô anda a uns 60 % da velocidade, e $12 / 0{,}6 = 20\,\text{s}$: bate com a volta medida na pista.
 
 <DeepDive title="Por que não ajustar o PID para compensar">
 Dá para aumentar a velocidade base para o robô B voltar a andar rápido, ou reduzir o Kp para o robô C balançar menos. Ele melhora na bancada, mas fica ajustado para o defeito: quando a bateria for recarregada ou o sensor limpo, o robô passa a errar para o outro lado. Conserte a causa e mantenha os ganhos que funcionam num robô sem defeito. Para não depender da bateria, há programas que medem a tensão e corrigem o PWM, mas isso é uma melhoria, não um conserto.
 </DeepDive>
 
 <RealCase title="A equipe que trocou o programa três vezes">
-Uma equipe de escola passou uma tarde reescrevendo o PID porque o robô saía da pista só à tarde. De manhã ele funcionava. A professora pediu para lerem os sensores na pista: à tarde, o sol da janela batia no chão e os sensores perto dela liam "linha" no branco. A solução foi uma saia de papel preto em volta da barra de sensores, como na <LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia">aula de sensores</LinkAula>, e o programa da manhã voltou.
+Uma equipe de escola passou uma tarde reescrevendo o PID porque o robô saía da pista só à tarde. De manhã ele funcionava. A professora pediu para lerem os sensores na pista: à tarde, o sol da janela batia no chão e mudava as leituras dos sensores, como na <LinkAula id="m26-robotica/04-sensores-de-linha-e-distancia">aula de sensores</LinkAula>. A solução foi uma saia de papel preto em volta da barra de sensores, que faz sombra sobre o chão que eles enxergam, e o programa da manhã voltou a funcionar.
 </RealCase>
 
 ## Erros comuns e segurança

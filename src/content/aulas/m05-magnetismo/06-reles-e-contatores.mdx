@@ -30,7 +30,7 @@ Quem faz isso é um **contator**, um parente grande do relé, ligado num circuit
 
 ## Relé ou contator?
 
-Os dois são a mesma ideia da aula <LinkAula id="m04-passivos/07-chaves-botoes-e-reles" />: uma bobina, um núcleo de ferro que vira eletroímã e uma armadura que move os contatos. A diferença é o tamanho do serviço.
+Os dois são a mesma peça da aula <LinkAula id="m04-passivos/07-chaves-botoes-e-reles" />: uma bobina, um núcleo de ferro que vira eletroímã e uma armadura que move os contatos. Muda o tamanho do serviço.
 
 <Part3D
   part="relay"
@@ -44,12 +44,7 @@ Os dois são a mesma ideia da aula <LinkAula id="m04-passivos/07-chaves-botoes-e
   <RelayAnatomy />
 </Part3D>
 
-O <Term id="rele">relé</Term> comum tem um ou dois contatos reversíveis pequenos, de até uns 10 A (típico), e fica soldado numa placa ou num soquete. O <Term id="contator">contator</Term> é feito para ligar motores e cargas grandes direto na rede:
-
-- tem **três contatos principais** NA, um para cada fase, robustos e com câmaras que apagam o arco ao abrir;
-- tem **contatos auxiliares** pequenos, NA e NF, para o circuito de comando;
-- a bobina vem em várias tensões, como 24 V, 127 V ou 220 V, em CA ou em CC;
-- é montado em trilho, dentro de um painel.
+O <Term id="rele">relé</Term> comum fica soldado numa placa ou num soquete. O <Term id="contator">contator</Term> é feito para ligar motores e cargas grandes direto na rede: os três contatos principais, um por fase, têm câmaras que apagam o arco ao abrir, e os auxiliares pequenos servem ao circuito de comando.
 
 | | Relé | Contator |
 |---|---|---|
@@ -80,13 +75,17 @@ Todo contator tem os bornes numerados do mesmo jeito, segundo a norma internacio
 
 A etiqueta da bobina diz a tensão e o tipo de corrente, por exemplo "220 V 60 Hz" ou "24 V CC". As duas bobinas não são intercambiáveis, e a razão está na física do indutor.
 
-Em **corrente contínua**, quem limita a corrente da bobina é só a resistência do fio, como num relé de placa. Em **corrente alternada**, a bobina também tem **reatância**, que cresce com a frequência (aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />):
+Em **corrente contínua**, quem limita a corrente da bobina é só a resistência do fio, como num relé de placa. Em **corrente alternada**, a bobina também tem <Term id="reatancia">reatância</Term>, que cresce com a frequência (aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />):
 
 $$
-X_L = 2\pi f L \qquad\qquad Z = \sqrt{R^2 + X_L^2} \qquad\qquad I = \frac{V}{Z}
+\begin{aligned}
+X_L &= 2\pi f L \\[4pt]
+Z &= \sqrt{R^2 + X_L^2} \\[4pt]
+I &= \frac{V}{Z}
+\end{aligned}
 $$
 
-com $f$ a frequência em hertz (Hz), $L$ a indutância em henrys (H), $R$ a resistência do fio, $X_L$ a reatância e $Z$ a impedância, todas em ohms (Ω). Numa bobina feita para CA, a reatância é muito maior que a resistência: é ela que segura a corrente. Por isso o fio pode ser mais grosso e ter resistência baixa.
+com $f$ a frequência em hertz (Hz), $L$ a indutância em henrys (H), $R$ a resistência do fio, $X_L$ a reatância e $Z$ a <Term id="impedancia">impedância</Term>, todas em ohms (Ω). Numa bobina feita para CA, a reatância é muito maior que a resistência: é ela que segura a corrente. Por isso o fio pode ser mais grosso e ter resistência baixa.
 
 Veja com números de exemplo. Uma bobina de 220 V CA com $R = 100\,\Omega$ e $X_L = 5.000\,\Omega$ (valores ilustrativos):
 
@@ -112,14 +111,16 @@ O botão de ligar da bomba é um <Term id="pulsador">pulsador</Term>: você solt
   <StartStopLadder />
 </Figure>
 
-Siga o comando de cima para baixo:
+Siga o comando de cima para baixo. Na figura, F1 a F4 são <Term id="fusivel">fusíveis</Term>, e B0 e B1 ficam na <Term id="botoeira">botoeira</Term>:
 
 1. **Apertou B1:** a corrente passa por F4, pelo 95-96, por B0 (fechado em repouso), por B1 e chega à bobina. K1 atrai: os contatos principais ligam o motor e o 13-14 fecha.
 2. **Soltou B1:** B1 abre, mas o 13-14, em paralelo com ele, já está fechado. A bobina continua alimentada pelo próprio contato: K1 se "segura".
 3. **Apertou B0:** o caminho da bobina abre em cima de tudo. K1 solta, o 13-14 abre, e soltar B0 não muda nada: o único caminho de volta seria B1.
 4. **Faltou energia:** a bobina fica sem tensão, K1 solta e o 13-14 abre. Quando a energia volta, nenhum caminho leva corrente à bobina. O motor só liga quando alguém apertar B1 de novo.
 
-O item 4 é uma proteção. Uma serra, um esmeril ou uma bomba ligada por uma chave comum voltariam a funcionar sozinhos quando a energia voltasse, com alguém mexendo na máquina ou com a caixa d'água já cheia. Com o selo, a máquina espera alguém dar a partida.
+<Callout type="dica" title="Por que o item 4 é uma proteção">
+  Uma serra ou um esmeril ligados por uma chave comum voltariam a funcionar sozinhos quando a energia voltasse, talvez com alguém mexendo na máquina. Com o selo, a máquina espera alguém dar a partida.
+</Callout>
 
 O circuito de comando pode ser de 220 V, de 127 V ou de 24 V, vindo de um transformador. A bobina de K1 tem que ser da tensão do comando, não necessariamente da tensão do motor.
 
@@ -134,17 +135,20 @@ A simulação monta um comando de 24 V CC para um motor que gira para os dois la
 3. Aperte **B0**. Depois aperte e solte **B2**.
 4. Com K2 ligado, desligue a chave "Energia ligada" e ligue de novo. O motor volta a girar?
 
-Apertando B1, K1 atrai e a lâmpada do sentido 1 acende; soltando, ela continua acesa, porque o NA de K1 sela a própria bobina. A corrente no comando fica em cerca de 225 mA: uns 208 mA da lâmpada e uns 17 mA da bobina. Com K1 ligado, B2 não faz nada: o NF de K1 abriu o caminho da bobina de K2. Depois de B0, B2 liga K2 normalmente. E desligando e religando a energia, tudo fica desligado: ninguém apertou botão.
+**O que você deve ter visto.** Apertando B1, K1 atrai e a lâmpada do sentido 1 acende; soltando, ela continua acesa, porque o NA de K1 sela a própria bobina. A corrente no comando fica em cerca de 225 mA: uns 208 mA da lâmpada e uns 17 mA da bobina. Com K1 ligado, B2 não faz nada: o NF de K1 abriu o caminho da bobina de K2. Depois de B0, B2 liga K2 normalmente. E desligando e religando a energia, tudo fica desligado: ninguém apertou botão.
 
 ### Exemplo resolvido: a bobina e o contato de selo
 
-As bobinas de K1 e K2 são de 24 V CC, com 1.440 Ω. Quanto puxa cada uma?
+**Dados:** bobinas de K1 e K2 de 24 V CC, com 1.440 Ω cada. Quanto puxa cada uma, e quanto ela dissipa?
+
+1. **Corrente pela Lei de Ohm:**
 
 $$
 I_\text{bobina} = \frac{V}{R} = \frac{24\,\text{V}}{1.440\,\Omega} \approx 0{,}0167\,\text{A} \approx 17\,\text{mA}
 $$
 
-e a potência na bobina é $P = V \times I = 24 \times 0{,}0167 \approx 0{,}4\,\text{W}$. Clique em K1 no esquema para conferir a corrente.
+2. **Potência:** $P = V \times I = 24\,\text{V} \times 0{,}0167\,\text{A} \approx 0{,}4\,\text{W}$.
+3. **Conferência:** clique em K1 no esquema da simulação. A corrente da bobina deve aparecer perto de 17 mA, a diferença entre os 225 mA do comando e os 208 mA da lâmpada.
 
 No contator de verdade, o selo conduz só a corrente da bobina, porque o motor fica nos contatos principais. Por isso um contato auxiliar, feito para poucos ampères, dá conta. Na simulação, o mesmo contato também acende a lâmpada, e por ele passam uns 225 mA.
 
@@ -160,16 +164,16 @@ Num motor trifásico, **trocar duas fases** inverte o sentido de giro (aula <Lin
   <ReversingLadder />
 </Figure>
 
-Olhe a força: se K1 e K2 fecharem ao mesmo tempo, L1 passa por K1 e chega a T1, e L3 passa por K2 e chega ao mesmo T1. É um **curto entre fases**, com uma corrente enorme até o disjuntor desarmar, contatos soldados e, às vezes, um contator destruído. O circuito precisa garantir que isso nunca aconteça. Esse cuidado é o <Term id="intertravamento">intertravamento</Term>, e ele vem em duas camadas:
+Olhe a força: se K1 e K2 fecharem ao mesmo tempo, L1 passa por K1 e chega a T1, e L3 passa por K2 e chega ao mesmo T1. É um **curto entre fases**, com uma corrente enorme até o disjuntor desarmar, contatos soldados e, às vezes, um contator destruído. Esse cuidado de garantir que os dois nunca fechem juntos é o <Term id="intertravamento">intertravamento</Term>, e ele vem em duas camadas:
 
 - **Elétrico:** a bobina de K1 passa pelo contato NF 21-22 de K2, e a de K2 pelo 21-22 de K1. Com K1 atraído, o 21-22 dele está aberto, e apertar B2 não leva corrente nenhuma à bobina de K2. É o que você viu na simulação.
 - **Mecânico:** uma peça presa entre os dois contatores, com uma alavanca, impede que as duas armaduras fechem ao mesmo tempo. Ela protege até quando o elétrico falha: um contato 21-22 que não abriu, um contator empurrado com a mão, uma ligação errada.
 
-Painéis de reversão usam os dois. E mesmo com intertravamento, o certo é **parar antes de inverter**: apertar B0, esperar o motor parar e só então ligar o outro sentido. Inverter com o motor girando puxa uma corrente enorme e dá um tranco na máquina.
+Painéis de reversão usam os dois. Mesmo assim, o certo é **parar antes de inverter**: apertar B0, esperar o motor parar e só então ligar o outro sentido. Inverter com o motor girando puxa uma corrente enorme e dá um tranco na máquina.
 
 ## O relé térmico
 
-O <Term id="rele-de-sobrecarga">relé térmico</Term> (relé de sobrecarga) fica encaixado embaixo do contator, e a corrente do motor passa por ele. Dentro, cada fase aquece uma lâmina **bimetálica**: duas tiras de metais que dilatam de jeitos diferentes, soldadas uma na outra. Aquecida, a lâmina entorta.
+O <Term id="rele-de-sobrecarga">relé térmico</Term> (relé de sobrecarga) fica encaixado embaixo do contator, e a corrente do motor passa por ele. Dentro, cada fase aquece uma lâmina <Term id="bimetal">bimetálica</Term>: duas tiras de metais que dilatam de jeitos diferentes, soldadas uma na outra. Aquecida, a lâmina entorta.
 
 - Com a corrente normal, a lâmina mal se mexe.
 - Se o motor fica sobrecarregado (bomba travada, rolamento pegando, falta de uma fase), a corrente sobe, as lâminas aquecem mais e, depois de um tempo, entortam o bastante para disparar um mecanismo. O contato **95-96 (NF)** abre e o **97-98 (NA)** fecha.
@@ -199,22 +203,20 @@ Um defeito clássico é o **contato de relé colado**: o microcontrolador deslig
 
 ## A proteção da bobina: diodo, varistor e RC
 
-Quando a corrente da bobina é cortada, o indutor gera um pico de tensão de centenas de volts (aula <LinkAula id="m04-passivos/05-indutores-e-circuito-rl" />). O pico queima o transistor que aciona um relé de placa, desgasta o contato do botão que comanda a bobina e espalha interferência que pode reiniciar um microcontrolador. Por isso a bobina leva um **supressor** em paralelo:
+Quando a corrente da bobina é cortada, o indutor gera um pico de centenas de volts (aula <LinkAula id="m04-passivos/05-indutores-e-circuito-rl" />). O pico queima o transistor que aciona o relé, desgasta o contato do botão e espalha interferência que pode reiniciar um microcontrolador. Por isso a bobina leva um **supressor** em paralelo:
 
-| Supressor | Serve para | Vantagem | Cuidado |
-|---|---|---|---|
-| <Term id="diodo">Diodo</Term> | Só bobina de CC | Simples e barato; corta o pico quase todo | Atrasa o desligamento do relé; tem polaridade |
-| Diodo com zener | Só bobina de CC | Desliga mais rápido que só o diodo | Uma peça a mais |
-| Varistor | CA e CC | Quase não atrasa o desligamento | Deixa passar um pico um pouco maior |
-| RC (resistor com capacitor) | CA, principalmente | Também reduz a interferência | Ocupa mais espaço |
+- **<Term id="diodo">Diodo</Term>, só em bobina de CC:** simples e barato, corta o pico quase todo. Mas atrasa o desligamento do relé e tem polaridade.
+- **Diodo com <Term id="diodo-zener">zener</Term>, só em CC:** desliga mais rápido que só o diodo, com uma peça a mais.
+- **<Term id="varistor">Varistor</Term>, em CA e CC:** quase não atrasa o desligamento, mas deixa passar um pico um pouco maior.
+- **RC (resistor com capacitor), principalmente em CA:** também reduz a interferência, mas ocupa mais espaço.
 
-O diodo, chamado <Term id="diodo-de-roda-livre">diodo de roda livre</Term>, vai **ao contrário** da tensão da bobina: o catodo no lado positivo. Montado ao contrário disso, ele vira um curto na fonte assim que a bobina é ligada. Muitos contatores aceitam um módulo supressor encaixado nos bornes A1 e A2.
+O diodo, chamado <Term id="diodo-de-roda-livre">diodo de roda livre</Term>, vai **ao contrário** da tensão da bobina: o catodo no lado positivo. Montado ao contrário disso, ele vira um curto na fonte assim que a bobina é ligada.
 
 ## O relé de estado sólido
 
-O <Term id="rele-de-estado-solido">relé de estado sólido</Term> faz o papel de um relé sem nenhuma peça móvel. Na entrada, a tensão de comando acende um LED dentro dele; a luz do LED dispara um semicondutor na saída: um <Term id="transistor">transistor</Term> (ou MOSFET), nos modelos de saída CC, ou um par de tiristores, nos de saída CA (aula <LinkAula id="m09-semicondutores/09-tiristores-e-isolamento" />). A luz faz o isolamento entre entrada e saída, como a armadura faz num relé comum.
+O <Term id="rele-de-estado-solido">relé de estado sólido</Term> faz o papel de um relé sem nenhuma peça móvel. Na entrada, a tensão de comando acende um LED dentro dele; a luz do LED dispara um semicondutor na saída: um <Term id="transistor">transistor</Term> (ou MOSFET), nos modelos de saída CC, ou um par de <Term id="tiristor">tiristores</Term>, nos de saída CA (aula <LinkAula id="m09-semicondutores/09-tiristores-e-isolamento" />). A luz faz o isolamento entre entrada e saída, como a armadura faz num relé comum.
 
-- **Vantagens:** é silencioso, não faísca, não gasta contato e liga e desliga milhares de vezes sem desgaste. Muitos de saída CA ligam só quando a tensão da rede passa por zero, o que reduz a interferência. É comum em resistências de aquecimento que ligam e desligam o tempo todo para controlar a temperatura.
+- **Vantagens:** é silencioso, não faísca e liga e desliga milhares de vezes sem desgaste. Por isso é comum em resistências de aquecimento que ligam e desligam o tempo todo para controlar a temperatura.
 - **Cuidados:** a saída tem uma queda de 1 V a 2 V (típico), e isso vira calor: com corrente alta, ele precisa de dissipador. Desligado, ele deixa passar uma pequena **corrente de fuga**, que pode fazer uma lâmpada LED brilhar fraco, e os bornes da saída nunca estão "mortos". Quando queima, costuma queimar **em curto**, com a carga ligada. E um modelo de saída CA não desliga carga de CC.
 
 ## Erros comuns e segurança

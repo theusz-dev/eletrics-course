@@ -72,7 +72,11 @@ Um motor de portão de 1/3 CV entrega $735{,}5 \div 3 \approx 245\,\text{W}$; de
 Num par de engrenagens, os dentes passam um por um. Se o <Term id="pinhao">pinhão</Term> do motor tem 12 dentes e a engrenagem da saída tem 36, cada volta do pinhão empurra 12 dentes da grande, um terço de volta. A **relação de redução** é:
 
 $$
-i = \frac{z_{\text{saída}}}{z_{\text{entrada}}} \qquad n_{\text{saída}} = \frac{n_{\text{motor}}}{i} \qquad T_{\text{saída}} = T_{\text{motor}} \cdot i \cdot \eta
+\begin{aligned}
+i &= \frac{z_{\text{saída}}}{z_{\text{entrada}}} \\
+n_{\text{saída}} &= \frac{n_{\text{motor}}}{i} \\
+T_{\text{saída}} &= T_{\text{motor}} \cdot i \cdot \eta
+\end{aligned}
 $$
 
 em que $i$ é a relação (escrita 1:3, 1:30), $z$ é o número de dentes, $n$ é a rotação e $\eta$ é o rendimento do redutor. A rotação cai $i$ vezes e o torque sobe $i$ vezes, menos o que se perde em atrito. A potência não aumenta nunca: no máximo se conserva, e na prática diminui um pouco. As engrenagens também invertem o sentido: num par, a saída gira ao contrário da entrada.
@@ -85,6 +89,8 @@ O redutor do motor de portão (aula <LinkAula id="m16-portao/01-anatomia-do-auto
 
 <Model3D part="worm-gear" props={{ ratio: 30, starts: 1, rpm: 600 }} cutaway annotations />
 
+No modelo em corte, acompanhe a rosca girando e conte quanto a coroa anda a cada volta dela. Depois leia a anotação da redução: 30 dentes da coroa para uma entrada da rosca dão 1:30.
+
 Cada volta da rosca empurra a coroa em um dente, se a rosca tem uma **entrada** (um filete só, como um parafuso comum). Uma rosca de duas entradas, com dois filetes lado a lado, empurra dois dentes por volta. A redução é:
 
 $$
@@ -95,9 +101,9 @@ Uma coroa de 30 dentes com rosca de uma entrada dá 1:30; com rosca de duas entr
 
 ### O redutor que trava sozinho
 
-O sem-fim tem uma propriedade que faz dele o redutor do portão. A rosca gira a coroa com facilidade, mas a coroa não consegue girar a rosca: o filete é inclinado demais e o atrito entre o aço da rosca e o bronze da coroa trava o movimento ao contrário. O redutor é **irreversível**. Empurrar o portão com o motor parado não faz nada girar, e o portão fica parado no lugar sem nenhuma trava a mais, sem gastar energia. O mesmo vale para o vidro elétrico: empurrar o vidro com a mão não faz o motor descer.
+O sem-fim tem uma propriedade que faz dele o redutor do portão. A rosca gira a coroa com facilidade, mas a coroa não consegue girar a rosca. É como um parafuso de rosca fina: girando a chave ele entra, mas empurrar a cabeça não faz ele girar. A rampa do filete é suave demais, e o atrito entre o aço da rosca e o bronze da coroa trava o movimento ao contrário. O redutor é **irreversível**: empurrar o portão com o motor parado não faz nada girar, e o portão fica parado sem trava a mais e sem gastar energia. O mesmo vale para o vidro elétrico.
 
-O preço é o rendimento. O atrito que trava a volta também atrapalha a ida, e um sem-fim irreversível rende pouco, em geral menos de 50 %. Como regra prática, um redutor de sem-fim com rendimento abaixo de uns 50 % é irreversível. Roscas de duas ou mais entradas, com o filete menos inclinado, rendem mais (70 % a 90 %) e deixam a carga voltar. Por isso o motor do portão não tem freio, mas tem o **desbloqueio**, que solta a transmissão para o portão correr à mão quando falta energia.
+O preço é o rendimento. O atrito que trava a volta também atrapalha a ida: como regra prática, um sem-fim que rende menos de uns 50 % é irreversível. Roscas de duas ou mais entradas têm a rampa mais íngreme, rendem mais (tipicamente de 70 % a 90 %) e deixam a carga voltar. Por isso o motor do portão não precisa de freio, mas tem o **desbloqueio**, que solta a transmissão para o portão correr à mão quando falta energia.
 
 O que não vira trabalho vira calor: num redutor de 45 %, mais da metade da potência do motor esquenta o óleo e a carcaça. Por isso os redutores de sem-fim trabalham em óleo ou graxa, e esquentam quando o portão é usado sem parar.
 
@@ -115,31 +121,56 @@ em que $v$ é a velocidade do portão (m/s), $\omega_{\text{pinhão}}$ é a velo
 
 <CalculadoraRedutor client:visible />
 
-O exemplo do portão usa os mesmos números da simulação do portão do módulo 16: motor de 1/3 CV a 1.730 rpm, redução 1:22, rendimento de 45 % e pinhão de 3 cm de raio. Experimente trocar a redução e o pinhão e veja o que acontece com a força e a velocidade. Com raio 0, a calculadora para na saída do redutor.
+A calculadora começa com os números do portão do módulo 16: motor de 1/3 CV a 1.730 rpm, redução 1:22, rendimento de 45 % e pinhão de 3 cm de raio. Faça três testes:
+
+1. Leia a saída do redutor e a força na cremalheira com os valores iniciais.
+2. Dobre o **Raio do pinhão (cm)**, de 3 para 6. O que acontece com a força e com a velocidade do portão?
+3. Volte o pinhão para 3 cm e mude a **Redução (1 : N)** de 22 para 44. Compare com o teste 2.
+
+**O que você deve ver:** com os valores iniciais, a saída do redutor dá 13,7 N·m a 78,6 rpm, e a cremalheira recebe 455 N a 14,8 m/min. Com o pinhão de 6 cm, a velocidade dobra (29,6 m/min) e a força cai pela metade (228 N). Dobrar a redução faz o contrário: o dobro da força e metade da velocidade. A potência que chega ao portão é a mesma nos três casos. Com raio 0, a calculadora para na saída do redutor.
 
 ## Exemplo resolvido: o portão de 15 m/min
 
-Com os números do motor de portão do exemplo, siga a potência do motor até a cremalheira.
+**Dados:** motor de 250 W (1/3 CV) a 1.730 rpm, redutor 1:22 com rendimento de 45 %, pinhão de 3 cm de raio ($r = 0{,}03\,\text{m}$). Siga a potência do motor até a cremalheira.
 
-**Torque no motor.** 250 W a 1.730 rpm:
-
-$$
-\omega = \frac{2\pi \times 1.730}{60} \approx 181{,}2\,\text{rad/s} \qquad T = \frac{250}{181{,}2} \approx 1{,}38\,\text{N·m}
-$$
-
-**Saída do redutor.** Com 1:22 e 45 %:
+<Steps>
+  <Step title="Torque no eixo do motor">
 
 $$
-n = \frac{1.730}{22} \approx 78{,}6\,\text{rpm} \qquad T = 1{,}38 \times 22 \times 0{,}45 \approx 13{,}66\,\text{N·m}
+\begin{aligned}
+\omega &= \frac{2\pi \times 1.730}{60} \approx 181{,}2\,\text{rad/s} \\
+T &= \frac{250\,\text{W}}{181{,}2\,\text{rad/s}} \approx 1{,}38\,\text{N·m}
+\end{aligned}
 $$
 
-**Na cremalheira.** Com o pinhão de 3 cm ($r = 0{,}03\,\text{m}$):
+  </Step>
+  <Step title="Saída do redutor">
 
 $$
-v = \frac{2\pi \times 78{,}6}{60} \times 0{,}03 \approx 0{,}247\,\text{m/s} \approx 14{,}8\,\text{m/min} \qquad F = \frac{13{,}66}{0{,}03} \approx 455\,\text{N}
+\begin{aligned}
+n &= \frac{1.730}{22} \approx 78{,}6\,\text{rpm} \\
+T &= 1{,}38 \times 22 \times 0{,}45 \approx 13{,}66\,\text{N·m}
+\end{aligned}
 $$
 
-O portão anda perto de 15 m/min, o número dos catálogos e da aula <LinkAula id="m16-portao/01-anatomia-do-automatizador" />, empurrado com 455 N, a força de um peso de uns 46 kg. Confira a potência: $455 \times 0{,}247 \approx 112{,}5\,\text{W}$, que é 45 % dos 250 W do motor. Os outros 137,5 W esquentam o redutor.
+  </Step>
+  <Step title="Na cremalheira">
+
+$$
+\begin{aligned}
+v &= \frac{2\pi \times 78{,}6}{60} \times 0{,}03 \\
+&\approx 0{,}247\,\text{m/s} \approx 14{,}8\,\text{m/min} \\
+F &= \frac{13{,}66\,\text{N·m}}{0{,}03\,\text{m}} \approx 455\,\text{N}
+\end{aligned}
+$$
+
+O portão anda perto de 15 m/min, o número dos catálogos e da aula <LinkAula id="m16-portao/01-anatomia-do-automatizador" />, empurrado com 455 N, a força de um peso de uns 46 kg.
+
+  </Step>
+  <Step title="Confira pela potência">
+    $455\,\text{N} \times 0{,}247\,\text{m/s} \approx 112{,}5\,\text{W}$, que é 45 % dos 250 W do motor. Os outros 137,5 W esquentam o redutor. São os mesmos números da calculadora.
+  </Step>
+</Steps>
 
 E os 300 kg do portão? Para manter o portão andando, a força só precisa vencer o atrito das roldanas no trilho, que num portão bem montado fica perto de 100 N. A força que sobra acelera o portão na partida e vence trechos duros do trilho. Um trilho torto ou roldanas gastas pedem mais força do que o motor tem, e o portão para no meio.
 
@@ -147,7 +178,7 @@ E os 300 kg do portão? Para manter o portão andando, a força só precisa venc
 
 Sem redutor, o pinhão de 3 cm giraria a 1.730 rpm, e o portão andaria a $181{,}2 \times 0{,}03 \approx 5{,}4\,\text{m/s}$, perto de 20 km/h, com uma força de só 46 N, que nem venceria o atrito das roldanas. Não haveria como parar o portão a tempo no fim de curso, nem segurá-lo parado.
 
-O redutor de sem-fim resolve três coisas de uma vez: baixa a velocidade para algo seguro, multiplica a força e trava o portão quando o motor para. Quem troca o motor do portão por outro modelo precisa conferir as três coisas juntas: a potência para o peso do portão, a velocidade (relação e pinhão) e o dente do pinhão, para combinar com a cremalheira (aula <LinkAula id="m16-portao/07-trocar-motor-e-central" />). Motores de mais força para o mesmo motor costumam ter redução maior, e são mais lentos.
+O redutor de sem-fim resolve três coisas de uma vez: baixa a velocidade para algo seguro, multiplica a força e trava o portão quando o motor para. Quem troca o motor do portão por outro modelo precisa conferir as três coisas juntas: a potência para o peso do portão, a velocidade (relação e pinhão) e o dente do pinhão, para combinar com a cremalheira (aula <LinkAula id="m16-portao/07-trocar-motor-e-central" />). As versões "de mais força" de um mesmo automatizador costumam ter redução maior, e por isso são mais lentas.
 
 </RealCase>
 

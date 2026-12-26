@@ -37,13 +37,16 @@ Um <Term id="capacitor">capacitor</Term> é, por dentro, muito simples: duas sup
 
 Ligue as placas a uma bateria. A bateria puxa elétrons da placa ligada ao positivo e empurra a mesma quantidade para a placa ligada ao negativo, pelos fios. Uma placa fica com falta de elétrons (carga $+Q$), a outra com excesso ($-Q$), e aparece uma tensão entre elas. Quanto mais carga, maior essa tensão. O movimento para quando a tensão do capacitor fica igual à da bateria.
 
-<Figure caption="Figura 1. Um capacitor ligado a uma bateria. Os elétrons saem da placa da esquerda e chegam à da direita pelos fios, passando pela bateria; nenhum atravessa o dielétrico. As placas ficam com cargas iguais e opostas, e o campo elétrico entre elas guarda a energia.">
+<Figure
+  caption="Figura 1. Os elétrons vão de uma placa à outra pelos fios, nunca pelo dielétrico."
+  alt="Um capacitor ligado a uma bateria. Os elétrons saem da placa da esquerda, passam pela bateria e chegam à placa da direita pelos fios; nenhum atravessa o dielétrico. A placa da esquerda fica com carga +Q, a da direita com −Q, e o campo elétrico entre elas guarda a energia."
+>
   <CapacitorPlates />
 </Figure>
 
 Desligue a bateria: as cargas não têm por onde voltar, e a tensão continua entre os terminais. O capacitor **guardou carga**. Ligue um LED entre os terminais e os elétrons voltam por fora, até o capacitor esvaziar.
 
-Pense num tanque de água dividido por uma membrana de borracha. Uma bomba passa água de um lado para o outro; a membrana estica e empurra de volta, até empatar com a bomba. Feche os registros e ela fica esticada, com a energia guardada.
+**Uma comparação.** Pense num tanque de água dividido por uma membrana de borracha. Uma bomba passa água de um lado para o outro; a membrana estica e empurra de volta, até empatar com a bomba. Feche os registros e ela fica esticada, com a energia guardada.
 
 A comparação tem limites. No capacitor, a energia fica no **campo elétrico** do dielétrico, não numa borracha. E nenhum isolante é perfeito: um pouco de carga vaza por dentro, e o capacitor esquecido perde a tensão em minutos, horas ou dias, conforme o tipo. É devagar o bastante para o capacitor de uma fonte dar choque bem depois de o aparelho sair da tomada. Onde ela acerta é no limite: estique demais e a membrana rasga; tensão demais e o dielétrico rompe.
 
@@ -98,8 +101,8 @@ com $E$ em joules (J), $C$ em farads e $V$ em volts. De onde vem o ½? A primeir
 
 $$
 \begin{aligned}
-Q &= 0{,}001\,\text{F} \times 9\,\text{V} = 0{,}009\,\text{C} = 9\,\text{mC} \\[4pt]
-E &= \tfrac{1}{2} \times 0{,}001 \times 9^2 = 0{,}0405\,\text{J} = 40{,}5\,\text{mJ}
+Q &= 0{,}001\,\text{F} \times 9\,\text{V} = 9\,\text{mC} \\[4pt]
+E &= \tfrac{1}{2} \times 0{,}001 \times 9^2 \approx 40{,}5\,\text{mJ}
 \end{aligned}
 $$
 
@@ -126,13 +129,15 @@ O mais importante está no passo 4: com o LED apagado, o capacitor ainda tem cer
 
 Valores típicos, só para você se orientar:
 
-| Tipo | Faixa típica | Tensão típica | Polaridade | Onde aparece |
-| --- | --- | --- | --- | --- |
-| Cerâmico | 1 pF a alguns µF | 16 V a 1.000 V | não tem | junto dos CIs |
-| Poliéster e outros filmes | 1 nF a alguns µF | 50 V a 630 V | não tem | filtros, temporizadores |
-| Eletrolítico de alumínio | 0,1 µF a dezenas de milhares de µF | 6,3 V a 450 V | **tem** | filtro de fontes |
-| Capacitor de motor (filme) | 1 µF a algumas dezenas de µF | 250 a 450 VCA | não tem | portão, ventilador de teto |
-| Supercapacitor | frações de F a milhares de F | cerca de 2,7 V por célula | tem | manter o relógio |
+| Tipo | Valores típicos | Onde aparece |
+| --- | --- | --- |
+| Cerâmico | 1 pF a alguns µF; 16 V a 1.000 V | junto dos CIs |
+| Filme (poliéster e outros) | 1 nF a alguns µF; 50 V a 630 V | filtros, temporizadores |
+| Eletrolítico (**polarizado**) | 0,1 µF a dezenas de milhares de µF; 6,3 V a 450 V | filtro de fontes |
+| Capacitor de motor (filme) | 1 µF a algumas dezenas de µF; 250 a 450 VCA | portão, ventilador de teto |
+| Supercapacitor (**polarizado**) | frações de F a milhares de F; cerca de 2,7 V por célula | manter o relógio |
+
+Só os marcados como polarizados têm lado certo para ligar.
 
 **Cerâmicos** são pequenos, baratos e rápidos. O tipo disco traz um código; os multicamada SMD (de montagem em superfície) não trazem nada escrito. Alguns tipos de cerâmica perdem boa parte da capacitância com o calor ou com a tensão; onde o valor precisa ser estável, usa-se filme ou cerâmica C0G (também chamada NP0).
 
@@ -243,7 +248,7 @@ A tensão escrita no capacitor é a **máxima** que ele aguenta continuamente. U
 
 Os eletrolíticos trazem também a temperatura máxima, 85 °C ou 105 °C, e o fabricante informa a vida útil nela, como 2.000 horas a 105 °C (típico). Pela regra prática, cada 10 °C mais frio dobra mais ou menos a vida; encostado num dissipador quente, o capacitor morre cedo.
 
-Com o tempo, o eletrólito evapora devagar pela vedação e o capacitor **resseca**. A capacitância cai e cresce a resistência interna dele, a **ESR** (do inglês *equivalent series resistance*). Numa fonte, o capacitor ressecado deixa de filtrar e a ondulação aumenta, como você viu na aula <LinkAula id="m03-medicoes/05-osciloscopio" />. Sintomas: aparelhos que reiniciam e fontes que chiam.
+Com o tempo, o eletrólito evapora devagar pela vedação e o capacitor **resseca**. A capacitância cai e cresce a resistência interna dele, a <Term id="esr">ESR</Term> (do inglês *equivalent series resistance*). Numa fonte, o capacitor ressecado deixa de filtrar e a <Term id="ondulacao">ondulação</Term> aumenta, como você viu na aula <LinkAula id="m03-medicoes/05-osciloscopio" />. Sintomas: aparelhos que reiniciam e fontes que chiam.
 
 ## Descarregar com segurança
 
@@ -273,17 +278,17 @@ Antes de encostar, soldar ou medir um capacitor grande, descarregue-o. A ferrame
 
 ### Exemplo resolvido: quanto tempo esperar
 
-A fonte chaveada de um aparelho de 220 V tem um eletrolítico de 220 µF e 400 V, carregado com cerca de 311 V. Com o resistor de 10 kΩ:
+**Dados:** a fonte chaveada de um aparelho de 220 V tem um eletrolítico de 220 µF e 400 V, carregado com cerca de 311 V. **Pergunta:** com o resistor de 10 kΩ, qual é a corrente no começo e quanto tempo esperar?
 
 $$
 \begin{aligned}
-I_\text{início} &= \frac{311\,\text{V}}{10.000\,\Omega} \approx 31\,\text{mA} \\[4pt]
-\tau &= R \cdot C = 10.000\,\Omega \times 0{,}000\,22\,\text{F} = 2{,}2\,\text{s} \\[4pt]
+I_\text{início} &= \frac{311\,\text{V}}{10\,\text{k}\Omega} \approx 31\,\text{mA} \\[4pt]
+\tau &= R \cdot C = 10\,\text{k}\Omega \times 220\,\mu\text{F} = 2{,}2\,\text{s} \\[4pt]
 5\tau &= 11\,\text{s}
 \end{aligned}
 $$
 
-O $\tau$ (tau) é a **constante de tempo**, assunto da próxima aula: a cada $\tau$, a tensão cai para 37 % do que era, e depois de $5\tau$ sobra menos de 1 %. Os cerca de 10,6 J guardados viram calor no resistor; ele recebe uns 9,7 W no primeiro instante, mas a potência cai rápido, e um resistor de 5 W só fica morno.
+O $\tau$ (tau) é a <Term id="constante-de-tempo">constante de tempo</Term>, assunto da próxima aula: a cada $\tau$, a tensão cai para 37 % do que era, e depois de $5\tau$ sobra menos de 1 %. Os cerca de 10,6 J guardados viram calor no resistor; ele recebe uns 9,7 W no primeiro instante, mas a potência cai rápido, e um resistor de 5 W só fica morno.
 
 Com 100 Ω, a corrente começaria em 3,1 A e o resistor receberia quase 1.000 W: faísca e resistor queimado. Com 1 MΩ, $5\tau$ levaria uns 18 minutos. Para dezenas a centenas de µF, 10 kΩ é um bom meio-termo.
 

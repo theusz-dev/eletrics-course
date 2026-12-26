@@ -30,13 +30,15 @@ Qualquer pedaço de fio faz isso um pouco. Mas um fio de tamanho qualquer faz mu
 
 Pense numa criança num balanço. Se você empurra no ritmo do balanço, cada empurrão soma, e com pouca força ela vai alto. Se empurra fora do ritmo, parte dos empurrões trava o movimento, e a energia volta para a sua mão.
 
-Um fio também tem um ritmo próprio. Quando a corrente corre de uma ponta à outra, a carga se acumula nas pontas e volta, como uma onda numa corda presa nas duas extremidades. O fio "balança" melhor quando a ida e a volta cabem certinho em um ciclo do sinal. Isso acontece quando o fio tem **meia onda** de comprimento: a antena **dipolo**, alimentada no meio, com uma metade para cada lado.
+Um fio também tem um ritmo próprio. A corrente corre de uma ponta à outra, a carga se acumula nas pontas e volta, como uma onda numa corda presa nas duas extremidades. O fio "balança" melhor quando a ida e a volta cabem certinho em um ciclo do sinal. Isso é a <Term id="ressonancia">ressonância</Term>, e acontece quando o fio tem **meia onda** de comprimento: a antena <Term id="dipolo">dipolo</Term>, alimentada no meio, com uma metade para cada lado.
 
-Fora desse comprimento, a antena se comporta como um capacitor (fio curto demais) ou como um indutor (fio comprido demais), e parte da energia é refletida de volta ao circuito em vez de ir para o espaço. A antena está **fora de ressonância**. A reatância de capacitores e indutores aparece na aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />.
+A analogia do balanço para aqui: no fio não há nada balançando de verdade. O que vai e volta são as cargas, e o que "sobe alto" é a corrente.
+
+Fora desse comprimento, a antena se comporta como um capacitor (fio curto demais) ou como um indutor (fio comprido demais). Parte da energia volta para o circuito em vez de ir para o espaço: a antena está **fora de ressonância**. A <Term id="reatancia">reatância</Term> de capacitores e indutores aparece na aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />.
 
 ### O quarto de onda e o espelho de metal
 
-Meia onda em 433,92 MHz são quase 35 cm. Dá para encurtar pela metade com um truque: um fio de **um quarto de onda**, em pé sobre uma superfície de metal. O metal funciona como um espelho para a onda: aparece nele a "imagem" do fio, como se houvesse a outra metade do dipolo para baixo. O conjunto se comporta como uma antena de meia onda.
+Meia onda em 433,92 MHz são quase 35 cm. Um truque corta isso pela metade: um fio de **um quarto de onda**, em pé sobre uma superfície de metal. O metal funciona como um espelho para a onda. Aparece nele a "imagem" do fio, como se houvesse a outra metade do dipolo para baixo, e o conjunto se comporta como uma antena de meia onda.
 
 Essa superfície se chama <Term id="plano-de-terra">plano de terra</Term>. Na central do portão, é o cobre do GND da placa; nas antenas externas, são as hastes inclinadas na base; no carro, é o teto metálico.
 
@@ -48,20 +50,24 @@ $$
 
 em que $L$ é o comprimento do fio em metros, $c \approx 3{,}00 \times 10^8\,\text{m/s}$ e $f$ é a frequência em hertz. Em 433,92 MHz, $L \approx 17{,}3\,\text{cm}$: o fio de 17 cm das centrais.
 
-Na prática, o fio ressoa um pouco mais curto que a conta, uns 5 % menos (perto de 16,4 cm em 433,92 MHz), porque a ponta do fio também acumula carga e "alonga" a antena eletricamente. É por isso que alguns manuais pedem 16 cm e outros 17 cm. Os dois funcionam.
+Na prática, o fio ressoa um pouco mais curto que a conta: uns 5 % menos, perto de 16,4 cm em 433,92 MHz. A ponta do fio também acumula carga e "alonga" a antena eletricamente. Por isso alguns manuais pedem 16 cm e outros 17 cm. Os dois funcionam.
 
 <Model3D
   part="rf-module-433"
   props={{ kind: 'receptor', antenna: 'fio', antennaLength: 173 }}
   annotations
-  caption="Módulo receptor de 433,92 MHz, igual ao das centrais de portão, com a antena de fio de ¼ de onda soldada no canto da placa."
+  caption="Módulo receptor de 433,92 MHz, como o das centrais de portão, com a antena de fio de ¼ de onda."
 />
+
+Gire o modelo e ache onde o fio da antena é soldado. Repare que ele sai do canto da placa e fica reto: perto do cobre largo da placa (o plano de terra) e longe dos outros componentes.
 
 Alguns módulos trazem, no lugar do fio, uma **antena de mola**: um fio enrolado numa espiral curta. Ela ressoa na mesma frequência, mas capta menos que o fio esticado. É a troca que os fabricantes fazem quando falta espaço.
 
 ### Para onde a antena irradia
 
-Uma antena de fio em pé irradia para os lados, em todas as direções do horizonte, e quase nada para cima, na direção da ponta. Ela também tem **polarização**: o campo elétrico da onda fica no mesmo plano do fio. Uma antena em pé capta melhor ondas de uma antena em pé. Se o controle estiver deitado e a antena da central em pé, perde-se parte do sinal. Na prática isso conta pouco perto de paredes e portões, que espalham a onda em todas as direções, mas ajuda a explicar por que levantar a mão melhora o alcance.
+Uma antena de fio em pé irradia para os lados, em todas as direções do horizonte, e quase nada para cima, na direção da ponta.
+
+Ela também tem <Term id="polarizacao">polarização</Term>: o campo elétrico da onda fica no mesmo plano do fio. Uma antena em pé capta melhor ondas de uma antena em pé. Se o controle estiver deitado e a antena da central em pé, perde-se parte do sinal. Na prática isso conta pouco perto de paredes e portões, que espalham a onda em todas as direções, mas ajuda a explicar por que levantar a mão melhora o alcance.
 
 ## Decibéis: as contas do rádio
 
@@ -81,13 +87,24 @@ em que $G$ é a relação em decibéis (dB) entre a potência $P_2$ e a potênci
 | −10 dB | um décimo |
 | −30 dB | um milésimo |
 
-Quando a referência é 1 mW, escreve-se **dBm**: 0 dBm = 1 mW, −10 dBm = 0,1 mW, −100 dBm = $10^{-13}$ W. A vantagem dos decibéis é que ganhos e perdas se **somam**. Um rádio funciona quando:
+Quando a referência é 1 mW, escreve-se <Term id="dbm">dBm</Term>: 0 dBm = 1 mW, −10 dBm = 0,1 mW, −100 dBm = $10^{-13}$ W. A vantagem dos decibéis é que ganhos e perdas se **somam**. Um rádio funciona quando:
 
 $$
-P_{tx} - L_{caminho} - L_{obstáculos} + G_{antena} \geq S_{rx}
+\begin{aligned}
+&P_{tx} - L_{caminho} - L_{obstáculos} \\
+&+ G_{antena} \geq S_{rx}
+\end{aligned}
 $$
 
-em que $P_{tx}$ é a potência que o transmissor irradia (dBm), $L_{caminho}$ é a perda no caminho, que cresce com a distância (dB), $L_{obstáculos}$ é o que paredes e portões tiram (dB), $G_{antena}$ é o quanto a antena do receptor perde ou ganha (dB), e $S_{rx}$ é a **sensibilidade** do receptor, o sinal mais fraco que ele ainda entende (dBm). Os valores típicos de um controle de portão são algo como −10 dBm irradiados e −105 dBm de sensibilidade no receptor.
+em que:
+
+- $P_{tx}$ é a potência que o transmissor irradia (dBm);
+- $L_{caminho}$ é a perda no caminho, que cresce com a distância (dB);
+- $L_{obstáculos}$ é o que paredes e portões tiram (dB);
+- $G_{antena}$ é o quanto a antena do receptor perde ou ganha (dB);
+- $S_{rx}$ é a <Term id="sensibilidade-do-receptor">sensibilidade</Term> do receptor, o sinal mais fraco que ele ainda entende (dBm).
+
+Os valores típicos de um controle de portão são algo como −10 dBm irradiados e −105 dBm de sensibilidade no receptor.
 
 No espaço livre, cada vez que a distância dobra, o sinal perde 6 dB. Perto do chão, com casas, muros e árvores, perde mais, perto de 10 dB a cada vez que a distância dobra. Esse é o modelo que a figura abaixo usa.
 
@@ -103,9 +120,17 @@ A figura parte da antena de 17 cm, com o controle na rua. Faça um teste de cada
 4. Desmarque a caixa e marque **Bateria do controle fraca**.
 5. Mude para **Campo aberto, com visada** e procure o comprimento que dá o maior alcance.
 
-Com 17 cm, o controle alcança cerca de 64 m na rua. Com 8 cm, a antena fica muito fora de ressonância, perde perto de 14 dB, e o alcance cai para uns 25 m. Sem antena, uns 8 m: é o "só funciona colado no portão". A caixa de metal tira cerca de 25 dB, e o alcance cai para uns 11 m, quase o mesmo que não ter antena. A bateria fraca tira uns 6 dB e leva o alcance a cerca de 42 m. No campo aberto, o alcance passa de 150 m, e o pico fica em torno de 16,4 cm, um pouco abaixo do quarto de onda.
+O que você deve ter visto:
 
-Os números de obstáculos e de alcance são típicos e mudam muito de um lugar para outro. O que a figura mostra bem é a **proporção**: alguns decibéis a mais ou a menos mudam o alcance pela metade ou pelo dobro.
+1. Com 17 cm, o controle alcança cerca de 64 m na rua. Com 8 cm, a antena fica muito fora de ressonância, perde perto de 14 dB, e o alcance cai para uns 25 m.
+2. Sem antena, uns 8 m: é o "só funciona colado no portão".
+3. A caixa de metal tira cerca de 25 dB, e o alcance cai para uns 11 m, quase o mesmo que não ter antena.
+4. A bateria fraca tira uns 6 dB e leva o alcance a cerca de 42 m.
+5. No campo aberto, o alcance passa de 150 m, e o pico fica em torno de 16,4 cm, um pouco abaixo do quarto de onda.
+
+<Callout type="dica" title="Alguns decibéis mudam tudo">
+Os números de obstáculos e de alcance são típicos e mudam muito de um lugar para outro. O que vale guardar é a **proporção**: na rua, uns 10 dB a menos cortam o alcance pela metade, e uns 10 dB a mais o dobram.
+</Callout>
 
 ## Tipos de antena que você vai encontrar
 
@@ -115,21 +140,26 @@ Os números de obstáculos e de alcance são típicos e mudam muito de um lugar 
 | Mola (helicoidal) | Fio enrolado em espiral curta | Módulos pequenos, sensores sem fio |
 | Laço impresso | Trilha de cobre em volta da placa | Dentro do controle remoto |
 | Impressa em F ou em zigue-zague | Trilha de cobre no canto da placa | Módulos Wi-Fi e Bluetooth, como o ESP32 |
-| Externa com plano de terra | Haste vertical com hastes inclinadas na base, ligada por cabo coaxial | Portões longe da casa, condomínios |
+| Externa com plano de terra | Haste vertical com hastes inclinadas na base, ligada por <Term id="cabo-coaxial">cabo coaxial</Term> | Portões longe da casa, condomínios |
 
 A antena do controle é a pior delas: um laço pequeno, dentro do plástico, encostado na sua mão. Por isso quase todo o "trabalho" de alcance fica com a antena da central.
 
 ## Exemplo resolvido: comprimento e alcance
 
-**1. Comprimento da antena.** Para 433,92 MHz:
+**Dados:** frequência de 433,92 MHz; o controle irradia −10 dBm; o receptor entende até −105 dBm; o controle está na rua.
+
+**1. Comprimento da antena.**
 
 $$
-L = \frac{3{,}00 \times 10^8\,\text{m/s}}{4 \times 433{,}92 \times 10^6\,\text{Hz}} \approx 0{,}173\,\text{m} = 17{,}3\,\text{cm}
+\begin{aligned}
+L &= \frac{3{,}00 \times 10^8\,\text{m/s}}{4 \times 433{,}92 \times 10^6\,\text{Hz}} \\
+&\approx 0{,}173\,\text{m} = 17{,}3\,\text{cm}
+\end{aligned}
 $$
 
 Com o encurtamento de 5 %: $17{,}3 \times 0{,}95 \approx 16{,}4\,\text{cm}$.
 
-**2. Quanto sobra para a distância.** O controle irradia −10 dBm; o receptor entende até −105 dBm; reservamos 10 dB de margem para o sinal oscilar (folhas, pessoas passando, reflexos):
+**2. Quanto sobra para a distância.** Da diferença entre o que sai e o que o receptor entende, reservamos 10 dB de margem para o sinal oscilar (folhas, pessoas passando, reflexos):
 
 $$
 -10 - (-105) - 10 = 85\,\text{dB}
@@ -141,21 +171,24 @@ $$
 d = 10^{60/33} \approx 10^{1{,}82} \approx 66\,\text{m}
 $$
 
-A figura dá 64 m porque usa os valores sem arredondar e porque o fio de 17 cm fica um pouquinho fora do ponto de ressonância. Se uma caixa de metal tirar 25 dB, sobram 35 dB para a distância, e o alcance cai para $10^{35/33} \approx 11\,\text{m}$.
+**4. Com a caixa de metal.** Se ela tirar 25 dB, sobram 35 dB para a distância, e o alcance cai para $10^{35/33} \approx 11\,\text{m}$.
+
+**Conferência:** a figura dá 64 m e 11 m. A pequena diferença no primeiro vem dos valores sem arredondar e do fio de 17 cm, que fica um pouquinho fora do ponto de ressonância.
 
 <RealCase title="A antena da central do portão">
 O portão do exemplo do começo tinha dois problemas juntos: a antena enrolada, fora de ressonância, e a central dentro de uma caixa de chapa, colada na coluna do portão de aço. O conserto não precisou de peça nenhuma:
 
-1. Com o disjuntor do portão desligado, o técnico desenrolou o fio e deixou a antena reta, apontando para cima, longe das partes metálicas.
-2. Como a caixa era de metal, levou a antena para fora: um pedaço de cabo coaxial de 50 Ω, com o fio do centro no borne `ANT` da central e a malha no `GND`, e uma antena de ¼ de onda (ou uma antena externa pronta, de 433 MHz) na ponta, acima do muro. Alguns fabricantes, como a Rossi, indicam esse caminho no manual.
-3. Fechou a caixa, ligou o disjuntor e testou o controle da distância de uso, com e sem o carro no caminho.
+1. Desligou o disjuntor do portão e confirmou a ausência de tensão na central com o multímetro.
+2. Desenrolou o fio e deixou a antena reta, apontando para cima, longe das partes metálicas.
+3. Como a caixa era de metal, levou a antena para fora: um pedaço de cabo coaxial de 50 Ω, com o fio do centro no borne `ANT` da central e a malha no `GND`, e uma antena de ¼ de onda (ou uma antena externa pronta, de 433 MHz) na ponta, acima do muro. Muitos manuais de central indicam esse caminho.
+4. Fechou a caixa, ligou o disjuntor e testou o controle da distância de uso, com e sem o carro no caminho.
 
 Se o controle continua fraco com a antena boa, troque a bateria do controle: é a causa mais comum (aula <LinkAula id="m16-portao/06-controle-remoto-e-receptor" />).
 </RealCase>
 
 ## Erros comuns e segurança
 
-- **Mexer na antena com a central ligada.** O borne `ANT` fica na mesma placa dos bornes de rede e do motor. Desligue o disjuntor do portão antes de soltar ou trocar a antena, e só religue com a tampa fechada.
+- **Mexer na antena com a central ligada.** O borne `ANT` fica na mesma placa dos bornes de rede e do motor. Desligue o disjuntor do portão e teste a ausência de tensão antes de soltar ou trocar a antena. Só religue com a tampa fechada.
 - **Enrolar, dobrar ou cortar o fio para "arrumar".** O comprimento é parte do projeto. Deixe o fio reto e inteiro.
 - **Deixar a antena dentro de caixa de metal ou encostada no portão.** O metal blinda a onda. Leve a antena para fora com coaxial.
 - **Usar fio comum no lugar do coaxial.** Um par de fios qualquer vira antena ele mesmo e desafina tudo. O cabo coaxial leva o sinal sem irradiar.
@@ -239,6 +272,7 @@ Se o controle continua fraco com a antena boa, troque a bateria do controle: é 
       prompt: 'Ordene a troca da antena de uma central dentro de caixa de metal.',
       items: [
         'Desligar o disjuntor do portão',
+        'Testar a ausência de tensão na central',
         'Soltar a antena enrolada do borne ANT',
         'Ligar o cabo coaxial: centro no ANT, malha no GND',
         'Fixar a antena externa reta, acima do muro',

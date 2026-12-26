@@ -44,11 +44,15 @@ em que $f$ é a frequência da rede (60 Hz) e $p$, o número de polos. Com o <Te
 
 ### O capacitor do motor
 
-Como todo motor monofásico de indução, o do ventilador tem dois enrolamentos. Um recebe a fase direto; o outro recebe a corrente pelo **capacitor do motor** (um <Term id="capacitor-de-motor">capacitor de motor</Term> pequeno, de uns 2 µF a 6 µF, típico), que a atrasa e cria o campo girante. Sem ele, o campo só pulsa: o motor **zumbe e não parte**, mas gira se você empurrar as pás.
+Como todo motor monofásico de indução, o do ventilador tem dois enrolamentos. Um recebe a fase direto. O outro recebe a corrente pelo **capacitor do motor** (um <Term id="capacitor-de-motor">capacitor de motor</Term> pequeno, típico de 2 µF a 6 µF).
+
+O capacitor adianta a corrente desse segundo enrolamento em relação à do primeiro. Com as duas correntes fora de passo, o campo magnético passa a girar, e o rotor vai atrás. Sem o capacitor, o campo só pulsa: o motor **zumbe e não parte**, mas gira se você empurrar as pás.
 
 ### O controle de velocidade
 
-O controle de parede mais comum muda a velocidade com **capacitores em série** com o motor. Na velocidade alta, a fase vai direto; nas outras, ela passa por um capacitor que fica com parte da tensão. Com menos tensão, o motor faz menos torque, e as pás se acomodam numa rotação menor, onde o arrasto do ar equilibra o torque.
+O controle de parede mais comum muda a velocidade com **capacitores em série** com o motor. Na velocidade alta, a fase vai direto. Nas outras, ela passa por um capacitor que fica com parte da tensão. Quanto **menor** a capacitância, mais tensão fica no capacitor e menos chega ao motor.
+
+Com menos tensão, o motor faz menos torque. As pás desaceleram até uma rotação em que o arrasto do ar, que também diminui, volta a equilibrar o torque.
 
 Por que capacitor, e não um resistor? Porque o capacitor, em CA, limita a corrente sem esquentar: a corrente e a tensão nele ficam defasadas e a potência média é quase zero (aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />). Os controles antigos com resistor ficavam quentes e gastavam energia à toa.
 
@@ -63,21 +67,33 @@ A chave **ventilar/exaustar** troca qual enrolamento recebe a fase direto, como 
 3. Deixe o capacitor do motor "Aberto". As pás partem? O que o motor faz?
 4. Com o capacitor do motor "Fraco", compare a rotação com a do capacitor bom.
 
-Na alta, as pás giram perto de 380 rpm; na média, perto de 330 rpm; na baixa, perto de 240 rpm. A queda não é por igual: os dois capacitores de velocidade são parecidos (18 µF e 15 µF), mas o motor perde torque depressa quando a tensão cai, e as pás desaceleram até um ponto em que o arrasto menor equilibra o torque. Com o capacitor do motor aberto, as pás não partem: o motor só zumbe, como o do portão sem capacitor. Com o capacitor fraco, ele parte com dificuldade e gira mais devagar.
+**O que você deve ver:**
+
+- **Velocidades:** perto de 380 rpm na alta, 330 rpm na média e 240 rpm na baixa. A queda não é por igual: da alta para a média caem uns 50 rpm; da média para a baixa, uns 90 rpm, mesmo com capacitores parecidos (18 µF e 15 µF). O torque cai mais depressa que a tensão, então cada volt a menos pesa mais.
+- **Exaustar:** as pás invertem o sentido.
+- **Capacitor aberto:** as pás não partem. O motor só zumbe, como o do portão sem capacitor.
+- **Capacitor fraco:** o motor parte com dificuldade e gira mais devagar.
 
 ## Exemplo resolvido: escolhendo o capacitor certo
 
-O ventilador de um quarto só zumbe ao ligar. Empurrando as pás, ele gira. O capacitor do motor, retirado, tem gravado "4 µF ±5 % 250 VAC" e, no capacímetro, mede 0,8 µF.
+**Dados:** o ventilador de um quarto só zumbe ao ligar e gira se alguém empurrar as pás. O capacitor do motor, retirado (com o disjuntor desligado), tem gravado "4 µF ±5 % 250 VAC". No capacímetro, ele mede 0,8 µF.
 
-**Diagnóstico.** Zumbir e girar com empurrão é o sintoma clássico do capacitor do motor ruim. A medição confirma: 0,8 µF é 20 % do valor nominal, fora de qualquer tolerância.
+<Steps>
+  <Step title="Ligue o sintoma à peça">
+    Zumbir e girar com empurrão é o sintoma clássico do capacitor do motor ruim: sem ele, o campo não gira.
+  </Step>
+  <Step title="Compare a medida com a etiqueta">
+    0,8 µF ÷ 4 µF = 0,2, ou seja, 20 % do valor nominal. A tolerância é de ±5 % (de 3,8 µF a 4,2 µF): o capacitor está condenado.
+  </Step>
+  <Step title="Escolha o substituto">
+    **Mesma capacitância** (4 µF): maior, o motor esquenta; menor, parte mal. **Tensão de 250 V CA ou mais**, marcada VAC ou "~". **Capacitor de CA**, de polipropileno, nunca um eletrolítico comum. E do **tamanho** que caiba na canopla ou no copo.
+  </Step>
+  <Step title="Confira depois de trocar">
+    Com o capacitor novo, o ventilador deve partir sozinho em todas as velocidades e voltar à rotação de antes.
+  </Step>
+</Steps>
 
-**O substituto.**
-
-- **Capacitância:** a mesma, 4 µF. Maior que isso, o motor esquenta; menor, parte mal.
-- **Tensão:** 250 V CA ou mais. É um capacitor de **corrente alternada** (marcado VAC ou "~"), de polipropileno, nunca um eletrolítico comum.
-- **Tamanho:** precisa caber na canopla ou no copo.
-
-Muitos ventiladores usam um capacitor de **três fios**, com duas capacitâncias no mesmo corpo (por exemplo, "4 + 2,5 µF"): uma é a do motor e a outra, a de uma das velocidades. Anote as cores de cada fio antes de soltar o velho.
+Muitos ventiladores usam um capacitor de **três fios**, com duas capacitâncias no mesmo corpo (por exemplo, "4 + 2,5 µF"): uma é a do motor e a outra, a de uma das velocidades. Fotografe ou anote a cor de cada fio antes de soltar o velho.
 
 <RealCase title="O ventilador lento depois de anos">
 

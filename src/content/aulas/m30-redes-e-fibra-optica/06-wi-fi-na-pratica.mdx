@@ -23,13 +23,16 @@ import MapaWiFi from '../../../lessons/m30/MapaWiFi.tsx';
 
 ## O sinal em dBm
 
-O roteador transmite com uma potência de cerca de 100 mW, que é 20 dBm. No celular, a alguns metros, chegam bilionésimos de miliwatt. Para não escrever tantos zeros, o sinal recebido é dado em dBm, a escala de <Term id="decibel">decibéis</Term> que compara com 1 mW:
+O roteador transmite com uma potência de cerca de 100 mW, que é 20 dBm. No celular, a alguns metros, chegam bilionésimos de miliwatt. Para não escrever tantos zeros, o sinal recebido é dado em <Term id="dbm">dBm</Term>, a escala de <Term id="decibel">decibéis</Term> que compara com 1 mW:
 
 $$
 P_\text{dBm} = 10 \cdot \log_{10}\frac{P}{1\,\text{mW}}
 $$
 
-Os valores são negativos, e quanto mais perto de zero, melhor. Cada 10 dB a menos é dez vezes menos potência, e 3 dB a menos é a metade.
+<Callout type="dica" title="Como ler o dBm">
+  Os valores são negativos, e quanto mais perto de zero, melhor: −50 dBm é melhor que −70 dBm. Cada
+  10 dB a menos é dez vezes menos potência; 3 dB a menos é a metade.
+</Callout>
 
 | Sinal recebido | O que dá para fazer | Típico |
 | --- | --- | --- |
@@ -86,7 +89,7 @@ O modo automático do roteador costuma acertar. Se o analisador mostrar muitas r
 
 ## Exemplo resolvido: quanto chega no quarto
 
-Roteador de 20 dBm em 5 GHz. O quarto fica a 8 m e atrás de duas paredes de tijolo, de cerca de 10 dB cada em 5 GHz. A perda a 1 m em 5 GHz é de cerca de 46 dB, e dentro de casa ela cresce perto de 30 dB a cada vez que a distância fica dez vezes maior.
+**Dados.** Roteador de 20 dBm em 5 GHz. O quarto fica a 8 m, atrás de duas paredes de tijolo de cerca de 10 dB cada em 5 GHz. Valores típicos: a perda a 1 m em 5 GHz é de uns 46 dB, e dentro de casa ela cresce perto de 30 dB a cada vez que a distância fica dez vezes maior.
 
 **1. Distância.** $46 + 30 \cdot \log_{10} 8 = 46 + 27{,}1 = 73{,}1\,\text{dB}$.
 
@@ -98,7 +101,9 @@ $$
 P = 20 - 73{,}1 - 20 = -73{,}1\,\text{dBm}
 $$
 
-Fraco. Em 2,4 GHz, com 40 dB a 1 m e paredes de 6 dB: $20 - 40 - 27{,}1 - 12 = -59{,}1\,\text{dBm}$, bom. Ou o roteador mais perto, e os dois ficam bons.
+**4. Conferência com a tabela.** −73 dBm cai na faixa "fraco": navega, mas vídeo e chamada falham às vezes.
+
+**5. E em 2,4 GHz?** Com 40 dB a 1 m e paredes de 6 dB cada: $20 - 40 - 27{,}1 - 12 = -59{,}1\,\text{dBm}$, bom, com menos velocidade. Outra saída é levar o roteador para mais perto, e as duas faixas ficam boas.
 
 <RealCase title="O roteador dentro do rack de metal">
 
@@ -113,7 +118,7 @@ Num apartamento novo, o instalador deixou a ONU e o roteador dentro do quadro de
 - **Repetidor ligado em cima do roteador.** Não ajuda nada e ocupa o canal.
 - **Desligar o 5 GHz "porque o celular velho não vê".** Deixe as duas faixas ligadas; os aparelhos novos usam a melhor.
 - **Rede aberta ou senha fraca.** Use WPA2 ou WPA3 e uma senha longa. Uma rede para visitas e outra para os aparelhos da casa ajudam a separar.
-- **Esticar a antena dentro de um poste ou de uma torre.** Instalação de antena externa em altura e perto da rede elétrica é para profissional, com cinto e linha de vida.
+- **Instalar sozinho uma antena externa num poste ou numa torre.** Trabalho em altura e perto da rede elétrica é para profissional, com cinto e linha de vida.
 
 ## Exercícios
 
@@ -140,7 +145,7 @@ Num apartamento novo, o instalador deixou a ONU e o roteador dentro do quadro de
       { text: "No meio do caminho, onde o sinal do roteador ainda está bom", correct: true, feedback: "Assim ele recebe bem e chega ao quarto." },
       { text: "Ao lado do roteador", feedback: "Não leva o sinal para mais longe." },
     ] },
-    { type: 'numerica', prompt: "Roteador de 20 dBm. Até o cômodo, a perda pela distância é de 70 dB e há uma parede de 8 dB. Qual o sinal recebido?", answer: -58, tolerance: 0.5, unit: "dBm", explanation: "20 − 70 − 8 = −58 dBm: bom." },
+    { type: 'numerica', prompt: "Roteador de 20 dBm. Até o cômodo, a perda pela distância é de 70 dB e há uma parede de 8 dB. Qual o sinal recebido?", answer: -58, tolerance: 0.02, unit: "dBm", explanation: "20 − 70 − 8 = −58 dBm: bom." },
   ]}
 />
 

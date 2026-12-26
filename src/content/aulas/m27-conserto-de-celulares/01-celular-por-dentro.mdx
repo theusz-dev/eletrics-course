@@ -30,7 +30,7 @@ Esta trilha leva você do sintoma até a peça queimada, numa placa de celular e
 
 ## As camadas
 
-Um celular atual é um sanduíche fino, com cerca de 8 mm de espessura. Abra a vista explodida e gire o modelo.
+Um celular atual é um sanduíche fino, com cerca de 8 mm de espessura. Gire o modelo abaixo e responda: em que camada fica a bateria, e o que existe entre ela e a tela?
 
 <Model3D
   part="smartphone"
@@ -39,7 +39,7 @@ Um celular atual é um sanduíche fino, com cerca de 8 mm de espessura. Abra a v
   caption="Celular de 6,1 polegadas aberto em camadas, como numa foto de desmontagem. Da esquerda para a direita: a tela com o vidro, o chassi de alumínio, o vidro traseiro com a placa lógica e a placa inferior, e a bateria."
 />
 
-De cima para baixo, um aparelho deitado com a tela para cima tem:
+A bateria fica no meio, lado a lado com a placa lógica. Entre ela e a tela só existe o chassi. De cima para baixo, um aparelho deitado com a tela para cima tem:
 
 1. **Tela.** Um painel OLED ou LCD colado sob o vidro frontal. O vidro e o painel quase sempre vêm juntos, como uma peça só. O sensor de toque fica entre eles.
 2. **Chassi.** Uma moldura de alumínio com uma chapa no meio. Ele dá rigidez e é parte das antenas: as faixas de plástico na lateral separam os pedaços de metal que funcionam como antena.
@@ -52,21 +52,21 @@ Alguns modelos abrem pela frente: a tela sai primeiro. Outros abrem por trás. I
 
 ## Quem fala com quem
 
-Tudo se liga à placa lógica por <Term id="conector-placa-a-placa">conectores placa a placa</Term>, aqueles retângulos pretos com fileiras de contatos dourados. O cabo flat encaixa por pressão, como um botão de roupa. Para soltar, levanta-se com uma espátula de plástico, nunca puxando pelo cabo.
+Tudo se liga à placa lógica por <Term id="conector-placa-a-placa">conectores placa a placa</Term>, aqueles retângulos pretos com fileiras de contatos dourados. O conector na ponta do cabo flat encaixa por pressão, como um botão de pressão de roupa. Para soltar, levante o conector com uma espátula de plástico. Nunca puxe pelo cabo.
 
 | Peça | Conector | O que passa por ele |
 | --- | --- | --- |
 | Bateria | Conector de bateria, largo | Positivo, negativo e o termistor que mede a temperatura |
 | Tela | Conector da tela | Imagem, toque e as alimentações da tela |
-| Placa inferior | Cabo flat comprido | Os 5 V a 20 V da carga, dados do USB, microfone |
+| Placa inferior | Cabo flat comprido | Tensão do carregador, dados do USB, microfone |
 | Câmeras | Um conector por câmera | Imagem e alimentação |
 | Botões | Flex lateral | Liga, volume e às vezes o leitor de digital |
 
-Os conectores são a peça que mais falha por mau contato, principalmente depois de uma queda. Desencaixar e encaixar de novo, olhando no microscópio se algum contato entortou, resolve uma boa parte dos defeitos que parecem graves.
+Os conectores são a peça que mais falha por mau contato, principalmente depois de uma queda. Desencaixe e encaixe de novo, olhando no microscópio se algum contato entortou. Isso resolve boa parte dos defeitos que parecem graves.
 
 ## A placa lógica
 
-Sem as blindagens, a placa mostra as peças que você vai estudar em todas as aulas desta trilha. A placa abaixo é a placa de estudo do módulo: genérica, sem marca, com o mesmo arranjo das placas de verdade.
+Sem as blindagens, a placa mostra as peças que você vai estudar em todas as aulas desta trilha. A placa abaixo é a placa de estudo do módulo: genérica, sem marca, com o mesmo arranjo das placas de verdade. Gire-a e ache o PMIC e as bobinas pretas em volta dele. Depois procure os pinos do processador: você não vai achar nenhum.
 
 <Model3D
   part="phone-logic-board"
@@ -81,11 +81,11 @@ Sem as blindagens, a placa mostra as peças que você vai estudar em todas as au
 - **Carregador.** Decide de onde vem a energia: do USB ou da bateria. Também controla a carga.
 - **Bobinas e capacitores.** As peças pretas maiores são bobinas dos conversores. As minúsculas, cor de areia, são capacitores <Term id="smd">SMD</Term>. Há centenas deles, e um só em curto derruba a placa inteira.
 
-Os chips grandes são <Term id="bga">BGA</Term>: as soldas ficam embaixo, numa grade de bolinhas que você não vê. Por isso não se mede um pino de processador com a ponta do multímetro: mede-se nos capacitores e nas bobinas em volta, que estão ligados às mesmas linhas.
+Os pinos não aparecem porque os chips grandes são <Term id="bga">BGA</Term>: as soldas ficam embaixo, numa grade de bolinhas escondida. Por isso não se mede um pino de processador com a ponta do multímetro. Mede-se nos capacitores e nas bobinas em volta, que estão ligados às mesmas linhas.
 
 ## A bateria estufada
 
-Uma célula de lítio velha, superaquecida ou carregada fora do limite pode gerar gás. A bolsa incha, empurra a tela para fora e às vezes trinca o vidro.
+Uma célula de lítio velha, superaquecida ou carregada fora do limite pode gerar gás. A bolsa incha, empurra a tela para fora e às vezes trinca o vidro. Compare o modelo abaixo com o primeiro: para que lado a barriga da bateria empurra?
 
 <Model3D
   part="smartphone"
@@ -93,6 +93,8 @@ Uma célula de lítio velha, superaquecida ou carregada fora do limite pode gera
   explode
   caption="A mesma desmontagem com a bateria estufada: a bolsa ganhou uma barriga e já não cabe no chassi."
 />
+
+A barriga empurra a tela, que é a camada mais fraca. Por isso a tela descolando sozinha é um aviso de bateria estufada.
 
 Bateria estufada não se fura para "tirar o ar", não se aperta para caber e não se aquece para descolar. Retire-a com a cola amolecida por álcool isopropílico ou pelo puxador próprio, sem dobrar, e guarde num recipiente de metal ou de cerâmica, longe de coisas que queimam, até o descarte num ponto de coleta.
 
@@ -146,7 +148,7 @@ Antes de abrir, o técnico confere três coisas com o cliente: se o aparelho já
       { text: "Porque ele não tem pinos de alimentação", feedback: "Tem centenas deles, escondidos embaixo do chip." },
       { text: "Porque o multímetro queimaria o chip", feedback: "Medir tensão não queima nada. O problema é o acesso." },
     ] },
-    { type: 'numerica', prompt: "A bateria é de 3.300 mAh e 3,87 V. Quantos watts-hora ela guarda? (Wh = Ah × V)", answer: 12.8, tolerance: 0.1, unit: "Wh", explanation: "3,3 Ah × 3,87 V = 12,8 Wh." },
+    { type: 'numerica', prompt: "A bateria é de 3.300 mAh e 3,87 V. Quantos watts-hora ela guarda? (Wh = Ah × V)", answer: 12.8, tolerance: 0.02, unit: "Wh", explanation: "Primeiro passe para Ah: 3.300 mAh = 3,3 Ah. Depois, 3,3 Ah × 3,87 V ≈ 12,8 Wh." },
   ]}
 />
 

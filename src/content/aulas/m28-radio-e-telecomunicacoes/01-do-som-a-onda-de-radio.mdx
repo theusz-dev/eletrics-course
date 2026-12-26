@@ -19,13 +19,15 @@ seguranca: nenhum
 
 import FaixasDeRadio from '../../../lessons/m28/FaixasDeRadio.tsx';
 
-O locutor fala num estúdio no centro da cidade e, um instante depois, a voz dele sai do rádio do carro a 40 km dali, sem fio nenhum. Ao mesmo tempo, dezenas de outras emissoras falam pelo mesmo ar, e o rádio separa uma delas com um giro do botão. Esta trilha explica como isso funciona: como a voz vira onda de rádio, como o receptor escolhe uma estação entre todas e como o mesmo princípio leva a TV digital e a internet do celular.
+O locutor fala num estúdio no centro da cidade. Um instante depois, a voz dele sai do rádio de um carro a 40 km dali, sem fio nenhum. Ao mesmo tempo, dezenas de outras emissoras falam pelo mesmo ar, e o rádio separa uma delas com um giro do botão.
+
+Este módulo explica como isso funciona: como a voz vira onda de rádio, como o receptor escolhe uma estação entre todas e como o mesmo princípio leva a TV digital e a internet do celular.
 
 ## Por que não mandar o som direto
 
 O som da voz, depois do microfone, é um sinal elétrico de algumas dezenas de hertz a uns poucos quilohertz (aula <LinkAula id="m23-audio/01-som-como-sinal" />). Em princípio, daria para ligar esse sinal numa antena. Na prática, não funciona, por dois motivos.
 
-**A antena teria quilômetros.** Uma antena irradia bem quando tem um quarto do <Term id="comprimento-de-onda">comprimento de onda</Term> (aula <LinkAula id="m13-sem-fio/02-antenas" />). Para um tom de 1 kHz:
+**A antena teria quilômetros.** Uma antena simples irradia bem quando tem cerca de um quarto do <Term id="comprimento-de-onda">comprimento de onda</Term> (aula <LinkAula id="m13-sem-fio/02-antenas" />). Para um tom de 1 kHz:
 
 $$
 \lambda = \frac{c}{f} = \frac{300.000.000\,\text{m/s}}{1.000\,\text{Hz}} = 300\,\text{km} \quad\Rightarrow\quad \frac{\lambda}{4} = 75\,\text{km}
@@ -35,14 +37,19 @@ Aqui $\lambda$ é o comprimento de onda em metros, $c$ a velocidade da luz e $f$
 
 **Todo mundo falaria ao mesmo tempo.** Se todas as emissoras mandassem o áudio cru, todas ocupariam as mesmas frequências, de 20 Hz a 15 kHz, e o receptor ouviria a mistura de todas, sem jeito de separar.
 
-A solução para os dois problemas é a mesma: uma <Term id="portadora">portadora</Term>. Cada emissora gera uma onda de frequência alta e fixa, só dela, e muda alguma característica dessa onda no ritmo do som. Isso é a <Term id="modulacao">modulação</Term>. Com uma portadora de 1 MHz, a antena de um quarto de onda cai para 75 m; com 100 MHz, para 75 cm. E cada emissora fica no seu lugar do espectro, como cada casa no seu endereço.
+A solução para os dois problemas é a mesma. Cada emissora gera uma onda de frequência alta e fixa, só dela: a <Term id="portadora">portadora</Term>. Depois, muda alguma característica dessa onda no ritmo do som. Isso é a <Term id="modulacao">modulação</Term>.
+
+- **A antena encolhe.** Com uma portadora de 1 MHz, a antena de um quarto de onda cai para 75 m; com 100 MHz, para 75 cm.
+- **Cada emissora tem o seu lugar.** Cada portadora fica num ponto diferente do espectro, como cada casa no seu endereço. A analogia para aí: um endereço é um ponto, e uma emissora ocupa uma faixa, como você vai ver logo abaixo.
 
 <Model3D
   part="em-wave"
   props={{ frequencyMHz: 100 }}
   annotations
-  caption="Onda de 100 MHz, no meio da faixa de FM, saindo de uma antena de ¼ de onda. A cada ciclo, o campo elétrico e o magnético se invertem; a onda anda 3 m nesse tempo."
+  caption="Onda de 100 MHz (faixa de FM) saindo de uma antena de ¼ de onda. Em cada ciclo, a onda anda 3 m."
 />
+
+Gire a cena e desligue e ligue **Mostrar o campo magnético**. Repare que o campo elétrico e o magnético ficam em ângulo reto e se invertem juntos a cada ciclo. Em 100 MHz, as anotações mostram λ = 300 cm e a antena de ¼ de onda com 75 cm. Agora suba a **Frequência** para 300 MHz: o que acontece com os dois? Eles caem para um terço (100 cm e 25 cm). Frequência três vezes maior, onda três vezes mais curta.
 
 ## A cadeia de uma comunicação por rádio
 
@@ -57,33 +64,42 @@ Qualquer enlace de rádio, do walkie-talkie ao 5G, tem as mesmas peças:
   <Step title="Destino">Alto-falante, tela ou o programa que usa os dados.</Step>
 </Steps>
 
-A potência que chega é incrivelmente pequena. Uma emissora de FM de 10 kW pode entregar, a 30 km, menos de um milionésimo de watt na antena do seu rádio. Por isso o receptor é a parte mais engenhosa da história, e é dele que esta trilha mais fala.
+<Callout type="dica" title="O receptor trabalha com quase nada">
+  Uma emissora de FM de 10 kW pode entregar, a 30 km, menos de um milionésimo de watt na antena do seu
+  rádio. Por isso o receptor é a parte mais engenhosa da história, e é dele que este módulo mais fala.
+</Callout>
 
 ## Canais e faixas
 
-O sinal modulado não ocupa uma frequência só: ocupa uma **faixa** em volta da portadora, tanto mais larga quanto mais informação ele leva. Essa largura é o **canal**. Emissoras vizinhas precisam ficar a pelo menos um canal de distância, senão uma invade a outra.
+O sinal modulado não ocupa uma frequência só. Ele ocupa uma **faixa** em volta da portadora, e ela é tanto mais larga quanto mais informação o sinal leva. Essa largura é o **canal**. Emissoras vizinhas precisam ficar a pelo menos um canal de distância, senão uma invade a outra.
 
-| Serviço | Faixa | Canal | Canais que cabem |
+| Serviço | Faixa | Canal | Canais |
 | --- | --- | --- | --- |
-| Rádio AM (ondas médias) | 530 kHz a 1.700 kHz | 10 kHz | 117 |
-| Rádio FM | 88 MHz a 108 MHz | 200 kHz | 100 |
-| TV digital (UHF) | 470 MHz a 698 MHz | 6 MHz | 38 |
+| Rádio AM | 530 a 1.700 kHz | 10 kHz | 117 |
+| Rádio FM | 88 a 108 MHz | 200 kHz | 100 |
+| TV digital | 470 a 698 MHz | 6 MHz | 38 |
 
 O FM tem canais 20 vezes mais largos que o AM porque leva áudio de melhor qualidade (até 15 kHz, e em estéreo) e porque o próprio jeito de modular ocupa mais espaço, como você vai ver na aula de FM. Um canal de TV digital, de 6 MHz, leva vários programas em alta definição.
 
-Quem decide quem usa cada faixa no Brasil é a <Term id="anatel">Anatel</Term>, a agência que regula as telecomunicações. Ela distribui as faixas por serviço (rádio, TV, celular, aviação, rádio amador) e dá a cada emissora uma frequência, uma potência e um lugar. Transmitir sem autorização, mesmo com pouca potência, é proibido: o sinal pode atrapalhar a comunicação de aviões, ambulâncias e da polícia.
+Quem decide quem usa cada faixa no Brasil é a <Term id="anatel">Anatel</Term>, a agência que regula as telecomunicações. Ela distribui as faixas por serviço (rádio, TV, celular, aviação, radioamador) e dá a cada emissora uma frequência, uma potência e um lugar. Transmitir sem autorização, mesmo com pouca potência, é proibido: o sinal pode atrapalhar a comunicação de aviões, ambulâncias e da polícia.
 
 ## Explore: quem usa cada faixa
 
 <FaixasDeRadio client:visible />
 
-Escolha o **Rádio AM** e depois o **Rádio FM**. Compare a antena de ¼ de onda dos dois. Depois escolha a **TV digital** e o **Celular 5G**. O que acontece com o tamanho da antena e com a largura do canal à medida que a frequência sobe?
+**Sua tarefa:** escolha o **Rádio FM** e depois o **Rádio AM**, e anote a antena de ¼ de onda e o número de canais dos dois. Depois escolha a **TV digital** e o **Celular 5G**. O que acontece com o tamanho da antena e com a largura do canal à medida que a frequência sobe?
 
-**O que você deve ter visto.** A antena de ¼ de onda do AM, perto de 1 MHz, tem uns 67 m: por isso a torre da emissora AM é a própria antena, e o rádio de casa usa um bastão de ferrite, um truque que aparece na aula do circuito sintonizado. No FM, cerca de 76 cm, o tamanho da antena telescópica do rádio portátil. No 5G, perto de 2 cm: cabem dezenas de antenas dentro do celular. E os canais ficam mais largos conforme a frequência sobe, porque há mais espaço lá em cima: a faixa de 5G inteira, de 400 MHz, é mais larga que todas as faixas de rádio AM e FM e de TV juntas.
+**O que você deve ter visto.**
+
+- **FM:** 100 canais e antena de uns 76 cm, o tamanho da antena telescópica do rádio portátil.
+- **AM:** 117 canais e antena de uns 67 m (no meio da faixa, perto de 1,1 MHz). Por isso a torre da emissora AM é a própria antena, e o rádio de casa usa um bastão de ferrite, truque que aparece na aula do circuito sintonizado.
+- **5G:** antena de uns 2 cm. Cabem dezenas de antenas dentro do celular.
+
+Os canais ficam mais largos conforme a frequência sobe, porque há mais espaço lá em cima. A faixa de 5G inteira, de 400 MHz, é mais larga que as faixas de rádio AM, de FM e de TV somadas.
 
 ## Exemplo resolvido: quantas rádios FM cabem numa cidade
 
-A faixa de FM vai de 88 MHz a 108 MHz, e cada canal tem 200 kHz.
+**Dados:** a faixa de FM vai de 88 MHz a 108 MHz, e cada canal tem 200 kHz (0,2 MHz).
 
 **1. A conta direta.**
 
@@ -91,9 +107,11 @@ $$
 \frac{108\,\text{MHz} - 88\,\text{MHz}}{0{,}2\,\text{MHz}} = \frac{20}{0{,}2} = 100\ \text{canais}
 $$
 
-**2. Por que a cidade não tem 100 rádios.** Duas emissoras na mesma cidade em canais vizinhos se atrapalham: o receptor barato não separa bem sinais a só 200 kHz de distância quando um é muito mais forte que o outro. Por isso a Anatel costuma deixar canais livres entre as emissoras de uma mesma região, e uma capital grande tem 30 a 50 emissoras de FM, não 100.
+**2. Por que a cidade não tem 100 rádios.** Duas emissoras na mesma cidade em canais vizinhos se atrapalham: o receptor barato não separa bem sinais a só 200 kHz de distância quando um é muito mais forte que o outro. Por isso a Anatel costuma deixar canais livres entre as emissoras de uma mesma região, e uma capital grande costuma ter algumas dezenas de emissoras de FM, não 100.
 
-**3. O FM estendido.** Para caber as rádios AM que estão migrando para o FM, a faixa foi aumentada para baixo, de 76 MHz a 88 MHz, usada em várias cidades. São mais 60 canais. Rádios mais antigos não sintonizam essa parte.
+**3. O FM estendido.** Para caber as rádios AM que estão migrando para o FM, a faixa foi aumentada para baixo, de 76 MHz a 88 MHz, já usada em várias cidades. São mais $(88 - 76)/0{,}2 = 60$ canais. Rádios mais antigos não sintonizam essa parte.
+
+**4. A conferência.** No explorador acima, o Rádio FM mostra 100 canais, como na conta. Escolha também o FM estendido e confira os 60.
 
 <RealCase title="A rádio AM que mudou para o FM">
 
@@ -105,26 +123,26 @@ Uma rádio AM tradicional de uma cidade do interior anunciou que ia "migrar para
 
 - **Achar que o som "viaja" pela onda.** O que viaja é a portadora; o som está desenhado nas mudanças dela.
 - **Confundir frequência da portadora com a do som.** A rádio "98,1" tem portadora de 98,1 MHz; o som continua tendo de 20 Hz a 15 kHz.
-- **Comprar ou montar transmissor sem licença.** Mesmo um transmissor de FM pequeno, vendido pela internet, pode interferir em serviços de emergência e na aviação. O uso exige homologação e autorização da Anatel. Esta trilha ensina a receber, não a transmitir.
-- **Ligar antena externa perto da rede elétrica.** Qualquer antena de fio ou de telhado fica longe dos fios dos postes. Mais sobre isso nas aulas do rádio de galena e da antena de TV.
+- **Comprar ou montar transmissor sem licença.** Mesmo um transmissor de FM pequeno, vendido pela internet, pode interferir em serviços de emergência e na aviação. O uso exige homologação e autorização da Anatel. Este módulo ensina a receber, não a transmitir.
+- **Ligar antena externa perto da rede elétrica.** Qualquer antena de fio ou de telhado fica longe dos fios dos postes. Mais sobre isso nas aulas do rádio de galena e das antenas de TV.
 
 ## Exercícios
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Qual é o comprimento de onda de uma rádio AM em 1.000 kHz?", answer: 300, tolerance: 3, unit: "m", explanation: "λ = 300.000.000 / 1.000.000 = 300 m. Um quarto de onda seria 75 m." },
+    { type: 'numerica', prompt: "Qual é o comprimento de onda de uma rádio AM em 1.000 kHz?", answer: 300, tolerance: 0.01, unit: "m", explanation: "λ = 300.000.000 / 1.000.000 = 300 m. Um quarto de onda seria 75 m." },
     { type: 'multipla', prompt: "Por que as emissoras usam uma portadora em vez de mandar o áudio direto?", options: [
       { text: "Porque o áudio não é um sinal elétrico", feedback: "Depois do microfone ele é, sim, um sinal elétrico." },
       { text: "Para a antena ter um tamanho viável e cada emissora ocupar o seu canal", correct: true, feedback: "Os dois motivos ao mesmo tempo." },
       { text: "Porque a portadora deixa o som mais alto", feedback: "O volume depende do amplificador do receptor." },
     ] },
-    { type: 'numerica', prompt: "A faixa de AM vai de 530 kHz a 1.700 kHz, com canais de 10 kHz. Quantos canais cabem?", answer: 117, tolerance: 1, explanation: "(1.700 − 530) / 10 = 117." },
+    { type: 'numerica', prompt: "A faixa de AM vai de 530 kHz a 1.700 kHz, com canais de 10 kHz. Quantos canais cabem?", answer: 117, tolerance: 0.005, explanation: "(1.700 − 530) / 10 = 117." },
     { type: 'multipla', prompt: "Quem autoriza uma emissora a usar uma frequência no Brasil?", options: [
       { text: "A prefeitura", feedback: "As telecomunicações são reguladas no nível federal." },
       { text: "A Anatel", correct: true, feedback: "Ela distribui as faixas e as frequências e fiscaliza o uso." },
       { text: "Ninguém: basta comprar o transmissor", feedback: "Transmitir sem autorização é proibido." },
     ] },
-    { type: 'numerica', prompt: "Qual é o comprimento de uma antena de ¼ de onda para 600 MHz, no meio da faixa de TV digital?", answer: 12.5, tolerance: 0.3, unit: "cm", explanation: "λ = 300.000.000 / 600.000.000 = 0,5 m; um quarto é 12,5 cm." },
+    { type: 'numerica', prompt: "Qual é o comprimento de uma antena de ¼ de onda para 600 MHz, no meio da faixa de TV digital?", answer: 12.5, tolerance: 0.02, unit: "cm", explanation: "λ = 300.000.000 / 600.000.000 = 0,5 m; um quarto é 12,5 cm." },
     { type: 'multipla', prompt: "O canal de FM (200 kHz) é muito mais largo que o de AM (10 kHz). Por quê?", options: [
       { text: "Porque o FM leva áudio de melhor qualidade e o jeito de modular ocupa mais espaço", correct: true, feedback: "Áudio até 15 kHz, estéreo, e o FM se espalha em várias raias." },
       { text: "Porque as emissoras de FM são mais potentes", feedback: "Potência não muda a largura do canal." },

@@ -20,7 +20,7 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import PerfilRefluxo from '../../../lessons/m24/PerfilRefluxo.tsx';
 
-Um resistor do tamanho de um grão de arroz assusta. Com pinça, fluxo e a ordem certa, ele é mais rápido de soldar do que um de pernas.
+Um resistor do tamanho de um grão de arroz assusta. Com pinça, fluxo e a ordem certa, ele sai mais rápido do que um de pernas: não tem furo, não tem perna para cortar. Nesta aula você solda SMD com o ferro e entende como as fábricas soldam tudo de uma vez, no forno.
 
 <Callout type="atencao" title="Ventilação, olhos e calor">
 Solde em lugar ventilado, com óculos de proteção. A fumaça do fluxo irrita as vias respiratórias. Lave as mãos depois de manusear solda, principalmente com chumbo. Ferro, placa e forno queimam. Nunca use um forno de cozinha para refluxo e depois para alimentos.
@@ -28,28 +28,62 @@ Solde em lugar ventilado, com óculos de proteção. A fumaça do fluxo irrita a
 
 ## Com ferro: uma ponta de cada vez
 
-1. Estanhe **uma** das ilhas.
-2. Segure a peça com a pinça, derreta a solda da ilha e encaixe a peça. Retire o ferro e só então solte a pinça.
-3. Solde a outra ponta, aquecendo ilha e terminal juntos.
-4. Volte na primeira ponta e refaça a junta com um pouco de <Term id="fluxo-de-solda">fluxo</Term>.
+A ideia é prender a peça por uma ponta primeiro, para ela não fugir, e só depois fazer as juntas com calma. Você vai precisar de pinça, ferro com ponta fina, solda fina (0,5 mm ou menos) e <Term id="fluxo-de-solda">fluxo</Term>.
+
+<Steps>
+  <Step title="Estanhe uma ilha">
+    Ponha um pouco de solda em **uma** das <Term id="ilha">ilhas</Term> só. A outra fica limpa.
+  </Step>
+  <Step title="Prenda a peça">
+    Segure a peça com a pinça, derreta a solda da ilha estanhada e encoste a peça nela. Retire o ferro e só então solte a pinça.
+  </Step>
+  <Step title="Solde a outra ponta">
+    Encoste o ferro na ilha e no terminal ao mesmo tempo e alimente a solda. Dois ou três segundos bastam.
+  </Step>
+  <Step title="Refaça a primeira">
+    Volte na primeira ponta com um pouco de fluxo e aqueça de novo. A junta fica lisa, sem a tensão do primeiro toque.
+  </Step>
+</Steps>
 
 ## No refluxo: tudo de uma vez
 
-A pasta de solda (bolinhas de solda em fluxo) é aplicada nas ilhas, as peças são postas em cima e a placa inteira segue uma curva de temperatura: **aquecimento**, **patamar** para igualar a temperatura, **pico** acima da fusão e **resfriamento**.
+Na fábrica, e em quem monta muitas placas, a solda é feita no forno. A **pasta de solda** (bolinhas minúsculas de solda misturadas com fluxo) é aplicada nas ilhas, as peças são postas em cima e a placa inteira segue uma curva de temperatura, o **perfil de refluxo**:
+
+| Fase | O que acontece |
+|---|---|
+| Aquecimento | A placa esquenta aos poucos; o solvente da pasta evapora |
+| Patamar | A temperatura fica quase parada e a placa inteira se iguala |
+| Pico | Passa da temperatura de fusão e a solda derrete e molha |
+| Resfriamento | A solda endurece e as juntas se formam |
+
+No forno abaixo, o perfil começa com vários problemas. Mexa nos controles até a mensagem dizer que o perfil está dentro dos limites típicos. Para a pasta sem chumbo, tente uma rampa de 1,5 °C/s, 90 s de patamar, pico de 245 °C e 60 s acima da fusão. Depois, mude um controle de cada vez e leia qual defeito aparece.
 
 <PerfilRefluxo client:visible />
 
-Os limites usados na simulação são típicos. O que vale é a folha de dados da pasta e das peças.
+Repare em dois resultados: com patamar curto, aparece o efeito lápide; com rampa rápida, a pasta espirra bolinhas e capacitores cerâmicos podem trincar. Os limites do simulador são típicos. O que vale é a folha de dados da pasta e das peças.
 
 ## O resultado de perto
 
+O modelo mostra duas peças 0805. A da direita é sempre uma junta boa, para comparar. Troque o **Resultado** da esquerda por cada opção e compare com a da direita.
+
 <Model3D part="smd-joint" props={{ result: 'boa' }} />
 
-Uma junta boa é lisa e côncava. Bolinhas sem fundir indicam calor insuficiente (<Term id="solda-fria">solda fria</Term>). Pasta demais forma <Term id="ponte-de-solda">ponte</Term>. Se um lado funde antes do outro, a tensão da solda levanta a peça: é o efeito **lápide**.
+O que você deve ver:
+
+- **Boa:** a solda sobe do lado da peça numa curva lisa e côncava, como um filete.
+- **Fria:** bolinhas sem fundir. Faltou calor (<Term id="solda-fria">solda fria</Term>).
+- **Ponte:** solda ligando o que não devia. Pasta ou solda demais (<Term id="ponte-de-solda">ponte de solda</Term>).
+- **Lápide:** a peça em pé numa ponta. Um lado fundiu antes do outro, e a tensão da solda líquida puxou a peça.
 
 ## Exemplo resolvido: corrigindo uma lápide
 
-Um capacitor 0805 ficou em pé. Aqueça a ponta soldada com o ferro enquanto a pinça deita a peça, depois solde a outra ponta. Se acontece em várias placas, a causa está no processo: patamar curto, ilhas de tamanhos diferentes ou uma delas ligada a um plano grande, que esquenta mais devagar.
+**Situação:** um capacitor 0805 saiu do forno em pé, soldado só por uma ponta.
+
+1. **Solte a ponta presa:** aqueça a ponta soldada com o ferro e, com a pinça, deite a peça sobre as duas ilhas.
+2. **Solde a outra ponta**, com fluxo, como no método com ferro.
+3. **Refaça a primeira**, para a junta ficar lisa.
+
+**Conferência:** as duas pontas têm filete côncavo e a peça está plana. Se a lápide aparece em várias placas, a causa está no processo, não na peça: patamar curto, ilhas de tamanhos diferentes ou uma delas ligada a um plano grande, que esquenta mais devagar.
 
 <RealCase title="A trinca que aparece semanas depois">
 
@@ -85,15 +119,15 @@ Capacitores cerâmicos soldados com o ferro encostado direto no corpo, frio, pod
         {
           "text": "Um lado da solda fundiu antes do outro",
           "correct": true,
-          "feedback": "A tensão superficial puxa a peça."
+          "feedback": "Isso. A solda líquida do lado que fundiu primeiro puxa a peça antes de o outro lado prender."
         },
         {
           "text": "Excesso de fluxo",
-          "feedback": "O fluxo não levanta a peça desse jeito."
+          "feedback": "Fluxo demais pode deixar resíduo, mas não levanta a peça. A causa é o aquecimento desigual."
         },
         {
           "text": "Trilha larga demais no esquema",
-          "feedback": "O esquema não tem largura de trilha."
+          "feedback": "O esquema não tem largura de trilha. Uma ilha ligada a muito cobre pode esquentar devagar, mas isso é da placa."
         }
       ]
     },
@@ -103,7 +137,26 @@ Capacitores cerâmicos soldados com o ferro encostado direto no corpo, frio, pod
       "answer": 242,
       "tolerance": 0.01,
       "unit": "°C",
-      "explanation": "217 + 25 = 242 °C."
+      "explanation": "Pico = fusão + margem = 217 °C + 25 °C = 242 °C. O simulador pede pelo menos 20 °C acima da fusão."
+    },
+    {
+      "type": "multipla",
+      "prompt": "Soldando com ferro, você prendeu a peça pela primeira ponta. Quando soltar a pinça?",
+      "options": [
+        {
+          "text": "Depois de tirar o ferro, quando a solda já endureceu",
+          "correct": true,
+          "feedback": "Isso. Com a solda ainda líquida, a peça escorrega para fora da ilha."
+        },
+        {
+          "text": "Assim que a solda derreter",
+          "feedback": "A solda líquida não segura a peça. Ela sai do lugar ou fica torta."
+        },
+        {
+          "text": "Antes de encostar o ferro",
+          "feedback": "Sem a pinça, nada segura a peça enquanto a solda derrete."
+        }
+      ]
     },
     {
       "type": "vf",
@@ -120,3 +173,5 @@ Capacitores cerâmicos soldados com o ferro encostado direto no corpo, frio, pod
 - Refluxo: aquecimento, patamar, pico e resfriamento.
 - Junta boa é lisa e côncava; bolinhas, pontes e lápides são defeitos.
 - Ventilação, óculos e nada de forno de cozinha.
+
+Placa soldada, falta ligar pela primeira vez sem queimar nada: <LinkAula id="m24-projeto-de-placas/07-primeira-energizacao" />.

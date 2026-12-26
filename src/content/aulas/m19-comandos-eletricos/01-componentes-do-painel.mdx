@@ -19,16 +19,21 @@ rascunho: false
 
 import ContactorTerminals from '../../../lessons/m05/figures/ContactorTerminals.astro';
 
-Você abre a porta do painel da bomba de um prédio e encontra uma fileira de aparelhos presos num trilho, fios coloridos dentro de canaletas e, na porta, dois botões e duas lâmpadas. Nada ali tem tela nem legenda longa, e quem conhece as peças lê o painel inteiro em um minuto. Esta aula apresenta cada uma delas. Na próxima, você liga todas numa partida de motor.
+Você abre a porta do painel da bomba de um prédio. Lá dentro há uma fileira de aparelhos presos num trilho e fios coloridos em canaletas. Na porta, dois botões e duas lâmpadas. Nada ali tem tela nem legenda longa, mas quem conhece as peças lê o painel inteiro em um minuto.
+
+Esta aula apresenta cada peça. Na próxima, você liga todas numa partida de motor.
 
 ## Força e comando
 
 Todo painel tem dois circuitos que andam juntos, mas fazem trabalhos diferentes.
 
-- O **circuito de força** leva a energia do motor. A corrente é alta e os fios são mais grossos: proteção, contator, relé térmico e motor.
-- O **circuito de comando** decide quando ligar. A corrente é pequena: botões, contatos auxiliares, a bobina do contator e os sinaleiros.
+| | Força | Comando |
+| --- | --- | --- |
+| Papel | Leva a energia ao motor | Decide quando ligar |
+| Corrente | Alta, fios grossos | Pequena, fios finos |
+| Peças | Proteção, contator, relé térmico, motor | Botões, contatos auxiliares, bobina, sinaleiros |
 
-Pense num interfone que abre um portão: o botão que você aperta não carrega a corrente do motor, ele só dá a ordem. A comparação para aí, porque no painel a ordem é um contato que fecha, sem nenhum sinal de rádio ou de dados.
+Pense no botão do interfone que abre o portão do prédio: ele não carrega a corrente do motor do portão, só dá a ordem. A comparação para aí: no painel, a ordem é um contato que fecha, sem sinal de rádio ou de dados.
 
 ## O contator
 
@@ -38,8 +43,10 @@ O <Term id="contator">contator</Term> é o aparelho que liga a força a pedido d
   part="contactor"
   props={{}}
   annotations
-  caption="Contator de três polos de 9 A. Gire e use a vista explodida e o corte para ver a bobina, o núcleo e as pontes móveis por dentro."
+  caption="Contator de três polos de 9 A. Use a vista explodida e o corte para ver o interior."
 />
+
+Abra a vista explodida e procure a bobina, o núcleo e as pontes móveis. Quantas pontes há para os contatos principais? (Três, uma por fase.)
 
 Quando a bobina (bornes A1 e A2) recebe tensão, ela puxa a armadura. A armadura leva junto um porta-contatos com três pontes para os contatos principais e outras para os auxiliares. Quando a bobina perde a tensão, molas empurram tudo de volta.
 
@@ -78,19 +85,34 @@ em que $I$ é a corrente na bobina, $P$ a potência e $V$ a tensão. É pouco: p
 
 ## A proteção contra curto: disjuntor ou fusível
 
-Num curto, a corrente sobe para centenas ou milhares de ampères e precisa ser cortada em milésimos de segundo. Quem faz isso são <Term id="disjuntor">disjuntores</Term> ou <Term id="fusivel">fusíveis</Term>. Fusíveis para motor são do tipo retardado, para não romperem com o pico da partida.
+Num curto, a corrente sobe para centenas ou milhares de ampères. Ela precisa ser cortada em milésimos de segundo. Quem faz isso são <Term id="disjuntor">disjuntores</Term> ou <Term id="fusivel">fusíveis</Term>. Fusíveis para motor são do tipo retardado, para não romperem com o pico da partida.
 
 Muitos painéis usam o <Term id="disjuntor-motor">disjuntor-motor</Term>: um disjuntor com botão de ajuste de corrente, que protege contra curto e contra sobrecarga e ainda serve de chave geral do motor.
 
 ## A proteção contra sobrecarga: o relé térmico
 
-Sobrecarga é o motor puxando um pouco a mais por muito tempo: bomba travada pela sujeira, rolamento pegando, uma fase faltando. A corrente não chega a ser um curto, mas o enrolamento esquenta e queima. O <Term id="rele-de-sobrecarga">relé térmico</Term> fica logo abaixo do contator, e a corrente de cada fase aquece uma lâmina bimetálica dentro dele.
+Sobrecarga é o motor puxando um pouco a mais por muito tempo: bomba travada pela sujeira, rolamento pegando, uma fase faltando. A corrente não chega a ser um curto, mas o enrolamento esquenta e queima. O <Term id="rele-de-sobrecarga">relé térmico</Term> fica logo abaixo do contator. Dentro dele, a corrente de cada fase aquece uma lâmina de <Term id="bimetal">bimetal</Term>, que entorta com o calor.
 
-Ele não abre a força sozinho. O que ele faz é mexer em dois contatos: o **95-96 (NF)**, que abre e solta a bobina do contator, e o **97-98 (NA)**, que fecha e acende o sinaleiro de falha. Você ajusta o dial na corrente escrita na placa do motor.
+Ele não abre a força sozinho. Ele mexe em dois contatos:
+
+- o **95-96 (NF)** abre e solta a bobina do contator, que desliga o motor;
+- o **97-98 (NA)** fecha e acende o sinaleiro de falha.
+
+Você ajusta o dial na corrente escrita na placa do motor.
+
+| Problema | Como é | Quem protege |
+| --- | --- | --- |
+| Curto-circuito | Corrente enorme, de repente | Disjuntor ou fusível |
+| Sobrecarga | Um pouco a mais, por minutos | Relé térmico |
+| Os dois casos | Curto ou sobrecarga | Disjuntor-motor |
 
 ## A botoeira e os sinaleiros
 
-A <Term id="botoeira">botoeira</Term> é o conjunto de botões de pulso, que voltam sozinhos quando você solta. No Brasil o mais comum é verde para ligar, com contato NA, e vermelho para desligar, com contato NF. Desligar em NF tem um motivo de segurança: se um fio do botão partir, o circuito se abre e o motor para, em vez de ficar impossível de desligar.
+A <Term id="botoeira">botoeira</Term> é o conjunto de botões de pulso, que voltam sozinhos quando você solta. No Brasil, o mais comum é verde para ligar, com contato NA, e vermelho para desligar, com contato NF.
+
+<Callout type="dica" title="Por que o desliga é NF">
+Se um fio do botão vermelho partir, o circuito se abre e o motor para. Com um contato NA, o fio partido deixaria o motor impossível de desligar. A falha leva ao estado seguro.
+</Callout>
 
 Os <Term id="sinaleiro">sinaleiros</Term> mostram o estado sem abrir o painel: verde para funcionando e amarelo para falha são as escolhas mais comuns. A legenda do projeto é que define.
 

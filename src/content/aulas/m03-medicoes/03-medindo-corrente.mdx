@@ -29,11 +29,14 @@ Medir corrente é diferente de medir tensão. A tensão se mede encostando as po
 
 A <Term id="corrente-eletrica">corrente</Term> é o que passa pelo fio. Para o multímetro contar quantos ampères passam, ele precisa ficar **no caminho**, como se fosse mais um pedaço de fio. Isso se chama ligar **em série**: você abre o circuito num ponto e fecha de novo pelo multímetro.
 
-<Figure caption="Figura 1. Medindo corrente em três passos: o circuito funcionando, o circuito aberto entre A e B (com tudo desligado) e o multímetro fechando a abertura. Agora toda a corrente da lâmpada passa por dentro dele.">
+<Figure
+  caption="Figura 1. Medindo corrente em três passos: o circuito funcionando, o circuito aberto entre A e B (com tudo desligado) e o multímetro fechando a abertura."
+  alt="Três esquemas de uma fonte acendendo uma lâmpada. No primeiro, o circuito está fechado. No segundo, o fio está aberto entre os pontos A e B. No terceiro, o amperímetro liga A a B, e toda a corrente da lâmpada passa por dentro dele."
+>
   <AmmeterSteps />
 </Figure>
 
-Lembre o que tem dentro do multímetro nos bornes de corrente: um <Term id="shunt">shunt</Term>, um resistor de resistência muito baixa (tipicamente cerca de 1 Ω no borne mA e 0,01 Ω no borne 10A), e um fusível. A corrente atravessa o shunt e cria nele uma tensão pequena, que o aparelho converte em ampères. Um amperímetro bom é quase um fio, e é isso que ele precisa ser para não atrapalhar o circuito.
+Lembre o que tem dentro do multímetro nos bornes de corrente: um fusível e um <Term id="shunt">shunt</Term>, um resistor de resistência muito baixa (tipicamente cerca de 1 Ω no borne mA e 0,01 Ω no borne 10A). A corrente atravessa o shunt e cria nele uma tensão pequena, que o aparelho converte em ampères. Um amperímetro bom é quase um fio: assim ele quase não atrapalha o circuito.
 
 O passo a passo, sempre na mesma ordem:
 
@@ -78,27 +81,31 @@ $$
 I = \frac{P}{V} = \frac{3\,\text{W}}{12\,\text{V}} = 0{,}25\,\text{A} = 250\,\text{mA}
 $$
 
-Abaixo de 400 mA, então o borne mA serve. Com o fio original ainda no lugar (tarefa 1), o multímetro fica em paralelo com um fio quase perfeito: a corrente prefere o fio e o visor mostra praticamente zero. Esse é um engano comum: o circuito precisa estar **aberto** para a corrente passar pelo medidor.
+Como 250 mA é menos que os 400 mA do fusível, o borne mA serve.
 
-Com o fio aberto (tarefa 2), o visor mostra cerca de 0,246 A, um pouco menos que os 0,250 A de antes. A diferença é o próprio multímetro: o shunt e o fusível ficam com uma pequena parte da tensão. A $0{,}25\,\text{A}$, cerca de 1,2 Ω de shunt e fusível ficam com
+1. **Fio no lugar (tarefa 1):** o multímetro fica em paralelo com um fio quase perfeito. A corrente prefere o fio, a lâmpada continua acesa e o visor mostra praticamente zero. Engano comum: o circuito precisa estar **aberto** para a corrente passar pelo medidor.
+2. **Fio aberto (tarefa 2):** o visor mostra cerca de 0,246 A, um pouco menos que os 0,250 A da conta. A diferença é o próprio multímetro: o shunt e o fusível, juntos cerca de 1,2 Ω, ficam com uma pequena parte da tensão:
 
 $$
 V = R \cdot I \approx 1{,}2\,\Omega \cdot 0{,}25\,\text{A} = 0{,}3\,\text{V}
 $$
 
-que deixam de chegar à lâmpada. Em circuitos de 12 V, isso é pouco. Num circuito de 3,3 V, os mesmos 0,3 V podem fazer uma placa reiniciar enquanto você mede. Por isso o borne 10A, com shunt menor, atrapalha menos, e o borne mA, com shunt maior, mostra mais casas decimais.
+São 0,3 V que deixam de chegar à lâmpada. Em 12 V, isso é pouco. Num circuito de 3,3 V, os mesmos 0,3 V podem fazer uma placa reiniciar enquanto você mede. Por isso o borne 10A, com shunt menor, atrapalha menos, e o borne mA, com shunt maior, mostra mais casas decimais.
 
 ## O erro clássico: amperímetro em paralelo
 
-Na tarefa 3, o multímetro ficou entre os dois polos da bateria. Ali não existe nenhuma carga para limitar a corrente: só a resistência interna da bateria, o shunt e o fusível, pouco mais de 1 Ω. Pela Lei de Ohm, passam cerca de 9 A, mais de vinte vezes o limite do borne, e o fusível de 400 mA rompe em cerca de 2 milésimos de segundo.
+Na tarefa 3, o multímetro ficou entre os dois polos da bateria. Ali não existe nenhuma carga para limitar a corrente: só a resistência interna da bateria, o shunt e o fusível, pouco mais de 1 Ω. Pela Lei de Ohm, passam cerca de 9 A, mais de vinte vezes o limite do borne. O fusível de 400 mA rompe em cerca de 2 milésimos de segundo.
 
 <Callout type="perigo" title="Corrente na rede elétrica: use o alicate">
-Na tomada, o mesmo erro é um <Term id="curto-circuito">curto-circuito</Term> na rede, com centenas de ampères e um arco elétrico dentro do multímetro. Medir corrente da rede com o multímetro em série também obriga a abrir um circuito energizado e a manter o aparelho no caminho de toda a corrente. Para aparelhos ligados em 127 V ou 220 V, meça corrente com o alicate amperímetro. O multímetro em série fica para circuitos de baixa tensão: pilhas, baterias, fontes e placas.
+Na tomada, o mesmo erro é um <Term id="curto-circuito">curto-circuito</Term> na rede, com centenas de ampères e um arco elétrico dentro do multímetro. Além disso, medir em série na rede obriga a abrir um circuito energizado. Para aparelhos ligados em 127 V ou 220 V, meça corrente com o alicate amperímetro.
 </Callout>
 
 ## A corrente de partida
 
-Algumas cargas puxam muito mais corrente no instante em que ligam. O filamento frio de uma lâmpada incandescente tem resistência bem menor que o quente, e a lâmpada puxa várias vezes a corrente normal até esquentar, em frações de segundo. Um motor parado puxa, na partida, tipicamente algumas vezes a corrente de trabalho, até ganhar velocidade.
+Algumas cargas puxam muito mais corrente no instante em que ligam:
+
+- **Lâmpada incandescente:** o filamento frio tem resistência bem menor que o quente. A lâmpada puxa várias vezes a corrente normal até esquentar, em frações de segundo.
+- **Motor:** parado, ele puxa na partida tipicamente algumas vezes a corrente de trabalho, até ganhar velocidade.
 
 Essa <Term id="corrente-de-partida">corrente de partida</Term> explica por que o disjuntor de um motor tolera picos curtos e por que um fusível rápido pode romper ao ligar uma lâmpada fria. O multímetro comum atualiza o visor poucas vezes por segundo e não mostra o pico. Alguns alicates têm uma função própria (INRUSH) que registra o maior valor no momento da partida.
 
@@ -110,9 +117,13 @@ Essa <Term id="corrente-de-partida">corrente de partida</Term> explica por que o
   caption="Alicate amperímetro abraçando um único fio: a garra concentra o campo magnético da corrente, e o visor mostra 7,86 A sem que o circuito seja aberto."
 />
 
-O <Term id="alicate-amperimetro">alicate amperímetro</Term> mede corrente sem abrir o circuito e sem encostar em metal. Toda corrente cria um campo magnético em volta do fio; a garra do alicate, um anel de ferro que abre e fecha, concentra esse campo e mede quanto ele vale.
+Gire o modelo e repare: a garra abraça **um** fio só, e nenhum metal do circuito encosta no alicate. Guarde esse detalhe; ele é a chave da próxima seção.
 
-O detalhe que mais confunde: a garra precisa abraçar **um condutor só**. Num cabo de aparelho, a mesma corrente vai por um fio e volta pelo outro. Os campos dos dois fios têm sentidos opostos e se anulam, e o alicate mostra quase zero com o aparelho funcionando. Para medir aparelhos de tomada sem cortar o cabo, existe o **separador de linha**: um adaptador que fica entre a tomada e o plugue e deixa um fio separado para a garra. Muitos têm também uma abertura que passa o fio dez vezes pela garra, para medir correntes pequenas com mais precisão (aí a leitura é dez vezes a corrente real).
+O <Term id="alicate-amperimetro">alicate amperímetro</Term> mede corrente sem abrir o circuito e sem encostar em metal. Toda corrente cria um <Term id="campo-magnetico">campo magnético</Term> em volta do fio. A garra do alicate, um anel de ferro que abre e fecha, concentra esse campo e mede quanto ele vale.
+
+O detalhe que mais confunde: a garra precisa abraçar **um condutor só**. Num cabo de aparelho, a mesma corrente vai por um fio e volta pelo outro. Os campos dos dois fios têm sentidos opostos e se anulam, e o alicate mostra quase zero com o aparelho funcionando.
+
+Para medir aparelhos de tomada sem cortar o cabo, existe o **separador de linha**: um adaptador que fica entre a tomada e o plugue e deixa um fio separado para a garra. Muitos têm também uma abertura que passa o fio dez vezes pela garra, para medir correntes pequenas com mais precisão. Aí a leitura é dez vezes a corrente real.
 
 Os alicates também se dividem em dois tipos:
 
@@ -130,15 +141,19 @@ Os alicates também se dividem em dois tipos:
 3. Escolha o cabo da bateria do carro. O que o alicate só CA mostra? Que alicate e que modo medem essa corrente?
 4. Com o chuveiro, coloque o alicate CA/CC no modo A⎓. Por que a leitura cai para zero?
 
+O que esperar: o cabo inteiro mostra perto de zero e um condutor só mostra a corrente do aparelho. Na bateria, o alicate só CA fica em zero, porque não sente corrente contínua; o CA/CC no modo A⎓ mede. E o chuveiro em A⎓ dá zero pelo motivo inverso: a corrente dele é alternada, e a média dela é zero.
+
 ### Exemplo resolvido: o chuveiro
 
 Um chuveiro de 5.500 W em 220 V puxa
 
 $$
-I = \frac{P}{V} = \frac{5\,500\,\text{W}}{220\,\text{V}} = 25\,\text{A}
+I = \frac{P}{V} = \frac{5.500\,\text{W}}{220\,\text{V}} = 25\,\text{A}
 $$
 
-É o que o alicate mostra quando abraça um dos dois fios do chuveiro. É também por isso que o chuveiro tem circuito e disjuntor só para ele, com fios mais grossos que os das tomadas: 25 A esquentariam demais um fio fino. Se o alicate mostrar bem mais que a conta, a resistência pode estar com defeito; se mostrar zero com a água quente saindo, confira se a garra está abraçando o cabo inteiro.
+É o que o alicate mostra quando abraça um dos dois fios do chuveiro. É também por isso que o chuveiro tem circuito e disjuntor só para ele, com fios mais grossos que os das tomadas: 25 A esquentariam demais um fio fino.
+
+**Conferência:** se o alicate mostrar bem mais que a conta, a resistência pode estar com defeito. Se mostrar perto de zero com a água quente saindo, confira se a garra não está abraçando o cabo inteiro.
 
 <RealCase title="Medindo a corrente do motor do portão">
 O disjuntor desarma quando o portão abre. Medir a corrente diz se o motor está puxando mais do que deveria.
@@ -282,4 +297,4 @@ Se o motor puxa o normal e mesmo assim o disjuntor desarma, o suspeito passa a s
 - Alicate só CA não mede corrente contínua; para isso, use um alicate CA/CC, zerado, no modo A⎓.
 - A corrente esperada sai da potência: I = P ÷ V. O chuveiro de 5.500 W em 220 V puxa 25 A.
 
-Na próxima aula, você vai medir [resistência, continuidade e diodos](../04-resistencia-continuidade-e-diodo/), as medidas feitas com tudo desligado.
+Na próxima aula, <LinkAula id="m03-medicoes/04-resistencia-continuidade-e-diodo" />, você faz as medidas que só funcionam com tudo desligado.

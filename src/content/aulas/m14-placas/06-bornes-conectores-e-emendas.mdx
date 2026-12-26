@@ -22,11 +22,16 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import MauContato from '../../../lessons/m14/MauContato.tsx';
 
-O chuveiro funcionou por anos. Um dia a água sai morna, e logo depois o disjuntor não desarma, mas o cheiro de plástico queimado aparece no banheiro. Ao abrir a caixa, a emenda do chuveiro está preta, a fita isolante derreteu e o cobre ficou azulado. Nem o fio nem o disjuntor estavam errados: o defeito estava num ponto de poucos milímetros, onde dois fios se encostavam sem apertar. Esta aula é sobre esses pontos: bornes, conectores, terminais e emendas.
+O chuveiro funcionou por anos. Um dia a água começa a sair morna e aparece um cheiro de plástico queimado no banheiro. O disjuntor nunca desarmou. Ao abrir a caixa, a emenda do chuveiro está preta, a fita isolante derreteu e o cobre ficou azulado.
+
+Nem o fio nem o disjuntor estavam errados. O defeito estava num ponto de poucos milímetros, onde dois fios se encostavam sem apertar. Esta aula é sobre esses pontos: bornes, conectores, terminais e emendas.
 
 ## Por que uma ligação frouxa esquenta
 
-Todo contato entre dois metais tem uma <Term id="resistencia-de-contato">resistência de contato</Term>. Numa ligação bem feita, ela fica em torno de 1 mΩ, porque os metais se tocam numa área grande e com pressão. Numa ligação frouxa, os metais se tocam só em alguns pontinhos, e a resistência sobe para dezenas ou centenas de miliohms.
+Todo contato entre dois metais tem uma <Term id="resistencia-de-contato">resistência de contato</Term>. Ela depende de quanto os metais se tocam de verdade:
+
+- **Ligação bem feita:** os metais se tocam numa área grande e com pressão. A resistência fica em torno de 1 mΩ (típico).
+- **Ligação frouxa:** os metais se tocam só em alguns pontinhos. A resistência sobe para dezenas ou centenas de miliohms.
 
 Parece pouco, mas a corrente que passa por ali é a do aparelho inteiro, e o calor cresce com o quadrado dela (<Term id="efeito-joule">efeito Joule</Term>):
 
@@ -58,18 +63,28 @@ O disjuntor não ajuda aqui. Para ele, a corrente continua a mesma 25 A de sempr
 2. Com a mesma resistência, troque para a **fita de LED de 12 V**. Quanto calor sobra? Por que a mesma emenda ruim é muito mais perigosa no chuveiro?
 3. No **aquecedor**, qual é a maior resistência de contato que ainda fica abaixo de 1 W?
 
-No chuveiro, 15 W aparecem já com uns 20 a 50 mΩ, uma emenda "um pouco frouxa". A fita de LED puxa 5 A, cinco vezes menos corrente, e por isso dissipa 25 vezes menos calor com o mesmo contato. É por isso que aparelhos de corrente alta (chuveiro, torneira elétrica, aquecedor, ar-condicionado, forno) são os que mais queimam tomadas e emendas.
+As respostas:
+
+1. Com 20 mΩ, o chuveiro ainda dá 12,5 W; com **50 mΩ**, uma emenda só "um pouco frouxa", já são 31 W.
+2. A fita de LED puxa 5 A, cinco vezes menos corrente, e por isso dissipa **25 vezes menos calor** com o mesmo contato: uns 1,3 W.
+3. No aquecedor, de 11,8 A, a resposta é **5 mΩ** (uns 0,7 W). Com 10 mΩ já passa de 1 W.
+
+É por isso que aparelhos de corrente alta (chuveiro, torneira elétrica, aquecedor, ar-condicionado, forno) são os que mais queimam tomadas e emendas.
 
 ## Borne de parafuso
 
-O <Term id="borne">borne</Term> de parafuso é o conector mais comum em placas e quadros. Dentro dele, uma gaiola de metal sobe quando o parafuso é apertado e prende o fio contra uma barra ligada ao circuito. Explore o borne abaixo: ligue o corte para ver a gaiola e as anotações para ver as partes.
+O <Term id="borne">borne</Term> de parafuso é o conector mais comum em placas e quadros. Dentro dele, uma gaiola de metal sobe quando o parafuso é apertado e prende o fio contra uma barra ligada ao circuito.
+
+No modelo abaixo, ligue o **Corte** e compare a via sem fio, com a gaiola aberta, com as outras duas. O que a gaiola faz quando o parafuso aperta?
 
 <Model3D
   part="screw-terminal"
   props={{ ways: 3, wires: 2, screwTurnsEach: '0,0,1', wireColors: 'azul,vermelho' }}
   cutaway
-  caption="Borne de parafuso de placa com três vias: duas com fio preso e a terceira com a gaiola aberta. No corte, o fio fica entre a gaiola e a barra."
+  caption="Borne de parafuso de três vias: duas com fio preso, a terceira com a gaiola aberta."
 />
+
+No corte, o fio fica espremido entre a gaiola e a barra: o aperto do parafuso vira pressão sobre o cobre, e é essa pressão que mantém a resistência de contato baixa.
 
 O jeito certo de prender um fio:
 
@@ -139,6 +154,8 @@ Um terminal de crimpar é uma peça de cobre estanhado que se prensa na ponta do
   caption="Ponteira (ilhós) crimpada num fio flexível de 1,5 mm². O colarinho vermelho indica a bitola."
 />
 
+Ligue o **Corte** e as **Anotações** na ponteira: até onde o cobre entra no tubo? Ele vai até o fim, e o tubo prensado junta os fios finos numa ponta firme. É essa ponta que o borne aperta, em vez de fios soltos que escapam da gaiola.
+
 | Terminal | Para que serve | Onde aparece |
 |----------|----------------|--------------|
 | Ponteira (ilhós) | Junta os fios finos de um cabo flexível numa ponta firme, para o borne | Bornes de placa, disjuntores, contatores |
@@ -174,6 +191,8 @@ Na instalação de casa, a emenda pode ser feita torcendo o fio rígido. Ela só
   props={{ type: 'rabo-de-rato', section: 1.5, quality: 'frouxa' }}
   caption="Rabo de rato frouxo: poucas voltas, separadas. O cobre só se toca em alguns pontos."
 />
+
+Gire as duas emendas acima e compare: na firme, as voltas encostam umas nas outras, sem fresta; na frouxa, dá para ver luz entre elas. Cada fresta é área de contato a menos, e resistência de contato a mais.
 
 **Isolar.** Estique a fita isolante enquanto enrola, sobrepondo cada volta em metade da largura, e comece e termine sobre a isolação do fio, de um lado e do outro. Duas ou três camadas. Use fita antichama de boa qualidade; a fita barata perde a cola com o calor e desenrola.
 

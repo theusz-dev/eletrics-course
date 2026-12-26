@@ -23,7 +23,7 @@ import DiodoPeca from '../../../lessons/m09/figures/DiodoPeca.astro';
 import DiodoModelos from '../../../lessons/m09/figures/DiodoModelos.astro';
 import CurvaDiodo from '../../../lessons/m09/CurvaDiodo';
 
-Na pressa, o fio vermelho vai no negativo da bateria. Em muitos aparelhos de 12 V, como o som do carro, a central de alarme ou um rastreador, o resultado é nenhum: o aparelho simplesmente não liga, e volta a funcionar quando você desfaz o engano. Quem salvou a placa foi uma peça de poucos centavos no fio de entrada, um diodo.
+Na pressa, o fio vermelho vai no negativo da bateria. Em muitos aparelhos de 12 V, como o som do carro, a central de alarme ou um rastreador, nada acontece: o aparelho não liga, e volta a funcionar quando você desfaz o engano. Quem salvou a placa foi uma peça de poucos centavos no fio de entrada, um diodo.
 
 Na aula anterior você viu a junção PN por dentro. Agora ela vira um componente que você segura na mão, mede e escolhe pela folha de dados. Você vai ver como a corrente depende da tensão no diodo, que contas simples dá para fazer com ele e quanto ele cobra de pedágio para deixar a corrente passar.
 
@@ -41,19 +41,21 @@ Um <Term id="diodo">diodo</Term> é uma junção PN com dois terminais. O lado P
   <DiodoPeca />
 </Part3D>
 
-Duas regras resolvem quase tudo:
+<Callout type="dica" title="Duas regras que resolvem quase tudo">
 
-- **Na peça, a faixa marca o catodo.** Vale para o diodo preto de fonte, para o de vidro com faixa preta e para os de montagem em superfície (SMD), que trazem uma faixa do lado do catodo.
-- **No símbolo, o triângulo aponta o sentido em que a corrente passa**, e a barra é a faixa. Se você imaginar a corrente andando pelo fio, ela entra pela base do triângulo e sai pela barra.
+- **Na peça, a faixa marca o catodo.** Vale para o diodo preto de fonte, para o de vidro com faixa preta e para os de montagem em superfície (SMD).
+- **No símbolo, o triângulo aponta o sentido em que a corrente passa**, e a barra é a faixa. A corrente entra pela base do triângulo e sai pela barra.
+
+</Callout>
 
 Os diodos mais comuns numa bancada são poucos. Os valores abaixo são os da folha de dados dos modelos mais vendidos; confira sempre a do fabricante da peça que você tem.
 
-| Diodo | Tipo | Corrente direta média | Tensão reversa máxima | Onde aparece |
-|-------|------|-----------------------|-----------------------|--------------|
-| 1N4148 | Sinal, corpo de vidro | 150 a 200 mA, conforme o fabricante | 100 V | Circuitos de sinal e de lógica, proteção de entradas |
-| 1N4001 a 1N4007 | Retificador, corpo preto | 1 A | de 50 V (1N4001) a 1.000 V (1N4007) | Fontes, proteção, roda livre de relé |
-| 1N5408 | Retificador de potência | 3 A | 1.000 V | Fontes maiores, carregadores |
-| 1N5819 | Schottky | 1 A | 40 V | Fontes chaveadas, proteção em baixa tensão |
+| Diodo | Corrente média | Tensão reversa máx. | Onde aparece |
+|-------|----------------|---------------------|--------------|
+| 1N4148 (sinal, vidro) | 150 a 200 mA | 100 V | Sinal, lógica, proteção de entradas |
+| 1N4001 a 1N4007 (retificador) | 1 A | 50 V a 1.000 V | Fontes, proteção, roda livre de relé |
+| 1N5408 (potência) | 3 A | 1.000 V | Fontes maiores, carregadores |
+| 1N5819 (Schottky) | 1 A | 40 V | Fontes chaveadas, baixa tensão |
 
 O 1N4007 custa praticamente o mesmo que o 1N4001 e aguenta vinte vezes mais tensão reversa, por isso é o que quase todo mundo compra e o que você vai encontrar na maioria das placas.
 
@@ -109,7 +111,7 @@ Com 5 V e 1 kΩ, passam 4,38 mA e o diodo fica com 0,624 V. Com 100 Ω, a corren
 
 ## Três modelos para fazer contas
 
-Ninguém resolve a equação de Shockley para escolher um resistor. Na prática, você usa o modelo mais simples que dá a precisão de que precisa.
+Ninguém resolve a equação de Shockley para escolher um resistor. Use o modelo mais simples que dá a precisão de que você precisa.
 
 <Figure caption="Figura 1. Três modelos do mesmo diodo, como curvas I×V. O ideal conduz com 0 V; o de queda fixa, com 0,7 V; a curva real sobe aos poucos depois do joelho." alt="Três gráficos de corrente por tensão lado a lado. No primeiro, a curva sobe na vertical exatamente no zero. No segundo, sobe na vertical em 0,7 V. No terceiro, a curva é arredondada, começa a subir antes de 0,7 V e continua inclinada depois dele.">
   <DiodoModelos />
@@ -201,7 +203,7 @@ O mesmo componente aparece em mais dois lugares dessa central. Na entrada, um di
 
 ## Erros comuns e segurança
 
-- **Montar o diodo invertido.** O circuito não funciona ou, pior, o diodo vira um curto onde deveria bloquear. Confira a faixa antes de soldar: no símbolo, a barra; na peça, a faixa.
+- **Montar o diodo invertido.** O circuito não funciona ou, pior, o diodo conduz justamente onde deveria bloquear. Confira a faixa antes de soldar: no símbolo, a barra; na peça, a faixa.
 - **Ligar um diodo direto numa fonte, sem nada que limite a corrente.** Pela curva, cada 0,1 V a mais multiplica a corrente por cerca de dez. Um diodo ligado direto numa pilha ou numa fonte vira quase um curto: a corrente só é limitada pela resistência interna da fonte, e o diodo esquenta até queimar. Sempre há um resistor ou uma carga em série.
 - **Trocar um diodo por outro "parecido".** Um 1N4148 no lugar de um 1N4007 numa fonte queima pela corrente; um 1N4001 no lugar de um 1N4007 pode romper numa tensão reversa alta; um Schottky de 40 V não serve onde o diodo vê centenas de volts. Confira corrente, tensão reversa e velocidade na folha de dados.
 - **Achar que o diodo não gasta nada.** Ele perde cerca de 0,7 V em qualquer corrente, e isso é potência: com 3 A, são mais de 2 W, que pedem um diodo de potência e espaço para o calor.

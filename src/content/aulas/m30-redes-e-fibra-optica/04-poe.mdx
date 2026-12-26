@@ -69,7 +69,7 @@ A câmera consome 6 W na tensão para a qual foi feita. Na simulação ela apare
 
 ## Exemplo resolvido: a câmera no muro
 
-Câmera PoE de 6 W, 80 m de cabo Cat6 de cobre, switch PoE em 48 V. Quanto chega na câmera?
+**Dados.** Câmera PoE de 6 W, 80 m de cabo Cat6 de cobre, switch PoE em 48 V. Quanto chega na câmera?
 
 **1. Resistência do laço.** Cerca de 9 Ω a cada 100 m: $R = 9 \times 0{,}8 = 7{,}2\,\Omega$.
 
@@ -81,9 +81,11 @@ $$
 \Delta V = I \cdot R = 0{,}125 \times 7{,}2 = 0{,}9\,\text{V}
 $$
 
-**4. Perda.** $P = I^2 R = 0{,}125^2 \times 7{,}2 = 0{,}11\,\text{W}$. A câmera recebe cerca de 47 V, folgado.
+**4. Perda.** $P = I^2 R = 0{,}125^2 \times 7{,}2 = 0{,}11\,\text{W}$.
 
-Agora a mesma câmera numa versão de 12 V, alimentada por uma fonte de 12 V ligada num par sobrando do cabo: $I = 0{,}5\,\text{A}$, $\Delta V = 0{,}5 \times 7{,}2 = 3{,}6\,\text{V}$. Chegam 8,4 V, a câmera reinicia à noite, quando liga o infravermelho e puxa mais. É o defeito mais comum desse tipo de improviso.
+**5. Conferência.** Chegam $48 - 0{,}9 \approx 47\,\text{V}$, folgado. Bate com a simulação: com 100 m, um pouco mais de cabo, ela mostra 46,9 V.
+
+**E em 12 V?** A mesma câmera numa versão de 12 V, com uma fonte de 12 V ligada nos dois pares que sobram no cabo (4-5 e 7-8): $I = 6/12 = 0{,}5\,\text{A}$ e $\Delta V = 0{,}5 \times 7{,}2 = 3{,}6\,\text{V}$. Chegam só 8,4 V. A câmera reinicia à noite, quando liga o infravermelho e puxa mais corrente. É o defeito mais comum desse tipo de improviso.
 
 ## Perguntar antes de ligar
 

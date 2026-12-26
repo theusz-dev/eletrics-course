@@ -75,11 +75,11 @@ A figura abaixo calcula as linhas de campo de ímãs em barra e mostra uma grade
 4. Escolha **polos iguais**. Procure, entre os dois polos norte, um ponto onde o campo some.
 5. Agora escolha **polos opostos** e compare o espaço entre os ímãs com o que você viu com os polos iguais.
 
-O campo é mais forte nos polos, onde as linhas se apertam, e bem mais fraco ao lado do meio do ímã. Acima do meio, a bússola aponta do norte para o sul do ímã: por fora, as linhas voltam do N para o S. Afastando-se do polo, o campo cai depressa, como você vai ver logo abaixo.
+**O que você deve ter visto.** O campo é mais forte nos polos, onde as linhas se apertam, e bem mais fraco ao lado do meio do ímã. Acima do meio, a bússola aponta do norte para o sul do ímã: por fora, as linhas voltam do N para o S. Afastando-se do polo, o campo cai depressa, como você vai ver logo abaixo.
 
 Com dois polos norte frente a frente, as linhas dos dois se empurram e se desviam para cima e para baixo, e bem no meio do caminho existe um **ponto neutro**: ali os dois campos têm a mesma força e direções opostas, e se anulam. Uma bússola nesse ponto fica sem direção definida. Com polos opostos, as linhas atravessam o espaço entre os ímãs quase retas e bem juntas, do norte de um para o sul do outro: é o desenho de dois ímãs se atraindo.
 
-## Quanto é forte: o tesla
+## A intensidade: o tesla
 
 A intensidade de um campo magnético tem o símbolo $B$ e se mede em <Term id="tesla">tesla</Term> (T). Um tesla é um campo muito forte; no dia a dia aparecem mais o militesla (mT, um milésimo de tesla) e o microtesla (µT, um milionésimo). Em catálogos de ímãs e em aparelhos antigos aparece também o gauss (G):
 
@@ -110,23 +110,32 @@ $$
 
 O símbolo $\propto$ quer dizer "é proporcional a", e $d$ é a distância até o ímã. Dobrar a distância divide o campo por $2^3 = 8$; triplicar divide por $3^3 = 27$. É por isso que um ímã que gruda com força na porta da geladeira não atrai nada a um palmo de distância. Perto do ímã, a conta exata depende do formato dele, mas a ideia continua: o campo despenca quando você se afasta.
 
+<Callout type="dica" title="Regra de bolso">
+  Longe do ímã, dobrou a distância, o campo cai para um oitavo. Por isso sensores magnéticos trabalham a poucos milímetros do ímã.
+</Callout>
+
 ### Exemplo resolvido
 
-Um sensor de porta de alarme precisa de 2 mT para funcionar. O ímã dele produz 16 mT a 1 cm, já longe o bastante para a regra do cubo valer (é um ímã pequeno). A que distância o campo cai para 2 mT?
+**Dados:** um sensor de porta de alarme precisa de pelo menos 2 mT para funcionar. O ímã dele produz 16 mT a 1 cm, já longe o bastante para a regra do cubo valer (é um ímã pequeno). A que distância o campo cai para 2 mT?
 
-O campo precisa ficar $16 / 2 = 8$ vezes menor. Pela regra do cubo, isso acontece quando a distância dobra, porque $2^3 = 8$:
+1. **Quantas vezes o campo precisa cair:** $16\,\text{mT} / 2\,\text{mT} = 8$ vezes.
+2. **Que distância dá essa queda:** pela regra do cubo, o campo cai 8 vezes quando a distância dobra, porque $2^3 = 8$. Então a resposta é 2 cm.
+3. **Conferência:**
 
 $$
 B(2\,\text{cm}) = \frac{16\,\text{mT}}{2^3} = \frac{16\,\text{mT}}{8} = 2\,\text{mT}
 $$
 
-A 2 cm o sensor ainda funciona por pouco; a 3 cm o campo cai para $16 / 27 \approx 0{,}6\,\text{mT}$ e o sensor já não percebe o ímã. É por isso que o manual de um sensor magnético sempre traz a **distância máxima** entre o sensor e o ímã. Você vai ver esses sensores na aula <LinkAula id="m05-magnetismo/05-sensores-magneticos" />.
+A 2 cm o sensor ainda funciona, por pouco. A 3 cm o campo cai para $16 / 27 \approx 0{,}6\,\text{mT}$, e o sensor já não percebe o ímã. É por isso que o manual de um sensor magnético sempre traz a **distância máxima** entre o sensor e o ímã. Você vai ver esses sensores na aula <LinkAula id="m05-magnetismo/05-sensores-magneticos" />.
 
 ## O ímã gigante embaixo dos seus pés
 
 A Terra se comporta como um ímã enorme, e é por isso que a bússola funciona. Só que há uma troca de nomes que confunde todo mundo: como o norte da agulha é **atraído** pelo polo da Terra que fica lá no norte, aquele polo é, magneticamente, um **polo sul**. O polo norte magnético da Terra fica perto do polo sul geográfico.
 
-<Figure caption="Figura 1. A Terra como um ímã. O polo sul magnético fica perto do polo norte geográfico (e o eixo magnético é um pouco inclinado em relação ao eixo de rotação). Por fora, as linhas de campo saem do hemisfério sul e entram no hemisfério norte, e o norte da agulha da bússola segue as linhas.">
+<Figure
+  caption="Figura 1. A Terra como um ímã: o polo sul magnético fica perto do polo norte geográfico."
+  alt="A Terra com as linhas de campo magnético. O polo sul magnético fica perto do polo norte geográfico, e o eixo magnético é um pouco inclinado em relação ao eixo de rotação. Por fora, as linhas saem do hemisfério sul e entram no hemisfério norte, e o norte da agulha da bússola segue as linhas."
+>
   <EarthCompass />
 </Figure>
 
@@ -145,9 +154,12 @@ O inox engana. O inox mais comum, de pias e talheres (tipo 304), quase não é a
 
 ### Por que só alguns materiais
 
-Dentro de um material ferromagnético existem regiões microscópicas, os **domínios magnéticos**, que já são pequenos ímãs. Num prego comum, os domínios apontam cada um para um lado e os efeitos se cancelam: o prego não atrai nada. Perto de um ímã, os domínios se alinham com o campo e o prego vira um ímã também. É por isso que um ímã segura uma corrente de clipes: cada clipe imantado segura o próximo.
+Dentro de um material ferromagnético existem regiões microscópicas que já são pequenos ímãs: os <Term id="dominio-magnetico">domínios magnéticos</Term>. Num prego comum, os domínios apontam cada um para um lado e os efeitos se cancelam: o prego não atrai nada. Perto de um ímã, os domínios se alinham com o campo e o prego vira um ímã também. É por isso que um ímã segura uma corrente de clipes: cada clipe imantado segura o próximo.
 
-<Figure caption="Figura 2. Domínios magnéticos. Num pedaço de ferro comum, cada domínio aponta para um lado e o conjunto não atrai nada. Perto de um ímã, os domínios se alinham com o campo e o ferro vira um ímã. Num ímã permanente, eles continuam alinhados mesmo longe de qualquer outro ímã.">
+<Figure
+  caption="Figura 2. Domínios magnéticos: bagunçados no ferro comum, alinhados perto de um ímã e no ímã permanente."
+  alt="Três pedaços de material com setinhas que representam os domínios magnéticos. No ferro comum, cada domínio aponta para um lado e o conjunto não atrai nada. Perto de um ímã, os domínios se alinham com o campo e o ferro vira um ímã. No ímã permanente, eles continuam alinhados mesmo longe de qualquer outro ímã."
+>
   <MagneticDomains />
 </Figure>
 

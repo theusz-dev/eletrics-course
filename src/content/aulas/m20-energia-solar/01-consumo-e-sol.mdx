@@ -23,16 +23,14 @@ Dois vizinhos pedem orçamento de energia solar na mesma semana. Os dois pagam p
 
 Nesta aula você vai tirar o consumo da sua conta, ver quanto sol chega ao telhado em cada mês e juntar os dois numa estimativa de tamanho do sistema.
 
-<Callout type="seguranca-rede">
+<Callout type="perigo">
   Esta aula só lê a conta e faz contas. Não abra o quadro, não mexa no medidor (ele é da distribuidora e
-  lacrado) e não suba no telhado. Para qualquer serviço na instalação, desligue o disjuntor, teste a
-  ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, sinalize o quadro,
-  não trabalhe sozinho em rede energizada e chame um eletricista habilitado se não tiver segurança.
+  lacrado) e não suba no telhado.
 </Callout>
 
 ## Começando pela conta de luz
 
-A conta de luz mede **energia**, em <Term id="watt">quilowatt-hora</Term> (kWh): um aparelho de 1.000 W ligado por uma hora consome 1 kWh. Você viu isso na <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia">aula de potência e energia</LinkAula>. Para dimensionar um sistema solar, três informações da conta importam:
+A conta de luz mede **energia**, em <Term id="quilowatt-hora">quilowatt-hora</Term> (kWh): um aparelho de 1.000 W ligado por uma hora consome 1 kWh. Você viu isso na <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia">aula de potência e energia</LinkAula>. Para dimensionar um sistema solar, três informações da conta importam:
 
 1. **O consumo dos últimos 12 meses.** Quase toda conta traz um gráfico ou uma tabela com o histórico. Use a média dos doze, porque o verão com ventilador e ar-condicionado e o inverno com chuveiro quente são muito diferentes.
 2. **O tipo de ligação:** monofásica, bifásica ou trifásica. É o que aparece como "classificação" ou "tipo de fornecimento".
@@ -51,11 +49,21 @@ Um exemplo de histórico, de uma casa bifásica:
 
 A soma dos doze meses é 3.600 kWh, e a média, **300 kWh por mês**.
 
-O tipo de ligação define o **custo de disponibilidade**: um consumo mínimo que a distribuidora cobra mesmo que os seus painéis gerem tudo. Nas casas, ele equivale a 30 kWh por mês na ligação monofásica, 50 kWh na bifásica e 100 kWh na trifásica. Por isso muitos projetos não tentam zerar a conta: gerar além do que se consome menos o mínimo só rende créditos.
+A distribuidora cobra um consumo mínimo todo mês, mesmo que os seus painéis gerem tudo. É o <Term id="custo-de-disponibilidade">custo de disponibilidade</Term>, e o valor depende do tipo de ligação:
+
+| Ligação | Mínimo cobrado por mês |
+|---------|-----------------------:|
+| Monofásica | 30 kWh |
+| Bifásica | 50 kWh |
+| Trifásica | 100 kWh |
+
+Por isso muitos projetos não tentam zerar a conta. Gerar mais do que o consumo menos esse mínimo só rende créditos que a casa não vai usar.
 
 ## Horas de sol pleno
 
-O sol do telhado não é constante: fraco de manhã, forte ao meio-dia, sumindo à tarde. Para fazer conta, somam-se todas essas horas como se o sol estivesse sempre em 1.000 W/m², a <Term id="irradiancia">irradiância</Term> em que os painéis são medidos na fábrica. O resultado são as <Term id="horas-de-sol-pleno">horas de sol pleno</Term> do dia. Um dia que entrega 4,7 kWh em cada metro quadrado tem 4,7 horas de sol pleno, mesmo que o sol tenha ficado no céu por onze horas.
+O sol do telhado não é constante: fraco de manhã, forte ao meio-dia, sumindo à tarde. Para facilitar a conta, junta-se toda a energia do dia e pergunta-se: quantas horas de sol **forte** dariam a mesma energia? "Sol forte" aqui é 1.000 W por metro quadrado, a <Term id="irradiancia">irradiância</Term> em que os painéis são medidos na fábrica.
+
+A resposta são as <Term id="horas-de-sol-pleno">horas de sol pleno</Term> do dia. Um dia que entrega 4,7 kWh em cada metro quadrado tem 4,7 horas de sol pleno, mesmo que o sol tenha ficado no céu por onze horas. É como trocar um dia de chuvisco e pancadas por um tempo equivalente de chuva constante: o total de água é o mesmo, só a conta fica simples. A comparação para aí: ela não diz nada sobre a sombra, que muda de hora em hora.
 
 A energia de um dia sai de uma multiplicação:
 
@@ -65,7 +73,7 @@ $$
 
 Aqui $P_\text{pico}$ é a potência dos painéis na etiqueta, em kWp (quilowatt-pico), $h_\text{sol}$ são as horas de sol pleno e 0,8 é o rendimento do sistema: o calor, a sujeira, os cabos e o inversor tiram em média 20 % (típico).
 
-O número de horas vem de décadas de medições por satélite. No Brasil, a referência mais usada é o **SunData**, do CRESESB, baseado no Atlas Brasileiro de Energia Solar do INPE: você informa a latitude e a longitude e ele devolve os valores mês a mês, no plano horizontal e inclinado. A figura interativa abaixo usa as médias da NASA POWER, parecidas, e já as leva para o plano do telhado.
+O número de horas da sua cidade vem de décadas de medições por satélite. No Brasil, a referência mais usada é o **SunData**, do CRESESB, baseado no Atlas Brasileiro de Energia Solar do INPE: você informa a latitude e a longitude e ele devolve os valores mês a mês, no plano horizontal e inclinado. A figura interativa abaixo usa as médias da NASA POWER, parecidas, e já as leva para o plano do telhado.
 
 ## Explore: o sol sobre a casa
 
@@ -77,13 +85,17 @@ Faça estas três tarefas:
 2. Troque o telhado para o sul. Quanto a geração no ano cai?
 3. Vá para Porto Alegre e compare janeiro com junho. Depois faça o mesmo com Fortaleza. Qual cidade varia mais ao longo do ano?
 
-As respostas, para conferir: em junho, a sombra começa a tocar o painel mais perto da caixa por volta das 13 h, e às 16 h já cobre parte de dois. Com oito painéis em São Paulo, a geração anual passa de cerca de 3.650 kWh no norte para 3.050 kWh no sul, **16 % a menos**. Em Porto Alegre, o sol pleno no telhado vai de 6,17 h em janeiro a 3,15 h em junho, quase a metade; em Fortaleza, a diferença é bem menor, porque perto do equador o sol quase não muda de altura durante o ano.
+Confira as respostas:
 
-## Para onde e com que inclinação
+1. **Sombra:** em junho, ela começa a tocar o painel mais perto da caixa por volta das 13 h. Às 16 h já cobre parte de dois painéis.
+2. **Sul:** com oito painéis em São Paulo, a geração no ano cai de cerca de 3.650 kWh (norte) para 3.050 kWh (sul), **16 % a menos**.
+3. **Estações:** em Porto Alegre, o sol pleno no telhado vai de 6,17 h em janeiro a 3,15 h em junho, quase a metade. Em Fortaleza a diferença é bem menor, porque perto do equador o sol quase não muda de altura durante o ano.
+
+## Direção, inclinação e sombra
 
 No hemisfério sul, o sol passa a maior parte do ano **pelo norte**. Um telhado voltado para o norte recebe mais sol no ano; leste e oeste perdem pouco (cerca de 7 % em São Paulo), um de manhã e o outro à tarde; o sul é o pior. Quanto mais perto do equador, menor a diferença: em Belém o sol às vezes passa pelo sul.
 
-A inclinação que mais rende no ano costuma ficar perto da **latitude** do lugar. Em São Paulo, latitude 23,5°, um telhado de 20° já fica muito perto do melhor: no ano ele recebe 4,74 h de sol pleno por dia, contra 4,53 h de um telhado plano. Telhados de 15° a 35° perdem pouco, e não vale reconstruir um telhado por isso. Os painéis, porém, precisam de uma inclinação mínima, em geral de 10°, para a chuva lavar a poeira.
+A inclinação que mais rende no ano costuma ficar perto da **latitude** do lugar. Em São Paulo, latitude 23,5°, um telhado de 20° já fica muito perto do melhor: no ano ele recebe 4,74 h de sol pleno por dia, contra 4,53 h de um telhado plano. Telhados de 15° a 35° perdem pouco, e não vale reconstruir um telhado por isso. Os painéis, porém, precisam de uma inclinação mínima para a chuva lavar a poeira, em geral de 10° (típico; vale o manual do painel).
 
 A sombra é outra história. Uma chaminé, uma antena, uma caixa d'água ou a árvore do vizinho podem tirar bem mais energia do que a área que cobrem, como você viu na aula sobre <LinkAula id="m10-fontes/04-energia-solar">energia solar</LinkAula> e vai ver em detalhe na próxima.
 
@@ -99,13 +111,14 @@ A sombra é outra história. Uma chaminé, uma antena, uma caixa d'água ou a á
 
 ## Exemplo resolvido: a casa de 300 kWh
 
-A casa consome 300 kWh por mês, fica em São Paulo e tem um telhado voltado para o norte, inclinado 20°. Os painéis são de 330 W.
+**Dados:** consumo de 300 kWh por mês, ligação bifásica, São Paulo, telhado voltado para o norte com 20° de inclinação, painéis de 330 W (0,33 kW).
 
 1. **Sol:** 4,74 h de sol pleno por dia, na média do ano.
-2. **Um painel por mês:** $0{,}33 \times 4{,}74 \times 0{,}8 \times 30 \approx 37{,}6$ kWh.
-3. **Painéis para 300 kWh:** $300 \div 37{,}6 \approx 8$ painéis, ou 2,64 kWp.
+2. **Um painel por mês:** $0{,}33 \times 4{,}74 \times 0{,}8 \times 30 \approx 37{,}5$ kWh.
+3. **Painéis para 300 kWh:** $300 \div 37{,}5 = 8$ painéis, ou 2,64 kWp.
+4. **Descontando o mínimo:** a ligação bifásica paga 50 kWh de qualquer jeito. Cobrindo só o resto, $250 \div 37{,}5 \approx 6{,}7$, ou seja, 7 painéis.
 
-Como a ligação é bifásica, há 50 kWh de custo de disponibilidade. Cobrindo só o resto, 250 kWh, a conta daria 7 painéis. Qual dos dois vale a pena depende das regras de compensação, o assunto da aula sobre o sistema ligado à rede. Repare que a geração varia de mês a mês: em junho, os oito painéis produzem menos que a média, e o crédito dos meses de sobra cobre a falta.
+**Conferência:** oito painéis geram $8 \times 37{,}5 = 300$ kWh por mês, ou 3.600 kWh no ano, perto dos 3.650 kWh que a figura mostra com telhado ao norte. Qual das duas opções vale a pena depende das regras de compensação, assunto da aula sobre o sistema ligado à rede. A geração também varia de mês a mês: em junho, os painéis produzem menos que a média, e o crédito dos meses de sobra cobre a falta.
 
 <RealCase title="A proposta que não batia">
   Uma família recebeu uma proposta de 12 painéis para "zerar a conta" de 300 kWh. Pediram a conta que o
@@ -164,6 +177,14 @@ Como a ligação é bifásica, há 50 kWh de custo de disponibilidade. Cobrindo 
       explanation: '3 × 4,5 × 0,8 = 10,8 kWh.',
     },
     {
+      type: 'numerica',
+      prompt: 'Cada painel de 400 W gera 48 kWh por mês na sua cidade. Quantos painéis cobrem um alvo de 240 kWh por mês?',
+      answer: 5,
+      tolerance: 0.001,
+      unit: 'painéis',
+      explanation: '240 ÷ 48 = 5 painéis. Se a divisão não der exata, arredonde para cima.',
+    },
+    {
       type: 'vf',
       prompt: 'Em São Paulo, um telhado voltado para o norte recebe mais sol no ano que um voltado para o sul.',
       answer: true,
@@ -193,7 +214,7 @@ Como a ligação é bifásica, há 50 kWh de custo de disponibilidade. Cobrindo 
 
 ## Resumo
 
-- O ponto de partida é o **consumo médio de 12 meses**, em kWh, e o tipo de ligação.
+- O ponto de partida é o **consumo médio de 12 meses**, em kWh, e o tipo de ligação, que define o mínimo cobrado (30, 50 ou 100 kWh).
 - **Horas de sol pleno** juntam o sol do dia numa conta só: $E = P \times h \times 0{,}8$. O SunData do CRESESB dá o valor da sua cidade.
 - No Brasil, o telhado voltado para o **norte** rende mais; leste e oeste perdem pouco, o sul perde mais.
 - A inclinação perto da **latitude** é a melhor no ano, mas há folga.

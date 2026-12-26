@@ -22,11 +22,8 @@ Você trocou uma peça de um ferro antigo, conferiu tudo e vai ligá-lo pela pri
 
 Esta aula é sobre os minutos antes e depois do conserto: o que desligar, o que descarregar, o que medir e quais aparelhos é melhor não abrir.
 
-<Callout type="seguranca-rede">
-  Abra aparelhos só com o plugue fora da tomada e à sua vista. Se for mexer na tomada ou no fio dela,
-  desligue o disjuntor, sinalize o quadro e confira a ausência de tensão com um instrumento que você
-  acabou de testar numa tomada energizada. Nunca trabalhe sozinho em rede energizada. Se não tiver
-  segurança em algum passo, pare e chame um profissional habilitado.
+<Callout type="perigo" title="Neste módulo">
+  Abra qualquer aparelho só com o plugue **fora da tomada e à sua vista**. Desligar no botão não basta.
 </Callout>
 
 ## Quando não abrir
@@ -59,7 +56,7 @@ em que $V_{ef}$ é a tensão eficaz da rede. Em 220 V, o mesmo capacitor chega a
 
 ### Como descarregar
 
-Usa-se um <Term id="resistor-de-descarga">resistor de descarga</Term>, nunca uma chave de fenda. O curto com a chave solta metal derretido, estraga o capacitor e assusta quem está com a mão perto de outras peças.
+Use um <Term id="resistor-de-descarga">resistor de descarga</Term>, nunca uma chave de fenda. O curto com a chave espirra metal derretido, estraga o capacitor e faz a mão pular para perto de outras peças.
 
 <Steps>
   <Step>
@@ -81,7 +78,7 @@ Usa-se um <Term id="resistor-de-descarga">resistor de descarga</Term>, nunca uma
 O tempo sai da <Term id="constante-de-tempo">constante de tempo</Term>. Com um capacitor de 100 µF:
 
 $$
-\tau = R \cdot C = 2200 \times 100 \times 10^{-6} = 0{,}22\,\text{s}
+\tau = R \cdot C = 2{.}200 \times 100 \times 10^{-6} = 0{,}22\,\text{s}
 $$
 
 Depois de cinco constantes, 1,1 s, sobra menos de 1 % da tensão. Os cinco segundos dão folga para capacitores maiores.
@@ -97,7 +94,7 @@ Entre os fios da rede e o metal que você toca existe só a isolação. Umidade,
 O esperado é **OL**. Um valor de quilo-ohms é defeito. Com 3 kΩ, por exemplo:
 
 $$
-I = \frac{V}{R} = \frac{127}{3000} \approx 42\,\text{mA}
+I = \frac{V}{R} = \frac{127}{3{.}000} \approx 42\,\text{mA}
 $$
 
 Isso passa dos 30 mA em que um <Term id="dr">DR</Term> de uso residencial já precisa ter desarmado, e é corrente suficiente para matar.
@@ -215,8 +212,8 @@ Um liquidificador volta à oficina porque a dona levou um choque. O motor tinha 
       { text: "Que o ferro está bom", feedback: "Um curto também acenderia a lâmpada com força." },
       { text: "Sozinho, nada: é preciso medir a resistência", correct: true, feedback: "Em curto ou bom, a lâmpada acende forte. O ohmímetro separa os 13 Ω de um ferro bom de um curto." },
     ] },
-    { type: 'numerica', prompt: "Do pino do plugue até a carcaça você mede 2,5 kΩ. Em 127 V, quantos miliampères passariam por uma falha dessas?", answer: 51, tolerance: 2, unit: "mA", explanation: "I = 127/2.500 = 0,051 A, ou 51 mA. É mais que os 30 mA do DR, e o aparelho não pode ser usado." },
-    { type: 'numerica', prompt: "Com um resistor de 2,2 kΩ e um capacitor de 220 µF, quanto tempo levam cinco constantes de tempo?", answer: 2.4, tolerance: 0.1, unit: "s", explanation: "τ = 2.200 × 0,00022 = 0,484 s. Cinco vezes isso dá 2,4 s." },
+    { type: 'numerica', prompt: "Do pino do plugue até a carcaça você mede 2,5 kΩ. Em 127 V, quantos miliampères passariam por uma falha dessas?", answer: 51, tolerance: 0.039, unit: "mA", explanation: "I = 127/2.500 = 0,051 A, ou 51 mA. É mais que os 30 mA do DR, e o aparelho não pode ser usado." },
+    { type: 'numerica', prompt: "Com um resistor de 2,2 kΩ e um capacitor de 220 µF, quanto tempo levam cinco constantes de tempo?", answer: 2.4, tolerance: 0.042, unit: "s", explanation: "τ = 2.200 × 0,00022 = 0,484 s. Cinco vezes isso dá 2,4 s." },
     { type: 'vf', prompt: "Se o multímetro mostra OL entre a rede e a carcaça, mas o DR desarma, o DR está com defeito.", answer: false, explanation: "O multímetro testa com poucos volts. Uma falha pequena na isolação pode só aparecer com a tensão da rede. Desconfie do aparelho." },
   ]}
 />

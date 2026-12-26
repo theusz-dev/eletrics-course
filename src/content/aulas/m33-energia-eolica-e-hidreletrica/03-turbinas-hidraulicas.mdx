@@ -18,7 +18,9 @@ seguranca: nenhum
 
 import EscolhaDaTurbina from '../../../lessons/m33/EscolhaDaTurbina.tsx';
 
-Numa usina na serra, a água cai 400 m e sai de um bico como um jato de lavadora gigante. Num rio largo da Amazônia, a queda mal passa de 15 m, mas a água que passa por segundo encheria uma piscina olímpica a cada poucos segundos. As duas situações têm quase a mesma potência por máquina, mas pedem turbinas completamente diferentes. A escolha depende de duas coisas: quanta pressão (queda) e quanta água (vazão).
+Numa usina na serra, a água cai 400 m e sai de um bico como um jato de lavadora gigante. Num rio largo da Amazônia, a queda mal passa de 15 m, mas a água que passa encheria uma piscina olímpica a cada poucos segundos.
+
+Os dois lugares pedem turbinas completamente diferentes. A escolha depende de duas coisas: quanta pressão (queda) e quanta água (vazão).
 
 ## Duas maneiras de usar a água
 
@@ -31,7 +33,9 @@ Uma turbina pode aproveitar a água de dois jeitos:
 
 Na <Term id="turbina-pelton">turbina Pelton</Term>, um ou mais injetores soltam jatos tangentes a uma roda com conchas duplas na borda. O jato bate na aresta do meio de cada concha, se divide em dois e sai quase de volta, entregando à roda praticamente toda a sua velocidade. Uma agulha dentro do injetor avança ou recua e regula a vazão.
 
-<Model3D part="pelton-wheel" annotations caption="Turbina Pelton de microcentral, sem a carcaça: roda de conchas duplas, injetor com a agulha e mancais." />
+<Model3D part="pelton-wheel" annotations caption="Turbina Pelton de microcentral, sem a carcaça." />
+
+Gire o modelo e ache a aresta no meio de cada concha: é ela que divide o jato em dois. Depois localize a agulha dentro do injetor. Na máquina de verdade, a roda gira no ar: só o jato toca nela.
 
 A velocidade do jato é $v = \sqrt{2 g H}$: com 400 m de queda, quase 90 m/s, mais de 300 km/h. A roda trabalha melhor quando a borda anda a cerca de metade disso.
 
@@ -39,13 +43,23 @@ A velocidade do jato é $v = \sqrt{2 g H}$: com 400 m de queda, quase 90 m/s, ma
 
 A <Term id="turbina-francis">turbina Francis</Term> é a das grandes hidrelétricas brasileiras, como Itaipu, Tucuruí e Belo Monte. A água chega por uma **caixa espiral** que dá a volta inteira na máquina e vai ficando mais estreita, para entrar por igual em todo o contorno. Passa por um anel de pás fixas e depois pelas <Term id="palhetas-do-distribuidor">palhetas do distribuidor</Term>, que giram para abrir e fechar a passagem. Entra pela borda do rotor, faz a curva entre as pás e sai por baixo, pelo **tubo de sucção**, que se alarga e recupera parte da velocidade que sobrou.
 
-<Model3D part="francis-turbine" annotations cutaway caption="Turbina Francis de eixo vertical, em corte: caixa espiral, palhetas do distribuidor, rotor e tubo de sucção." />
+<Model3D part="francis-turbine" annotations cutaway caption="Turbina Francis de eixo vertical, em corte." />
+
+No corte, siga o caminho da água: entra pela caixa espiral, passa pelas palhetas do distribuidor, desce pelo rotor e sai pelo tubo de sucção. Ao contrário da Pelton, numa Francis de verdade todo esse caminho trabalha cheio de água sob pressão.
 
 ## Kaplan e bulbo: muita água, pouca queda
 
 A <Term id="turbina-kaplan">turbina Kaplan</Term> é uma hélice grande, com pás que giram no próprio eixo para acompanhar a vazão, como o passo de uma hélice de avião. Ela serve para quedas baixas, de poucos metros a algumas dezenas. A **turbina bulbo** é uma Kaplan deitada, com o gerador dentro de uma cápsula no meio da água. As usinas a fio d'água do rio Madeira, Jirau e Santo Antônio, têm dezenas delas.
 
 Nas microcentrais aparece ainda a **turbina de fluxo cruzado**, um tambor de lâminas que a água atravessa duas vezes. Ela é simples de fabricar numa serralheria e aceita uma faixa larga de quedas.
+
+| Turbina | Queda e vazão | Onde aparece |
+| --- | --- | --- |
+| Pelton | Queda alta, pouca água | Usinas de serra, microcentrais |
+| Francis | Queda média, vazão média a grande | Itaipu, Tucuruí, Belo Monte |
+| Kaplan | Queda baixa, muita água | Rios de planície |
+| Bulbo | Queda muito baixa, muita água | Jirau, Santo Antônio |
+| Fluxo cruzado | Faixa larga, pouca água | Microcentrais de sítio |
 
 ## Rotação, polos e a rotação específica
 
@@ -69,7 +83,9 @@ com $P$ em kW e $H$ em metros. Turbinas Pelton trabalham com $n_s$ baixo, perto 
 
 <EscolhaDaTurbina client:visible />
 
-Clique em **Itaipu** e anote a rotação e os polos. Depois experimente a central na serra, o rio largo da Amazônia e o sítio com riacho. Por fim, parta de Itaipu e vá baixando a queda até a turbina mudar.
+1. Clique em **Itaipu** e anote a turbina, a rotação e os polos.
+2. Experimente a central na serra, o rio largo da Amazônia e o sítio com riacho. Que turbina cada um pede?
+3. Volte a Itaipu e vá baixando a queda. Em que queda a Francis dá lugar a outra turbina?
 
 **O que você deve ter visto.** Itaipu, com 113 m e 690 m³/s, dá uma Francis de cerca de 690 MW (com 90 % de rendimento) a 92,3 rpm, com 78 polos, exatamente como as unidades de 60 Hz da usina. A central na serra (400 m, 4 m³/s) pede uma Pelton de uns 14 MW a 300 rpm. O rio largo (15 m, 550 m³/s) pede uma bulbo de 73 MW girando a menos de 90 rpm. O sítio (32 m, 25 L/s) dá só uns 7 kW de água, e uma Pelton pequena resolve, com uma correia levando o gerador de 4 polos aos 1.800 rpm. Baixando a queda de Itaipu abaixo de 40 m, a Francis dá lugar à Kaplan e, abaixo de 20 m, à bulbo.
 
@@ -96,8 +112,8 @@ Itaipu tem 20 unidades de 700 MW. Dez geram em 60 Hz para o Brasil e dez em 50 H
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um gerador de hidrelétrica tem 40 polos. Em que rotação ele gira para dar 60 Hz?", answer: 180, tolerance: 0.5, unit: "rpm", explanation: "n = 120 × 60 / 40 = 180 rpm." },
-    { type: 'numerica', prompt: "Qual é a velocidade do jato de uma Pelton com 200 m de queda? Use g = 9,81 m/s² e ignore as perdas.", answer: 62.6, tolerance: 0.5, unit: "m/s", explanation: "v = √(2 × 9,81 × 200) ≈ 62,6 m/s, cerca de 225 km/h." },
+    { type: 'numerica', prompt: "Um gerador de hidrelétrica tem 40 polos. Em que rotação ele gira para dar 60 Hz?", answer: 180, tolerance: 0.02, unit: "rpm", explanation: "n = 120 × 60 / 40 = 180 rpm." },
+    { type: 'numerica', prompt: "Qual é a velocidade do jato de uma Pelton com 200 m de queda? Use g = 9,81 m/s² e ignore as perdas.", answer: 62.6, tolerance: 0.02, unit: "m/s", explanation: "v = √(2 × 9,81 × 200) ≈ 62,6 m/s, cerca de 225 km/h." },
     { type: 'multipla', prompt: "Que turbina serve para 12 m de queda e 400 m³/s?", options: [
       { text: "Bulbo (ou Kaplan)", correct: true, feedback: "Queda baixa e muita água: hélice com pás ajustáveis." },
       { text: "Pelton", feedback: "A Pelton precisa de queda alta para o jato ter velocidade." },

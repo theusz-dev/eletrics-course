@@ -33,22 +33,31 @@ A luz apagou. Em casa, a primeira pergunta é "foi aqui ou foi geral?", e a resp
 
 Toda a trilha mostrou que a energia passa por camadas, cada uma com a sua proteção. Quando falta energia, a pergunta é **qual camada desligou**, e o tamanho da área sem energia responde quase sozinho:
 
-| Quem está sem energia | Onde está o problema | Quem resolve |
-| --- | --- | --- |
-| Um circuito da casa | Disjuntor ou DR desse circuito | Você, ou um eletricista se ele desarmar de novo |
-| A casa toda; os vizinhos têm luz | Disjuntor geral, padrão de entrada ou ramal | Você confere o geral; o resto é eletricista ou distribuidora |
-| Parte da casa, e o 220 V não funciona | Falta de uma fase antes do medidor | Distribuidora |
-| As casas do mesmo transformador | Chave fusível ou transformador do poste | Distribuidora |
-| O bairro inteiro | Alimentador da subestação desligado | Distribuidora |
-| Cidades e estados | Desligamento na transmissão | O operador do sistema e as transmissoras |
+| Quem está sem energia | Onde está o problema, e quem resolve |
+| --- | --- |
+| Um circuito da casa | Disjuntor ou DR desse circuito. **Você**; um eletricista se ele desarmar de novo. |
+| A casa toda; os vizinhos têm luz | Disjuntor geral, padrão de entrada ou ramal. **Você** confere o geral; o resto é eletricista ou distribuidora. |
+| Parte da casa, e o 220 V não funciona | Falta de uma fase antes do medidor. **Distribuidora.** |
+| As casas do mesmo transformador | Chave fusível ou transformador do poste. **Distribuidora.** |
+| O bairro inteiro | Alimentador da subestação desligado. **Distribuidora.** |
+| Cidades e estados | Desligamento na transmissão. **ONS e transmissoras.** |
 
-As verificações que um morador faz com segurança são poucas e bastam: lembrar o que aconteceu antes, olhar o quadro, testar tomadas e o chuveiro, medir com o multímetro numa tomada (com as regras da aula <LinkAula id="m03-medicoes/02-medindo-tensao" />), perguntar aos vizinhos, olhar a rua e o poste **de longe**, e consultar a distribuidora e as notícias.
+As verificações que um morador faz com segurança são poucas e bastam. Faça na ordem, de fora para dentro:
+
+<Steps>
+  <Step title="Lembre o que aconteceu antes">Piscou? Ouviu um estouro? Ligou o chuveiro naquela hora?</Step>
+  <Step title="Pergunte aos vizinhos e olhe a rua">A casa ao lado, a rua de trás, a iluminação pública. Isso já diz o tamanho do problema.</Step>
+  <Step title="Olhe o poste, de longe">Do chão, procure um tubo de chave fusível pendurado. Não chegue perto.</Step>
+  <Step title="Olhe o quadro da casa">Só quando a rua está acesa e a sua casa não. Veja se o geral ou algum disjuntor desarmou.</Step>
+  <Step title="Teste tomadas e meça">Teste algumas tomadas e o chuveiro. Com o multímetro, meça numa tomada seguindo as regras da aula <LinkAula id="m03-medicoes/02-medindo-tensao" />.</Step>
+  <Step title="Consulte a distribuidora e as notícias">O aplicativo da distribuidora costuma mostrar se a falta já é conhecida na sua região.</Step>
+</Steps>
 
 ## Os sinais de cada camada
 
 **A casa.** O disjuntor geral desarmado fica na posição desligado ou no meio do caminho. Antes de religar, desligue o que provavelmente causou (o chuveiro, o forno, o ar-condicionado). Se desarmar de novo com tudo desligado, há um defeito na instalação: chame um eletricista.
 
-**A falta de fase.** A casa bifásica recebe duas fases. Sem uma delas, metade dos circuitos funciona e a outra metade não; tudo que é 220 V (chuveiro, ar-condicionado) para, porque precisa das duas fases. No multímetro, 127 V em algumas tomadas e 0 V em outras.
+**A <Term id="falta-de-fase">falta de fase</Term>.** A casa bifásica recebe duas fases. Sem uma delas, metade dos circuitos funciona e a outra metade não; tudo que é 220 V (chuveiro, ar-condicionado) para, porque precisa das duas fases. No multímetro, 127 V em algumas tomadas e 0 V em outras.
 
 **O poste.** Quando o elo fusível queima, a rua toda ligada naquele transformador apaga, e a rua de trás, de outro transformador, continua acesa. Do chão, vê-se o tubo da chave fusível pendurado.
 
@@ -59,11 +68,13 @@ As verificações que um morador faz com segurança são poucas e bastam: lembra
   caption="Chave fusível com o elo queimado: o tubo de uma das fases caiu e ficou pendurado, aberto. É o que se vê do chão."
 />
 
+Gire o poste e ache a chave fusível aberta: compare o tubo pendurado com os das outras duas fases, que continuam fechados e alinhados. Na rua, é essa diferença que você procura com os olhos, sem chegar perto.
+
 **O bairro.** Uma ou duas piscadas, com um segundo entre elas, e depois o escuro: é o religamento automático da subestação tentando e desistindo, porque a falta é permanente (aula 36.7). Uma piscada só, e a energia voltou: foi uma falta transitória, e o religamento resolveu.
 
 **A região.** Tudo apaga ao mesmo tempo, até os semáforos e as cidades vizinhas, num dia comum. Quando uma linha ou usina importante sai e o resto do sistema não aguenta a perda, a frequência cai, e os esquemas de <Term id="alivio-de-carga">alívio de carga</Term> desligam regiões inteiras de propósito, para o resto do sistema não cair junto. A volta é feita em etapas, região por região.
 
-**O que não é apagão.** Lâmpadas que brilham demais em um cômodo e quase apagam em outro, aparelho queimando: com o multímetro, fase-fase normal e fase-neutro variando muito. É o neutro rompido (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />), e é urgente: desligue o geral e chame a distribuidora.
+**O que não é apagão.** Lâmpadas que brilham demais em um cômodo e quase apagam em outro, aparelho queimando: com o multímetro, fase-fase normal e fase-neutro variando muito. É o <Term id="neutro-rompido">neutro rompido</Term> (aula <LinkAula id="m06-corrente-alternada/07-monofasico-bifasico-e-trifasico" />), e é urgente: desligue o geral e chame a distribuidora.
 
 ## Oficina: sete chamados
 
@@ -79,7 +90,7 @@ Resolva os sete chamados. Em cada um, comece pelo tamanho do problema: os vizinh
 - **Geladeira e freezer fechados.** Um freezer cheio e fechado conserva por muitas horas.
 - **Lanterna, não vela.** Velas acesas são uma das causas de incêndio durante apagões.
 - **Avise a distribuidora**, pelo aplicativo, pelo site ou pelo telefone, com o número da instalação (está na conta) e, se viu algo no poste, o número da placa dele. Anote o protocolo.
-- **Gerador** só com chave de transferência, instalada por eletricista, que separa a casa da rede antes de ligar o gerador.
+- **Gerador** só com <Term id="chave-de-transferencia">chave de transferência</Term>, instalada por eletricista, que separa a casa da rede antes de ligar o gerador.
 
 ## Exemplo resolvido: o chamado do sábado à noite
 
@@ -131,7 +142,7 @@ Causa provável: o elo fusível queimou. O que ele faz: avisa a distribuidora co
       { text: "Porque o gerador queima o medidor", feedback: "O perigo maior é para as pessoas na rede." },
       { text: "Porque o gerador consome a energia da rua", feedback: "O problema é o contrário: ele manda energia para a rua." },
     ] },
-    { type: 'numerica', prompt: "No apagão de 2023 foram interrompidos 23.368 MW de 67.507 MW atendidos. Que porcentagem da carga caiu?", answer: 34.6, tolerance: 0.2, unit: "%", explanation: "23.368 / 67.507 ≈ 0,346, perto de 35 %." },
+    { type: 'numerica', prompt: "No apagão de 2023 foram interrompidos 23.368 MW de 67.507 MW atendidos. Que porcentagem da carga caiu?", answer: 34.6, tolerance: 0.03, unit: "%", explanation: "23.368 / 67.507 ≈ 0,346, perto de 35 %." },
     { type: 'multipla', prompt: "Viu um fio caído na calçada depois de uma ventania. O que fazer?", options: [
       { text: "Afastar todos, não tocar e ligar para a distribuidora e para o 193", correct: true, feedback: "Ele pode estar energizado ou voltar a ser num religamento." },
       { text: "Afastar o fio com um cabo de vassoura de madeira", feedback: "Madeira úmida conduz, e a tensão pode ser de 13,8 kV." },

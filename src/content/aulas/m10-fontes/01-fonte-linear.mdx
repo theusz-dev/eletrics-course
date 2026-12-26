@@ -33,13 +33,18 @@ import FonteLinearBlocos from '../../../lessons/m10/figures/FonteLinearBlocos.as
 import ReguladorInterno from '../../../lessons/m10/figures/ReguladorInterno.astro';
 import ReguladorPinos from '../../../lessons/m10/figures/ReguladorPinos.astro';
 
-Na aula de retificadores, a fonte de 12 V que você montou media quase 17 V sem carga, descia para menos de 15 V com meio ampère e ainda tremia com uma ondulação de 120 Hz. Um aparelho de verdade, como a placa de um alarme ou um rádio, quer 12 V e ponto, com pouca ou muita carga, com a tomada alta ou baixa. Falta a última peça da fonte: um componente de três pernas que custa poucos reais e corta tudo o que passa de 12 V.
+Na aula de retificadores, a fonte de 12 V que você montou media quase 17 V sem carga. Com meio ampère, descia para menos de 15 V e ainda tremia com uma <Term id="ondulacao">ondulação</Term> de 120 Hz. Um aparelho de verdade, como a placa de um alarme ou um rádio, quer 12 V e ponto: com pouca ou muita carga, com a tomada alta ou baixa. Falta a última peça da fonte, um componente de três pernas que custa poucos reais e corta tudo o que passa de 12 V.
 
 Nesta aula você completa a fonte linear, vê onde ela deixa de funcionar e descobre por que esse componente esquenta tanto.
 
 ## A fonte completa
 
-Uma fonte linear tem quatro etapas, nesta ordem. As três primeiras você já conhece: o <Term id="transformador">transformador</Term> baixa a tensão da tomada e isola o circuito da rede; a <Term id="ponte-retificadora">ponte retificadora</Term> faz a corrente andar num sentido só; o <Term id="filtro-capacitivo">capacitor de filtro</Term> alisa os pulsos. A quarta é o <Term id="regulador-de-tensao">regulador de tensão</Term>, que pega a tensão alta e ondulada do filtro e entrega uma tensão fixa.
+Uma fonte linear tem quatro etapas, nesta ordem. As três primeiras você já conhece:
+
+1. O <Term id="transformador">transformador</Term> baixa a tensão da tomada e isola o circuito da rede.
+2. A <Term id="ponte-retificadora">ponte retificadora</Term> faz a corrente andar num sentido só.
+3. O <Term id="filtro-capacitivo">capacitor de filtro</Term> alisa os pulsos.
+4. A etapa nova é o <Term id="regulador-de-tensao">regulador de tensão</Term>: ele recebe a tensão alta e ondulada do filtro e entrega uma tensão fixa.
 
 <Figure caption="Figura 1. As quatro etapas de uma fonte linear de 12 V e a tensão depois de cada uma. O regulador recebe a tensão do filtro, com ondulação, e entrega 12 V lisos, desde que a entrada fique sempre uns 2 V acima da saída." alt="Diagrama de blocos da esquerda para a direita: tomada de 127 V, transformador, ponte retificadora, capacitor de filtro, regulador e carga. Embaixo de cada bloco, um pequeno gráfico da tensão: senoide de 127 V, senoide menor de 15 V, pulsos todos para cima, tensão quase lisa com uma ondulação perto de 18 V e, no fim, uma linha reta em 12 V. Uma faixa entre o vale da ondulação e a linha de 12 V está marcada como folga mínima de 2 V.">
   <FonteLinearBlocos />
@@ -47,21 +52,21 @@ Uma fonte linear tem quatro etapas, nesta ordem. As três primeiras você já co
 
 A fonte se chama **linear** por causa do jeito como o regulador trabalha: ele fica o tempo todo conduzindo, ajustando quanto deixa passar. Na próxima aula, você vai ver as fontes **chaveadas**, que ligam e desligam milhares de vezes por segundo.
 
-## O regulador: um resistor que se ajusta sozinho
+## Como o regulador funciona
 
 Imagine um resistor entre o capacitor de filtro e a carga, que muda de valor sozinho, milhares de vezes por segundo, para que sobre sempre 12 V na carga. Quando a entrada sobe, ele aumenta; quando a carga pede mais corrente, ele diminui. É isso que um regulador linear faz.
 
-Por dentro, o "resistor" é um <Term id="transistor">transistor</Term> de potência, o **transistor de passagem**, por onde passa toda a corrente da carga. Quem o comanda é um pequeno amplificador que compara uma fração da saída com uma tensão de referência, feita com uma junção parecida com a do <LinkAula id="m09-semicondutores/05-diodo-zener">diodo zener</LinkAula>. Se a saída fica abaixo do que devia, o amplificador abre mais o transistor; se fica acima, fecha. A correção é contínua e rápida, por isso a ondulação de 120 Hz da entrada quase não chega à saída.
+Por dentro, o "resistor" é um <Term id="transistor">transistor</Term> de potência, o **transistor de passagem**. Toda a corrente da carga passa por ele. Quem o comanda é um pequeno amplificador, que compara uma fração da saída com uma tensão de referência (feita com uma junção parecida com a do <LinkAula id="m09-semicondutores/05-diodo-zener">diodo zener</LinkAula>). Se a saída fica abaixo do que devia, o amplificador abre mais o transistor; se fica acima, fecha. A correção é contínua e rápida, por isso a ondulação de 120 Hz da entrada quase não chega à saída.
 
 <Figure caption="Figura 2. O regulador por dentro, simplificado. O amplificador de erro compara a saída (dividida por R1 e R2) com a referência e ajusta o transistor de passagem. A tensão que sobra entre a entrada e a saída fica no transistor." alt="Esquema com a entrada à esquerda e a saída à direita, ligadas por um transistor NPN no alto, o transistor de passagem. Da saída, dois resistores em série, R1 e R2, descem até o terra; o ponto entre eles vai à entrada negativa de um amplificador triangular. A entrada positiva do amplificador recebe uma referência, desenhada como um zener ligado ao terra. A saída do amplificador vai à base do transistor. Uma seta sobre o transistor indica a tensão que sobra, de entrada menos saída, que vira calor.">
   <ReguladorInterno />
 </Figure>
 
-A analogia da torneira com boia ajuda: o regulador é uma torneira que abre e fecha sozinha para manter o nível da caixa sempre igual. Ela falha num ponto importante: a torneira não esquenta, e o regulador esquenta. A pressão que "sobra" antes da torneira, no caso elétrico, vira calor no transistor.
+Pense na boia da caixa d'água: ela abre e fecha a torneira sozinha para manter o nível sempre igual. O regulador faz o mesmo com a tensão. A analogia falha num ponto importante: a torneira não esquenta, e o regulador esquenta. A tensão que "sobra" antes dele vira calor no transistor.
 
-### O que entra, o que sai e o que fica
+### As três contas do regulador
 
-Três contas descrevem um regulador linear:
+Três contas descrevem um regulador linear. A primeira diz quando ele funciona:
 
 $$
 V_\text{saída} = V_\text{nominal} \quad \text{desde que} \quad V_\text{entrada} \geq V_\text{saída} + V_\text{folga}
@@ -73,19 +78,19 @@ $$
 I_\text{entrada} \approx I_\text{saída} + I_q
 $$
 
-A corrente de entrada é praticamente igual à de saída: o regulador não converte tensão em corrente, só corta o excesso. $I_q$, a corrente quiescente, é o consumo do circuito interno, uns poucos miliampères num 78xx.
+A segunda diz que a corrente de entrada é praticamente igual à de saída: o regulador não converte tensão em corrente, só corta o excesso. $I_q$, a corrente quiescente, é o consumo do circuito interno, uns poucos miliampères num 78xx. A terceira dá o calor:
 
 $$
 P = (V_\text{entrada} - V_\text{saída}) \cdot I_\text{saída}
 $$
 
-$P$ é a potência que vira calor no regulador, em watts. Com 18 V na entrada, 12 V na saída e 0,5 A, são $(18 - 12) \times 0{,}5 = 3\ \text{W}$, perto do que dissipa um resistor de 3 W trabalhando no limite. Por isso a eficiência de uma fonte linear é baixa: a carga recebe $12 \times 0{,}5 = 6\ \text{W}$ e o regulador desperdiça 3 W, um terço do total.
+$P$ é a potência que vira calor no regulador, em watts. Com 18 V na entrada, 12 V na saída e 0,5 A, são $(18 - 12) \times 0{,}5 = 3\ \text{W}$, o calor de um resistor de 3 W trabalhando no limite. Por isso a eficiência de uma fonte linear é baixa: a carga recebe $12 \times 0{,}5 = 6\ \text{W}$ e o regulador desperdiça 3 W, um terço do total.
 
 ## Os reguladores 78xx e o LM317
 
 A família mais comum é a **78xx**, em que os dois últimos dígitos dão a tensão: 7805 (5 V), 7809 (9 V), 7812 (12 V), 7815 (15 V). Existe também a 79xx, para tensões negativas. No encapsulamento TO-220, eles aguentam cerca de 1 A com dissipador. Todos têm proteção contra curto (limitam a corrente) e **proteção térmica**: se o chip passa de uns 150 °C, o regulador desliga a saída sozinho e só volta quando esfria.
 
-Os fabricantes recomendam dois capacitores pequenos, bem perto dos terminais: 330 nF na entrada e 100 nF na saída (valores típicos das folhas de dados). Eles evitam que o regulador oscile por causa dos fios. Na prática, muita fonte ainda põe um eletrolítico de uns 100 µF na saída, para segurar picos rápidos de consumo.
+Os fabricantes recomendam dois capacitores pequenos, bem perto dos terminais: 330 nF na entrada e 100 nF na saída (valores típicos das <Term id="folha-de-dados">folhas de dados</Term>). Eles evitam que o regulador oscile por causa dos fios. Na prática, muita fonte ainda põe um eletrolítico de uns 100 µF na saída, para segurar picos rápidos de consumo.
 
 <Figure caption="Figura 3. A pinagem, vista de frente (com o código virado para você e os terminais para baixo), e o circuito básico de cada regulador. No 78xx, o terminal do meio e a aba são o terra; no LM317, o do meio e a aba são a saída." alt="Duas partes. À esquerda, um regulador 7812 de frente, com os terminais numerados 1, 2 e 3 da esquerda para a direita: entrada, terra e saída; embaixo, o circuito com um capacitor de 330 nF da entrada ao terra e um de 100 nF da saída ao terra. À direita, um LM317 de frente com os terminais ajuste, saída e entrada; embaixo, o circuito com R1 de 240 ohms entre a saída e o ajuste, e R2 do ajuste ao terra.">
   <ReguladorPinos />
@@ -101,13 +106,17 @@ O segundo termo é a corrente que sai do próprio terminal de ajuste, uns 50 µA
 
 <Simulation circuit="m10/lm317" />
 
+Faça três testes:
+
 1. Leia a tensão em R1. Mude R2 e confira que ela fica sempre em 1,25 V.
 2. Ajuste R2 para cerca de 720 Ω. Quanto dá a saída? Confira com a fórmula.
 3. Leve R2 para 1,5 kΩ e depois para o mínimo. Qual é a menor tensão que o LM317 consegue entregar?
 
-Com 720 Ω, a fórmula dá $1{,}25 \times (1 + 720/240) = 5{,}0\ \text{V}$, e a simulação mostra 5,04 V, por causa dos 50 µA do ajuste. Com 1,5 kΩ, a saída vai a 9,1 V. Com R2 no mínimo, a saída fica em 1,3 V: o LM317 não desce abaixo de 1,25 V. Perto do máximo do ajuste, com a entrada de 15 V, a saída passa de 12,8 V e a folga começa a faltar.
+**O que você deve ver.** Com 720 Ω, a fórmula dá $1{,}25 \times (1 + 720/240) = 5{,}0\ \text{V}$, e a simulação mostra 5,04 V, por causa dos 50 µA do ajuste. Com 1,5 kΩ, a saída vai a 9,1 V. Com R2 no mínimo, a saída fica em 1,3 V: o LM317 não desce abaixo de 1,25 V.
 
-## A fonte inteira na simulação
+Perto do máximo do ajuste, com a entrada de 15 V, a saída passa de 12,8 V e a folga começa a faltar.
+
+## Explore a fonte completa
 
 Agora as quatro etapas juntas: a fonte com ponte da aula de retificadores, com um 7812 depois do capacitor de filtro. O canal 1 do osciloscópio mostra a entrada do regulador (o capacitor de filtro); o canal 2, a saída.
 
@@ -118,15 +127,17 @@ Agora as quatro etapas juntas: a fonte com ponte da aula de retificadores, com u
 3. Volte para 0,5 A e troque o transformador para 15 V. Clique no regulador e veja a potência dissipada.
 4. Com o transformador de 15 V, ponha a carga de 1 A. Depois troque o capacitor para 1.000 µF.
 
-Com o transformador de 12 V e 0,5 A, a entrada do regulador ondula entre 13,2 V e 14,5 V. No vale, sobram só 1,2 V acima dos 12 V, menos que a folga de que o 7812 precisa, e a saída afunda até 11,3 V a cada 1/120 de segundo: o canal 2 mostra uma ondulação de 0,7 V de pico a pico. Com 0,25 A, a ondulação da entrada diminui, o vale sobe para 14,0 V e a saída fica lisa em 12,0 V. Nem um capacitor de 4.700 µF salva o transformador de 12 V com 0,5 A: o vale para em 13,5 V.
+**Transformador de 12 V: falta folga.** Com 0,5 A, a entrada do regulador ondula entre 13,2 V e 14,5 V. No vale, sobram só 1,2 V acima dos 12 V, menos que a folga de que o 7812 precisa. A saída afunda até 11,3 V a cada 1/120 de segundo, e o canal 2 mostra uma ondulação de 0,7 V de pico a pico. Com 0,25 A, a ondulação da entrada diminui, o vale sobe para 14,0 V e a saída fica lisa em 12,0 V. Nem um capacitor de 4.700 µF salva o transformador de 12 V com 0,5 A: o vale para em 13,5 V.
 
-Com o transformador de 15 V, a entrada ondula entre 17,1 V e 18,5 V, a folga sobra e a saída fica em 12,0 V, sem ondulação visível. O preço aparece no regulador: cerca de 3 W de calor. Com 1 A, são quase 5 W, e com 1.000 µF o vale da entrada cai para 13,5 V e a ondulação volta a aparecer na saída.
+**Transformador de 15 V: sobra folga, e sobra calor.** A entrada ondula entre 17,1 V e 18,5 V, e a saída fica em 12,0 V, sem ondulação visível. O preço aparece no regulador: cerca de 3 W de calor. Com 1 A, são quase 5 W. E com 1.000 µF o vale da entrada cai para 13,5 V, e a ondulação volta a aparecer na saída.
 
-A lição é a regra prática de quem projeta fontes: **o vale da ondulação, com a tomada baixa e a carga máxima, precisa ficar acima da saída mais a folga**. E cada volt de folga a mais vira calor.
+<Callout type="dica" title="A regra de quem projeta fontes">
+O vale da ondulação, com a tomada baixa e a carga máxima, precisa ficar acima da saída mais a folga. E cada volt de folga a mais vira calor.
+</Callout>
 
-## Calor: a parte que ninguém vê
+## Calor e dissipador
 
-O regulador transforma em calor toda a potência que sobra. Para saber se ele aguenta, usa-se a **resistência térmica**, em °C/W: quantos graus a junção (o chip lá dentro) sobe acima do ar para cada watt dissipado.
+O regulador transforma em calor toda a potência que sobra. Para saber se ele aguenta, usa-se a <Term id="resistencia-termica">resistência térmica</Term>, em °C/W: quantos graus a junção (o chip lá dentro) sobe acima do ar para cada watt dissipado.
 
 $$
 T_\text{junção} = T_\text{ar} + P \cdot R_\theta
@@ -136,11 +147,15 @@ $T_\text{junção}$ é a temperatura do chip, $T_\text{ar}$ a do ar em volta, $P
 
 <Simulation circuit="m10/regulador-dissipacao" />
 
+Aqui o regulador é um 7805, de 5 V.
+
 1. Com 12 V na entrada, 0,5 A e sem dissipador, clique no regulador e acompanhe a potência e a temperatura. O que acontece depois de alguns segundos?
 2. Escolha o dissipador grande. Onde a temperatura se estabiliza?
 3. Volte para sem dissipador e baixe a entrada para 8 V.
 
-Com 12 V e 0,5 A, o 7805 dissipa $(12 - 5) \times 0{,}5 = 3{,}5\ \text{W}$, mais 0,06 W da corrente quiescente: 3,56 W. Sem dissipador, a conta dá $25 + 3{,}56 \times 50 \approx 200\ \text{°C}$, muito acima do limite. Em uns 15 segundos de simulação, a proteção térmica desliga a saída; o chip esfria, a saída volta, esquenta de novo e desliga outra vez. A saída fica piscando, e o aparelho ligado nela reinicia sem parar. Com o dissipador grande, de 8 °C/W no total, a temperatura para perto de 54 °C. Com 8 V na entrada, a potência cai para 1,5 W e, mesmo sem dissipador, a temperatura para perto de 100 °C: quente, mas dentro do limite. Diminuir a tensão que sobra é tão eficaz quanto pôr dissipador.
+**Sem dissipador.** Com 12 V e 0,5 A, o 7805 dissipa $(12 - 5) \times 0{,}5 = 3{,}5\ \text{W}$, mais 0,06 W da corrente quiescente: 3,56 W. A conta dá $25 + 3{,}56 \times 50 \approx 200\ \text{°C}$, muito acima do limite. Em uns 15 segundos de simulação, a proteção térmica desliga a saída. O chip esfria, a saída volta, esquenta de novo e desliga outra vez. A saída fica piscando, e o aparelho ligado nela reinicia sem parar.
+
+**Com dissipador, ou com menos tensão.** Com o dissipador grande, de 8 °C/W no total, a temperatura para perto de 54 °C. Com 8 V na entrada, a potência cai para 1,5 W e, mesmo sem dissipador, a temperatura para perto de 100 °C: quente, mas dentro do limite. Diminuir a tensão que sobra é tão eficaz quanto pôr dissipador.
 
 Na simulação, o aquecimento foi acelerado para caber em menos de um minuto. Um regulador real leva alguns minutos para chegar à temperatura final, e é por isso que uma fonte mal projetada funciona no teste rápido e desliga meia hora depois.
 
@@ -154,7 +169,12 @@ Na simulação, o aquecimento foi acelerado para caber em menos de um minuto. Um
 
 ## Exemplo resolvido: a fonte de 12 V e 0,5 A
 
-Você vai montar uma fonte de 12 V para uma placa que puxa até 0,5 A, numa caixa fechada onde o ar chega a 40 °C. A tomada pode variar 10 % para cima ou para baixo. Escolha o transformador, o capacitor e o dissipador.
+Você vai montar uma fonte de 12 V para uma placa. Escolha o transformador, o capacitor e o dissipador. Os dados:
+
+- saída de 12 V, com até 0,5 A;
+- caixa fechada, onde o ar chega a 40 °C;
+- tomada que varia 10 % para cima ou para baixo;
+- regulador 7812, com folga de 2 V e junção de no máximo 125 °C.
 
 **Passo 1: a tensão mínima na entrada do regulador.** O 7812 precisa de 12 V mais uns 2 V de folga: 14 V no vale da ondulação.
 
@@ -181,6 +201,8 @@ $$
 Tirando uns 5 °C/W do encapsulamento e uns 0,5 °C/W da pasta térmica, o dissipador precisa ter no máximo uns 16 °C/W. Um dissipador de aletas para TO-220 de uns 4 cm de altura costuma ficar nessa faixa (veja o valor no catálogo do fornecedor). Com folga, melhor ainda: cada 10 °C a menos aumenta a vida dos componentes em volta.
 
 **Resultado:** transformador de 15 V e pelo menos 15 VA, ponte de 2 A, capacitor de 2.200 µF e 35 V, 7812 com dissipador de 16 °C/W ou menor, capacitores de 330 nF e 100 nF junto aos terminais. É a placa do modelo 3D acima.
+
+**Conferência:** com 3,8 W e 22 °C/W no total, a junção fica em $40 + 3{,}8 \times 22 \approx 124\ \text{°C}$, no limite, como pedido. Na simulação da fonte completa, com a tomada normal, o transformador de 15 V com 2.200 µF e 0,5 A deixa o vale em 17,1 V. Com 10 % a menos na tomada, o pico cai uns 2 V e o vale fica perto de 15 V, ainda acima dos 14 V do passo 1.
 
 <RealCase title="O 7805 que queimava o dedo">
 

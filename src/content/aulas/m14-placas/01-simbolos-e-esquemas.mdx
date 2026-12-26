@@ -23,7 +23,9 @@ import { getPoster } from '../../../three/catalog';
 import EsquemaPlaca from '../../../lessons/m14/EsquemaPlaca.tsx';
 import TabelaSimbolos from '../../../lessons/m14/TabelaSimbolos.tsx';
 
-Você abre a tampa de uma central de portão, de um carregador ou de um módulo comprado pela internet e acha uma placa cheia de peças pequenas, cada uma com uma letra e um número impressos ao lado: R3, C2, U1, K1. No manual, ou colado na tampa, vem um desenho cheio de riscos e símbolos. Esse desenho é o mapa da placa. Quem sabe lê-lo descobre o que cada peça faz, por onde a corrente passa e onde procurar quando algo para de funcionar.
+Você abre a tampa de uma central de portão, de um carregador ou de um módulo comprado pela internet. Lá dentro há uma placa cheia de peças pequenas, cada uma com uma letra e um número impressos ao lado: R3, C2, U1, K1. No manual, ou colado na tampa, vem um desenho cheio de riscos e símbolos.
+
+Esse desenho é o mapa da placa. Quem sabe lê-lo descobre o que cada peça faz, por onde a corrente passa e onde procurar quando algo para de funcionar.
 
 Este módulo usa uma placa só do começo ao fim: um **temporizador de 12 V com relé**, parecido com os módulos vendidos para automação. Um botão dispara o tempo, um circuito integrado conta, e um relé liga uma carga por alguns segundos. Nesta aula você aprende a ler o esquema dela; nas próximas, a abrir, reconhecer, configurar e soldar a mesma placa.
 
@@ -31,9 +33,16 @@ Este módulo usa uma placa só do começo ao fim: um **temporizador de 12 V com 
 
 Um <Term id="esquema-eletrico">esquema elétrico</Term> desenha cada componente com um símbolo e cada ligação com uma linha. Ele não diz onde a peça fica na placa, de que tamanho ela é nem que cor tem. Dois resistores lado a lado no esquema podem estar em cantos opostos da placa, e um fio comprido no desenho pode ser uma trilha de 2 mm.
 
-Essa separação é proposital. O esquema é feito para **entender o circuito**: as entradas ficam à esquerda, as saídas à direita, a alimentação positiva em cima e o terra embaixo, e a corrente "desce" pelo desenho. A placa é feita para **caber e funcionar**: as peças ficam onde as trilhas ficam curtas, onde o calor sai e onde o conector encaixa na caixa.
+Essa separação é proposital:
 
-O que liga os dois mundos é o <Term id="designador-de-referencia">designador de referência</Term>: a letra que diz o tipo de peça e o número que a diferencia das outras do mesmo tipo. O R3 do esquema é o R3 impresso na placa, na <Term id="serigrafia">serigrafia</Term> (a tinta branca sobre a placa), e é a linha R3 da <Term id="lista-de-materiais">lista de materiais</Term>, a tabela que diz o valor de cada peça.
+- O esquema é feito para **entender o circuito**. As entradas ficam à esquerda, as saídas à direita, a alimentação positiva em cima e o terra embaixo. A corrente "desce" pelo desenho.
+- A placa é feita para **caber e funcionar**. As peças ficam onde as trilhas ficam curtas, onde o calor sai e onde o conector encaixa na caixa.
+
+O que liga os dois mundos é o <Term id="designador-de-referencia">designador de referência</Term>: a letra diz o tipo de peça, e o número a diferencia das outras do mesmo tipo. O mesmo R3 aparece em três lugares:
+
+- no **esquema**, ao lado do símbolo;
+- na **placa**, impresso na <Term id="serigrafia">serigrafia</Term> (a tinta branca sobre a placa);
+- na <Term id="lista-de-materiais">lista de materiais</Term>, a tabela que diz o valor de cada peça.
 
 ## Os símbolos
 
@@ -81,14 +90,23 @@ A serigrafia e a lista de materiais economizam espaço, e uma vírgula pequena s
 Nos resistores, a letra R faz o papel da vírgula quando não há prefixo: 2R2 é 2,2 Ω e 0R1 é 0,1 Ω. Em todos os casos, a letra multiplica o número pelo prefixo SI (aula <LinkAula id="m01-eletricidade-do-zero/06-unidades-e-ordens-de-grandeza" />):
 
 $$
-4\text{k}7 = 4{,}7 \times 10^{3}\,\Omega = 4.700\,\Omega \qquad 100\text{n} = 100 \times 10^{-9}\,\text{F} = 0{,}1\,\mu\text{F}
+\begin{aligned}
+4\text{k}7 &= 4{,}7 \times 10^{3}\,\Omega = 4.700\,\Omega \\
+100\text{n} &= 100 \times 10^{-9}\,\text{F} = 0{,}1\,\mu\text{F}
+\end{aligned}
 $$
 
-Capacitores trazem duas informações: a capacitância e a **tensão máxima**, que também vem escrita (10 µF/25 V). Trocar por um de tensão menor é um defeito plantado.
+Capacitores trazem duas informações: a capacitância e a **tensão máxima**, que também vem escrita (10 µF/25 V). Na troca, o substituto precisa ter a mesma tensão ou mais. Um de tensão menor funciona no começo e estufa ou estoura depois.
 
 ## Explore: o esquema da placa temporizadora
 
-A simulação mostra o esquema completo da placa. À esquerda está a rede de tempo (R3, o trimpot RV1 e o capacitor C2); no meio, o CI 555 (U1), que conta o tempo; à direita, a saída (R4, o transistor Q1 e o relé K1 com o diodo D2). A lâmpada de 12 V no canto é a carga que o relé liga pelos contatos.
+A simulação mostra o esquema completo da placa, em três blocos:
+
+- **À esquerda, a rede de tempo:** R3, o trimpot RV1 e o capacitor C2.
+- **No meio, o CI 555 (U1),** que conta o tempo.
+- **À direita, a saída:** R4, o transistor Q1 e o relé K1 com o diodo D2.
+
+A lâmpada de 12 V no canto é a carga que o relé liga pelos contatos.
 
 <Simulation circuit="m14/temporizador-jumper" instruments={['multimetro']} />
 
@@ -97,7 +115,12 @@ A simulação mostra o esquema completo da placa. À esquerda está a rede de te
 3. Aperte o play e segure o botão **DISPARO** por um instante. Quanto tempo a carga fica acesa?
 4. Ache o diodo **D2**. Em paralelo com o quê ele está ligado?
 
-O caminho do botão passa pelo jumper JP1, que você vai configurar na aula <LinkAula id="m14-placas/04-jumpers-e-dip-switches" />. Com o botão solto, R2 segura o pino de disparo em 12 V (um <Term id="pull-up">pull-up</Term>); apertado, o botão liga o pino ao terra, e o 555 dispara. A carga fica acesa por cerca de 1,1 s. E o D2 está em paralelo com a bobina do relé: é o <Term id="diodo-de-roda-livre">diodo de roda livre</Term>, que absorve o pico de tensão quando a bobina desliga.
+O que você deve ter encontrado:
+
+1. O caminho do botão passa pelo jumper **JP1**, que você vai configurar na aula <LinkAula id="m14-placas/04-jumpers-e-dip-switches" />.
+2. Com o botão solto, R2 segura o pino de disparo em 12 V (é um <Term id="pull-up">pull-up</Term>). Apertado, o botão liga o pino ao terra, e o 555 dispara.
+3. A carga fica acesa por cerca de **1,1 s**.
+4. O D2 está em paralelo com a bobina do relé. É o <Term id="diodo-de-roda-livre">diodo de roda livre</Term>, que absorve o pico de tensão quando a bobina desliga.
 
 ## Explore: do esquema à placa
 
@@ -108,25 +131,48 @@ Agora a mesma placa de verdade, em 3D. Escolha um designador para ver onde a pe�
 1. Escolha **U1** e depois **C4**. No esquema, C4 fica colado no 555; e na placa?
 2. Escolha **D2** e **K1**. O diodo de roda livre fica perto do relé também na placa. Por que o projetista faria isso?
 3. Escolha **F1** e **D1**. Eles estão logo depois do borne de entrada J1. Que caminho a corrente faz entre J1 e o resto da placa?
-4. Ache uma peça que aparece **duas vezes** no esquema com o mesmo designador.
+4. Volte ao esquema da simulação: qual peça aparece **duas vezes** no desenho, com o mesmo designador?
 
-Na placa, C4 também fica ao lado do 555: capacitores de filtro só funcionam perto do pino que filtram. D2 fica junto do relé porque o pico da bobina deve ser absorvido ali mesmo, sem correr pela placa. A corrente de entrada passa por J1, pelo fusível F1 e pelo diodo D1, que só conduz se a fonte estiver ligada do jeito certo. E a peça que aparece duas vezes é o relé: a bobina K1 e os contatos K1, ou a chave DIP, com as chaves SW1-1 e SW1-2 desenhadas em lugares diferentes.
+As respostas:
+
+1. Na placa, C4 também fica ao lado do 555. Capacitores de filtro só funcionam perto do pino que filtram.
+2. D2 fica junto do relé porque o pico da bobina deve ser absorvido ali mesmo, sem correr pela placa.
+3. A corrente de entrada passa por J1, pelo fusível F1 e pelo diodo D1, que só conduz se a fonte estiver ligada do jeito certo.
+4. A chave DIP: as chaves SW1-1 e SW1-2 ficam em lugares diferentes do desenho. Em muitos esquemas o relé também aparece assim, com a bobina K1 de um lado e os contatos K1 do outro.
 
 ## Exemplo resolvido: quanto passa pelo LED do relé
 
-No esquema, o LED LD2 e o resistor R5 ficam entre o `+12V` e o coletor de Q1, em paralelo com a bobina do relé. Quando o 555 liga a saída, Q1 satura e o coletor vai a uns 0,1 V. Quanto de corrente passa pelo LED? A lista de materiais diz: R5 = 1k; LD2 = LED vermelho de 3 mm.
+No esquema, o LED LD2 e o resistor R5 ficam entre o `+12V` e o coletor de Q1, em paralelo com a bobina do relé. Quanto de corrente passa pelo LED quando o relé está ligado?
 
-Primeiro, os valores: "1k" é $1\,\text{k}\Omega = 1.000\,\Omega$. Um LED vermelho de 3 mm tem tensão direta típica de uns 2 V (aula <LinkAula id="m09-semicondutores/04-leds" />). O LED e R5 estão em série entre 12 V e 0,1 V, então R5 fica com o que sobra:
+**Dados:**
+
+- Alimentação: 12 V.
+- R5 = "1k" na lista de materiais.
+- LD2 = LED vermelho de 3 mm, com tensão direta típica de uns 2 V (aula <LinkAula id="m09-semicondutores/04-leds" />).
+- Com a saída do 555 ligada, Q1 satura e o coletor fica em uns 0,1 V.
+
+<Steps>
+<Step title="Traduza o valor">
+"1k" é $1\,\text{k}\Omega = 1.000\,\Omega$.
+</Step>
+<Step title="Ache a tensão no resistor">
+O LED e R5 estão em série entre 12 V e 0,1 V. R5 fica com o que sobra:
 
 $$
 V_{R5} = 12\,\text{V} - 2\,\text{V} - 0{,}1\,\text{V} = 9{,}9\,\text{V}
 $$
-
+</Step>
+<Step title="Calcule a corrente">
 $$
 I = \frac{V_{R5}}{R5} = \frac{9{,}9\,\text{V}}{1.000\,\Omega} \approx 9{,}9\,\text{mA}
 $$
+</Step>
+<Step title="Confira">
+Cerca de 10 mA: o LED acende bem e fica abaixo do máximo típico de 20 mA desse tamanho de LED. Na simulação, com a carga acesa, clique no LD2 para ver a corrente: ela fica perto disso.
+</Step>
+</Steps>
 
-Cerca de 10 mA: o LED acende bem, abaixo do máximo típico de 20 mA desse tamanho de LED. Na simulação, com a carga acesa, clique no LD2 para conferir a corrente: ela fica perto disso. A bobina do relé, de 400 Ω, puxa $12 / 400 = 30\,\text{mA}$ pelo mesmo transistor; Q1 conduz os dois juntos, uns 40 mA.
+De quebra: a bobina do relé, de 400 Ω, puxa $12\,\text{V} / 400\,\Omega = 30\,\text{mA}$ pelo mesmo transistor. Q1 conduz os dois juntos, uns 40 mA.
 
 <RealCase title="O esquema na tampa da central do portão">
 

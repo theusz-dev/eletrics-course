@@ -21,15 +21,15 @@ import FugaTermica from '../../../lessons/m25/FugaTermica.tsx';
 
 Os bombeiros de várias cidades contam a mesma história: madrugada, uma bicicleta ou um patinete elétrico carregando no corredor do apartamento, perto da porta, e um estalo seguido de um jato de fumaça branca. Em menos de um minuto, a fumaça toma o corredor, justamente a saída. Esses incêndios não são raros nem misteriosos. Eles têm causas conhecidas, e quase todas dão sinais antes.
 
-<Callout type="seguranca-rede">
-  O carregador fica na tomada, e um curto no lado da rede também pode causar incêndio. Para mexer em tomadas ou na instalação, desligue o disjuntor, teste a ausência de tensão com um instrumento que você
-  acabou de testar numa tomada energizada, sinalize o quadro, não trabalhe sozinho em rede energizada e chame
-  um eletricista habilitado se não tiver segurança.
+<Callout type="perigo">
+  O carregador fica na tomada, e um curto no lado da rede (tomada frouxa, benjamim, extensão aquecida) também pode causar incêndio. Esta aula trata da bateria; para mexer em tomadas ou na instalação, siga o aviso de segurança do topo da aula.
 </Callout>
 
 ## A ideia: calor que entra, calor que sai
 
-Toda célula esquenta um pouco quando trabalha. O calor vem da resistência interna (a potência $R I^2$ da <Term id="efeito-joule">lei de Joule</Term>) e de reações químicas lentas lá dentro. Ao mesmo tempo, ela perde calor para o ar, tanto mais quanto mais quente estiver. Enquanto a perda alcança a geração, a temperatura sobe até um ponto e fica lá.
+Toda célula esquenta um pouco quando trabalha. O calor vem de dois lugares: da resistência interna (a potência $R I^2$ da <Term id="efeito-joule">lei de Joule</Term>) e de reações químicas lentas lá dentro.
+
+Ao mesmo tempo, ela perde calor para o ar, e perde mais quanto mais quente estiver. Enquanto a perda consegue alcançar a geração, a temperatura sobe até um ponto e fica lá.
 
 O problema é que as reações internas **aceleram com a temperatura**, muito mais depressa do que a perda de calor. Abaixo de um certo ponto, um aumento de temperatura é corrigido pelo ar. Acima dele, cada grau a mais gera mais calor do que o ar consegue tirar, e a temperatura dispara. É a <Term id="fuga-termica">fuga térmica</Term>:
 
@@ -47,9 +47,17 @@ Por isso um incêndio de bateria não se apaga como um de papel: dentro de cada 
 1. Com 5 A, sem curto, a 25 °C, a que temperatura a célula estabiliza?
 2. Suba a corrente até 15 A e depois até 20 A. O que acontece entre os dois?
 3. Volte a 5 A e ponha um **curto interno** de 8 W. Depois de 10 W.
-4. Com o curto de 8 W, mude a carga para **30 %**. E o ar para **45 °C**?
+4. Ponha o curto em 9 W, com a célula **cheia**. Depois mude a carga para **30 %**.
+5. Volte o curto para 8 W, com a célula cheia, e suba o ar para **45 °C**.
 
-Com 15 A a célula esquenta bastante mas ainda estabiliza; com 20 A ela passa do ponto e dispara depois de uns 35 minutos. Um curto interno de 8 W estabiliza a uns 110 °C; com 10 W, dispara. A diferença entre "muito quente" e "incêndio" é pequena, e o mesmo curto numa célula com pouca carga, ou num dia mais fresco, pode não chegar lá. É por isso que muitos incêndios acontecem **no fim da carga**, com as células cheias, e em lugares quentes. O modelo é simplificado: o ponto real depende da química (a LFP aguenta bem mais que a NMC) e do formato da célula.
+O que você deve ver:
+
+- **Corrente:** a 5 A a célula fica em uns 31 °C. Com 15 A, esquenta bastante (uns 80 °C) mas ainda estabiliza. Com 20 A, passa do ponto e dispara depois de uns 35 minutos.
+- **Curto interno:** com 8 W, estabiliza a uns 115 °C; com 10 W, dispara.
+- **Carga:** com 9 W, a célula cheia dispara; a mesma célula com 30 % para em uns 126 °C.
+- **Ar quente:** os 8 W que eram seguros a 25 °C disparam a célula a 45 °C.
+
+A diferença entre "muito quente" e "incêndio" é pequena: 1 ou 2 W a mais, ou um dia mais quente. É por isso que muitos incêndios acontecem **no fim da carga**, com as células cheias, e em lugares quentes. O modelo é simplificado: o ponto real depende da química (a LFP aguenta bem mais que a NMC) e do formato da célula.
 
 ## As quatro portas de entrada
 
@@ -86,13 +94,18 @@ Qualquer um deles: pare de usar e de carregar. Ponha a bateria do lado de fora, 
 
 ## Exemplo resolvido: o calor do curto
 
-Um parafuso entra pela caixa amassada e encosta entre dois grupos vizinhos de uma bateria 10S, num ponto onde a tensão entre eles é de 3,6 V. A resistência do contato e do parafuso é de uns 20 mΩ, e a resistência interna do grupo, 9 mΩ.
+**Dados:** um parafuso entra pela caixa amassada e encosta entre dois grupos vizinhos de uma bateria 10S, num ponto onde a tensão entre eles é de 3,6 V. A resistência do contato e do parafuso é de uns 20 mΩ; a resistência interna do grupo, 9 mΩ.
+
+1. **Corrente do curto:**
 
 $$
-I = \frac{3{,}6}{0{,}020 + 0{,}009} \approx 124\,\text{A} \qquad P_{\text{contato}} = 0{,}020 \times 124^2 \approx 310\,\text{W}
+I = \frac{3{,}6\,\text{V}}{0{,}020 + 0{,}009\,\Omega} \approx 124\,\text{A}
 $$
 
-São mais de 300 W concentrados num ponto do tamanho de uma cabeça de parafuso, e mais uns 140 W dentro das próprias células. O BMS **não vê** esse curto: ele está entre dois grupos, não na saída, e não passa pelos MOSFETs. Nenhuma proteção eletrônica age. É por isso que dano mecânico é a porta mais perigosa.
+2. **Calor no contato:** $P = R I^2 = 0{,}020 \times 124^2 \approx 310\,\text{W}$.
+3. **Calor dentro do grupo:** $0{,}009 \times 124^2 \approx 140\,\text{W}$.
+
+**Conferência:** $310 + 140 = 450\,\text{W}$, igual a $3{,}6\,\text{V} \times 124\,\text{A} \approx 446\,\text{W}$. São mais de 300 W concentrados num ponto do tamanho de uma cabeça de parafuso. O BMS **não vê** esse curto: ele está entre dois grupos, não na saída, e não passa pelos MOSFETs. Nenhuma proteção eletrônica age. É por isso que dano mecânico é a porta mais perigosa.
 
 <DeepDive title="Por que a água não apaga, e o que fazer num incêndio">
   Uma célula em fuga térmica produz o próprio oxigênio, então abafar não resolve. O que segura a propagação é **resfriar**: muita água tira calor das células vizinhas e impede que elas disparem. Por isso os bombeiros usam grandes volumes de água, por muito tempo, e às vezes mergulham uma bateria de carro num contêiner com água. Um extintor pequeno apaga as chamas por fora, mas as células continuam reagindo e o fogo volta.
@@ -123,7 +136,7 @@ São mais de 300 W concentrados num ponto do tamanho de uma cabeça de parafuso,
 <Quiz
   questions={[
     { type: 'numerica', prompt: 'Uma célula com 25 mΩ de resistência interna entrega 20 A. Quanta potência vira calor dentro dela?', answer: 10, tolerance: 0.01, unit: 'W', explanation: '0,025 × 20² = 10 W.' },
-    { type: 'multipla', prompt: 'Por que um incêndio de bateria de lítio volta depois de as chamas apagarem?', options: [{ text: 'As células seguem reagindo por dentro e produzem o próprio oxigênio', correct: true, feedback: 'Isso: é preciso resfriar, não só abafar.' }, { text: 'O BMS religa a corrente', feedback: 'O BMS não tem nada a ver com isso depois da fuga.' }, { text: 'O carregador continua ligado', feedback: 'Mesmo desligado da tomada o fogo volta.' }] },
+    { type: 'multipla', prompt: 'Por que um incêndio de bateria de lítio volta depois de as chamas apagarem?', options: [{ text: 'As células seguem reagindo por dentro e produzem o próprio oxigênio', correct: true, feedback: 'Isso: é preciso resfriar, não só abafar.' }, { text: 'O BMS religa a corrente', feedback: 'Depois da fuga, o BMS não manda em nada: o calor vem de dentro das células.' }, { text: 'O carregador continua ligado', feedback: 'Mesmo desligado da tomada, o fogo volta: a energia e o oxigênio estão dentro das células.' }] },
     { type: 'multipla', prompt: 'Onde é o pior lugar para carregar um patinete em casa?', options: [{ text: 'No corredor, perto da porta de saída', correct: true, feedback: 'Um incêndio ali bloqueia a fuga.' }, { text: 'Na área de serviço, sobre o piso', feedback: 'Esse é um dos lugares mais indicados.' }, { text: 'Numa varanda aberta', feedback: 'Área aberta e longe da saída é uma boa escolha.' }] },
     { type: 'vf', prompt: 'O BMS protege contra um curto entre dois grupos dentro da bateria.', answer: false, explanation: 'Esse curto não passa pela saída nem pelos MOSFETs do BMS.' },
     { type: 'vf', prompt: 'Uma bateria estufada deve ser colocada do lado de fora, longe do que queima, e encaminhada para descarte.', answer: true, explanation: 'Não use, não carregue e não abra.' },

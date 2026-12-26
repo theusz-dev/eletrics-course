@@ -59,13 +59,13 @@ O carregador liga o pino NTC a uma referência por um resistor fixo. Com o termi
 
 <Simulation circuit="m27/ntc-da-bateria" instruments={['multimetro']} />
 
-A 25 °C, o pino fica em 0,90 V. Suba a temperatura para 45 °C: a tensão cai, porque a resistência do NTC cai com o calor. Desça para 0 °C. Agora abra o contato do pino. O que a placa lê?
+A 25 °C, o pino fica em 0,90 V. Suba a temperatura para 45 °C e anote a tensão. Desça para 0 °C e anote de novo. Por fim, abra o contato do pino. O que a placa lê?
 
-**O que você deve ter visto.** Com o contato aberto, o pino vai a 1,8 V, como se a bateria estivesse muito fria. Muitos celulares mostram "bateria não reconhecida" ou se recusam a carregar. Uma bateria paralela sem o termistor certo, ou um conector com o pino NTC corroído, dá o mesmo sintoma. Os carregadores também param a carga acima de uns 45 °C e abaixo de 0 °C, que são os limites típicos das células de lítio.
+**O que você deve ter visto.** A 45 °C, o pino cai para cerca de 0,55 V, porque a resistência do NTC cai com o calor. A 0 °C, sobe para cerca de 1,39 V. Com o contato aberto, o pino vai a 1,8 V, como se a bateria estivesse muito fria. Muitos celulares mostram "bateria não reconhecida" ou se recusam a carregar. Uma bateria paralela sem o termistor certo, ou um conector com o pino NTC corroído, dá o mesmo sintoma. Os carregadores também param a carga acima de uns 45 °C e abaixo de 0 °C, que são os limites típicos das células de lítio.
 
 ## O pino CC do USB-C
 
-O conector USB-C tem 24 contatos. Os que importam para a carga são poucos.
+O conector USB-C tem 24 contatos. Os que importam para a carga são poucos. Gire o modelo e ache os pinos VBUS e CC1 na fileira A. A fileira B, na outra face da língua, repete quase tudo (o CC2 fica lá): é isso que deixa o plugue entrar de qualquer lado.
 
 <Model3D
   part="usb-c-receptacle"
@@ -73,17 +73,22 @@ O conector USB-C tem 24 contatos. Os que importam para a carga são poucos.
   caption="Conector USB-C de celular ampliado. VBUS leva a energia, CC combina a carga, D+ e D− levam os dados, e os terras ficam nas pontas."
 />
 
-Num cabo USB-C, o carregador só liga os 5 V da VBUS depois de perceber que há um aparelho na ponta. Quem conta isso é o <Term id="pino-cc">pino CC</Term>: o carregador o puxa para cima com um resistor Rp, o celular o puxa para baixo com um resistor Rd de 5,1 kΩ, e a tensão entre os dois diz quanta corrente o carregador oferece.
+Num cabo USB-C, o carregador só liga os 5 V da VBUS depois de perceber que há um aparelho na ponta. Quem conta isso é o <Term id="pino-cc">pino CC</Term>: o carregador o puxa para cima com um resistor Rp, o celular o puxa para baixo com um resistor Rd de 5,1 kΩ, e a tensão entre os dois diz quanta corrente o carregador oferece. É um divisor de tensão:
+
+$$
+\begin{aligned}
+V_{CC} &= 5\,\text{V} \cdot \frac{R_d}{R_p + R_d} \\
+       &= 5 \cdot \frac{5{,}1}{22 + 5{,}1} \approx 0{,}94\,\text{V}
+\end{aligned}
+$$
+
+Quanto menor o Rp do carregador, maior a tensão no CC e maior a corrente oferecida.
 
 <Simulation circuit="m27/cc-usb-c" instruments={['multimetro']} />
 
-Troque o carregador entre as três opções e anote a tensão no CC. Depois troque o celular para "Rd solto" e para "sujeira".
+Troque o carregador entre as três opções e anote a tensão no CC. Depois troque o celular para "Rd solto" e para "sujeira". Em qual dos casos o celular carregaria?
 
 **O que você deve ter visto.** Com o Rp de 22 kΩ, o CC fica em 0,94 V: o celular sabe que pode puxar 1,5 A. Com 56 kΩ, 0,42 V (USB padrão); com 10 kΩ, 1,69 V (3 A). Com o Rd solto, o CC vai a 5 V e o carregador entende que não há nada ligado. Com sujeira condutiva entre o CC e o terra, a tensão despenca abaixo de 0,2 V e o carregador também não reconhece um celular. Nos dois casos ele **não liga a VBUS**, e o celular simplesmente não carrega.
-
-$$
-V_{CC} = 5\,\text{V} \cdot \frac{R_d}{R_p + R_d} = 5 \cdot \frac{5{,}1}{22 + 5{,}1} \approx 0{,}94\,\text{V}
-$$
 
 Para passar de 5 V, os carregadores rápidos usam o <Term id="usb-power-delivery">USB Power Delivery</Term>: uma conversa digital pelo mesmo pino CC. O carregador anuncia o que oferece (5 V, 9 V, 15 V, 20 V e as correntes de cada uma), o celular pede uma opção e o carregador muda a tensão. Um medidor USB entre o cabo e o celular mostra o resultado: 9 V e 2 A, por exemplo, são 18 W.
 
@@ -150,8 +155,8 @@ Um cliente trocou a bateria numa loja e agora o celular desliga com 30 % de carg
       { text: "1,8 V, como bateria muito fria ou ausente", correct: true, feedback: "E muitos celulares se recusam a carregar." },
       { text: "0,9 V, como 25 °C", feedback: "Isso só acontece com o NTC de 10 kΩ ligado." },
     ] },
-    { type: 'numerica', prompt: "Quanto tempo, na fase de corrente constante, para levar 2.000 mAh a uma bateria com 2 A?", answer: 60, tolerance: 1, unit: "min", explanation: "2 Ah / 2 A = 1 h = 60 min." },
-    { type: 'numerica', prompt: "O medidor USB mostra 9 V e 2,2 A. Qual é a potência?", answer: 19.8, tolerance: 0.1, unit: "W", explanation: "9 × 2,2 = 19,8 W." },
+    { type: 'numerica', prompt: "Quanto tempo, na fase de corrente constante, para levar 2.000 mAh a uma bateria com 2 A?", answer: 60, tolerance: 0.02, unit: "min", explanation: "2 Ah / 2 A = 1 h = 60 min." },
+    { type: 'numerica', prompt: "O medidor USB mostra 9 V e 2,2 A. Qual é a potência?", answer: 19.8, tolerance: 0.02, unit: "W", explanation: "9 × 2,2 = 19,8 W." },
     { type: 'multipla', prompt: "O celular só carrega com o cabo inclinado. O que fazer primeiro?", options: [
       { text: "Trocar o carregador interno da placa", feedback: "Comece pelo mais simples e barato." },
       { text: "Olhar e limpar o conector com palito de madeira", correct: true, feedback: "Fiapos no fundo são a causa mais comum." },

@@ -20,9 +20,13 @@ seguranca: baixa-tensao
 
 O farol não acende. A lâmpada está boa, o fusível também, e debaixo do capô há dezenas de fios sumindo dentro de capas pretas. Sem o desenho, o jeito é puxar fio e adivinhar. Com o <Term id="esquema-eletrico">esquema elétrico</Term> na mão, você sabe por onde a corrente deveria passar e em quais pontos medir.
 
-## A ideia: um carro inteiro em três linhas
+## A ideia: o carro inteiro em três linhas
 
-A maior parte dos circuitos do carro é uma variação do mesmo caminho: sai do positivo, passa por um fusível, por um comando (chave, relé ou módulo), chega à carga e volta ao negativo pela lataria. Muitos esquemas, principalmente de carros de projeto europeu, dão números a essas linhas, seguindo a marcação de terminais DIN 72552:
+Quase todo circuito do carro faz o mesmo caminho:
+
+positivo → fusível → comando (chave, relé ou módulo) → carga → volta ao negativo pela lataria.
+
+Muitos esquemas, principalmente de carros de projeto europeu, dão números a essas linhas. Eles seguem a marcação de terminais da norma alemã DIN 72552:
 
 | Número | O que é | Quando tem tensão |
 | --- | --- | --- |
@@ -32,7 +36,12 @@ A maior parte dos circuitos do carro é uma variação do mesmo caminho: sai do 
 | 50 | Comando do motor de partida | Só durante a partida |
 | 56a e 56b | Farol alto e farol baixo | Com o farol correspondente ligado |
 
-No <Term id="rele">relé</Term> automotivo, os terminais também são numerados: **85 e 86** são a bobina; **30** é o contato comum; **87** é o normalmente aberto; e **87a**, quando existe, o normalmente fechado.
+O <Term id="rele">relé</Term> automotivo também tem terminais numerados:
+
+- **85 e 86**: a bobina;
+- **30**: o contato comum;
+- **87**: o contato normalmente aberto (fecha quando a bobina é energizada);
+- **87a**, quando existe: o normalmente fechado.
 
 <Model3D
   part="relay"
@@ -50,10 +59,12 @@ Num esquema automotivo, a alimentação costuma ficar no alto e a massa embaixo,
 - **fusíveis**, com número e corrente (F1 15 A);
 - **relés**, sempre desenhados em repouso, com a bobina separada do contato;
 - <Term id="conector-multivias">**conectores**</Term>, com nome e número da via (X1, via 3);
-- **emendas** internas do chicote, um ponto onde vários fios se unem;
+- **emendas** internas do <Term id="chicote-eletrico">chicote</Term> (o feixe de fios), um ponto onde vários fios se unem;
 - **pontos de massa**, com nome (G1, G101) e, no manual, a localização na carroceria.
 
+<Callout type="dica" title="O esquema não é um mapa">
 O esquema mostra **ligações**, não distâncias. Dois símbolos vizinhos no papel podem estar um no porta-malas e outro no motor. Para achar a peça, use o desenho de localização de componentes que acompanha o manual.
+</Callout>
 
 ## As cores dos fios
 
@@ -73,16 +84,18 @@ Cuidado com `br`: em alemão é marrom (*braun*), e em siglas em português `BR`
 
 A etiqueta costuma trazer também a seção do fio, em mm². Um `0,5` é um fio de sinal ou de bobina; um `2,5` ou maior leva potência.
 
-## Seguir um circuito, passo a passo
+## Seguir um circuito no esquema
 
-1. Escreva o sintoma: "o farol não acende".
-2. Ache a **carga** no esquema (o farol).
-3. Suba até o positivo: que fio, conector, relé e fusível vêm antes?
-4. Desça até a massa: qual ponto de massa?
-5. Se houver relé, faça o mesmo com o circuito da bobina.
-6. Meça com o circuito **ligado**, do mais fácil para o mais difícil, até achar onde a tensão some (ou sobra).
-
-A medida com o multímetro é a tensão em relação ao negativo da bateria (aula <LinkAula id="m03-medicoes/02-medindo-tensao" />).
+<Steps>
+  <Step title="Escreva o sintoma">Por exemplo: "o farol não acende".</Step>
+  <Step title="Ache a carga no esquema">Aqui, o farol.</Step>
+  <Step title="Suba até o positivo">Que fio, conector, relé e fusível vêm antes da carga?</Step>
+  <Step title="Desça até a massa">Em qual ponto de massa a carga termina?</Step>
+  <Step title="Se houver relé, repita para a bobina">O circuito da bobina (85 e 86) tem fusível e comando próprios.</Step>
+  <Step title="Meça com o circuito ligado">
+    Vá do ponto mais fácil para o mais difícil até achar onde a tensão some (ou sobra). Cada medida é a tensão em relação ao negativo da bateria (aula <LinkAula id="m03-medicoes/02-medindo-tensao" />).
+  </Step>
+</Steps>
 
 ## Explore: o farol no esquema
 
@@ -96,13 +109,19 @@ O circuito abaixo está desenhado como num manual: a linha 30 sai da bateria, a 
 4. No conector X1, escolha **pino recuado**. Meça o terminal 87 e depois os terminais do farol. Entre quais dois pontos a tensão sumiu?
 5. Volte o X1 e escolha a massa G1 **oxidada**. Os dois faróis mudam juntos? Quanto há entre o ponto de massa e o negativo da bateria?
 
-Com tudo desligado, o 30 mostra 12,6 V e o 86 mostra 0 V. A chave de luz sozinha não faz nada, porque o fusível F2 é alimentado pela linha 15. Com as duas ligadas, o fusível F1 conduz cerca de 9,3 A e chegam uns 12,2 V aos faróis. Com o pino recuado, há 12,6 V no 87 e 0 V no farol: o defeito está entre eles. Com a massa oxidada, ficam uns **3,8 V** em G1, os faróis recebem só 8,5 V e os dois ficam fracos ao mesmo tempo.
+O que você deve ter visto:
+
+1. O 30 mostra **12,6 V** e o 86, **0 V**: o 30 é linha 30, viva o tempo todo.
+2. O farol não acende: o fusível F2, que alimenta a bobina do relé, vem da linha 15.
+3. Os faróis acendem. O F1 conduz cerca de **9,3 A** e chegam uns 12,2 V aos faróis.
+4. Há 12,6 V no 87 e 0 V no farol: o defeito está entre esses dois pontos, no conector.
+5. Sim, os dois ficam fracos juntos. Uns **3,8 V** ficam em G1 e os faróis recebem só 8,5 V.
 
 ## Exemplo resolvido: quanto passa em cada linha
 
-Dois faróis de 55 W em 12 V, e a bobina do relé tem 80 Ω. Quanto passa por F1 e por F2?
+**Dados:** dois faróis de 55 W em 12 V; bobina do relé de 80 Ω. Quanto passa por F1 e por F2?
 
-Os faróis, em paralelo, somam 110 W:
+**1. Corrente dos faróis (F1).** Em paralelo, os dois somam 110 W:
 
 $$
 I_\text{F1} = \frac{P}{V} = \frac{110\,\text{W}}{12\,\text{V}} \approx 9{,}2\,\text{A}
@@ -111,15 +130,15 @@ $$
 - $P$: potência das cargas, em watts (W);
 - $V$: tensão nominal, em volts (V).
 
-A bobina, pela lei de Ohm:
+**2. Corrente da bobina (F2),** pela lei de Ohm:
 
 $$
 I_\text{F2} = \frac{V}{R} = \frac{12\,\text{V}}{80\,\Omega} = 0{,}15\,\text{A}
 $$
 
-O simulador mostra um pouco mais que 9,2 A em F1 (cerca de 9,3 A) porque a bateria está com 12,6 V, acima dos 12 V nominais das lâmpadas. Repare na diferença: a chave do painel, na linha 15, leva cerca de sessenta vezes menos corrente que o contato do relé.
+**3. Conferência.** O simulador mostra um pouco mais em F1 (cerca de 9,3 A) porque a bateria está com 12,6 V, acima dos 12 V nominais das lâmpadas. Repare na diferença: a chave do painel leva cerca de sessenta vezes menos corrente que o contato do relé. É para isso que o relé existe.
 
-E o ponto de massa oxidado? Com 3,8 V sobre 0,5 Ω passam 7,6 A, e ali se transformam em calor:
+**4. E o ponto de massa oxidado?** Com 3,8 V sobre 0,5 Ω passam 7,6 A, que ali viram calor:
 
 $$
 P = V \cdot I = 3{,}8\,\text{V} \cdot 7{,}6\,\text{A} \approx 29\,\text{W}

@@ -38,7 +38,7 @@ Com o anodo mais positivo que o catodo, o SCR ainda não conduz: uma das junçõ
   <TiristorCamadas />
 </Figure>
 
-A figura mostra por que ele trava. Lembre do [transistor como chave](../06-transistor-como-chave/): corrente na base liga o transistor. Dentro do SCR, o PNP e o NPN estão ligados de um jeito que a corrente de coletor de um é a corrente de base do outro. O pulso no gatilho liga o NPN, o NPN liga o PNP, e o PNP passa a alimentar a base do NPN. Um segura o outro.
+A figura mostra por que ele trava. Como no [transistor como chave](../06-transistor-como-chave/), corrente na base liga o transistor. Dentro do SCR, a corrente de coletor de um transistor é a corrente de base do outro. O pulso no gatilho liga o NPN, o NPN liga o PNP, e o PNP passa a alimentar a base do NPN. Um segura o outro.
 
 Para desligar o SCR, não adianta tirar o pulso. É preciso fazer a corrente entre anodo e catodo cair abaixo de um valor mínimo, a **corrente de manutenção** ($I_H$). As folhas de dados trazem três números principais:
 
@@ -85,7 +85,7 @@ Repare na aba. Em TRIACs como o BT136, ela é ligada ao MT2 e, portanto, à rede
 
 ## Controle de fase: o dimmer
 
-O TRIAC pode simplesmente ligar e desligar uma carga, no lugar de um relé, sem faísca e sem desgaste. Mas o uso mais esperto é o <Term id="controle-de-fase">controle de fase</Term>. Em cada semiciclo, o circuito espera um pouco depois da passagem por zero e só então dispara o TRIAC. Ele conduz do disparo até o fim do semiciclo, e a carga recebe só esse pedaço da senoide. Disparando cedo, a carga recebe quase tudo. Disparando tarde, recebe uma fatia pequena.
+O TRIAC pode ligar e desligar uma carga no lugar de um relé, sem faísca e sem desgaste. Mas o uso mais esperto é o <Term id="controle-de-fase">controle de fase</Term>. Em cada semiciclo, o circuito espera um pouco depois da passagem por zero e só então dispara o TRIAC. Ele conduz do disparo até o fim do semiciclo, e a carga recebe só esse pedaço da senoide. Disparando cedo, a carga recebe quase tudo. Disparando tarde, recebe uma fatia pequena.
 
 O atraso é medido pelo **ângulo de disparo**, $\alpha$, em que 0° é o começo do semiciclo e 180° é o fim. Em 60 Hz, cada semiciclo dura $1/120\ \text{s} \approx 8{,}33\ \text{ms}$, então:
 
@@ -131,7 +131,7 @@ O capacitor sobe até uns 32 V, positivos num semiciclo e negativos no outro, e 
 
 ## Optoacoplador: o sinal passa, a rede não
 
-Um <Term id="microcontrolador">microcontrolador</Term> que comanda um TRIAC, ou que precisa saber o que acontece na rede, tem um problema: a placa dele trabalha com 5 V ou 3,3 V e muitas vezes tem conectores, botões e displays que a pessoa toca. Ligar a rede direto nessa placa colocaria 127 V ou 220 V ao alcance da mão.
+Um <Term id="microcontrolador">microcontrolador</Term> que comanda um TRIAC, ou que lê a rede, tem um problema: a placa dele trabalha com 5 V ou 3,3 V e tem conectores, botões e displays que a pessoa toca. Ligar a rede direto nessa placa colocaria 127 V ou 220 V ao alcance da mão.
 
 O <Term id="optoacoplador">optoacoplador</Term> resolve isso com luz. Dentro de um encapsulamento pequeno, de 4 ou 6 pinos, há um LED infravermelho de um lado e um receptor de luz do outro, separados por um material transparente e isolante. A corrente no LED vira luz, a luz liga o receptor, e nenhum fio atravessa. Os dois circuitos ficam com <Term id="isolacao-galvanica">isolação galvânica</Term>: nenhum caminho de condução entre eles. No PC817, um optoacoplador de 4 pinos muito comum, a folha de dados garante a isolação para 5.000 V eficazes entre os lados.
 
@@ -196,7 +196,7 @@ Agora são cerca de 0,26 W em cada resistor, acima do que um resistor de 1/4 W a
 
 A central de um portão eletrônico é um bom exemplo de tudo o que você viu nesta aula. Na central genérica do curso, a CD-1, dois relés escolhem o sentido do motor e um TRIAC liga, desliga e dosa a força. Para a **partida suave**, o microcontrolador dispara o TRIAC tarde no começo do movimento e vai adiantando o disparo, até o nível de força ajustado no trimpot. É o controle de fase do dimmer, só que comandado por programa e não por um capacitor e um DIAC. A aula <LinkAula id="m16-portao/03-a-central-por-dentro" /> mostra a placa inteira e a sequência de relés e TRIAC.
 
-Em muitas centrais, o caminho do comando passa por dois optoacopladores. Um, ligado à rede como o da simulação, avisa o microcontrolador de cada passagem por zero. O outro, um fototriac como o MOC3021, leva o pulso do microcontrolador ao gatilho do TRIAC de potência. A placa é dividida em dois lados, e é comum o rasgo entre eles passar por baixo dos optoacopladores.
+Em muitas centrais, o caminho do comando passa por dois optoacopladores. Um, ligado à rede como o da simulação, avisa o microcontrolador de cada passagem por zero. O outro, um fototriac como o MOC3021, leva o pulso do microcontrolador ao gatilho do TRIAC de potência. A placa é dividida em dois lados, e o rasgo entre eles costuma passar por baixo dos optoacopladores.
 
 O TRIAC fica preso num dissipador de alumínio, porque conduz a corrente do motor e esquenta. Se a aba dele não for isolada, o dissipador está ligado à rede, mesmo com o portão parado. E quando o TRIAC queima, como o MOSFET, ele costuma ficar em curto: a carga fica ligada sem controle. Na CD-1, os relés evitam o pior, porque o motor só anda se algum relé fechar.
 
@@ -204,7 +204,9 @@ O TRIAC fica preso num dissipador de alumínio, porque conduz a corrente do moto
 
 ## Erros comuns e segurança
 
-Tudo nesta aula envolve a rede elétrica. Monte e teste esses circuitos só no simulador ou, numa bancada, com a supervisão de alguém experiente e os cuidados do aviso no começo da aula.
+<Callout type="perigo" title="Estes circuitos ficam na tensão da rede">
+Dimmer, TRIAC e o lado de entrada do optoacoplador ficam ligados a 127 V ou 220 V. Monte e teste esses circuitos só no simulador ou, numa bancada, com a supervisão de alguém experiente e os cuidados do aviso no começo da aula.
+</Callout>
 
 - **Encostar no dissipador do TRIAC com a placa ligada.** Em muitos TRIACs a aba está ligada ao MT2. Trate dissipador, aba e parafuso como parte da rede.
 - **Achar que o TRIAC desligado isola a carga.** Ele não abre o circuito como um interruptor: deixa passar uma pequena corrente de fuga, e a carga continua ligada à fase. Para mexer na lâmpada ou no motor, desligue o disjuntor.

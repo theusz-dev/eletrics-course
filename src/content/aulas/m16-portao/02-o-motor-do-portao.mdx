@@ -39,13 +39,13 @@ Na central, o comum vai ao borne `COM`, que a CD-1 liga por dentro ao `N`, o do 
 
 Um enrolamento sozinho, ligado na rede de <Term id="corrente-alternada">corrente alternada</Term>, cria um campo magnético que cresce, diminui, inverte e volta, 60 vezes por segundo. Esse campo pulsa sempre na mesma direção. Ele não gira, e um campo que não gira não tem como arrastar o rotor.
 
-Agora ponha dois enrolamentos no estator, cruzados (um a um quarto de volta do outro), e alimente cada um com uma corrente atrasada um quarto de ciclo em relação à outra. Quando o primeiro está no máximo, o segundo está passando por zero; um instante depois, os papéis se trocam. Somados, os dois campos formam um campo só, que **gira**. Esse campo girante induz correntes no rotor (uma gaiola de barras de alumínio ou cobre) e arrasta o rotor com ele. Por isso o nome <Term id="motor-de-inducao">motor de indução</Term>.
+Agora ponha dois enrolamentos no estator, cruzados (um a um quarto de volta do outro), e alimente cada um com uma corrente atrasada um quarto de ciclo em relação à outra. Quando o primeiro está no máximo, o segundo está passando por zero; um instante depois, os papéis se trocam. Somados, os dois campos formam um campo só, que **gira**: o <Term id="campo-girante">campo girante</Term>. Esse campo girante induz correntes no rotor (uma gaiola de barras de alumínio ou cobre) e arrasta o rotor com ele. Por isso o nome <Term id="motor-de-inducao">motor de indução</Term>.
 
 Pense em duas pessoas girando um gira-gira de praça, uma empurrando um quarto de volta depois da outra: o brinquedo gira sempre no mesmo sentido. Se as duas empurram juntas, ele só balança. A analogia para aí: o campo não empurra num ponto, e a soma dos dois é um campo único, que gira de verdade.
 
 ### Quem atrasa uma das correntes
 
-A rede entrega uma tensão só. Como fazer duas correntes defasadas? O enrolamento ligado direto na fase se comporta como um <Term id="indutor">indutor</Term>: a corrente fica um pouco **atrasada** em relação à tensão. O enrolamento que recebe a fase pelo capacitor tem a corrente **adiantada**, porque o capacitor puxa corrente antes de a tensão chegar ao máximo. Uma atrasada, outra adiantada: a diferença chega perto de um quarto de ciclo.
+A rede entrega uma tensão só. Como fazer duas correntes defasadas? O enrolamento ligado direto na fase se comporta como um <Term id="indutor">indutor</Term>: a corrente fica um pouco **atrasada** em relação à tensão. O enrolamento que recebe a fase pelo capacitor tem a corrente **adiantada**, porque o capacitor puxa corrente antes de a tensão chegar ao máximo. Uma atrasada, outra adiantada: a diferença entre elas, a <Term id="defasagem">defasagem</Term>, chega perto de um quarto de ciclo.
 
 ### Por que o motor gira para um lado ou para o outro
 
@@ -55,7 +55,7 @@ Nos motores de portão, os dois enrolamentos costumam ser iguais, então o motor
 
 ## A conta da defasagem
 
-Um enrolamento tem uma parte resistiva, $R$, e uma parte indutiva. O capacitor tem só a parte capacitiva. A oposição que cada um faz à corrente alternada se chama reatância:
+Um enrolamento tem uma parte resistiva, $R$, e uma parte indutiva. O capacitor tem só a parte capacitiva. A oposição que cada um faz à corrente alternada se chama <Term id="reatancia">reatância</Term>:
 
 $$
 X_L = 2\pi f L \qquad\qquad X_C = \frac{1}{2\pi f C}
@@ -101,11 +101,17 @@ Com o motor girando, a energia sai do circuito de dois jeitos: vira calor no cob
 Com esses números, a conta completa fica assim, com $\omega = 2\pi f = 377\,\text{rad/s}$:
 
 $$
-Z_A = 30 + j\,24{,}9\,\Omega \quad\Rightarrow\quad |Z_A| = 39{,}0\,\Omega, \quad I_A = \frac{127\,\text{V}}{39{,}0\,\Omega} \approx 3{,}26\,\text{A}
+\begin{aligned}
+Z_A &= 30 + j\,24{,}9\,\Omega \;\Rightarrow\; |Z_A| = 39{,}0\,\Omega \\
+I_A &= \frac{127\,\text{V}}{39{,}0\,\Omega} \approx 3{,}26\,\text{A}
+\end{aligned}
 $$
 
 $$
-Z_F = 30 + j\,(24{,}9 - 66{,}3)\,\Omega = 30 - j\,41{,}4\,\Omega \quad\Rightarrow\quad |Z_F| = 51{,}2\,\Omega, \quad I_F \approx 2{,}48\,\text{A}
+\begin{aligned}
+Z_F &= 30 + j\,(24{,}9 - 66{,}3)\,\Omega = 30 - j\,41{,}4\,\Omega \\
+|Z_F| &= 51{,}2\,\Omega \;\Rightarrow\; I_F \approx 2{,}48\,\text{A}
+\end{aligned}
 $$
 
 $$
@@ -152,6 +158,32 @@ Dentro do motor, no caminho da corrente, há um protetor térmico: uma chave que
 
 O sintoma é típico: o portão para no meio depois de vários ciclos seguidos e volta a funcionar quando o motor esfria. As causas mais comuns são uso demais em pouco tempo, capacitor errado ou fraco e atrito (trilho sujo, roldana travando, portão pesado demais). Anular a proteção não resolve: a causa continua lá, e o motor queima.
 
+## Descarga segura do capacitor
+
+Um capacitor guarda carga mesmo com o disjuntor desligado. Enquanto ele está ligado ao motor, a carga escoa pelos enrolamentos, que têm poucos ohms, e some num instante. Um capacitor solto, ou com um fio desligado, pode ficar carregado com até o pico da rede: cerca de 180 V em 127 V, ou 311 V em 220 V.
+
+A energia guardada é:
+
+$$
+E = \frac{1}{2} C V^2 = \frac{1}{2} \times 40\,\mu\text{F} \times (180\,\text{V})^2 \approx 0{,}65\,\text{J}
+$$
+
+em que $E$ é a energia em joules (J), $C$ a capacitância em farads e $V$ a tensão em volts. Parece pouco, mas basta para um choque doloroso ou um multímetro danificado.
+
+O jeito seguro é descarregar por um resistor. Use um de 10 kΩ e 5 W, com fios isolados e garras jacaré, segurando só pela parte isolada. Encoste nos dois terminais por alguns segundos e depois meça a tensão com o multímetro, nas escalas de CC e de CA, para confirmar que ficou perto de zero. A tensão cai assim:
+
+$$
+v(t) = V_0 \, e^{-t/(RC)}
+$$
+
+em que $V_0$ é a tensão inicial, $t$ o tempo em segundos e $RC$ a <Term id="constante-de-tempo">constante de tempo</Term>, $\tau$. Com 10 kΩ e 40 µF, $\tau = 10.000\,\Omega \times 0{,}000040\,\text{F} = 0{,}4\,\text{s}$. A corrente começa em $180\,\text{V} / 10\,\text{k}\Omega = 18\,\text{mA}$, e a tensão cai pela metade a cada 0,28 s. Em 2 s, sobra pouco mais de 1 V.
+
+<Simulation circuit="m16/descarga-capacitor" />
+
+Aperte iniciar (▶) e veja que o capacitor sozinho fica parado em 180 V: ele não perde a carga por conta própria. Agora ligue **Resistor encostado nos terminais** e acompanhe a queda. Quanto tempo leva para a tensão ficar abaixo de 5 V? Pela conta, $t = \tau \cdot \ln(180/5) \approx 0{,}4 \times 3{,}58 \approx 1{,}4\,\text{s}$: é o desafio do simulador.
+
+Nunca descarregue encostando uma chave de fenda nos dois terminais. O curto faz uma faísca forte, pode danificar o capacitor e não confirma nada. O resistor descarrega devagar e com controle, e a medição depois confirma.
+
 ## Identificar COM, ABRE e FECHA com o ohmímetro
 
 A cor dos fios varia de fabricante para fabricante. Nos manuais consultados, o fio comum é amarelo na Intelbras, na Rossi e na PPA, azul no Omegaport DZ 1000 e preto na central Omegasat CT30A. Por isso, meça. O multímetro na escala de resistência (Ω) resolve o problema em um minuto.
@@ -161,7 +193,7 @@ A cor dos fios varia de fabricante para fabricante. Nos manuais consultados, o f
     Desligue o disjuntor do portão. Teste o multímetro numa tomada energizada, meça a ausência de tensão entre F, N e terra na central, teste o multímetro de novo na tomada e sinalize o quadro.
   </Step>
   <Step title="Descarregue o capacitor">
-    Siga o método da seção "Descarga segura do capacitor", mais abaixo, antes de tocar nos terminais.
+    Use o resistor, como na seção anterior, e confirme com o multímetro antes de tocar nos terminais.
   </Step>
   <Step title="Solte os três fios do motor">
     Fotografe e etiquete antes. Com os fios ainda presos na central ou no capacitor, a leitura pode enganar.
@@ -207,32 +239,6 @@ Você soltou os fios de um motor de 127 V: um preto, um branco e um cinza. Com a
 **Passo 4: a ordem de grandeza.** Uns 5 Ω por enrolamento, dentro da estimativa de 3 a 7 Ω para 127 V, sem curto nem OL.
 
 **Passo 5: ABRE e FECHA.** Ligue o cinza no COM, o preto em ABRE e o branco em FECHA, e teste o primeiro comando. Se o portão fechar, desligue o disjuntor, confirme a ausência de tensão e troque preto e branco.
-
-## Descarga segura do capacitor
-
-Um capacitor guarda carga mesmo com o disjuntor desligado. Enquanto ele está ligado ao motor, a carga escoa pelos enrolamentos, que têm poucos ohms, e some num instante. Um capacitor solto, ou com um fio desligado, pode ficar carregado com até o pico da rede: cerca de 180 V em 127 V, ou 311 V em 220 V.
-
-A energia guardada é:
-
-$$
-E = \frac{1}{2} C V^2 = \frac{1}{2} \times 40\,\mu\text{F} \times (180\,\text{V})^2 \approx 0{,}65\,\text{J}
-$$
-
-em que $E$ é a energia em joules (J), $C$ a capacitância em farads e $V$ a tensão em volts. Parece pouco, mas basta para um choque doloroso ou um multímetro danificado.
-
-O jeito seguro é descarregar por um resistor. Use um de 10 kΩ e 5 W, com fios isolados e garras jacaré, segurando só pela parte isolada. Encoste nos dois terminais por alguns segundos e depois meça a tensão com o multímetro, nas escalas de CC e de CA, para confirmar que ficou perto de zero. A tensão cai assim:
-
-$$
-v(t) = V_0 \, e^{-t/(RC)}
-$$
-
-em que $V_0$ é a tensão inicial, $t$ o tempo em segundos e $RC$ a constante de tempo, $\tau$. Com 10 kΩ e 40 µF, $\tau = 10.000\,\Omega \times 0{,}000040\,\text{F} = 0{,}4\,\text{s}$. A corrente começa em $180\,\text{V} / 10\,\text{k}\Omega = 18\,\text{mA}$, e a tensão cai pela metade a cada 0,28 s. Em 2 s, sobra pouco mais de 1 V.
-
-<Simulation circuit="m16/descarga-capacitor" />
-
-Aperte iniciar (▶) e veja que o capacitor sozinho fica parado em 180 V: ele não perde a carga por conta própria. Agora ligue **Resistor encostado nos terminais** e acompanhe a queda. Quanto tempo leva para a tensão ficar abaixo de 5 V? (Pouco mais de 1 s; é o desafio do simulador.)
-
-Nunca descarregue encostando uma chave de fenda nos dois terminais. O curto faz uma faísca forte, pode danificar o capacitor e não confirma nada. O resistor descarrega devagar e com controle, e a medição depois confirma.
 
 <RealCase title="O motor que só zumbia">
 O sintoma era o do começo da aula: zumbido, portão parado, e só andava com um empurrão. O técnico desligou o disjuntor, testou o multímetro numa tomada energizada, mediu a ausência de tensão na central, testou de novo e sinalizou o quadro. Depois soltou o capacitor e descarregou com o resistor.

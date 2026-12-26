@@ -16,58 +16,109 @@ seguranca: baixa-tensao
 rascunho: false
 ---
 
-O circuito funciona na <Term id="protoboard">protoboard</Term>. Um mês depois, um fio solta e ninguém lembra para onde ele ia. Passar para uma placa resolve isso, mas uma placa não se rearranja com os dedos: antes de desenhar, é preciso saber o que ela tem que fazer.
+O circuito funciona na <Term id="protoboard">protoboard</Term>. Um mês depois, um fio solta e ninguém lembra para onde ele ia. Passar o circuito para uma placa resolve isso. Só que uma placa não se rearranja com os dedos: antes de desenhar, você precisa saber o que ela tem que fazer.
 
-## A ideia: decidir no papel o que custa caro mudar depois
+Nesta aula você escreve os requisitos do **módulo de relé** que vai projetar, fabricar e montar ao longo deste módulo, e faz as contas que decidem as peças.
 
-Projetar é responder três perguntas, nesta ordem: **o que entra, o que sai e em quais limites**. Para o módulo de relé que vamos construir neste módulo:
+## A ideia: decidir no papel
+
+Mudar uma ligação na protoboard leva segundos. Mudar numa placa fabricada custa um lote novo. Por isso o projeto começa no papel, com três perguntas, nesta ordem:
+
+1. **O que entra?** Alimentação e sinais.
+2. **O que sai?** O que a placa aciona ou indica.
+3. **Em quais limites?** Correntes, tensões, tamanho, fixação.
+
+Para o nosso módulo de relé, as respostas viram esta lista de requisitos:
 
 | Requisito | Valor |
 |---|---|
-| Alimentação | 5 V, corrente disponível de pelo menos 200 mA |
+| Alimentação | 5 V, com pelo menos 200 mA disponíveis |
 | Sinal de comando | 3,3 V (ESP32) ou 5 V, até 5 mA |
-| Saída | Contatos NA, NF e comum de um relé, para cargas de baixa tensão |
+| Saída | Contatos NA, NF e comum de um <Term id="rele">relé</Term>, só para cargas de baixa tensão |
 | Indicação | LED que acende com o sinal |
 | Fixação | Quatro furos de 3,2 mm |
 
-O diagrama de blocos tem quatro caixas: **entrada** (borne), **acionamento** (resistor de base e transistor), **atuador** (relé com diodo) e **indicação** (LED).
+Escrever "até 5 mA" no sinal parece detalhe, mas é o que impede de ligar a bobina direto no pino do microcontrolador.
+
+## O diagrama de blocos
+
+Antes do esquema, desenhe quatro caixas ligadas por setas, na ordem em que o sinal passa:
+
+- **Entrada:** o <Term id="borne">borne</Term> que recebe 5 V, sinal e terra.
+- **Acionamento:** o resistor de base e o <Term id="transistor">transistor</Term>, que fazem um sinal fraco comandar uma corrente maior.
+- **Atuador:** o relé, com o <Term id="diodo-de-roda-livre">diodo de roda livre</Term> em paralelo com a bobina.
+- **Indicação:** o LED com o seu resistor.
+
+Cada caixa vira um pedaço do esquema e, depois, uma região da placa.
 
 ## Os números que decidem
 
-Três valores saem da folha de dados antes de qualquer desenho:
+Três valores saem da <Term id="folha-de-dados">folha de dados</Term> antes de qualquer desenho:
 
 | Peça | O que procurar | Valor típico |
 |---|---|---|
 | Relé 5 V | Resistência da bobina | 70 Ω |
-| Transistor BC337 | Corrente máxima de coletor | 800 mA |
-| Diodo 1N4148 | Corrente direta | 200 mA ou mais |
+| BC337 | Corrente máxima de coletor | 800 mA |
+| 1N4148 | Corrente direta máxima | 200 mA ou mais |
 
-A bobina pede 5 V ÷ 70 Ω ≈ **71 mA**. Com 3,3 V no sinal e resistor de base de 1 kΩ, a corrente de base é (3,3 − 0,7) ÷ 1000 = **2,6 mA**. A razão 71 ÷ 2,6 ≈ 27 fica bem abaixo do ganho do transistor, então ele satura.
+Com eles, duas contas dizem se o projeto fecha:
+
+- **Corrente da bobina:** 5 V ÷ 70 Ω ≈ **71 mA**. O transistor (800 mA) e o diodo (que conduz essa corrente quando o relé desliga) aguentam com folga.
+- **Corrente de base:** com 3,3 V no sinal, cerca de 0,7 V ficam entre base e emissor. Sobram 2,6 V no resistor de 1 kΩ: 2,6 V ÷ 1.000 Ω = **2,6 mA**.
+
+O transistor aqui é uma chave. Para ficar **fechado de verdade** (em <Term id="corte-e-saturacao">saturação</Term>), a corrente de base multiplicada pelo <Term id="ganho-de-corrente">ganho</Term> precisa passar da corrente que a bobina pede. A bobina pede 71 ÷ 2,6 ≈ 27 vezes a corrente de base, e o ganho do BC337 é bem maior que isso (100 ou mais). Então ele satura.
 
 ## Explore: o circuito antes da placa
 
+O simulador mostra o circuito do módulo. Uma fonte de 3,3 V com uma chave faz o papel do pino do ESP32, e o contato do relé acende uma lâmpada de 12 V com uma fonte separada.
+
 <Simulation circuit="m24/modulo-de-rele" />
 
-1. Feche e abra a chave do sinal. Quando o relé puxa, o que acontece com a lâmpada?
-2. Leia a corrente de base e a da bobina. Confira com as contas acima.
-3. Aumente o resistor de base para 100 kΩ. O relé ainda puxa? Por quê?
+<Steps>
+  <Step title="Ligue o comando">
+    Feche a chave **Comando do microcontrolador**. O relé puxa, o LED acende e a lâmpada liga. Abra a chave: tudo apaga.
+  </Step>
+  <Step title="Confira as contas">
+    Com o comando ligado, leia a **corrente de base** e a **corrente na bobina**. Você deve ver cerca de 2,5 mA e 72 mA. A base fica um pouco abaixo dos 2,6 mA da conta porque, saturado, o transistor tem um pouco mais de 0,7 V entre base e emissor.
+  </Step>
+  <Step title="Aumente o resistor de base">
+    Leve o **resistor de base** para 100 kΩ. A corrente de base cai para cerca de 26 µA. Mesmo multiplicada pelo ganho, ela só deixa passar uns 5 mA na bobina, muito menos que os 71 mA de que ela precisa. O relé não puxa e a lâmpada fica apagada.
+  </Step>
+</Steps>
 
-## Exemplo resolvido: o resistor de base máximo
+O passo 3 mostra por que o valor do resistor de base é uma decisão de projeto, e não "o que estava na gaveta".
 
-Para saturar com folga, use uma corrente de base de um décimo da corrente de coletor: 7,1 mA seria o ideal de livro, mas o sinal do ESP32 deve ficar em poucos miliampères. Com ganho mínimo de 100, bastam 0,71 mA; multiplicando por 3 de margem, 2,1 mA. Então R ≤ (3,3 − 0,7) ÷ 0,0021 ≈ 1,2 kΩ. O valor comercial de 1 kΩ atende.
+## Exemplo resolvido: o maior resistor de base
+
+**Dados:** sinal de 3,3 V, cerca de 0,7 V entre base e emissor, bobina de 71 mA, ganho mínimo do BC337 perto de 100.
+
+1. **Corrente de base mínima:** 71 mA ÷ 100 = 0,71 mA. Abaixo disso, um transistor de ganho baixo pode não saturar.
+2. **Margem:** transistores variam e o ganho cai com a temperatura. Multiplique por 3: 0,71 mA × 3 ≈ 2,1 mA.
+3. **Resistor máximo:** R ≤ (3,3 V − 0,7 V) ÷ 0,0021 A ≈ 1,2 kΩ.
+4. **Valor comercial:** 1 kΩ fica abaixo do limite e dá 2,6 mA de base.
+
+**Conferência:** 2,6 mA está dentro dos 5 mA que o requisito permite tirar do pino. O simulador mostrou o relé puxando com 1 kΩ.
+
+Livros costumam sugerir uma base de um décimo da corrente de coletor (7,1 mA aqui), mas isso passaria do limite do pino do ESP32. A margem de 3 vezes é um meio-termo comum.
 
 <RealCase title="Funcionava na bancada">
 
-Um acionador montado na protoboard era alimentado pelo USB do computador. Instalado com uma fonte de celular velha e um cabo longo, o microcontrolador reiniciava a cada vez que o relé ligava. A alimentação nunca tinha virado requisito: ninguém escreveu quanta corrente a fonte precisava entregar, nem previu o capacitor junto à entrada.
+Um acionador montado na protoboard era alimentado pelo USB do computador. Instalado com uma fonte de celular velha e um cabo longo, o microcontrolador reiniciava toda vez que o relé ligava.
+
+A alimentação nunca tinha virado requisito. Ninguém escreveu quanta corrente a fonte precisava entregar, nem previu um capacitor junto à entrada para segurar o tranco da bobina.
 
 </RealCase>
 
 ## Erros comuns e segurança
 
-- **Desenhar sem requisitos.** Vira uma placa que precisa de remendo.
-- **Usar o valor “que estava na gaveta”** sem conferir a folha de dados.
+- **Desenhar sem requisitos.** A placa chega e precisa de remendo.
+- **Usar o valor "que estava na gaveta"** sem conferir a folha de dados.
+- **Ligar a bobina direto no pino do microcontrolador.** O pino não entrega 71 mA; o transistor existe para isso.
 - **Esquecer os furos e o tamanho da caixa** até a placa chegar.
-- **Segurança:** esta placa de estudo é para cargas de baixa tensão. Não ligue 127 V ou 220 V nela: isso pede isolação conferida, caixa fechada e um eletricista.
+
+<Callout type="perigo" title="Só baixa tensão nesta placa">
+Esta placa de estudo é para cargas de baixa tensão. Não ligue 127 V ou 220 V nos contatos dela: isso pede isolação conferida, caixa fechada e um eletricista habilitado.
+</Callout>
 
 ## Exercícios
 
@@ -80,15 +131,15 @@ Um acionador montado na protoboard era alimentado pelo USB do computador. Instal
         {
           "text": "Escrever o que entra, o que sai e os limites",
           "correct": true,
-          "feedback": "É o que permite conferir o resultado."
+          "feedback": "Isso. Sem requisitos escritos, não há como conferir se a placa pronta faz o que devia."
         },
         {
           "text": "Posicionar os componentes",
-          "feedback": "Posicionar vem depois do esquema."
+          "feedback": "Posicionar vem depois do esquema, que por sua vez vem dos requisitos."
         },
         {
           "text": "Escolher a cor da máscara",
-          "feedback": "Não muda o funcionamento."
+          "feedback": "A cor é uma opção do pedido à fábrica e não muda o funcionamento."
         }
       ]
     },
@@ -98,7 +149,7 @@ Um acionador montado na protoboard era alimentado pelo USB do computador. Instal
       "answer": 71.4,
       "tolerance": 0.05,
       "unit": "mA",
-      "explanation": "5 ÷ 70 = 0,0714 A."
+      "explanation": "I = V ÷ R = 5 V ÷ 70 Ω = 0,0714 A, ou cerca de 71 mA."
     },
     {
       "type": "numerica",
@@ -106,7 +157,26 @@ Um acionador montado na protoboard era alimentado pelo USB do computador. Instal
       "answer": 2.6,
       "tolerance": 0.05,
       "unit": "mA",
-      "explanation": "(3,3 − 0,7) ÷ 1000 = 2,6 mA."
+      "explanation": "Sobram 3,3 − 0,7 = 2,6 V no resistor: 2,6 V ÷ 1.000 Ω = 2,6 mA."
+    },
+    {
+      "type": "multipla",
+      "prompt": "Com um resistor de base de 100 kΩ, o relé não puxa. Por quê?",
+      "options": [
+        {
+          "text": "A corrente de base fica tão pequena que o transistor não satura",
+          "correct": true,
+          "feedback": "Cerca de 26 µA de base deixam passar só uns 5 mA no coletor, longe dos 71 mA da bobina."
+        },
+        {
+          "text": "O resistor de 100 kΩ queima com a corrente",
+          "feedback": "A corrente é de microampères; o resistor nem esquenta."
+        },
+        {
+          "text": "O LED rouba a corrente da bobina",
+          "feedback": "O LED tem o próprio resistor e fica em outro ramo. O problema está na base."
+        }
+      ]
     },
     {
       "type": "vf",
@@ -117,9 +187,13 @@ Um acionador montado na protoboard era alimentado pelo USB do computador. Instal
   ]}
 />
 
+
 ## Resumo
 
-- Requisitos antes do desenho: entradas, saídas, limites e fixação.
+- Requisitos antes do desenho: o que entra, o que sai, os limites e a fixação.
 - O diagrama de blocos separa entrada, acionamento, atuador e indicação.
 - A folha de dados dá a resistência da bobina e os limites das peças.
-- No nosso módulo: bobina ≈ 71 mA e base ≈ 2,6 mA com 3,3 V.
+- No nosso módulo: bobina ≈ 71 mA e base ≈ 2,6 mA com 3,3 V e 1 kΩ.
+- Com resistor de base grande demais, o transistor não satura e o relé não puxa.
+
+Na próxima aula, esses blocos viram um esquema no KiCad: <LinkAula id="m24-projeto-de-placas/02-esquema-no-kicad" />.

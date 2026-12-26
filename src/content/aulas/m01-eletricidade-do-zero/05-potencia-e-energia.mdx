@@ -21,13 +21,13 @@ Chega o inverno e a conta de luz sobe. O suspeito de sempre é o chuveiro, e com
 
 Nesta aula você vai entender o que é potência, por que a corrente esquenta o que atravessa e como transformar os watts da etiqueta em reais na conta de luz. No caminho, o mistério do chuveiro se resolve com uma única fórmula.
 
-## Potência é rapidez
+## Potência: a rapidez do gasto
 
 Imagine duas pessoas carregando a mesma pilha de caixas para o segundo andar. As duas fazem o mesmo trabalho, mas uma termina em dez minutos e a outra em uma hora. A primeira tem mais **potência**: faz o mesmo trabalho em menos tempo.
 
 Com a eletricidade é igual. A <Term id="potencia-eletrica">potência elétrica</Term> diz com que rapidez um aparelho transforma energia elétrica em outra coisa: calor no chuveiro, luz na lâmpada, movimento no motor do portão. A unidade é o <Term id="watt">watt</Term> (W): um aparelho de 1 W transforma um joule de energia a cada segundo. O joule (J) é a unidade de energia do SI.
 
-É o número que vem na etiqueta ou na plaqueta dos aparelhos. Alguns valores típicos:
+É o número em watts que vem na etiqueta ou na plaqueta dos aparelhos. Alguns valores típicos:
 
 | Aparelho | Potência típica |
 |----------|-----------------|
@@ -120,13 +120,17 @@ A tensão da rede é sempre a mesma, 220 V neste exemplo. Com a tensão fixa, a 
 - **Inverno:** a chave liga a rede entre os terminais A e B, metade do fio. Resistência típica de 8,8 Ω.
 - **Verão:** a chave liga a rede entre A e C, o fio inteiro. São 17,6 Ω, o dobro.
 
-A palavra "resistência" engana: a resistência não é o que esquenta, é o que **limita** a corrente. O calor vem da corrente que passa. Na posição verão, mais fio limita mais a corrente, e o chuveiro esquenta menos.
+<Callout type="dica" title="Resistência limita, corrente esquenta">
+A palavra "resistência" engana. Ela não é o que esquenta: é o que **limita** a corrente. O calor vem da corrente que passa. Na posição verão, mais fio limita mais a corrente, e o chuveiro esquenta menos.
+</Callout>
 
 O chuveiro tem ainda uma segunda chave, a **chave de pressão**: um diafragma que a própria água empurra e que só fecha o contato quando a água está passando. É por isso que ele não esquenta com o registro fechado, e é por isso que a resistência não queima seca.
 
 ## Explore: verão e inverno no simulador
 
 A simulação abaixo é esse chuveiro de 220 V. Os multímetros mostram a tensão na resistência e a corrente; a potência fica por sua conta, com $P = V \cdot I$.
+
+A rede aparece como uma fonte contínua de 220 V. Isso não muda o resultado: os 220 V da rede são o <Term id="valor-eficaz">valor eficaz</Term>, o de uma tensão contínua que aqueceria a resistência do mesmo jeito.
 
 <Simulation circuit="m01/chuveiro" />
 
@@ -137,37 +141,35 @@ A simulação abaixo é esse chuveiro de 220 V. Os multímetros mostram a tensã
 5. Ligue "Corrente andando nos fios" no menu Exibir e compare as duas posições.
 6. No inverno a corrente é de 25 A. Por que o disjuntor e o fio do chuveiro precisam ser maiores que os de uma tomada comum?
 
-O quadro de desafios abaixo do desenho tem uma linha para cada posição, com a corrente e a potência que você deve encontrar. Cada linha fica marcada quando você liga o chuveiro naquela posição; teste as duas. O botão Reiniciar apaga as marcas para começar de novo.
+**O que você deve ter visto.** Com a água fechada, tensão e corrente ficam praticamente em zero. No verão, $220\,\text{V} \times 12{,}5\,\text{A} = 2.750\,\text{W}$, divididos em 1.375 W por trecho. No inverno, a corrente dobra para 25 A e a potência dobra para 5.500 W, toda no trecho 1; o trecho 2 fica sem corrente. Uma corrente de 25 A esquentaria o fio e desarmaria o disjuntor de uma tomada comum, por isso o chuveiro tem circuito próprio, com fio mais grosso.
 
-<Callout type="nota" title="Por que a rede aparece como fonte contínua">
-A rede é de corrente alternada, mas os 220 V são o valor eficaz: o valor de uma tensão contínua que aqueceria a resistência do mesmo jeito. Para uma carga que só esquenta, a fonte contínua de 220 V dá a mesma potência, por isso a simulação usa a forma mais simples.
-</Callout>
+O quadro de desafios abaixo do desenho tem uma linha para cada posição. Cada linha fica marcada quando você liga o chuveiro naquela posição; teste as duas. O botão Reiniciar apaga as marcas.
 
 ## Exemplo resolvido: lendo a etiqueta do chuveiro
 
-A etiqueta de um chuveiro diz **220 V, 5.500 W** (posição inverno). Quanto ele puxa de corrente? Qual a resistência? E se alguém ligar esse chuveiro numa rede de 127 V por engano?
+**Dados:** a etiqueta de um chuveiro diz **220 V, 5.500 W** (posição inverno). Quanto ele puxa de corrente? Qual a resistência? E se alguém ligar esse chuveiro numa rede de 127 V por engano?
 
-**Corrente.** Da fórmula da potência:
+**Passo 1: a corrente.** Da fórmula da potência:
 
 $$
 I = \frac{P}{V} = \frac{5.500\,\text{W}}{220\,\text{V}} = 25\,\text{A}
 $$
 
-**Resistência.** Pela Lei de Ohm:
+**Passo 2: a resistência.** Pela Lei de Ohm:
 
 $$
 R = \frac{V}{I} = \frac{220\,\text{V}}{25\,\text{A}} = 8{,}8\,\Omega
 $$
 
-Conferindo com a outra fórmula: $P = R \cdot I^2 = 8{,}8 \times 625 = 5.500\,\text{W}$. Bate com a simulação na posição inverno.
+**Conferência** com a outra fórmula: $P = R \cdot I^2 = 8{,}8 \times 625 = 5.500\,\text{W}$. Bate com a simulação na posição inverno.
 
-**Em 127 V.** A resistência é a mesma, 8,8 Ω, mas a tensão é menor:
+**Passo 3: em 127 V.** A resistência é a mesma, 8,8 Ω, mas a tensão é menor:
 
 $$
 P = \frac{V^2}{R} = \frac{127^2}{8{,}8} = \frac{16.129}{8{,}8} \approx 1.833\,\text{W}
 $$
 
-Como a tensão entra ao quadrado, uma tensão 42% menor derruba a potência para um terço. O banho fica morno.
+Como a tensão entra ao quadrado, uma tensão 42 % menor derruba a potência para um terço. O banho fica morno.
 
 O contrário é perigoso. Um chuveiro feito para 127 V tem uma resistência bem menor; ligado em 220 V, ele recebe uma potência cerca de três vezes maior que a de projeto e a resistência queima, quando a fiação não esquenta antes. **Confira sempre a tensão da etiqueta antes de instalar.**
 
@@ -199,9 +201,9 @@ Use a calculadora para descobrir o peso de cada aparelho no mês. Ela usa os mes
 
 <CustoEnergia client:visible />
 
-1. Comece pelo chuveiro no inverno, 32 minutos por dia. Quantos kWh por mês?
-2. Mude para o chuveiro no verão. O consumo caiu quanto?
-3. Escolha a lâmpada LED e compare: quantas lâmpadas acesas o mês inteiro dão o consumo do chuveiro?
+1. Comece pelo chuveiro no inverno, 32 minutos por dia. Quantos kWh por mês? Devem aparecer 88 kWh.
+2. Mude para o chuveiro no verão. O consumo caiu quanto? Cai pela metade, para 44 kWh, porque a potência é a metade.
+3. Escolha a lâmpada LED, acesa 6 horas por dia. Quantas lâmpadas dessas dão o consumo do chuveiro de inverno? Mais de 50.
 4. Troque a tarifa pelo valor da sua conta e ajuste os tempos para a sua casa.
 
 <RealCase title="O banho da família na conta de luz">

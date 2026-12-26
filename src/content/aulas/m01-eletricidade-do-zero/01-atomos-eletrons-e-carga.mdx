@@ -20,7 +20,7 @@ import EletronsLivres from '../../../lessons/m01/EletronsLivres';
 
 Num dia seco, você tira um casaco de lã, encosta na maçaneta e leva um estalo. Minutos depois, aperta o interruptor e a lâmpada da sala acende na hora. As duas coisas parecem não ter nada a ver, mas têm a mesma origem: partículas minúsculas chamadas elétrons, que existem em toda matéria.
 
-Esta aula começa a eletricidade do zero. Você vai ver o que é carga elétrica, de onde ela vem e por que ela anda tão bem pelo cobre de um fio e tão mal pela capa de plástico em volta dele. E vai entender um cuidado que parece exagero até o dia em que faz falta: quando você for trocar a central do portão, vai segurar uma placa que pode ser estragada por um estalo tão pequeno que você nem sente.
+Nesta aula você vai ver o que é carga elétrica, de onde ela vem e por que ela anda tão bem pelo cobre de um fio e tão mal pela capa de plástico em volta dele. E vai entender um cuidado que parece exagero até o dia em que faz falta: a placa da central do portão pode ser estragada por um estalo tão pequeno que você nem sente.
 
 ## Do que tudo é feito
 
@@ -35,9 +35,11 @@ Num átomo completo, o número de elétrons é igual ao de prótons. As cargas p
 
 <AtomoCobre />
 
-O desenho mostra o modelo de camadas, uma simplificação útil: os elétrons ficam em níveis cada vez mais afastados do núcleo. Os de dentro estão bem presos. O de fora, sozinho na última camada do cobre, fica longe e preso fracamente. Guarde esse elétron solitário, porque ele é o motivo de os fios de instalação serem de cobre.
+O desenho mostra o modelo de camadas: os elétrons ficam em níveis cada vez mais afastados do núcleo. Os de dentro estão bem presos. O de fora, sozinho na última camada do cobre, fica longe e preso fracamente. Guarde esse elétron solitário: ele é o motivo de os fios de instalação serem de cobre.
 
-## Carga elétrica
+O modelo de camadas é uma simplificação. Ele deixa de valer quando se olha de perto: os elétrons não giram em órbitas certinhas como planetas. Para entender condutores e isolantes, porém, ele basta.
+
+## Carga elétrica: atração e repulsão
 
 A <Term id="carga-eletrica">carga elétrica</Term> é a propriedade que faz as partículas se empurrarem ou se puxarem à distância. Existem dois tipos, que por convenção se chamam positivo e negativo, e a regra é curta:
 
@@ -47,10 +49,11 @@ A <Term id="carga-eletrica">carga elétrica</Term> é a propriedade que faz as p
 
 A carga de um elétron e a de um próton têm exatamente o mesmo tamanho, com sinais opostos. É a menor carga que se encontra solta na natureza, e é minúscula.
 
-Um objeto fica **carregado** quando o equilíbrio se quebra. Nos sólidos, os prótons não saem do lugar: estão presos nos núcleos. Quem muda de lugar são os elétrons. Por isso:
+Um objeto fica **carregado** quando o equilíbrio se quebra. Nos sólidos, os prótons não saem do lugar: estão presos nos núcleos. Quem muda de lugar são os elétrons.
 
-- **Carga negativa** quer dizer que o objeto **ganhou** elétrons.
-- **Carga positiva** quer dizer que ele **perdeu** elétrons.
+<Callout type="dica" title="Quem se move são os elétrons">
+**Carga negativa** quer dizer que o objeto **ganhou** elétrons. **Carga positiva** quer dizer que ele **perdeu** elétrons. Os prótons ficam onde estão.
+</Callout>
 
 A carga nunca é criada nem destruída: ela só passa de um lugar para outro. Quando você esfrega um balão no cabelo, os elétrons que o balão ganha são exatamente os que o cabelo perdeu.
 
@@ -108,7 +111,7 @@ Todo fio de instalação junta os dois tipos de material:
 
 <CargaCondutorIsolante />
 
-Num fio de verdade é assim: o cobre por dentro, o PVC por fora. O botão Corte mostra os dois materiais lado a lado.
+Num fio de verdade é assim: o cobre por dentro, o PVC por fora. Gire o modelo e use o botão **Corte**: repare como a capa de plástico, fina, envolve todo o cobre. É ela que impede a corrente de sair do fio e passar para a sua mão.
 
 <Model3D
   part="wire"
@@ -128,11 +131,17 @@ Num fio de verdade é assim: o cobre por dentro, o PVC por fora. O botão Corte 
 | Ar seco | Isolante, até ser rompido | Entre contatos abertos; o raio rompe o ar |
 | Silício | Semicondutor | Chips, transistores, LEDs |
 
-Dois cuidados com essa tabela. Primeiro, nenhum isolante é perfeito: com tensão suficiente, ele "rompe" e deixa a corrente passar (é o que o raio faz com o ar), e sujeira, umidade e capas ressecadas e rachadas também abrem caminho. Segundo, existe um meio-termo: os **semicondutores**, como o silício, conduzem pouco, mas dá para controlar quanto. Eles são a base de toda a eletrônica e aparecem na aula <LinkAula id="m09-semicondutores/01-juncao-pn" />.
+Dois cuidados com essa tabela:
+
+- **Nenhum isolante é perfeito.** Com tensão suficiente, ele "rompe" e deixa a corrente passar (é o que o raio faz com o ar). Sujeira, umidade e capas ressecadas e rachadas também abrem caminho.
+- **Existe um meio-termo.** Os <Term id="semicondutor">semicondutores</Term>, como o silício, conduzem pouco, mas dá para controlar quanto. Eles são a base de toda a eletrônica e aparecem na aula <LinkAula id="m09-semicondutores/01-juncao-pn" />.
 
 ## Explore: os elétrons livres dentro de um fio
 
-Comece pelo fio aberto em 3D. Gire o modelo, olhe os íons parados e os elétrons passando entre eles. Depois ligue **Seguir um elétron** e **Circuito fechado**, e compare o caminho dele antes e depois.
+Comece pelo fio ampliado em 3D. Gire o modelo e repare nos íons parados e nos elétrons passando entre eles.
+
+1. Ligue **Seguir um elétron**. Com o circuito aberto, ele anda para todo lado, mas não sai da região.
+2. Ligue **Circuito fechado**. O elétron continua batendo nos íons, mas agora avança aos poucos para um lado.
 
 <Model3D
   part="copper-electrons"
@@ -143,9 +152,11 @@ Comece pelo fio aberto em 3D. Gire o modelo, olhe os íons parados e os elétron
   caption="Um pedaço de fio de cobre muito ampliado. Os íons do metal ficam no lugar; os elétrons livres circulam entre eles. Tamanhos, quantidades e velocidades são ilustrativos."
 />
 
-Agora conte os elétrons que passam.
+Agora conte os elétrons que passam. A animação abaixo mostra o mesmo fio de cima:
 
-A animação mostra um pedaço de fio de cobre visto de muito, muito perto. Os círculos com "+" são os átomos de cobre que perderam o elétron da última camada (íons), presos na estrutura do metal. Os pontos azuis são os elétrons livres, um para cada átomo. A linha tracejada marca uma seção do fio, e o contador registra quantos elétrons a atravessam em cada sentido.
+- os círculos com "+" são os átomos de cobre que perderam o elétron da última camada (os **íons**), presos na estrutura do metal;
+- os pontos azuis são os elétrons livres, um para cada átomo;
+- a linha tracejada marca uma seção do fio, e o contador registra quantos elétrons a atravessam em cada sentido.
 
 <EletronsLivres client:visible />
 
@@ -178,7 +189,7 @@ $$
 n = \frac{Q}{e} = \frac{1 \times 10^{-6}\,\text{C}}{1{,}6 \times 10^{-19}\,\text{C}} \approx 6{,}2 \times 10^{12}\ \text{elétrons}
 $$
 
-São mais de seis trilhões de elétrons a mais, e bastam para dar o estalo na maçaneta.
+São mais de seis trilhões de elétrons a mais, e bastam para dar o estalo na maçaneta. Conferindo pelo caminho inverso: $6{,}2 \times 10^{12} \times 1{,}6 \times 10^{-19}\,\text{C} \approx 1 \times 10^{-6}\,\text{C}$, o 1 µC do começo.
 
 **Passo 3: compare com os elétrons livres do cobre.** Um único centímetro cúbico de cobre tem $8{,}5 \times 10^{22}$ elétrons livres:
 
@@ -186,7 +197,7 @@ $$
 \frac{8{,}5 \times 10^{22}}{6{,}2 \times 10^{12}} \approx 1{,}4 \times 10^{10}
 $$
 
-O excesso que dá o choque da maçaneta é mais de dez bilhões de vezes menor do que os elétrons livres que existem num cubinho de cobre do tamanho de um dado. A conclusão é importante: bastam desequilíbrios minúsculos de carga para produzir efeitos que você sente. Num fio, os elétrons livres estão sempre lá, em quantidade enorme; o que a pilha faz é colocá-los em movimento.
+O excesso que dá o choque da maçaneta é mais de dez bilhões de vezes menor do que os elétrons livres de um cubinho de cobre do tamanho de um dado. Conclusão: um desequilíbrio minúsculo de carga já produz efeitos que você sente. Num fio, os elétrons livres estão sempre lá, em quantidade enorme; a pilha só os coloca em movimento.
 
 ## Eletricidade estática
 

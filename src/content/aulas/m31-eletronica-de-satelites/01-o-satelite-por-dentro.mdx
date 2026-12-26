@@ -22,7 +22,9 @@ Numa noite sem nuvens, longe das luzes da cidade, você vê um ponto de luz atra
 
 ## Por que o satélite não cai
 
-Ele cai, o tempo todo. Imagine jogar uma pedra na horizontal: ela cai uma curva e bate no chão. Jogue mais rápido e ela vai mais longe. A uns 7,6 km/s (mais de 27.000 km/h), a curva da queda acompanha a curvatura da Terra, e a pedra nunca chega ao chão. Isso é uma **órbita**. Não há motor empurrando: o satélite segue caindo em volta da Terra, por inércia, enquanto quase nenhum ar o freia.
+Ele cai, o tempo todo. Imagine jogar uma pedra na horizontal: ela descreve uma curva e bate no chão. Jogue mais rápido e ela vai mais longe. A uns 7,6 km/s (mais de 27.000 km/h), a curva da queda acompanha a curvatura da Terra, e a pedra nunca chega ao chão. Isso é uma **órbita**.
+
+A analogia tem um limite: aqui embaixo, o ar frearia a pedra em segundos. Por isso as órbitas ficam acima de uns 300 km, onde quase não há ar. Lá, não há motor empurrando: o satélite segue caindo em volta da Terra, por inércia.
 
 Quanto mais alto, mais fraca a gravidade e mais devagar ele precisa andar. E, como a volta é maior, o <Term id="periodo-orbital">período</Term> (o tempo de uma volta) cresce muito com a altitude. Para uma órbita circular de raio $a$:
 
@@ -48,19 +50,25 @@ Comece no CubeSat típico, a 500 km. Depois escolha a estação espacial, o GPS 
 
 ## Exemplo resolvido: o período de um CubeSat
 
-Um CubeSat a 500 km de altitude.
+Dados: um CubeSat a 500 km de altitude, em órbita circular. Raio da Terra: 6.371 km; $\mu = 398.600\ \text{km}^3/\text{s}^2$.
 
 **1. O raio da órbita.** $a = 6.371 + 500 = 6.871$ km.
 
 **2. O período.**
 
 $$
-T = 2\pi\sqrt{\frac{6.871^3}{398.600}} = 2\pi\sqrt{\frac{3{,}244 \cdot 10^{11}}{398.600}} = 2\pi \cdot 902 \approx 5.668\ \text{s}
+\begin{aligned}
+T &= 2\pi\sqrt{\frac{6.871^3}{398.600}} \\
+  &= 2\pi\sqrt{\frac{3{,}244 \cdot 10^{11}}{398.600}} \\
+  &= 2\pi \cdot 902 \approx 5.668\ \text{s}
+\end{aligned}
 $$
 
-São 94,5 minutos, ou 15,2 voltas por dia.
+São $5.668/60 \approx 94{,}5$ minutos, ou $1.440/94{,}5 \approx 15{,}2$ voltas por dia.
 
-**3. A velocidade.** $v = \sqrt{\mu/a} = \sqrt{398.600/6.871} \approx 7{,}62$ km/s.
+**3. A velocidade.** $v = \sqrt{\mu/a} = \sqrt{398.600/6.871} \approx 7{,}62$ km/s, ou uns 27.400 km/h.
+
+**Conferência.** Escolha "CubeSat típico" no explorador acima: ele mostra os mesmos 94,5 minutos.
 
 ## Os subsistemas
 
@@ -80,6 +88,8 @@ O controle de <Term id="atitude">atitude</Term> merece uma palavra. No espaço n
 ## O CubeSat
 
 O <Term id="cubesat">CubeSat</Term> é um padrão de satélite pequeno criado por universidades: cada unidade (1U) é um cubo de 10 cm, com até uns 2 kg, e os satélites são feitos de 1, 2, 3, 6 ou 12 unidades. Como o tamanho é padrão, o satélite viaja dentro de um lançador de mola que vai de carona num foguete, e o preço cai muito. O Brasil já lançou vários, de universidades e de institutos de pesquisa.
+
+Gire o modelo abaixo e abra a vista explodida. Encontre a bateria e o rádio, e depois procure, nos pés dos trilhos, as chaves de separação.
 
 <Model3D
   part="cubesat"
@@ -113,7 +123,7 @@ O SCD-1, satélite de coleta de dados feito no Brasil, foi lançado em 1993 numa
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Qual é o período, em minutos, de uma órbita circular a 800 km de altitude? Use T = 2π√(a³/μ), com a = 6.371 + 800 km e μ = 398.600 km³/s².", answer: 100.7, tolerance: 0.5, unit: "min", explanation: "a = 7.171 km; T = 2π√(7.171³/398.600) ≈ 6.043 s ≈ 100,7 min." },
+    { type: 'numerica', prompt: "Qual é o período, em minutos, de uma órbita circular a 800 km de altitude? Use T = 2π√(a³/μ), com a = 6.371 + 800 km e μ = 398.600 km³/s².", answer: 100.7, tolerance: 0.01, unit: "min", explanation: "a = 7.171 km; T = 2π√(7.171³/398.600) ≈ 6.043 s ≈ 100,7 min." },
     { type: 'multipla', prompt: "Por que a antena de TV por satélite não precisa se mexer?", options: [
       { text: "Porque o satélite de TV está em órbita geoestacionária e dá uma volta no mesmo tempo que a Terra gira", correct: true, feedback: "Visto daqui, ele fica sempre no mesmo ponto do céu." },
       { text: "Porque o sinal de TV é forte o bastante para chegar de qualquer direção", feedback: "A parabólica é muito direcional: errar poucos graus já perde o sinal." },
@@ -129,7 +139,7 @@ O SCD-1, satélite de coleta de dados feito no Brasil, foi lançado em 1993 numa
       { text: "Um pequeno foguete de gás", feedback: "Isso é um propulsor, outra peça." },
       { text: "Um volante girando muito rápido", feedback: "Isso é a roda de reação." },
     ] },
-    { type: 'numerica', prompt: "Um satélite a 500 km passa 35,7 minutos de cada volta de 94,5 minutos na sombra. Quantos eclipses ele enfrenta em um dia?", answer: 15.2, tolerance: 0.2, unit: "eclipses", explanation: "1.440 min ÷ 94,5 min ≈ 15,2 voltas, e um eclipse por volta." },
+    { type: 'numerica', prompt: "Um satélite a 500 km passa 35,7 minutos de cada volta de 94,5 minutos na sombra. Quantos eclipses ele enfrenta em um dia?", answer: 15.2, tolerance: 0.02, unit: "eclipses", explanation: "1.440 min ÷ 94,5 min ≈ 15,2 voltas, e um eclipse por volta." },
   ]}
 />
 

@@ -18,7 +18,7 @@ seguranca: baixa-tensao
 
 import EstacaoGrafcet from '../../../lessons/m29/EstacaoGrafcet.tsx';
 
-Uma estação de furação faz sempre a mesma dança: prende a peça, desce a furadeira, sobe, solta. Se você tentar escrever isso em Ladder direto, degrau por degrau, logo aparece a pergunta: "a furadeira desce quando o cilindro avançou, mas e quando ele avança de novo para soltar?". O mesmo sensor quer dizer coisas diferentes em momentos diferentes. A saída é desenhar a sequência antes de programar. O desenho padrão da indústria para isso é o <Term id="grafcet">GRAFCET</Term>.
+Uma estação de furação faz sempre a mesma dança: prende a peça, desce a furadeira, sobe, solta. Escrita em Ladder direto, degrau por degrau, ela logo complica: o sensor "cilindro recuado" quer dizer "pode começar" no início do ciclo e "terminou" no fim. O mesmo sinal tem sentidos diferentes em momentos diferentes. A saída é desenhar a sequência antes de programar. O desenho padrão da indústria para isso é o <Term id="grafcet">GRAFCET</Term>.
 
 ## Etapas, ações e transições
 
@@ -46,13 +46,21 @@ A IEC 61131-3 tem uma linguagem própria que segue esse desenho, o SFC (*sequent
 
 ## Do GRAFCET ao Ladder
 
-A tradução usa **um bit de memória por etapa** (M0 a M4) e as bobinas **Set** e **Reset** que você usou na <LinkAula id="m19-comandos-eletricos/09-programar-em-ladder" />:
+A tradução usa **um bit de memória por etapa** (M0 a M4) e as bobinas **Set** e **Reset** que você usou na <LinkAula id="m19-comandos-eletricos/09-programar-em-ladder" />. O programa tem três partes, nesta ordem:
 
-1. **Inicialização.** Se nenhuma etapa estiver ativa (é o caso logo ao ligar), ativa a etapa 0. Muitos CLPs têm um bit de "primeira varredura" para isso; aqui usamos um degrau com M1 a M4 todos em NF.
-2. **Uma linha por transição.** Contato da etapa de cima em série com a condição; na saída, **Set** da etapa de baixo e **Reset** da de cima.
-3. **Ações no fim.** Cada saída é escrita **uma vez só**, com as etapas que precisam dela em paralelo. Y1 (Q0) fica ligada nas etapas 1, 2 e 3; Y2 (Q1) só na 2; o motor (Q2) na 2 e na 3.
+<Steps>
+  <Step title="Inicialização">
+    Se nenhuma etapa estiver ativa (é o caso logo ao ligar), ativa a etapa 0. Muitos CLPs têm um bit de "primeira varredura" para isso; aqui usamos um degrau com M1 a M4 todos em NF.
+  </Step>
+  <Step title="Uma linha por transição">
+    Contato da etapa de cima em série com a condição; na saída, **Set** da etapa de baixo e **Reset** da de cima.
+  </Step>
+  <Step title="Ações no fim">
+    Cada saída é escrita **uma vez só**, com as etapas que precisam dela em paralelo. Y1 (Q0) fica ligada nas etapas 1, 2 e 3; Y2 (Q1) só na 2; o motor (Q2) na 2 e na 3.
+  </Step>
+</Steps>
 
-O terceiro ponto evita o erro mais comum de Ladder: a mesma bobina em dois degraus. Nesse caso só vale o último degrau, e a saída "pisca" ou some sem explicação.
+A última parte evita o erro mais comum de Ladder: a mesma bobina em dois degraus. Nesse caso só vale o último degrau, e a saída "pisca" ou some sem explicação.
 
 $$
 \text{M}_{n+1} \leftarrow \text{M}_n \cdot \text{condição}
@@ -78,13 +86,13 @@ Depois responda:
 
 ### Exemplo resolvido: um diagnóstico em três olhadas
 
-A estação parou e o operador diz "ela travou". O técnico:
+**Dados:** a estação parou e o operador diz "ela travou". O técnico:
 
 1. **Olha a etapa ativa** na IHM ou no software do CLP: etapa 2.
 2. **Lê a transição da etapa 2:** "B embaixo", entrada I4.
 3. **Olha a máquina:** a furadeira está no fim do curso, e o LED da entrada I4 está apagado.
 
-O defeito está entre o ímã do cilindro B e a entrada I4: sensor deslocado, cabo ou sensor queimado. Em três olhadas, sem desmontar nada. Essa é a grande vantagem de programar por etapas: **a etapa parada aponta a condição que faltou.**
+O defeito está entre o ímã do cilindro B e a entrada I4: sensor deslocado, cabo ou sensor queimado. **Conferência:** com o sensor ajustado (e a máquina bloqueada durante o ajuste), o LED de I4 acende com a furadeira embaixo, e no ciclo seguinte a estação passa da etapa 2 sem parar. Três olhadas, sem desmontar nada. Essa é a grande vantagem de programar por etapas: **a etapa parada aponta a condição que faltou.**
 
 <DeepDive title="Sequências com escolha e em paralelo">
 

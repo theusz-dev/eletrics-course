@@ -27,9 +27,12 @@ Boa parte dos defeitos de placas e fontes **se vê**. Esta aula mostra os mais c
 
 ## A inspeção visual
 
-Antes de medir qualquer coisa, olhe com método. Com o aparelho **desligado da tomada** e os capacitores grandes descarregados (aula <LinkAula id="m15-diagnostico/02-testando-componentes" />):
+Antes de medir qualquer coisa, olhe com método:
 
 <Steps>
+<Step title="Desligue e descarregue">
+Tire o aparelho da tomada. Meça a tensão no capacitor de filtro principal e descarregue os capacitores grandes (aula <LinkAula id="m15-diagnostico/02-testando-componentes" />). Só então ponha a mão na placa.
+</Step>
 <Step title="Luz e lupa">
 Uma luminária forte e uma lupa (ou a câmera do celular com zoom) mostram rachaduras e soldas que o olho nu não vê.
 </Step>
@@ -37,7 +40,7 @@ Uma luminária forte e uma lupa (ou a câmera do celular com zoom) mostram racha
 Procure peças com cor diferente: escurecidas, estufadas, rachadas, com líquido seco em volta. Olhe também a placa embaixo delas: uma mancha marrom indica que algo ali esquentou muito por muito tempo.
 </Step>
 <Step title="Lado da solda">
-Vire a placa contra a luz. Procure soldas foscas, com anel em volta da perna, trilhas partidas, ilhas soltas e pontes de solda.
+Vire a placa contra a luz. Procure soldas foscas, com anel em volta da perna, <Term id="trilha">trilhas</Term> partidas, ilhas soltas e <Term id="ponte-de-solda">pontes de solda</Term> (solda unindo dois pontos que deviam ficar separados).
 </Step>
 <Step title="Cheiro e marcas">
 Cheiro de queimado aponta para a região. Fuligem, plástico derretido e marcas de faísca também.
@@ -57,7 +60,7 @@ Cheiro de queimado aponta para a região. Fuligem, plástico derretido e marcas 
   caption="Eletrolítico estufado: o topo abaulou. Mesmo que ainda meça a capacitância certa, ele vai para o lixo."
 />
 
-**Sintomas típicos:** fonte que demora a ligar, que liga e desliga sozinha, monitor que pisca, chiado, ripple alto na saída. **Conserto:** troque por um de mesma capacitância, tensão igual ou maior e, se o original era de 105 °C, outro de 105 °C. Em fontes chaveadas, prefira os de baixa <Term id="esr">ESR</Term>. Capacitores próximos de dissipadores e transformadores estufam primeiro.
+**Sintomas típicos:** fonte que demora a ligar, que liga e desliga sozinha, monitor que pisca, chiado, <Term id="ondulacao">ondulação</Term> (ripple) alta na saída. **Conserto:** troque por um de mesma capacitância, tensão igual ou maior e, se o original era de 105 °C, outro de 105 °C. Em fontes chaveadas, prefira os de baixa <Term id="esr">ESR</Term>. Capacitores próximos de dissipadores e transformadores estufam primeiro.
 
 ### Resistor queimado
 
@@ -77,7 +80,7 @@ Já visto na aula anterior: continuidade OL entre as tampas. A aparência diz o 
 
 ### Varistor estourado
 
-O <Term id="varistor">varistor</Term> é o disco azul (às vezes vermelho ou amarelo) na entrada da rede, ligado entre fase e neutro logo depois do fusível. Com a tensão normal ele quase não conduz; num surto (um raio que caiu perto, uma manobra da concessionária), ele passa a conduzir muito e desvia o pico. Quando o surto é grande demais, ele **se sacrifica**: racha, estoura, fica preto, e quase sempre leva o fusível junto.
+O <Term id="varistor">varistor</Term> é o disco azul (às vezes vermelho ou amarelo) na entrada da rede, ligado entre fase e neutro logo depois do fusível. Com a tensão normal ele quase não conduz. Num <Term id="surto">surto</Term> (um raio que caiu perto, uma manobra da concessionária), ele passa a conduzir muito e desvia o pico. Quando o surto é grande demais, ele **se sacrifica**: racha, estoura, fica preto, e quase sempre leva o fusível junto.
 
 <Model3D
   part="varistor"
@@ -98,15 +101,17 @@ A <Term id="solda-fria">solda fria</Term> fica fosca, granulada, em forma de bol
   caption="Corte de uma junta fria (no meio) entre duas boas: a solda não molhou a ilha e ficou em bola, com uma fresta em volta da perna."
 />
 
-**Conserto:** limpe, ponha fluxo e refaça com estanho novo até a junta ficar lisa, brilhante e em forma de vulcão (aula <LinkAula id="m14-placas/05-soldagem-e-dessoldagem" />). Refaça também as vizinhas que levam o mesmo esforço.
+**Conserto:** limpe, ponha <Term id="fluxo-de-solda">fluxo</Term> e refaça com estanho novo até a junta ficar lisa, brilhante e em forma de vulcão (aula <LinkAula id="m14-placas/05-soldagem-e-dessoldagem" />). Refaça também as vizinhas que levam o mesmo esforço.
 
 ### Trilha rompida
 
-Uma linha fina atravessando o cobre, muitas vezes com a máscara escurecida em volta. Duas causas: **corrente demais** (a trilha esquentou, o cobre afinou e partiu) ou **esforço mecânico** (a placa foi torcida, caiu, ou o conector foi puxado). **Confirme** com a continuidade entre as duas pontas da trilha. **Conserto:** raspe a máscara dos dois lados da falha e solde um fio por cima. Se a causa foi corrente, descubra por que passou corrente demais.
+Aparece como uma linha fina atravessando o cobre, muitas vezes com a <Term id="mascara-de-solda">máscara de solda</Term> (o verniz verde) escurecida em volta. Duas causas são comuns: **corrente demais** (a trilha esquentou, o cobre afinou e partiu) ou **esforço mecânico** (a placa foi torcida, caiu, ou o conector foi puxado).
+
+**Confirme** com a continuidade entre as duas pontas da trilha. **Conserto:** raspe a máscara dos dois lados da falha e solde um fio por cima. Se a causa foi corrente, descubra por que passou corrente demais.
 
 ## Explore: o que há de errado nesta placa?
 
-A placa temporizadora do módulo 14 voltou da oficina com defeitos, um em cada rodada. Gire, aproxime e use o botão para virar a placa e ver o lado da solda.
+A placa temporizadora do módulo 14 chegou com defeito. São cinco rodadas, com um defeito diferente em cada uma. Gire, aproxime e use o botão para virar a placa e ver o lado da solda. Depois escolha o defeito que você achou.
 
 <InspecaoPlaca client:visible poster={getPoster('relay-timer-board')} />
 
@@ -114,21 +119,34 @@ A placa temporizadora do módulo 14 voltou da oficina com defeitos, um em cada r
 2. Para cada defeito, leia "como confirmar". Qual deles **não** se confirma só com o ohmímetro, sem energia?
 3. Em qual rodada a peça defeituosa é quase certamente vítima de outra?
 
-A solda fria e a trilha rompida aparecem melhor do lado da solda. A solda fria é a mais difícil de confirmar sem energia: muitas vezes ela conduz na bancada e só falha com o terminal quente ou forçado. O resistor queimado (R4, na base do transistor) é vítima: um Q1 em curto puxa corrente demais por ele.
+**O que você deve ver.** A solda fria e a trilha rompida aparecem melhor do lado da solda. A solda fria é a mais difícil de confirmar sem energia: muitas vezes ela conduz na bancada e só falha com o terminal quente ou forçado. O resistor queimado (R4, na base do transistor) é vítima: um Q1 em curto puxa corrente demais por ele.
 
 ## Exemplo resolvido: a fonte que morreu na tempestade
 
-Uma fonte de 12 V de uma central parou depois de uma tempestade. A inspeção visual mostra:
+**Dados.** Uma fonte de 12 V de uma central, ligada em 220 V, parou depois de uma tempestade. A inspeção visual mostra:
 
 - **F1** (fusível de entrada, 2 A): vidro espelhado. Rompimento violento.
-- **RV1** (varistor 14D471): rachado e preto.
+- **RV1** (varistor 14D471, ligado logo depois do F1): rachado e preto.
 - O resto da placa parece normal.
 
-**Hipótese:** o surto fez o varistor conduzir (seu trabalho); a corrente enorme rompeu o fusível, e o varistor se destruiu.
+**Hipótese:** o surto fez o varistor conduzir (o trabalho dele). A corrente enorme rompeu o fusível, e o varistor se destruiu.
 
-**Confirmação.** Com o fusível fora e o varistor ainda na placa, a resistência entre os dois fios de entrada (fase e neutro) mede **0,8 Ω**: curto. Dessoldado o varistor, a entrada passa a medir o comportamento normal de uma fonte (resistência que sobe enquanto o capacitor de filtro carrega). O varistor estava em curto.
+<Steps>
+<Step title="Meça a entrada, sem energia">
+Fonte fora da tomada, capacitor de filtro descarregado e F1 fora dos clipes. Meça a resistência entre o clipe do F1 do lado da placa e o neutro, os dois pontos onde o RV1 está ligado: **0,8 Ω**. É um curto.
+</Step>
+<Step title="Isole o suspeito">
+Dessolde uma perna do varistor e meça de novo. A leitura passa a ser alta: o curto saiu junto com ele. O RV1 estava em curto.
+</Step>
+<Step title="Confira o que o surto pode ter levado">
+Teste a ponte retificadora com o teste de diodo (aula <LinkAula id="m09-semicondutores/03-retificadores" />): boa.
+</Step>
+<Step title="Troque e ligue com proteção">
+Varistor novo 14D471 e fusível novo de mesmo valor e tipo. Ligue pela primeira vez com uma lâmpada em série (veja a aula seguinte).
+</Step>
+</Steps>
 
-**Conserto.** Varistor novo 14D471, fusível novo de mesmo valor e tipo. Antes de ligar, teste a ponte retificadora com o teste de diodo (aula <LinkAula id="m09-semicondutores/03-retificadores" />): boa. Ligada com uma lâmpada em série (veja a aula seguinte), a fonte entrega 12,1 V.
+**Conferência.** A lâmpada em série pisca e fica fraca (sem curto), e a saída da fonte mede **12,1 V**.
 
 <RealCase title="Os capacitores que estufaram ao lado do dissipador">
 

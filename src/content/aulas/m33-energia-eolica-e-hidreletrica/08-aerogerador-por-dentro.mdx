@@ -22,7 +22,9 @@ Numa tarde de ventania no litoral do Ceará, um parque inteiro gira com a potên
 
 ## As partes
 
-<Model3D part="wind-turbine" annotations explode caption="Aerogerador de 150 m de rotor com a cobertura da nacele erguida: eixo principal, caixa multiplicadora, gerador, conversor e motores de giro." />
+<Model3D part="wind-turbine" annotations explode caption="Aerogerador de 150 m de rotor, com a cobertura da nacele erguida." />
+
+Gire o modelo e siga a energia de trás para frente: do transformador no pé da torre, suba até o conversor, o gerador, a caixa multiplicadora e o eixo, até o cubo e as pás. Depois mude o ângulo de passo e veja as pás girarem no próprio eixo. A lista abaixo explica cada peça.
 
 - **Pás.** De fibra de vidro, às vezes com carbono nas longarinas, com mais de 70 m nas máquinas grandes. Cada pá tem perfil de asa de avião e é torcida ao longo do comprimento, porque a ponta anda muito mais rápido que a raiz. Pequenas peças de metal na superfície recebem os raios e um cabo por dentro os leva até o chão.
 - **Cubo.** Prende as três pás. Dentro dele ficam os motores (ou cilindros hidráulicos) do <Term id="controle-de-passo">controle de passo</Term>, que giram cada pá em torno do próprio eixo, e baterias ou acumuladores que deixam as pás irem para a posição de bandeira mesmo sem rede.
@@ -58,19 +60,23 @@ O controle segue a curva de potência da aula anterior, região por região:
 
 <ControleDePasso client:visible />
 
-Vá de 0 a 30 m/s, devagar. Anote a rotação e o passo com 8 m/s, 10 m/s, 15 m/s e 20 m/s. Veja em que vento a rotação para de subir e em que vento as pás começam a girar.
+1. Vá de 0 a 30 m/s, devagar.
+2. Anote a rotação, o passo e a potência com 8, 10, 15 e 20 m/s.
+3. Em que vento a rotação para de subir? E em que vento as pás começam a girar no próprio eixo?
 
 **O que você deve ter visto.** Com 8 m/s, o rotor gira a 8,2 rpm, as pás ficam a 0° e a máquina dá 2,5 MW. Acima de uns 9,4 m/s a rotação para em 9,5 rpm: a ponta chegou a 75 m/s. A potência chega aos 5 MW com 10,1 m/s. Daí em diante o passo cresce: 12° com 12 m/s, 24° com 15 m/s, 33° com 20 m/s. A potência fica cravada em 5 MW, e o $C_p$ cai de 0,48 para menos de 0,1, porque o rotor está desperdiçando de propósito o vento que sobra. Acima de 25 m/s, as pás vão a 90° e o rotor para.
 
 ## Exemplo resolvido: a relação da caixa
 
-Um aerogerador de 5 MW tem rotor girando a 9,5 rpm na potência nominal e gerador de 6 polos. O gerador trabalha perto da rotação síncrona de 60 Hz.
+**Dados:** um aerogerador de 5 MW tem o rotor girando a 9,5 rpm na potência nominal e um gerador de 6 polos, que trabalha perto da rotação síncrona de 60 Hz. Qual é a relação da caixa, e que torque ela aguenta?
 
 **1. A rotação do gerador.** $n = 120 \times 60/6 = 1.200$ rpm.
 
 **2. A relação da caixa.** $1.200/9{,}5 \approx 126$: a caixa multiplica a rotação cerca de 126 vezes.
 
 **3. O torque no eixo principal.** $T = P/\omega$, com $\omega = 9{,}5 \times 2\pi/60 = 0{,}995$ rad/s. Desconsiderando as perdas, $T = 5.000.000/0{,}995 \approx 5$ milhões de N·m. No eixo do gerador, 126 vezes menos: cerca de 40 mil N·m.
+
+**Conferência.** Pelo lado do gerador: $\omega = 1.200 \times 2\pi/60 \approx 126$ rad/s e $T = 5.000.000/126 \approx 40$ mil N·m. Mesma resposta: a caixa troca rotação por torque e mantém a potência.
 
 <RealCase title="O rolamento que avisou antes">
 
@@ -89,8 +95,8 @@ Cada aerogerador tem sensores de vibração no mancal principal, na caixa e no g
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "O rotor gira a 10 rpm e o gerador de 4 polos trabalha a 1.800 rpm. Qual é a relação da caixa?", answer: 180, tolerance: 1, explanation: "1.800 / 10 = 180." },
-    { type: 'numerica', prompt: "Qual é a rotação máxima de um rotor de 150 m se a ponta não pode passar de 75 m/s?", answer: 9.55, tolerance: 0.05, unit: "rpm", explanation: "ω = 75 / 75 = 1 rad/s. n = 1 × 60/(2π) ≈ 9,55 rpm." },
+    { type: 'numerica', prompt: "O rotor gira a 10 rpm e o gerador de 4 polos trabalha a 1.800 rpm. Qual é a relação da caixa?", answer: 180, tolerance: 0.02, explanation: "1.800 / 10 = 180." },
+    { type: 'numerica', prompt: "Qual é a rotação máxima de um rotor de 150 m se a ponta não pode passar de 75 m/s?", answer: 9.55, tolerance: 0.02, unit: "rpm", explanation: "ω = 75 / 75 = 1 rad/s. n = 1 × 60/(2π) ≈ 9,55 rpm." },
     { type: 'multipla', prompt: "Com vento de 18 m/s, como um aerogerador limita a potência à nominal?", options: [
       { text: "Girando as pás para pegarem menos vento (controle de passo)", correct: true, feedback: "A potência fica cravada na nominal." },
       { text: "Freando o rotor com o freio mecânico", feedback: "O freio só segura o rotor parado." },

@@ -121,7 +121,7 @@ $$
 
 **Passo 3: o valor comercial.** Resistores são vendidos em valores padronizados, as séries de valores que você vai ver na aula sobre <LinkAula id="m04-passivos/01-resistores">resistores</LinkAula>. 300 Ω não está na série mais comum, a E12; os vizinhos são 270 Ω e 330 Ω. Escolha o de cima, **330 Ω**: a corrente fica um pouco menor que a planejada, nunca maior.
 
-**Passo 4: a corrente real.** Com 330 Ω, a corrente fica perto de 9,5 mA, e o LED, com essa corrente um pouco menor, fica com 1,86 V. A calculadora mais abaixo e o simulador dão esses mesmos números.
+**Passo 4: a corrente real.** Com 330 Ω, a corrente fica perto de 9,5 mA, e o LED, com essa corrente um pouco menor, fica com 1,86 V. A calculadora logo abaixo dá esses mesmos números.
 
 **Passo 5: a potência no resistor.**
 
@@ -132,6 +132,19 @@ $$
 Trinta miliwatts. Um resistor comum de 1/4 W (0,25 W) sobra.
 
 Faça a mesma conta para um LED azul em 12 V com 15 mA e você chega a $(12 - 3{,}1)/0{,}015 \approx 593\ \Omega$. O valor de cima na série E12 é 680 Ω, que dá uns 13 mA e cerca de 0,12 W no resistor: ainda cabe num de 1/4 W, mas já esquenta.
+
+## Explore: calcule o resistor
+
+Use a calculadora para conferir o exemplo e responder às perguntas abaixo.
+
+<LedCalculadora client:visible poster={getPoster('led-breadboard')} />
+
+1. Confira o exemplo: LED vermelho em 5 V com 10 mA.
+2. Três LEDs brancos em série numa fonte de 12 V, com 20 mA. Que resistor sai?
+3. E se você tentar quatro LEDs brancos em série nos mesmos 12 V?
+4. Dois LEDs vermelhos em série em 5 V, com 10 mA. O que a calculadora avisa?
+
+O exemplo dá 300 Ω calculados, 330 Ω na série E12 e 9,5 mA de corrente real. Os três brancos em 12 V somam 9,3 V; sobram 2,7 V para o resistor, e a conta dá 135 Ω, que vira 150 Ω, com 18,5 mA. A calculadora já avisa que sobra pouca tensão para o resistor. Guarde esse caso: é exatamente o segmento de uma fita de LED, e daqui a pouco você vai ver o que essa folga pequena causa. Quatro brancos pedem 12,4 V, mais do que a fonte tem, e não acendem direito. Dois vermelhos em 5 V funcionam, mas sobra só 1 V para o resistor, e a calculadora avisa de novo: uma pequena variação da fonte ou da tensão dos LEDs muda bastante a corrente.
 
 ## Explore: o LED com e sem resistor
 
@@ -170,24 +183,15 @@ Dois detalhes ajudam na hora de escolher a corrente:
 
 Para controlar o brilho sem desperdiçar energia no resistor, os circuitos ligam e desligam o LED centenas de vezes por segundo, mais rápido do que o olho percebe. Isso se chama PWM e aparece na aula sobre <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm">conversão AD/DA e PWM</LinkAula>; neste módulo, você vai usar a técnica com uma fita de LED na aula sobre o [MOSFET](../08-mosfet/).
 
-## Explore: calcule o resistor
-
-Use a calculadora para conferir o exemplo resolvido e responder às perguntas abaixo.
-
-<LedCalculadora client:visible poster={getPoster('led-breadboard')} />
-
-1. Confira o exemplo: LED vermelho em 5 V com 10 mA.
-2. Três LEDs brancos em série numa fonte de 12 V, com 20 mA. Que resistor sai?
-3. E se você tentar quatro LEDs brancos em série nos mesmos 12 V?
-4. Dois LEDs vermelhos em série em 5 V, com 10 mA. O que a calculadora avisa?
-
-O exemplo dá 300 Ω calculados, 330 Ω na série E12 e 9,5 mA de corrente real. Os três brancos em 12 V somam 9,3 V; sobram 2,7 V para o resistor, e a conta dá 135 Ω, que vira 150 Ω, com 18,5 mA. A calculadora já avisa que sobra pouca tensão para o resistor. Guarde esse caso: é exatamente o segmento de uma fita de LED, e daqui a pouco você vai ver o que essa folga pequena causa. Quatro brancos pedem 12,4 V, mais do que a fonte tem, e não acendem direito. Dois vermelhos em 5 V funcionam, mas sobra só 1 V para o resistor, e a calculadora avisa de novo: uma pequena variação da fonte ou da tensão dos LEDs muda bastante a corrente.
-
 ## Vários LEDs: série ou paralelo?
 
 **Em série**, como na <LinkAula id="m02-circuitos-cc/02-associacao-em-serie">associação em série</LinkAula>, todos os LEDs recebem a mesma corrente, e um resistor só basta. As tensões diretas se somam, então a fonte precisa ter uma boa sobra acima da soma. Se um LED queimar aberto, todos apagam.
 
-**Em paralelo**, cada LED precisa do **próprio resistor**. A tentação é ligar vários LEDs em paralelo e um resistor só para todos. O problema é que dois LEDs "iguais" nunca têm a mesma tensão direta. Se um deles conduzir com 0,1 V a menos, ele puxa várias vezes mais corrente que os outros, esquenta, e a tensão dele cai mais ainda. Ele pode queimar, e aí a corrente toda vai para os que sobraram. Com um resistor por LED, cada resistor segura a corrente do seu LED, e as diferenças entre LEDs quase não importam.
+**Em paralelo**, a tentação é usar um resistor só para todos. O problema é que dois LEDs "iguais" nunca têm a mesma tensão direta. Se um deles conduzir com 0,1 V a menos, ele puxa várias vezes mais corrente que os outros, esquenta, e a tensão dele cai mais ainda. Ele pode queimar, e aí a corrente toda vai para os que sobraram.
+
+<Callout type="dica" title="LEDs em paralelo: um resistor para cada um">
+Com um resistor por LED, cada resistor segura a corrente do seu LED, e as diferenças entre um LED e outro quase não importam.
+</Callout>
 
 <RealCase title="A fita de LED de 12 V">
 

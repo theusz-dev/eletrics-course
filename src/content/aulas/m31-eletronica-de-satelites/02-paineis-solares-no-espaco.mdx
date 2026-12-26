@@ -52,6 +52,11 @@ Um CubeSat sem controle de atitude gira devagar e sem rumo. A cada instante, alg
 
 Com controle de atitude, o satélite aponta os painéis para o sol e aproveita quase tudo. Daí os painéis que abrem em órbita, como asas: mais área, toda virada para o mesmo lado.
 
+<Callout type="dica" title="Regra rápida para a conta de energia">
+  Satélite girando solto: conte **um quarto** da área com células de frente para o sol. Depois
+  desconte o tempo de **eclipse**. A conta tem que fechar com essa média, e não com o pico.
+</Callout>
+
 ## Explore: o sol paga a conta?
 
 <EnergiaNaOrbita client:visible />
@@ -67,7 +72,10 @@ Um CubeSat 3U com sete células de tripla junção (26,6 cm², 29,5 % de eficiê
 **1. Uma célula de frente para o sol.**
 
 $$
-P_{célula} = 1.361 \cdot 0{,}00266 \cdot 0{,}295 \approx 1{,}07\ \text{W}
+\begin{aligned}
+P_{\text{célula}} &= 1.361 \cdot 0{,}00266 \cdot 0{,}295 \\
+  &\approx 1{,}07\ \text{W}
+\end{aligned}
 $$
 
 **2. A média girando.** Um quarto das 32 células: 8 células de frente, em média. Com 15 % de perdas (temperatura, fiação e envelhecimento, típico):
@@ -82,7 +90,9 @@ $$
 P_{média} = 7{,}3 \cdot (1 - 0{,}38) \approx 4{,}5\ \text{W}
 $$
 
-**4. A conta.** Se o rádio, o computador e a câmera gastam 4 W em média, sobra 0,5 W para cobrir o envelhecimento das células e as surpresas. É pouco, mas fecha.
+**4. A conta.** Se o rádio, o computador e a câmera gastam 4 W em média, sobra $4{,}5 - 4 = 0{,}5$ W para cobrir o envelhecimento das células e as surpresas. É pouco, mas fecha.
+
+**Conferência.** No explorador acima, com o 3U girando e tripla junção, aparecem os mesmos 7,3 W ao sol e 4,5 W na média.
 
 <RealCase title="O CubeSat que reiniciava na sombra">
 
@@ -114,7 +124,7 @@ A conta da equipe do começo da aula usava as quatro faces de frente para o sol,
       { text: "6", feedback: "Metade valeria para uma placa com células dos dois lados, mas não para um corpo." },
       { text: "2", feedback: "Seria só uma face de frente, como se ele estivesse apontado." },
     ] },
-    { type: 'numerica', prompt: "Um satélite dá 10 W ao sol e passa 35 % de cada volta na sombra. Qual é a potência média da volta?", answer: 6.5, tolerance: 0.1, unit: "W", explanation: "10 × (1 − 0,35) = 6,5 W." },
+    { type: 'numerica', prompt: "Um satélite dá 10 W ao sol e passa 35 % de cada volta na sombra. Qual é a potência média da volta?", answer: 6.5, tolerance: 0.02, unit: "W", explanation: "10 × (1 − 0,35) = 6,5 W." },
   ]}
 />
 

@@ -6,7 +6,7 @@ import { defineCircuit } from '../../engine';
  * capacitor, fed from the antenna through its resistance. f0 = 1/(2π√(LC)):
  * 106 pF tunes 1.000 kHz, 258 pF tunes 640 kHz and 54 pF tunes 1.400 kHz.
  * The antenna resistance loads the circuit: 100 kΩ leaves it sharp (Q near
- * 60 at 1 MHz), 5 kΩ leaves it broad (Q near 3). Values are checked in
+ * 40 at 1 MHz), 5 kΩ leaves it broad (Q near 3). Values are checked in
  * ./m28.test.ts.
  */
 export default defineCircuit({

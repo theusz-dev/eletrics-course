@@ -19,8 +19,6 @@ seguranca: rede
 
 import UsinaComDefeito from '../../../lessons/m33/UsinaComDefeito.tsx';
 
-<Callout type="seguranca-rede" />
-
 Um sítio na serra tem um riacho que desce o morro o ano inteiro, e a rede da distribuidora passa a 3 km dali. Uma microcentral de alguns quilowatts acende a casa, toca a geladeira, o freezer e a bomba d'água, sem conta de luz e sem barulho de motor a diesel. É a mesma física de Itaipu, numa escala que cabe numa casinha de máquinas de 2 m por 2 m. Nesta oficina você dimensiona, liga e conserta uma.
 
 <Callout type="atencao" title="Antes da obra">
@@ -45,7 +43,9 @@ Um sítio na serra tem um riacho que desce o morro o ano inteiro, e a rede da di
 
 O gerador tem folga (uns 7 kVA) para aguentar a partida de motores e o fator de potência das cargas.
 
-<Model3D part="pelton-wheel" props={{ running: true, spear: 0.8 }} annotations caption="Turbina Pelton de microcentral com a água ligada: o jato sai do injetor e bate nas conchas por baixo." />
+<Model3D part="pelton-wheel" props={{ running: true, spear: 0.8 }} annotations caption="Turbina Pelton de microcentral com a água ligada." />
+
+Feche a agulha aos poucos e veja o jato afinar. Menos água no jato é menos potência: é assim que se ajusta a turbina à vazão da seca. Mas repare que, no dia a dia, ninguém mexe na agulha para seguir o consumo da casa. A próxima seção explica por quê.
 
 ## Quem mantém os 60 Hz
 
@@ -75,7 +75,7 @@ Quando uma microcentral dá problema, o método é o mesmo do rádio e da usina 
 | --- | --- | --- |
 | Tomada d'água | Grade, caixa de areia | Limpa, água passando por cima da soleira |
 | Tubulação | Vazamentos, respiro | Sem vazamento, respiro livre |
-| Entrada da turbina | Manômetro parado e rodando | 3,1 bar parado, 2,9 bar rodando |
+| Entrada da turbina | Manômetro parado e rodando | 3,1 bar parado, 3,0 bar rodando |
 | Turbina e gerador | Tacômetro | 900 rpm e 1.800 rpm |
 | Gerador | Tensão de campo | Cerca de 30 V CC, estável |
 | Quadro | Frequência e tensão | 60 Hz e 220 V |
@@ -85,19 +85,21 @@ Um manômetro na entrada da turbina é a ferramenta mais valiosa da usina: parad
 
 <UsinaComDefeito client:visible />
 
-Faça os sete sítios. Tente ler bem a queixa antes de escolher a primeira verificação: em vários deles, uma só já aponta o problema.
+Faça os sete sítios. Leia bem a queixa antes de escolher a primeira verificação: em vários deles, uma só já aponta o problema. Siga a tabela acima, na ordem da energia, e compare cada leitura com o valor de uma usina boa. Quanto menos verificações você gastar, melhor.
 
 ## Exemplo resolvido: o lastro certo
 
-O controlador precisa poder jogar no lastro a potência inteira da usina, para o caso de a casa toda estar desligada.
+**Dados:** a usina do exemplo gera cerca de 4,9 kW em 220 V. O controlador precisa poder jogar no lastro a potência inteira da usina, para o caso de a casa toda estar desligada. Que resistência usar?
 
-**1. A potência.** Cerca de 4,9 kW; com uma folga, 4,8 kW de lastro mais as perdas já dão conta, mas não menos que isso.
+**1. A potência.** No mínimo os 4,9 kW da usina. Arredondando para cima, 5 kW.
 
-**2. A resistência.** Em 220 V, $R = V^2/P = 220^2/4.800 \approx 10\,\Omega$.
+**2. A resistência.** $R = V^2/P = (220\,\text{V})^2/5.000\,\text{W} \approx 9{,}7\,\Omega$, ou cerca de 10 Ω.
 
-**3. A corrente.** $I = 220/10 = 22$ A: cabos e controlador para pelo menos 25 A.
+**3. A corrente.** $I = 220\,\text{V}/9{,}7\,\Omega \approx 23\,\text{A}$: cabos e controlador para pelo menos 25 A.
 
-**4. Na prática.** Duas resistências de chuveiro de 220 V e 2,4 kW em paralelo, dentro de um tanque com água circulando, dão os 4,8 kW e ainda esquentam a água da casa.
+**4. Na prática.** Duas resistências de imersão de 2,5 kW em 220 V, em paralelo, dentro de um tanque com água circulando, dão os 5 kW e ainda esquentam a água da casa.
+
+**Conferência.** Com a casa desligada, o alicate no lastro deve marcar perto de $4.900\,\text{W}/220\,\text{V} \approx 22\,\text{A}$, os "uns 20 A" da tabela de diagnóstico. E o ohmímetro, com tudo parado, perto de 10 Ω.
 
 <RealCase title="As lâmpadas que queimavam de madrugada">
 
@@ -119,8 +121,8 @@ Num sítio em Minas Gerais, as lâmpadas da varanda queimavam toda semana e a TV
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um balde de 20 L enche em 1,6 s na queda do riacho. Qual é a vazão, em L/s?", answer: 12.5, tolerance: 0.1, unit: "L/s", explanation: "20 / 1,6 = 12,5 L/s." },
-    { type: 'numerica', prompt: "Com 12,5 L/s, 40 m de queda líquida e rendimento de 0,65, quantos kW a microcentral entrega?", answer: 3.19, tolerance: 0.05, unit: "kW", explanation: "9,81 × 0,0125 × 40 × 0,65 ≈ 3,2 kW." },
+    { type: 'numerica', prompt: "Um balde de 20 L enche em 1,6 s na queda do riacho. Qual é a vazão, em L/s?", answer: 12.5, tolerance: 0.02, unit: "L/s", explanation: "20 / 1,6 = 12,5 L/s." },
+    { type: 'numerica', prompt: "Com 12,5 L/s, 40 m de queda líquida e rendimento de 0,65, quantos kW a microcentral entrega?", answer: 3.19, tolerance: 0.02, unit: "kW", explanation: "9,81 × 0,0125 × 40 × 0,65 ≈ 3,2 kW." },
     { type: 'numerica', prompt: "A usina gera 4,8 kW e a casa está consumindo 1,8 kW. Quantos kW vão para o lastro?", answer: 3, tolerance: 0.01, unit: "kW", explanation: "4,8 − 1,8 = 3 kW." },
     { type: 'multipla', prompt: "À noite, com quase tudo desligado, a frequência sobe para 67 Hz. Qual é o suspeito principal?", options: [
       { text: "O lastro (ou o controlador) não está recebendo a sobra", correct: true, feedback: "Sem lastro, a turbina acelera quando a casa desliga as cargas." },

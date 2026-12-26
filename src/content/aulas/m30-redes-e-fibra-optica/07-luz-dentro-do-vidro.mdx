@@ -38,7 +38,7 @@ $$
 \sin\theta_c = \frac{n_2}{n_1}
 $$
 
-Acima dele, a luz não sai mais: reflete inteira de volta. É a <Term id="reflexao-interna-total">reflexão interna total</Term>, sem perda nenhuma, melhor que qualquer espelho. Você vê isso olhando de baixo para a superfície de uma piscina: de lado, ela vira um espelho.
+Acima dele, a luz não sai mais: reflete inteira de volta. É a <Term id="reflexao-interna-total">reflexão interna total</Term>, sem perda nenhuma, melhor que qualquer espelho. Você vê isso mergulhado numa piscina: olhando a superfície bem de lado, de baixo para cima, ela vira um espelho.
 
 Uma <Term id="fibra-optica">fibra óptica</Term> tem duas camadas de vidro:
 
@@ -52,6 +52,8 @@ A luz que entra quase paralela ao eixo bate na casca num ângulo grande, maior q
   annotations
   caption="Cabo drop plano, ampliado. Os dois tirantes amarelados aguentam a tração do vão até o poste; a fibra no centro tem 250 µm com o acrilato e 125 µm de vidro. O núcleo, de 9 µm, fica no centro do vidro."
 />
+
+Gire o cabo e compare as espessuras: a fibra é o fio fininho do meio, bem menor que os tirantes ao lado. Quase todo o volume do cabo existe para proteger o vidro e aguentar o peso do vão, não para levar luz. Por isso dobrar o cabo com força machuca a fibra mesmo sem quebrar a capa.
 
 ## O cone de aceitação
 
@@ -103,7 +105,7 @@ São todas infravermelhas, invisíveis, nas faixas em que o vidro perde menos. P
 
 ## Exemplo resolvido: os números da fibra do desenho
 
-Núcleo com $n_1 = 1{,}48$, casca com $n_2 = 1{,}46$.
+**Dados.** Núcleo com $n_1 = 1{,}48$, casca com $n_2 = 1{,}46$, perda de 0,35 dB/km em 1310 nm, 20 km de fibra.
 
 **1. Ângulo crítico.**
 
@@ -121,7 +123,7 @@ $$
 
 **3. Cone de aceitação.** $\theta_\text{máx} = \arcsin 0{,}24 = 14^\circ$. É o que o simulador mostra.
 
-**4. Perda em 20 km**, em 1310 nm: $20 \times 0{,}35 = 7\,\text{dB}$. Sobram $10^{-0{,}7} = 0{,}2$: um quinto da luz, depois de 20 km de vidro.
+**4. Perda em 20 km**, em 1310 nm: $20 \times 0{,}35 = 7\,\text{dB}$. Sobram $10^{-0{,}7} \approx 0{,}2$: um quinto da luz, depois de 20 km de vidro.
 
 <RealCase title="A fibra que parava de funcionar quando fechavam a janela">
 
@@ -145,7 +147,7 @@ Numa casa, a internet caía sempre à noite. O técnico mediu a potência na ONU
       { text: "A reflexão interna total na fronteira com a casca, de índice menor", correct: true, feedback: "Acima do ângulo crítico, a luz reflete inteira." },
       { text: "A capa preta do cabo", feedback: "A capa protege, mas a luz nem chega nela." },
     ] },
-    { type: 'numerica', prompt: "Núcleo com índice 1,50 e casca com 1,47. Qual o ângulo crítico, em graus?", answer: 78.5, tolerance: 0.3, unit: "°", explanation: "sen θc = 1,47 / 1,50 = 0,98; θc = 78,5°." },
+    { type: 'numerica', prompt: "Núcleo com índice 1,50 e casca com 1,47. Qual o ângulo crítico, em graus?", answer: 78.5, tolerance: 0.01, unit: "°", explanation: "sen θc = 1,47 / 1,50 = 0,98; θc = 78,5°." },
     { type: 'numerica', prompt: "Qual a abertura numérica dessa fibra?", answer: 0.3, tolerance: 0.01, unit: "", explanation: "NA = √(1,50² − 1,47²) = √(2,25 − 2,1609) = √0,0891 = 0,30." },
     { type: 'multipla', prompt: "Por que uma curva muito fechada faz a fibra perder luz?", options: [
       { text: "Porque o vidro estica", feedback: "O vidro não precisa esticar para perder luz." },

@@ -49,25 +49,40 @@ A geladeira não fica com o compressor ligado o tempo todo: ele liga e desliga, 
 3. Ponha a bomba d'água na lista. O que acontece com o inversor?
 4. Aumente para 12 horas só com o modem, as luzes e as câmeras. O que muda, o inversor ou as baterias?
 
-Com o modem, as luzes e as câmeras, são 83 W: um inversor de 300 W e uma bateria de 105 Ah, que nem chega à metade em 4 horas. Com a geladeira, o pico de partida (quase 950 W) pede um inversor de 600 W, mesmo com a média baixa. A bomba d'água, com 2.000 W na partida, pede pelo menos 1.000 W. E com mais horas, o inversor fica o mesmo: só aumentam as baterias. **Potência escolhe o inversor; energia escolhe as baterias.**
+**O que você deve ver:**
+
+1. **Modem, luzes e câmeras:** 83 W. Um inversor de 300 W e uma bateria de 105 Ah, que nem chega à metade em 4 horas.
+2. **Com a geladeira:** o pico de partida (quase 950 W) pede um inversor de 600 W, mesmo com a média baixa.
+3. **Com a bomba d'água:** 2.000 W na partida pedem pelo menos 1.000 W de inversor.
+4. **12 horas:** o inversor fica o mesmo; só aumentam as baterias.
+
+<Callout type="dica" title="A regra do backup">
+**Potência escolhe o inversor; energia escolhe as baterias.** Mais aparelhos ao mesmo tempo pedem inversor maior. Mais horas pedem mais baterias.
+</Callout>
 
 ## Exemplo resolvido: modem, luzes e geladeira por 8 horas
 
-A lista: modem e roteador (12 W), quatro lâmpadas LED de 9 W (36 W) e a geladeira (150 W ligada, partida de 900 W, ligada 40 % do tempo).
+**Dados:** modem e roteador (12 W), quatro lâmpadas LED de 9 W (36 W) e a geladeira (150 W com o compressor ligado, partida de 900 W, ligada 40 % do tempo). Banco de 12 V e inversor com 85 % de eficiência.
 
-**O inversor.** Tudo ligado ao mesmo tempo: $12 + 36 + 150 = 198\ \text{W}$; com 25 % de folga, 248 W. Na partida do compressor: $198 - 150 + 900 = 948\ \text{W}$, que o inversor aguenta se tiver pelo menos metade disso, 474 W. O que manda é a partida: **inversor de 600 W, de onda senoidal pura** (por causa do motor).
+<Steps>
+  <Step title="Some a potência de tudo ligado junto">
+    $12 + 36 + 150 = 198\ \text{W}$; com 25 % de folga, uns 248 W.
+  </Step>
+  <Step title="Confira o pico de partida">
+    Na partida do compressor: $198 - 150 + 900 = 948\ \text{W}$. O inversor aguenta por instantes o dobro da nominal, então precisa de pelo menos 474 W. Quem manda é a partida: **inversor de 600 W, de onda senoidal pura** (por causa do motor).
+  </Step>
+  <Step title="Calcule a potência média e a energia">
+    Média: $12 + 36 + 150 \times 0{,}4 = 108\ \text{W}$. Em 8 horas: $E = 108\ \text{W} \times 8\ \text{h} = 864\ \text{Wh}$.
+  </Step>
+  <Step title="Calcule a corrente na bateria">
+    Com a perda do inversor: $I = 108\ \text{W} / (12\ \text{V} \times 0{,}85) \approx 10{,}6\ \text{A}$. Em 8 horas, $10{,}6\ \text{A} \times 8\ \text{h} \approx 85\ \text{Ah}$.
+  </Step>
+  <Step title="Dimensione o banco">
+    Como só se usa a metade da carga, o banco precisa de uns 170 Ah: **duas baterias estacionárias de 105 Ah em paralelo** (210 Ah).
+  </Step>
+</Steps>
 
-**A energia.** A média: $12 + 36 + 150 \times 0{,}4 = 108\ \text{W}$. Em 8 horas, $E = 108 \times 8 = 864\ \text{Wh}$.
-
-**A bateria.** A corrente que sai da bateria de 12 V, com a perda do inversor:
-
-$$
-I = \frac{108\ \text{W}}{12\ \text{V} \times 0{,}85} \approx 10{,}6\ \text{A}
-$$
-
-Em 8 horas, $10{,}6 \times 8 \approx 85\ \text{Ah}$. Como só se usa a metade, o banco precisa de uns 170 Ah: **duas baterias estacionárias de 105 Ah em paralelo**.
-
-Compare: um nobreak de computador de 1.200 VA, com uma bateria de 7 Ah, daria uns 20 minutos com essa carga, e a onda aproximada dele faria o compressor esquentar.
+**Conferência:** 85 Ah de 210 Ah são uns 40 % de descarga, dentro do limite da metade. Compare com um nobreak de computador de 1.200 VA e bateria de 7 Ah: com essa carga, ele duraria minutos (uns 20, tipicamente), e a onda aproximada dele faria o compressor esquentar.
 
 ## Nobreak, inversor ou gerador
 
@@ -81,13 +96,19 @@ Para o roteador sozinho, existe uma opção ainda mais simples: um "nobreak de 1
 
 ## O gerador e a chave de transferência
 
+O gerador **nunca** pode estar ligado à rede da concessionária. A ligação certa usa uma <Term id="chave-de-transferencia">chave de transferência</Term>, instalada no quadro por um profissional. Ela tem três posições:
+
+- **"Rede":** a casa recebe a concessionária.
+- **"Gerador":** a casa recebe só o gerador.
+- **No meio:** nenhum dos dois.
+
+A mecânica da chave impede as duas fontes ligadas juntas. O caso abaixo mostra por que isso importa.
+
 <RealCase title="O gerador na tomada">
 
-Na falta de energia, alguém liga o gerador numa tomada da casa com um cabo de dois plugues macho. A casa acende, e a tensão também vai pelo quadro, pelo padrão de entrada e pelo transformador do poste, que a eleva para milhares de volts na rede da rua. O eletricista da concessionária, que desligou a rede para consertá-la, leva o choque. O cabo de dois machos ainda deixa os pinos do plugue livre energizados na mão de quem o manuseia.
+Na falta de energia, alguém liga o gerador numa tomada da casa com um cabo de dois plugues macho. A casa acende, e a tensão também vai pelo quadro, pelo padrão de entrada e pelo transformador do poste, que a eleva para milhares de volts na rede da rua. O eletricista da concessionária, que desligou a rede para consertá-la, leva o choque. E o cabo de dois machos ainda deixa os pinos do plugue solto energizados na mão de quem o manuseia.
 
 </RealCase>
-
-O gerador **nunca** pode estar ligado à rede da concessionária. A ligação certa usa uma <Term id="chave-de-transferencia">chave de transferência</Term>, instalada no quadro por um profissional: na posição "rede", a casa recebe a concessionária; na posição "gerador", a casa recebe só o gerador; e no meio, nenhum dos dois. A mecânica da chave impede as duas fontes juntas.
 
 ## Erros comuns e segurança
 
@@ -133,7 +154,7 @@ O gerador **nunca** pode estar ligado à rede da concessionária. A ligação ce
       type: 'numerica',
       prompt: 'Um inversor de 12 V com 85 % de eficiência alimenta 102 W. Qual a corrente na bateria, em ampères?',
       answer: 10,
-      tolerance: 0.1,
+      tolerance: 0.01,
       unit: 'A',
       explanation: 'I = P / (V × eficiência) = 102 / (12 × 0,85) = 10 A.',
     },

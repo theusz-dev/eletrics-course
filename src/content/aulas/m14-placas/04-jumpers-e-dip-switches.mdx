@@ -22,7 +22,9 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import JumperDip from '../../../lessons/m14/JumperDip.tsx';
 
-O manual da central do portão diz: "para ligar o fechamento automático, coloque o jumper em JP3". O do módulo de relé diz: "ajuste as chaves 1 a 4 da DIP para o endereço da placa". Em nenhum dos dois casos você troca uma peça ou faz uma solda: muda um pino de lugar ou vira uma alavanca. Jumpers e chaves DIP são o jeito de configurar uma placa sem ferramenta, e cada posição muda uma ligação no circuito. Entender qual ligação muda é o que separa configurar de adivinhar.
+O manual da central do portão diz: "para ligar o fechamento automático, coloque o jumper em JP3". O do módulo de relé diz: "ajuste as chaves 1 a 4 da DIP para o endereço da placa". Em nenhum dos dois casos você troca uma peça ou faz uma solda: muda uma capinha de lugar ou vira uma alavanca.
+
+Jumpers e chaves DIP configuram uma placa sem ferramenta, e cada posição muda uma ligação no circuito. Entender qual ligação muda é o que separa configurar de adivinhar.
 
 ## O jumper: um fio que se põe e se tira
 
@@ -47,7 +49,16 @@ Há outros jumpers que não são capinhas: o **jumper de fio** (um pedaço de fi
 
 ### O jumper que escolhe o nível lógico
 
-O uso mais comum é dizer a um microcontrolador o que ele deve fazer. A entrada do microcontrolador tem um <Term id="pull-up">pull-up</Term>, um resistor para o positivo; o jumper liga essa entrada ao terra. Com o jumper, a entrada lê 0; sem ele, o pull-up faz a entrada ler 1. O programa lê esse bit ao ligar e escolhe o modo. Por isso muitas placas pedem para **mudar o jumper com a placa desligada**: elas só leem a configuração quando ligam.
+O uso mais comum é dizer a um microcontrolador o que ele deve fazer. A entrada do microcontrolador tem um <Term id="pull-up">pull-up</Term>, um resistor para o positivo, e o jumper liga essa entrada ao terra:
+
+- **Com o jumper**, a entrada lê 0.
+- **Sem o jumper**, o pull-up faz a entrada ler 1.
+
+O programa lê esse bit ao ligar e escolhe o modo.
+
+<Callout type="dica">
+Mude jumpers e chaves DIP **com a placa desligada**. Muitas placas só leem a configuração quando ligam: mudar com ela ligada não faz nada até a próxima vez, ou dá um pulso indesejado na saída.
+</Callout>
 
 ## A chave DIP: vários jumpers numa caixinha
 
@@ -89,7 +100,10 @@ $$
 onde $R$ é a resistência que carrega o capacitor (aqui, R3 mais o trimpot RV1), em ohms, e $C$ é o capacitor de tempo, em farads. No modo astável, o capacitor carrega por R3 + RV1 e descarrega só por RV1:
 
 $$
-t_\text{ligado} = 0{,}693 \cdot (R_3 + R_{V1}) \cdot C \qquad t_\text{desligado} = 0{,}693 \cdot R_{V1} \cdot C
+\begin{aligned}
+t_\text{ligado} &= 0{,}693 \cdot (R_3 + R_{V1}) \cdot C \\
+t_\text{desligado} &= 0{,}693 \cdot R_{V1} \cdot C
+\end{aligned}
 $$
 
 Você vai ver o 555 por dentro, com os seus comparadores, na aula <LinkAula id="m11-digital/05-ci-555" />. Aqui basta saber que o tempo é proporcional a $R$ e a $C$: dobrar qualquer um dobra o tempo.
@@ -103,7 +117,12 @@ Você vai ver o 555 por dentro, com os seus comparadores, na aula <LinkAula id="
 3. Ponha JP1 em **PISCA**. O que o relé faz, sem ninguém apertar nada? Entre quais tensões VC sobe e desce?
 4. Ligue a chave 2 (**BIP**) e veja o buzzer acompanhar a saída.
 
-Em MONO, a saída fica ligada por cerca de 1,1 s; com LONGO, uns 12 s, onze vezes mais, porque $C$ passou de 10 µF para 110 µF. Em PISCA, o relé liga e desliga sozinho, cerca de 0,7 s em cada estado, e VC sobe e desce entre 4 V e 8 V (um e dois terços de 12 V). O primeiro pulso é mais longo, porque o capacitor parte de zero.
+O que você deve ter visto:
+
+1. Em MONO, a saída fica ligada por cerca de **1,1 s** ($1{,}1 \times 101\,\text{k}\Omega \times 10\,\mu\text{F}$).
+2. Com LONGO, uns **12 s**, onze vezes mais, porque $C$ passou de 10 µF para 110 µF.
+3. Em PISCA, o relé liga e desliga sozinho, cerca de **0,7 s** em cada estado. VC sobe e desce entre 4 V e 8 V (um e dois terços de 12 V). O primeiro pulso é mais longo, porque o capacitor parte de zero.
+4. O buzzer apita só enquanto a saída do 555 está ligada.
 
 ## Explore: a mesma configuração na placa
 
@@ -113,19 +132,43 @@ Em MONO, a saída fica ligada por cerca de 1,1 s; com LONGO, uns 12 s, onze veze
 2. Em MONO, aperte o DISPARO com o trimpot em 100 kΩ, e depois em 500 kΩ. O tempo cresce na mesma proporção?
 3. Tire o jumper. Por que o texto diz "comportamento imprevisível"?
 
-Com o trimpot em 500 kΩ, o tempo vai de 1,1 s para $1{,}1 \times 501\,\text{k}\Omega \times 10\,\mu\text{F} \approx 5{,}5\,\text{s}$: cinco vezes mais, como a resistência. Sem o jumper, a entrada de disparo não está ligada a nada: ela não lê nem nível alto nem baixo de forma confiável.
+As respostas:
+
+1. Em PISCA, a capinha sai do pino 1 (MONO) e passa a ligar os pinos 2 e 3.
+2. Com o trimpot em 500 kΩ, o tempo vai de 1,1 s para $1{,}1 \times 501\,\text{k}\Omega \times 10\,\mu\text{F} \approx 5{,}5\,\text{s}$: cinco vezes mais, como a resistência.
+3. Sem o jumper, a entrada de disparo não está ligada a nada. Ela não lê nem nível alto nem baixo de forma confiável.
 
 ## Exemplo resolvido: o tempo máximo da placa
 
-Qual é o maior tempo que a placa temporizadora consegue em MONO, com o trimpot RV1 de 1 MΩ todo girado e a chave LONGO ligada?
+Qual é o maior tempo que a placa temporizadora consegue em MONO?
 
-A resistência é R3 mais RV1 inteiro: $R = 1\,\text{k}\Omega + 1.000\,\text{k}\Omega = 1.001\,\text{k}\Omega \approx 1{,}0 \times 10^6\,\Omega$. A capacitância é C2 mais C3: $C = 10\,\mu\text{F} + 100\,\mu\text{F} = 110\,\mu\text{F} = 1{,}1 \times 10^{-4}\,\text{F}$.
+**Dados:** R3 = 1 kΩ; trimpot RV1 de 1 MΩ, todo girado; C2 = 10 µF; chave LONGO ligada, o que acrescenta C3 = 100 µF.
 
+<Steps>
+<Step title="Some as resistências">
+R3 e RV1 estão em série:
+$R = 1\,\text{k}\Omega + 1.000\,\text{k}\Omega = 1.001\,\text{k}\Omega \approx 1{,}0 \times 10^6\,\Omega$.
+</Step>
+<Step title="Some as capacitâncias">
+C2 e C3 estão em paralelo:
+$C = 10\,\mu\text{F} + 100\,\mu\text{F} = 110\,\mu\text{F} = 1{,}1 \times 10^{-4}\,\text{F}$.
+</Step>
+<Step title="Aplique a fórmula do monoestável">
 $$
-t = 1{,}1 \times 1{,}0 \times 10^6\,\Omega \times 1{,}1 \times 10^{-4}\,\text{F} \approx 121\,\text{s}
+\begin{aligned}
+t &= 1{,}1 \cdot R \cdot C \\
+  &= 1{,}1 \times (1{,}0 \times 10^6\,\Omega) \\
+  &\quad \times (1{,}1 \times 10^{-4}\,\text{F}) \\
+  &\approx 121\,\text{s}
+\end{aligned}
 $$
+</Step>
+<Step title="Confira no explorador">
+Uns dois minutos. No explorador acima, ligue LONGO e ponha o trimpot em 1.000 kΩ: a placa mostra 121 s.
+</Step>
+</Steps>
 
-Uns dois minutos. E o menor, com RV1 em zero e LONGO desligada: $1{,}1 \times 1.000\,\Omega \times 10\,\mu\text{F} = 0{,}011\,\text{s}$, onze milissegundos, curto demais para o relé, que leva uns 10 ms (típico) para fechar. Na prática, o tempo útil vai de uns 0,1 s a 2 minutos.
+E o menor tempo, com RV1 em zero e LONGO desligada? $1{,}1 \times 1.000\,\Omega \times 10\,\mu\text{F} = 0{,}011\,\text{s}$: onze milissegundos. É curto demais para o relé, que leva uns 10 ms (típico) para fechar. Na prática, o tempo útil vai de uns 0,1 s a 2 minutos.
 
 Na vida real, o tempo fica um pouco diferente do calculado: capacitores eletrolíticos têm tolerância de 20 % e, com o uso, perdem capacitância. Um temporizador que "está mais curto do que antes" é, muitas vezes, um eletrolítico envelhecido.
 
@@ -147,7 +190,7 @@ Para uma bancada com cargas pequenas, o jumper colocado é mais simples. Para co
 
 ## Erros comuns e segurança
 
-- **Mudar o jumper com a placa ligada.** Muitas placas só leem a configuração ao ligar; outras podem dar um pulso indesejado na saída. Desligue, mude, ligue.
+- **Mudar o jumper com a placa ligada.** Desligue, mude, ligue.
 - **Perder o jumper.** Uma barra de pinos sem a capinha é uma entrada solta. Guarde o jumper "estacionado" em um pino só, como muitos técnicos fazem: ele fica ali, sem ligar nada, pronto para ser usado.
 - **Ler a DIP ao contrário.** Procure a palavra ON e o número de cada chave. Fotografe a configuração antes de mexer.
 - **Jumpear um dispositivo de segurança.** Fotocélula, fim de curso, termostato, fusível e DR existem para proteger. Um jumper que os anula é para teste, com supervisão, e sai antes de o equipamento voltar ao uso.

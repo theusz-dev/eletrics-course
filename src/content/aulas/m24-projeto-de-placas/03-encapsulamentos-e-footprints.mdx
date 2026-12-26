@@ -20,38 +20,74 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import Encaixes from '../../../lessons/m24/Encaixes.tsx';
 
-Dois resistores de 1 kΩ são eletricamente iguais. Um é um cilindro com duas pernas, o outro é um retângulo de 2 mm. Para a placa, são peças completamente diferentes.
+Dois resistores de 1 kΩ são eletricamente iguais. Um é um cilindro com duas pernas; o outro, um retângulo de 2 mm. Para a placa, são peças completamente diferentes, e escolher o desenho errado faz a peça não caber.
 
-## A ideia: cada peça tem um “pé”
+## A ideia: cada peça tem um "pé"
 
-O <Term id="encapsulamento">encapsulamento</Term> é o corpo físico do componente. O **footprint** é o desenho na placa que recebe esse corpo: ilhas, furos, contorno na serigrafia e a área que nenhuma outra peça pode invadir.
+Pense numa forma de bolo: o bolo é a peça, a forma é o lugar dela na placa. Os dois precisam ter o mesmo tamanho.
 
-Há duas famílias: **THT**, com pernas que atravessam furos, e <Term id="smd">SMD</Term>, soldada sobre ilhas na superfície.
+- O <Term id="encapsulamento">encapsulamento</Term> é o **corpo físico** do componente: o tamanho, o formato e onde saem os terminais.
+- O <Term id="footprint">footprint</Term> é o **desenho na placa** que recebe esse corpo: as <Term id="ilha">ilhas</Term> de cobre, os furos, o contorno na serigrafia e a área que nenhuma outra peça pode invadir.
+
+A analogia para aqui: uma forma de bolo aceita qualquer massa, mas um footprint só serve para um encapsulamento, até no décimo de milímetro.
+
+Há duas famílias:
+
+| Família | Como fica na placa | Exemplo |
+|---|---|---|
+| **THT** (pino passante) | Pernas atravessam furos e são soldadas do outro lado | Resistor de 1/4 W, TO-92, DIP-8 |
+| <Term id="smd">SMD</Term> (montagem em superfície) | Terminais soldados sobre ilhas, sem furo | Resistor 0805, SOIC-8 |
+
+O modelo abaixo mostra um resistor SMD 0805. Troque o **Encapsulamento** para *Terminais (PTH)* e depois para *SMD 0603*. Repare como o mesmo resistor muda de tamanho e de jeito de soldar: o 0603 é menor ainda que o 0805.
 
 <Model3D part="resistor" props={{ package: 'smd-0805' }} />
 
+## O nome dos SMD
+
+O nome de um resistor ou capacitor SMD é o tamanho dele em **centésimos de polegada**, no sistema imperial:
+
+- **0805** = 0,08 × 0,05 polegada ≈ 2,0 × 1,25 mm.
+- **0603** = 0,06 × 0,03 polegada ≈ 1,6 × 0,8 mm.
+
+Existe também um código métrico, em décimos de milímetro, e os números se repetem: o "0603 métrico" tem 0,6 × 0,3 mm, bem menor que o 0603 imperial. Na dúvida, confira as medidas em milímetros na folha de dados.
+
 ## As medidas que importam
 
-| Medida | Onde aparece |
+| Medida | O que é |
 |---|---|
 | Passo | Distância entre centros de pinos vizinhos (2,54 mm, 1,27 mm) |
-| Diâmetro do furo | Perna + cerca de 0,3 mm de folga |
+| Furo | Diâmetro da perna + cerca de 0,3 mm de folga |
 | Ilha | Maior que o furo, para a solda ter onde molhar |
 | Contorno | Espaço que o corpo ocupa |
 
-No KiCad, abra as propriedades do símbolo e escolha o footprint da biblioteca. Antes de aceitar, compare com o **desenho mecânico** da folha de dados, principalmente em relés e bornes, que variam muito de um fabricante para outro.
+No KiCad, abra as propriedades do símbolo e escolha o footprint da biblioteca. Antes de aceitar, compare com o **desenho mecânico** da folha de dados. Relés e bornes são os que mais variam de um fabricante para outro.
 
 ## Explore: ligue a peça ao desenho
 
+Os cinco desenhos abaixo estão na mesma escala, vistos de cima. Para cada peça, escolha o desenho certo. Três pistas resolvem quase tudo:
+
+- **Tem furo?** Furo é THT; sem furo é SMD.
+- **Quantas ilhas?** Dois terminais, três ou oito.
+- **Qual a distância entre elas?** O DIP-8 e o SOIC-8 têm oito ilhas, mas o SOIC tem a metade do passo.
+
 <Encaixes client:visible />
+
+Ao acertar os cinco, repare que o resistor de pernas ocupa muito mais placa que o 0805, e que o SOIC-8 cabe dentro da área do DIP-8.
 
 ## Exemplo resolvido: o furo do resistor
 
-A perna de um resistor de 1/4 W tem cerca de 0,6 mm. Somando 0,3 mm de folga, o furo fica com 0,9 mm; arredonde para 1,0 mm. Com 0,5 mm de anel de cobre de cada lado, a ilha fica com 2,0 mm.
+**Dados:** perna de um resistor de 1/4 W com cerca de 0,6 mm de diâmetro; folga de 0,3 mm; anel de cobre de 0,5 mm em volta do furo.
+
+1. **Furo:** 0,6 mm + 0,3 mm = 0,9 mm. Fábricas trabalham com brocas em passos de 0,1 mm ou mais; arredonde para cima: 1,0 mm.
+2. **Ilha:** o furo mais o anel dos dois lados: 1,0 mm + 2 × 0,5 mm = 2,0 mm.
+
+**Conferência:** a ilha (2,0 mm) é maior que o furo (1,0 mm), e sobram 0,4 mm entre a perna e o furo, 0,2 mm de cada lado. A perna entra sem forçar.
 
 <RealCase title="O borne 0,08 mm diferente">
 
-Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias, a peça ainda entrou forçada. Na versão de seis vias, o erro somado passou de 0,4 mm e o borne não entrou em nenhuma placa do lote. Imprimir em escala 1:1 teria mostrado.
+Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias, a peça ainda entrou forçada. Na versão de seis vias, os 0,08 mm de erro se somaram cinco vezes, chegaram a 0,4 mm, e o borne não entrou em nenhuma placa do lote.
+
+Imprimir a placa em escala 1:1 e pôr a peça em cima do papel teria mostrado o erro.
 
 </RealCase>
 
@@ -59,8 +95,12 @@ Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias,
 
 - **Escolher o footprint pelo nome parecido** sem olhar as medidas.
 - **Trocar a ordem dos pinos:** o TO-92 de um fabricante pode não ter a mesma pinagem de outro.
-- **Confundir 0805 imperial com 0805 métrico**, que é muito menor.
-- **Segurança:** não force uma peça na placa. Terminal dobrado sob tensão mecânica trinca a solda e o corpo.
+- **Confundir o código imperial com o métrico:** o 0603 métrico é bem menor que o 0603 imperial.
+- **Forçar a peça na placa.** Terminal entortado fica sob tensão mecânica e trinca a solda e o corpo com o tempo.
+
+<Callout type="dica" title="O teste do papel">
+Antes de fabricar, imprima a placa em escala 1:1 (confira com uma régua) e encaixe as peças reais sobre o papel. Custa uma folha e pega quase todo erro de footprint.
+</Callout>
 
 ## Exercícios
 
@@ -73,15 +113,15 @@ Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias,
         {
           "text": "O desenho das ilhas e do contorno na placa",
           "correct": true,
-          "feedback": "É o lugar que recebe a peça."
+          "feedback": "Isso. Ilhas, furos e contorno: o lugar que recebe a peça."
         },
         {
           "text": "O corpo do componente",
-          "feedback": "Isso é o encapsulamento."
+          "feedback": "O corpo é o encapsulamento. O footprint é o desenho na placa que o recebe."
         },
         {
           "text": "O símbolo no esquema",
-          "feedback": "O símbolo não tem medidas."
+          "feedback": "O símbolo do esquema só diz as ligações; não tem medidas."
         }
       ]
     },
@@ -91,7 +131,7 @@ Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias,
       "answer": 2.0,
       "tolerance": 0.05,
       "unit": "mm",
-      "explanation": "0,08 polegada × 25,4 ≈ 2,0 mm."
+      "explanation": "O código diz 0,08 polegada de comprimento: 0,08 × 25,4 mm ≈ 2,0 mm."
     },
     {
       "type": "numerica",
@@ -99,13 +139,32 @@ Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias,
       "answer": 1.1,
       "tolerance": 0.05,
       "unit": "mm",
-      "explanation": "0,8 + 0,3 = 1,1 mm."
+      "explanation": "Furo = perna + folga = 0,8 mm + 0,3 mm = 1,1 mm."
+    },
+    {
+      "type": "multipla",
+      "prompt": "Dois desenhos têm oito ilhas em duas fileiras. Um tem furos e passo de 2,54 mm; o outro, sem furos e passo de 1,27 mm. Qual é qual?",
+      "options": [
+        {
+          "text": "O com furos é DIP-8 (THT); o sem furos é SOIC-8 (SMD)",
+          "correct": true,
+          "feedback": "Isso. O SOIC-8 é a versão de superfície do DIP-8, com a metade do passo."
+        },
+        {
+          "text": "Os dois são DIP-8, só mudam de fabricante",
+          "feedback": "Fabricantes não mudam o passo de um DIP. Sem furo, a peça é SMD."
+        },
+        {
+          "text": "O com furos é SOIC-8; o sem furos é DIP-8",
+          "feedback": "Ao contrário: o DIP tem pernas que atravessam a placa, por isso os furos."
+        }
+      ]
     },
     {
       "type": "vf",
       "prompt": "Dois relés de 5 V sempre têm o mesmo footprint.",
       "answer": false,
-      "explanation": "Cada modelo tem sua posição de pinos. Confira o desenho mecânico."
+      "explanation": "A tensão da bobina não diz nada sobre o corpo. Cada modelo tem a sua posição de pinos: confira o desenho mecânico."
     }
   ]}
 />
@@ -116,3 +175,5 @@ Um borne tinha passo de 5,08 mm e o footprint escolhido, 5,00 mm. Com duas vias,
 - THT atravessa a placa; SMD fica na superfície.
 - Confira passo, furo, ilha e contorno na folha de dados.
 - Imprima em 1:1 e ponha as peças por cima.
+
+Na próxima aula, você posiciona as peças e desenha as trilhas: <LinkAula id="m24-projeto-de-placas/04-posicionamento-e-trilhas" />.

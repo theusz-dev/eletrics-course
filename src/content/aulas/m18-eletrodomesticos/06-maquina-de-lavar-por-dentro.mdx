@@ -23,12 +23,8 @@ A máquina de lavar parece o aparelho mais complicado da casa. Ela enche, bate, 
 
 Quem conhece essa sequência descobre metade dos defeitos sem abrir nada, só vendo **em que etapa** a máquina parou.
 
-<Callout type="seguranca-rede">
-  Água e rede elétrica dividem o mesmo gabinete. Tire o plugue da tomada, feche a torneira e deixe o
-  plugue à vista antes de abrir a máquina. A tomada precisa ter terra e DR. Se for mexer na tomada,
-  desligue o disjuntor, sinalize o quadro e confira a ausência de tensão com um instrumento que você
-  acabou de testar. Nunca trabalhe sozinho em rede energizada, e chame um profissional habilitado quando
-  não tiver segurança.
+<Callout type="perigo" title="Neste aparelho">
+  Água e rede elétrica dividem o mesmo gabinete. Tire o plugue da tomada e feche a torneira antes de abrir a máquina. A tomada precisa ter terra e DR.
 </Callout>
 
 ## As peças
@@ -61,7 +57,7 @@ As teclas e o seletor completam as entradas. Algumas máquinas têm também sens
 Do fundo do tanque sobe uma mangueira fina até o pressostato, lá em cima. Quando a água sobe, o ar preso na mangueira é comprimido e empurra uma membrana. A pressão depende só da **altura** da água:
 
 $$
-p = \rho \cdot g \cdot h = 1000 \times 9{,}8 \times 0{,}30 \approx 2{,}9\,\text{kPa}
+p = \rho \cdot g \cdot h = 1{.}000 \times 9{,}8 \times 0{,}30 \approx 2{,}9\,\text{kPa}
 $$
 
 em que $\rho$ é a densidade da água, $g$ é a gravidade e $h$ é a altura, aqui 30 cm. É uma pressão pequena, perto de 3 % da atmosférica. Um furo minúsculo na mangueira deixa o ar escapar, e a placa passa a achar que o tanque está vazio.
@@ -105,7 +101,7 @@ $$
 $$
 
 $$
-a = \omega^2 \cdot r = 78{,}5^2 \times 0{,}20 \approx 1230\,\text{m/s}^2
+a = \omega^2 \cdot r = 78{,}5^2 \times 0{,}20 \approx 1{.}230\,\text{m/s}^2
 $$
 
 São mais de **120 vezes** a gravidade. Uma camiseta molhada de 500 g aperta a parede do cesto como se pesasse 60 kg. Duas consequências práticas:
@@ -158,7 +154,7 @@ Uma máquina nova enche sem parar, e a conta de água dispara. O técnico não a
       { text: "Enche além do nível", correct: true, feedback: "A placa nunca lê \"cheio\" e mantém a válvula aberta até o tempo limite." },
       { text: "Centrifuga cheia de água", feedback: "Ela não passa do enchimento." },
     ] },
-    { type: 'numerica', prompt: "Um cesto de 0,22 m de raio gira com velocidade angular de 100 rad/s. Qual é a aceleração na parede?", answer: 2200, tolerance: 20, unit: "m/s²", explanation: "a = ω²·r = 100² × 0,22 = 2.200 m/s², mais de 220 vezes a gravidade." },
+    { type: 'numerica', prompt: "Um cesto de 0,22 m de raio gira com velocidade angular de 100 rad/s. Qual é a aceleração na parede?", answer: 2200, tolerance: 0.01, unit: "m/s²", explanation: "a = ω²·r = 100² × 0,22 = 2.200 m/s², mais de 220 vezes a gravidade." },
     { type: 'multipla', prompt: "Qual destas é uma entrada da placa, e não uma saída?", options: [
       { text: "A válvula de água", feedback: "A placa liga a válvula. É uma saída." },
       { text: "A bomba de drenagem", feedback: "A placa liga a bomba. É uma saída." },

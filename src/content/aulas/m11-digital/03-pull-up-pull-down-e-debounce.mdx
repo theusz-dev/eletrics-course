@@ -27,15 +27,22 @@ Nesta aula você vai ver os dois problemas acontecendo no simulador e as duas cu
 
 ## A entrada que flutua
 
-Uma entrada de porta CMOS, como a de um 74HC ou de um microcontrolador, funciona como a porta (gate) de um MOSFET (aula <LinkAula id="m09-semicondutores/08-mosfet" />): é uma plaquinha isolada, e quase não passa corrente por ela, menos de 1 µA. Isso é ótimo para não carregar quem a alimenta, mas tem um preço. Se nada estiver ligado à entrada, nada define a tensão dela. Ela fica **<Term id="entrada-flutuante">flutuando</Term>**, e qualquer carga elétrica que chegar, por mais pequena, muda a tensão.
+Uma entrada de porta CMOS, como a de um 74HC ou de um microcontrolador, funciona como a porta (gate) de um MOSFET (aula <LinkAula id="m09-semicondutores/08-mosfet" />). É uma plaquinha isolada, e quase não passa corrente por ela: menos de 1 µA. Isso é ótimo para não carregar quem a alimenta, mas tem um preço.
 
-E sempre chega alguma coisa. Um fio de entrada que corre alguns metros junto de um fio da rede forma com ele um pequeno capacitor, de dezenas de picofarads. Pela fórmula da reatância (aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />), 50 pF em 60 Hz são:
+Se nada estiver ligado à entrada, nada define a tensão dela. Ela fica **<Term id="entrada-flutuante">flutuando</Term>**, e qualquer carga elétrica que chegar, por menor que seja, muda a tensão.
+
+E sempre chega alguma coisa. Um fio de entrada que corre alguns metros junto de um fio da rede forma com ele um pequeno capacitor, de dezenas de picofarads. Quanto ele deixa passar? Pela fórmula da reatância (aula <LinkAula id="m06-corrente-alternada/04-reatancia-e-impedancia" />), 50 pF em 60 Hz são:
 
 $$
-X_C = \frac{1}{2 \pi f C} = \frac{1}{2 \pi \cdot 60 \cdot 50 \times 10^{-12}} \approx 53\ \text{M}\Omega
+\begin{aligned}
+X_C &= \frac{1}{2 \pi f C} = \frac{1}{2 \pi \cdot 60 \cdot 50 \times 10^{-12}} \\
+&\approx 53\ \text{M}\Omega
+\end{aligned}
 $$
 
-É uma resistência enorme, mas a entrada é ainda maior. Os 180 V de pico da rede de 127 V empurram por ali uns 3,4 µA, e isso basta para levar a entrada de um extremo ao outro a cada meio ciclo. Dentro do chip, dois diodos de proteção (os diodos de grampeamento) ligam a entrada ao VCC e ao GND, e seguram a tensão entre uns −0,3 V e 5,3 V. A porta lê essa onda como um sinal digital de 60 Hz.
+É uma oposição enorme, mas a da entrada é ainda maior. Os 180 V de pico da rede de 127 V empurram por ali uns 3,4 µA, e isso basta para levar a entrada de um extremo ao outro a cada meio ciclo.
+
+Dentro do chip, dois diodos de proteção (os diodos de grampeamento) ligam a entrada ao VCC e ao GND, e seguram a tensão entre uns −0,3 V e 5,3 V. A porta lê essa onda como um sinal digital de 60 Hz.
 
 ## Explore: a entrada solta e o pull-up
 
@@ -61,6 +68,13 @@ O resistor que você ligou se chama **<Term id="pull-up">resistor de pull-up</Te
 <Figure caption="Figura 1. Pull-up e pull-down. No pull-up, o resistor vai ao +5 V e o botão ao GND: solto lê 1, apertado lê 0. No pull-down, é o contrário." alt="Dois circuitos lado a lado. À esquerda, o pull-up: do +5 V desce um resistor de 10 kΩ até um ponto que vai para a entrada de uma porta; desse ponto, um botão vai ao GND. Embaixo, a legenda: solto, 5 V (1); apertado, 0 V (0). À direita, o pull-down: do +5 V, um botão desce até o ponto da entrada; desse ponto, um resistor de 10 kΩ vai ao GND. Legenda: solto, 0 V (0); apertado, 5 V (1).">
   <PullUpDown />
 </Figure>
+
+| | Pull-up | Pull-down |
+|---|---|---|
+| Resistor vai ao | VCC | GND |
+| Botão vai ao | GND | VCC |
+| Botão solto lê | 1 | 0 |
+| Botão apertado lê | 0 | 1 |
 
 Com pull-up, o sinal é **ativo em nível baixo**: "apertado" vira 0. Parece ao contrário, mas é a ligação mais usada, por três motivos:
 
@@ -92,7 +106,7 @@ Entradas de chips CMOS que você não usa também flutuam, e uma porta que troca
 
 Resolvida a entrada solta, aparece o segundo problema. As lâminas de um botão são de metal elástico. Quando uma bate na outra, ela quica, como uma bola que cai no chão: o contato fecha, abre, fecha, abre, e só depois de alguns milissegundos fica fechado de vez. Ao soltar, acontece o mesmo, em menor grau. Essa **trepidação** (bounce, ou repique) dura de menos de 1 ms a uns 20 ms, conforme o botão, o desgaste e a força do dedo.
 
-Para uma lâmpada, isso não faz diferença: ela nem chega a piscar. Para um circuito digital, que reage em nanossegundos, cada quique é um aperto. Um contador de apertos conta três, cinco, sete de uma vez.
+A analogia da bola vale para o movimento, não para o tempo: os quiques do contato duram milissegundos e são irregulares. Para uma lâmpada, isso não faz diferença: ela nem chega a piscar. Para um circuito digital, que reage em nanossegundos, cada quique é um aperto. Um contador de apertos conta três, cinco, sete de uma vez.
 
 ## Explore: o contador que conta demais
 
@@ -131,27 +145,40 @@ A maioria dos aparelhos de hoje lê os botões com um microcontrolador e faz o *
 
 **Problema.** Uma botoeira com pull-up está num pino que o programa lê a cada 1 ms. O fabricante do botão garante trepidação menor que 10 ms. Escreva a lógica do debounce e diga quantos milissegundos depois do aperto o programa reage, com uma espera de 30 ms.
 
+**Dados.** Leitura a cada 1 ms; trepidação de até 10 ms; espera de 30 ms; pull-up (solto = 1, apertado = 0).
+
 **Passo 1: guardar o último nível aceito e há quanto tempo o pino está diferente dele.** Se o pino volta ao nível aceito, o contador zera: foi um quique.
 
 **Passo 2: aceitar a troca só depois da espera.** Em C, num programa que roda a cada 1 ms:
 
 ```text
-// Chamada a cada 1 ms. pino: 1 = solto (pull-up), 0 = apertado.
-bool aceito = 1;     // último nível aceito
-int  diferente = 0;  // ms seguidos com o pino diferente de "aceito"
+// Chamada a cada 1 ms.
+// pino: 1 = solto, 0 = apertado.
+// Último nível aceito:
+bool aceito = 1;
+// ms seguidos com o pino diferente:
+int diferente = 0;
 
 bool apertou(bool pino) {
-  if (pino == aceito) { diferente = 0; return false; }
-  if (++diferente < 30) return false;  // ainda pode ser trepidação
+  if (pino == aceito) {
+    diferente = 0;
+    return false;
+  }
+  // Ainda pode ser trepidação:
+  diferente++;
+  if (diferente < 30) return false;
   aceito = pino;
   diferente = 0;
-  return pino == 0;  // só a descida (aperto) conta
+  // Só a descida (aperto) conta:
+  return pino == 0;
 }
 ```
 
 **Passo 3: o atraso.** Durante a trepidação, cada vez que o contato abre, `diferente` volta a zero. Depois do último quique (até 10 ms após o aperto), o pino fica 30 ms parado em 0. O programa reage entre 30 ms e 40 ms depois do dedo: rápido demais para alguém perceber.
 
 **Resposta.** A espera de 30 ms cobre com folga os 10 ms de trepidação, e a resposta fica entre 30 ms e 40 ms. A central do portão do curso faz exatamente isso.
+
+**Conferência.** Pior caso: último quique em 10 ms, mais 30 ms parado = 40 ms. Melhor caso: um contato sem quique, aceito em 30 ms. Os dois cabem dentro de um aperto humano, que dura mais de 50 ms: nenhum aperto se perde.
 
 <RealCase title="As entradas da central do portão">
 
@@ -212,7 +239,7 @@ E o portão que abria sozinho do começo da aula? Uma central sem pull-up naquel
       type: 'numerica',
       prompt: 'Um filtro de debounce usa 22 kΩ e 470 nF. Qual a constante de tempo, em ms?',
       answer: 10.34,
-      tolerance: 0.2,
+      tolerance: 0.019,
       unit: 'ms',
       explanation: 'τ = R · C = 22.000 Ω · 0,000000470 F ≈ 0,0103 s ≈ 10,3 ms.',
     },
@@ -255,3 +282,5 @@ E o portão que abria sozinho do começo da aula? Uma central sem pull-up naquel
 - Resistores de 4,7 kΩ a 10 kΩ seguram bem entradas com fios compridos. Valores altos economizam corrente, mas deixam a entrada sensível.
 - Contatos mecânicos **trepidam** por alguns milissegundos ao fechar e ao abrir, e um circuito digital conta cada quique.
 - O **debounce** por hardware usa um filtro RC (constante de tempo de alguns milissegundos) e uma entrada **Schmitt trigger**. No programa, a troca só é aceita quando o nível fica parado por um tempo, como os 30 ms da central do portão.
+
+Na próxima aula, as portas ganham memória: <LinkAula id="m11-digital/04-flip-flops-contadores-e-memoria">flip-flops, contadores e memória</LinkAula>.

@@ -39,10 +39,12 @@ A bomba que enche a caixa d'água do prédio queimou numa sexta-feira à noite. 
 
 Um motor de indução de 4 polos, ligado em 60 Hz, gira a uns 1.750 rpm: 29,2 voltas por segundo, ou 29,2 Hz. Esse é o "1×" do espectro de vibração. Cada defeito vibra num ritmo ligado a ele, e o espectro (a energia de cada frequência, como no espectrograma da aula 32.6) mostra qual é:
 
-- **Desbalanceamento** (peso a mais de um lado do rotor ou da hélice): sobe a vibração em **1×**.
-- **Desalinhamento** entre o motor e a bomba: sobe a **2×**, e às vezes a 3×.
-- **Folga** na base ou nos parafusos: aparece um **pente** de harmônicos, 1×, 2×, 3×… e até meios (0,5×, 1,5×).
-- **Rolamento gasto:** surgem picos numa frequência própria do rolamento, que não é múltiplo inteiro da rotação (perto de 3,6× para a pista externa de um rolamento comum), com raias dos lados, e um "morro" de energia nas frequências altas.
+| Defeito | O que muda no espectro |
+| --- | --- |
+| **Desbalanceamento** (peso a mais de um lado do rotor ou da hélice) | Sobe a vibração em **1×** |
+| **Desalinhamento** entre o motor e a bomba | Sobe a **2×**, e às vezes a 3× |
+| **Folga** na base ou nos parafusos | Um **pente** de harmônicos: 1×, 2×, 3×… e até meios (0,5×, 1,5×) |
+| **Rolamento gasto** | Picos numa frequência própria do rolamento, que não é múltiplo inteiro da rotação (perto de 3,6× na pista externa de um rolamento comum), e um "morro" de energia nas frequências altas |
 
 São assinaturas típicas e simplificadas; a análise de vibração de verdade tem normas e muitos detalhes. O que importa aqui é que cada defeito muda a **forma** do espectro.
 
@@ -64,7 +66,21 @@ Essa conta toda cabe numa placa de 8 bits (aula 32.1): 64 números por segundo, 
 
 <VibracaoDoMotor client:visible />
 
-Comece com o motor normal e anote a distância. Escolha o desbalanceamento e vá subindo a gravidade até o alarme. Repita com o rolamento gasto, observando em que gravidade cada um passa da atenção. Depois volte ao normal e mude o inversor para 45 Hz. Por fim, marque "treinar em todas as velocidades".
+<Steps>
+  <Step title="O motor bom">
+    Com o motor normal, anote a distância $D$.
+  </Step>
+  <Step title="Dois defeitos">
+    Escolha o desbalanceamento e suba a gravidade até o alarme. Repita com o rolamento gasto. Qual dos
+    dois passa da atenção primeiro?
+  </Step>
+  <Step title="Outra velocidade">
+    Volte ao motor normal e mude o inversor para 45 Hz. O motor está com defeito?
+  </Step>
+  <Step title="Ensine o normal de novo">
+    Marque "Treinar com o motor bom em todas as velocidades" e repita os passos anteriores.
+  </Step>
+</Steps>
 
 **O que você deve ter visto.** Normal, a distância fica perto de 0,6. O desbalanceamento sobe o pico em 1× e chama atenção perto de 35 % de gravidade e alarme perto de 65 %. O rolamento aparece muito antes: com 10 % de gravidade a distância já está perto de 2,7, e com 30 % passa de 8, alarme, porque ele põe energia em faixas onde o motor bom quase não vibra. Com o motor bom a 45 Hz, os picos andam para frequências mais baixas e a distância vai a 4,8: **atenção falsa**, porque o detector nunca viu essa velocidade. Treinado em todas as velocidades, o motor bom a 45 Hz fica em 0,95, e o rolamento gasto continua dando alarme.
 
@@ -99,7 +115,7 @@ Num frigorífico, os exaustores do túnel de congelamento paravam sem aviso duas
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Um motor de 4 polos gira a 1.740 rpm. Qual é a frequência de 1× no espectro, em Hz?", answer: 29, tolerance: 0.1, unit: "Hz", explanation: "1.740 / 60 = 29 voltas por segundo." },
+    { type: 'numerica', prompt: "Um motor de 4 polos gira a 1.740 rpm. Qual é a frequência de 1× no espectro, em Hz?", answer: 29, tolerance: 0.01, unit: "Hz", explanation: "1.740 / 60 = 29 voltas por segundo." },
     { type: 'numerica', prompt: "Uma faixa tem média 0,04 g e desvio 0,01 g. Quantos desvios está uma medição de 0,07 g?", answer: 3, tolerance: 0.01, explanation: "(0,07 − 0,04) / 0,01 = 3 desvios-padrão." },
     { type: 'multipla', prompt: "Qual defeito aparece principalmente em 2× a rotação?", options: [
       { text: "Desalinhamento", correct: true, feedback: "O acoplamento desalinhado força o eixo duas vezes por volta." },

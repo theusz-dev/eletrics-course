@@ -23,41 +23,45 @@ rascunho: false
 import { getPoster } from '../../../three/catalog';
 import EditorTrilhas from '../../../lessons/m24/EditorTrilhas.tsx';
 
-<Callout type="seguranca-rede">
-  Esta aula desenha uma placa cujos contatos de relé podem comutar a rede de 127 V ou 220 V. Desenhar
-  e simular é seguro. Montar e ligar uma placa dessas na rede exige caixa fechada, isolação conferida
-  e, se você não tiver segurança, um eletricista habilitado. Para testar, use uma carga de baixa
-  tensão. Antes de mexer em qualquer instalação: desligue o disjuntor, teste a ausência de tensão com
-  um instrumento que você acabou de testar numa tomada energizada, sinalize o quadro e nunca trabalhe
-  sozinho em rede energizada.
+O esquema diz o que liga com o quê, mas não diz onde cada peça fica nem por onde passa o cobre. Duas placas com o mesmo esquema podem se comportar de formas muito diferentes. Uma funciona na primeira tentativa. A outra esquenta, reinicia o microcontrolador quando o relé desliga ou leva a tensão da carga para perto de onde você põe o dedo. A diferença está no posicionamento e nas <Term id="trilha">trilhas</Term>.
+
+Nesta aula você desenha a placa do **módulo de relé** das aulas anteriores: um sinal de 3,3 V ou 5 V liga um relé de 5 V, que comuta uma carga. As peças são um resistor de base de 1 kΩ, um transistor BC337, o diodo de roda livre na bobina, um LED com o seu resistor e um capacitor de 100 µF na alimentação.
+
+<Callout type="perigo" title="Desenhar é seguro; ligar na rede, não">
+Os contatos de um relé como este podem comutar 127 V ou 220 V, e é por isso que a aula fala de isolação. Desenhar e simular não tem risco. Montar uma placa dessas e ligá-la na rede exige caixa fechada, isolação conferida e, se você não tiver segurança, um eletricista habilitado. Para testar, use sempre uma carga de baixa tensão.
 </Callout>
-
-Um esquema elétrico diz o que liga com o quê, mas não diz onde cada peça fica nem por onde passa o cobre. Duas placas com o mesmo esquema podem se comportar de formas muito diferentes: uma funciona na primeira tentativa, a outra esquenta, reinicia o microcontrolador quando o relé desliga, ou manda a tensão da carga para o lado em que você põe o dedo. A diferença está no posicionamento e nas trilhas.
-
-Nesta aula você projeta o **módulo de relé** que acompanha a trilha: um sinal de 3,3 V ou 5 V de um microcontrolador liga um relé de 5 V, que comuta uma carga. O circuito é o que você viu no módulo de microcontroladores: um resistor de base de 1 kΩ, um transistor BC337, o diodo de roda livre em paralelo com a bobina, um LED com o seu resistor e um capacitor de 100 µF na alimentação.
 
 ## Posicionar antes de ligar
 
 Um bom posicionamento é metade do roteamento. A ordem que costuma dar certo:
 
-1. **O que tem lugar obrigatório.** Furos de fixação, conectores na borda (o parafuso do borne precisa ficar acessível) e o que sai da caixa, como LEDs.
-2. **As peças grandes.** O relé ocupa muito espaço e divide a placa em lados.
-3. **O fluxo do sinal.** Coloque as peças na ordem em que o sinal passa por elas: borne de entrada, resistor, transistor, bobina, contatos, borne de saída. O sinal anda da esquerda para a direita sem voltar.
-4. **As peças que precisam ficar perto.** O diodo de roda livre perto da bobina e o capacitor de desacoplamento perto de onde a alimentação entra ou do componente que puxa corrente.
+<Steps>
+  <Step title="O que tem lugar obrigatório">
+    Furos de fixação, conectores na borda (o parafuso do borne precisa ficar acessível) e o que aparece fora da caixa, como LEDs.
+  </Step>
+  <Step title="As peças grandes">
+    O relé ocupa muito espaço e divide a placa em dois lados: comando e carga.
+  </Step>
+  <Step title="O caminho do sinal">
+    Ponha as peças na ordem em que o sinal passa por elas: borne de entrada, resistor, transistor, bobina, contatos, borne de saída. O sinal anda num sentido só, sem voltar.
+  </Step>
+  <Step title="As peças que precisam ficar perto">
+    O diodo de roda livre junto da bobina. O capacitor junto de onde a alimentação entra ou de quem puxa corrente.
+  </Step>
+</Steps>
 
-Quando o posicionamento está bom, as linhas do "ninho de rato" (as ligações que ainda faltam) quase não se cruzam.
+Enquanto uma ligação não vira trilha, o editor a mostra como uma linha fina reta, o "ninho de rato". Quando o posicionamento está bom, essas linhas quase não se cruzam.
 
 ## Largura pela corrente
 
-Uma trilha é um condutor com resistência, e o calor que ela gera é $P = R \cdot I^2$ (aula <LinkAula id="m14-placas/02-anatomia-da-placa" />). Quanto a trilha esquenta depende dessa potência e de quanto calor ela consegue jogar para o ar. A norma IPC-2221 traz uma curva para trilhas na superfície da placa, que o editor desta aula usa:
+Uma trilha é um fio achatado de cobre. Como todo condutor, tem resistência, e a corrente que passa nela gera calor: $P = R \cdot I^2$ (aula <LinkAula id="m14-placas/02-anatomia-da-placa" />). Repare no $I^2$: dobrar a corrente quadruplica o calor.
 
-$$
-I = 0{,}048 \cdot \Delta T^{0{,}44} \cdot A^{0{,}725}
-$$
+Quanto a trilha esquenta depende desse calor e de quanto ela consegue jogar para o ar. Trilha mais larga tem menos resistência **e** mais área para esfriar. Por isso:
 
-em que $I$ é a corrente em ampères, $\Delta T$ é quantos graus a trilha fica acima do ar e $A$ é a área da seção em mils quadrados (um mil é um milésimo de polegada, 0,0254 mm). O que importa é a relação: **dobrar a largura reduz muito o aquecimento**, e mais corrente pede muito mais largura. Trata-se de uma estimativa conservadora para o projeto, não de uma medição: placa em caixa fechada, ambiente quente ou várias trilhas juntas esquentam mais.
+- **Mais largura reduz muito o aquecimento.**
+- **Mais corrente pede muito mais largura.**
 
-Para cobre de 35 µm (1 onça), com o limite de 20 °C de aquecimento:
+A norma IPC-2221 traz uma curva para estimar isso, e o editor desta aula a usa. Para cobre de 35 µm (o comum, chamado de "1 onça") e um aquecimento máximo de 20 °C acima do ar:
 
 | Corrente | Largura mínima (35 µm) |
 |---|---|
@@ -66,32 +70,59 @@ Para cobre de 35 µm (1 onça), com o limite de 20 °C de aquecimento:
 | 5 A | 1,8 mm |
 | 10 A | 4,7 mm |
 
-As trilhas de sinal, com poucos miliampères, não esquentam: a largura delas é escolhida para a fábrica conseguir produzir e para você poder soldar e consertar (0,3 a 0,5 mm é confortável). Já a trilha do contato do relé precisa ser larga. Com 10 A, o caminho não é alargar sem limite: é usar cobre mais grosso (70 µm, o dobro, baixa a largura necessária para cerca de 2,4 mm) ou não passar 10 A numa placa dessas.
+As trilhas de sinal, com poucos miliampères, não esquentam: a largura delas é escolhida para a fábrica conseguir produzir e para você poder soldar e consertar (0,3 a 0,5 mm é confortável). Já a trilha do contato do relé precisa ser larga. Com 10 A, alargar sem limite não cabe na placa. As saídas são cobre mais grosso (70 µm, o dobro, baixa a largura necessária para cerca de 2,4 mm) ou não passar 10 A por uma placa dessas.
+
+A curva é uma estimativa conservadora, não uma medição. Placa em caixa fechada, ambiente quente ou várias trilhas de potência lado a lado esquentam mais.
+
+<DeepDive title="A fórmula da curva da IPC-2221">
+
+Para trilhas na superfície da placa, a curva é:
+
+$$
+I = 0{,}048 \cdot \Delta T^{0{,}44} \cdot A^{0{,}725}
+$$
+
+- $I$: corrente, em ampères.
+- $\Delta T$: quantos graus a trilha fica acima do ar, em °C.
+- $A$: área da seção da trilha (largura × espessura), em mils quadrados. Um mil é um milésimo de polegada, 0,0254 mm.
+
+Uma trilha de 1 mm × 35 µm tem cerca de 39,4 mil × 1,38 mil ≈ 54 mils quadrados. Isolando $\Delta T$ com 5 A, sai cerca de 53 °C, o valor que aparece no exemplo a seguir.
+
+</DeepDive>
 
 ### Exemplo resolvido: a trilha do comum do relé
 
-A trilha do contato comum (C) no roteamento de referência tem 3 mm de largura e cerca de 25 mm de comprimento, em cobre de 35 µm. Com uma carga de 5 A:
+**Dados:** trilha do contato comum (C) do roteamento de referência, com 3 mm de largura ($w$), 25 mm de comprimento ($L$) e cobre de 35 µm de espessura ($t$). Carga de 5 A. A resistividade do cobre é $\rho = 1{,}72 \times 10^{-8}\,\Omega \cdot \text{m}$.
+
+1. **Resistência da trilha:**
 
 $$
-R = \rho \cdot \frac{L}{w \cdot t} = 1{,}72 \times 10^{-8} \cdot \frac{0{,}025}{0{,}003 \times 35 \times 10^{-6}} \approx 4{,}1\,\text{m}\Omega
+\begin{aligned}
+R &= \rho \cdot \frac{L}{w \cdot t} \\
+  &= 1{,}72 \times 10^{-8} \cdot \frac{0{,}025}{0{,}003 \times 35 \times 10^{-6}} \\
+  &\approx 4{,}1\,\text{m}\Omega
+\end{aligned}
 $$
 
-A potência é $P = R \cdot I^2 = 0{,}0041 \times 25 \approx 0{,}10\,\text{W}$, e a curva da IPC-2221 dá cerca de 9 °C de aquecimento. Com os mesmos 5 A numa trilha de 1 mm, seriam cerca de 53 °C: ela fica quente demais para encostar e, somada ao calor do ambiente, envelhece a placa. Com 10 A nos 3 mm, cerca de 42 °C.
+2. **Calor gerado:** $P = R \cdot I^2 = 0{,}0041\,\Omega \times (5\,\text{A})^2 \approx 0{,}10\,\text{W}$.
+3. **Aquecimento:** pela curva da IPC-2221, cerca de **9 °C** acima do ar. Dentro do limite de 20 °C.
+
+**Conferência:** com os mesmos 5 A numa trilha de 1 mm, seriam cerca de 53 °C. Ela ficaria quente demais para encostar e, somada ao calor do ambiente, envelheceria a placa. Com 10 A nos 3 mm, cerca de 42 °C: também passa do limite. O editor abaixo mostra esses mesmos números.
 
 ## Plano de terra e desacoplamento
 
-O **plano de terra** é uma área de cobre ligada ao GND que cobre quase toda uma face. Ele dá a todas as correntes um caminho curto de volta, reduz o ruído e espalha o calor. No nosso módulo, o plano fica na face de baixo, e as ilhas ligadas ao GND se ligam a ele sem precisar de trilha.
+Três peças do desenho cuidam de que a alimentação fique limpa:
 
-O **capacitor de desacoplamento** guarda um pouco de carga ali perto. Quando o relé liga, a corrente da bobina sobe depressa, e o capacitor cobre a queda momentânea da alimentação. Sem ele, o microcontrolador ligado à mesma fonte pode reiniciar.
-
-O **diodo de roda livre** precisa de um caminho curto até a bobina. Quando o transistor desliga, a bobina tenta manter a corrente e gera um pico de tensão (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />). O diodo dá a essa corrente um laço pequeno para circular: quanto maior o laço, mais ruído a placa irradia.
+- O **plano de terra** é uma área de cobre ligada ao GND que cobre quase toda uma face da placa. Ele dá a todas as correntes um caminho curto de volta, reduz o ruído e espalha o calor. No nosso módulo, o plano fica na face de baixo, e as ilhas de GND se ligam a ele sem precisar de trilha.
+- O capacitor de <Term id="desacoplamento">desacoplamento</Term> guarda um pouco de carga perto de quem consome. Quando o relé liga, a corrente da bobina sobe depressa, e o capacitor cobre a queda momentânea da alimentação. Sem ele, o microcontrolador ligado à mesma fonte pode reiniciar.
+- O **diodo de roda livre** precisa de um caminho curto até a bobina. Quando o transistor desliga, a bobina tenta manter a corrente e gera um pico de tensão (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />). O diodo dá a essa corrente um laço pequeno para circular: quanto maior o laço, mais ruído a placa irradia.
 
 ## Separar o comando da carga
 
-Os contatos do relé podem estar na tensão da rede. O resto da placa, o que você toca e o que liga no microcontrolador, está em baixa tensão. Entre os dois lados, o ar e a superfície da placa são o único isolante:
+Num relé que comuta a rede, os contatos ficam em 127 V ou 220 V. O resto da placa, o que você toca e o que vai ao microcontrolador, fica em baixa tensão. Entre os dois lados, o ar e a superfície da placa são o único isolante. Por isso:
 
-- **Distância:** deixe um espaço largo entre o cobre da carga e o cobre do comando. Neste exercício a regra é de **3 mm**. Em projetos para a rede, a distância mínima sai da norma do produto, conforme a tensão, a poeira e a umidade, e quase sempre se usa bem mais folga.
-- **Fendas:** um rasgo fresado na placa obriga a fuga pela superfície a dar uma volta. É o que separa o pino comum do relé dos pinos da bobina.
+- **Distância:** deixe um espaço largo entre o cobre da carga e o cobre do comando. Neste exercício, a regra é de **3 mm**. Em projetos para a rede, a distância mínima sai da norma do produto, conforme a tensão, a poeira e a umidade, e quase sempre se usa bem mais folga.
+- **Fendas:** com poeira e umidade, uma corrente de fuga pode andar pela superfície da placa. Um rasgo fresado obriga esse caminho a dar a volta. É o que separa o pino comum do relé dos pinos da bobina.
 - **Sem plano de terra** no lado da carga. O plano do comando termina antes.
 - Nada de fios soltos ou trilhas finas passando entre os dois lados.
 
@@ -99,13 +130,25 @@ Os contatos do relé podem estar na tensão da rede. O resto da placa, o que voc
 
 <EditorTrilhas client:visible poster={getPoster('relay-driver-board')} />
 
-Faça nesta ordem:
+No editor, clique numa ilha, faça as curvas e termine em outra ilha da mesma rede. No celular, arraste o desenho para os lados ou use os botões de rotear. Faça nesta ordem:
 
-1. Clique em **Rotear a próxima ligação** algumas vezes, olhando o caminho que o programa escolhe. Ele só passa onde as regras deixam.
-2. Apague tudo e roteie você mesmo. Comece pelos contatos do relé (COM, NA, NF), com 3 mm, e depois o resto.
-3. Ponha a carga em **10 A** e observe as cores. Quais trilhas passam do limite? Troque o cobre para 70 µm. O que mudou?
-4. Desligue o plano de terra. Quantas ligações novas aparecem?
-5. Desenhe uma trilha grossa do comum do relé passando perto da bobina, com 4 mm. O que o verificador diz?
+<Steps>
+  <Step title="Veja o programa rotear">
+    Clique em **Rotear a próxima ligação** algumas vezes e observe o caminho escolhido. Ele só passa onde as regras deixam, e às vezes dá voltas que você não daria.
+  </Step>
+  <Step title="Roteie você mesmo">
+    Clique em **Apagar tudo**. Comece pelos contatos do relé (Comum, NA e NF) com 3 mm de largura e depois ligue o resto com 0,4 ou 0,8 mm. O resumo diz quantas ligações faltam e se há problema de regra.
+  </Step>
+  <Step title="Aumente a corrente">
+    Clique em **Ver o roteamento de referência**, ligue **Mostrar aquecimento** e leve a **Corrente da carga** a 10 A. As trilhas do Comum, do NA e do NF mudam de cor: cada uma esquenta cerca de 42 °C, acima do limite de 20 °C. Troque o cobre para 70 µm: o aquecimento cai para uns 13 °C e os avisos somem.
+  </Step>
+  <Step title="Desligue o plano de terra">
+    Desmarque **Plano de terra embaixo**. Três ligações do GND voltam a faltar: era o plano que as fazia sem trilha.
+  </Step>
+  <Step title="Quebre a isolação de propósito">
+    Com 4 mm, desenhe uma trilha do Comum do relé passando perto da bobina. O verificador avisa que o lado da carga pede 3 mm do lado do comando.
+  </Step>
+</Steps>
 
 <RealCase title="A placa que reiniciava o microcontrolador">
 
@@ -151,7 +194,7 @@ Sem mudar o esquema, mover o diodo para junto da bobina, alargar a alimentação
       prompt:
         'Uma trilha de 1 mm e 5 A esquenta cerca de 53 °C. A trilha de 3 mm, com a mesma corrente, esquenta cerca de quantos graus?',
       answer: 9,
-      tolerance: 1,
+      tolerance: 0.15,
       unit: '°C',
       explanation:
         'Pela curva da IPC-2221 usada no editor, 3 mm com 5 A dá cerca de 9 °C: três vezes mais largura reduz o aquecimento umas seis vezes.',

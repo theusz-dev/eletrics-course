@@ -135,7 +135,9 @@ No carro, quase tudo está em paralelo na bateria: faróis, lanternas, rádio, v
 3. Ligue também L3. Quanto passa no fusível agora? Espere alguns segundos e observe.
 4. Use **Reiniciar**, desligue L1 e ligue só L2 e L3. O fusível aguenta?
 
-Com L1 e L2 acesas, o fusível conduz cerca de 2,15 A: um pouco acima dos 2 A nominais, o que um fusível aguenta indefinidamente. As duas lâmpadas recebem a mesma tensão, quase 12 V. Ligando L3, a corrente sobe para cerca de 3,9 A, quase o dobro do valor do fusível, e ele rompe depois de uns 6 segundos, apagando as três lâmpadas de uma vez. Só com L2 e L3 (cerca de 3,5 A), ele demora mais, uns 10 segundos, mas rompe do mesmo jeito.
+Com L1 e L2 acesas, o fusível conduz cerca de 2,15 A. É um pouco acima dos 2 A nominais, e o fusível aguenta: ele é feito para conduzir um pouco além do valor marcado sem romper. As duas lâmpadas recebem a mesma tensão, quase 12 V, apesar das potências diferentes.
+
+Ligando L3, a corrente sobe para cerca de 3,9 A, quase o dobro do valor do fusível. Ele rompe depois de uns 6 segundos e apaga as três lâmpadas de uma vez. Só com L2 e L3 (cerca de 3,5 A), ele demora mais, uns 10 segundos, mas rompe do mesmo jeito.
 
 <Callout type="nota" title="Por que um fusível retardado">
 Uma lâmpada incandescente fria tem resistência cerca de 14 vezes menor que acesa. No instante em que liga, ela puxa um pico de corrente que dura uma fração de segundo. Num fusível rápido de 2 A, dimensionado bem justo, esse pico aquece o elo a cada vez que a lâmpada acende. Ele normalmente aguenta, mas o aquecimento repetido envelhece o elo, e um dia ele pode romper ao acender a lâmpada, sem nenhum defeito no circuito. Por isso o circuito usa um fusível **retardado**, que tolera picos curtos e rompe quando o excesso de corrente dura. Você vai ver os tipos de fusível na aula <LinkAula id="m04-passivos/06-fusiveis-e-protecao" />.
@@ -148,7 +150,7 @@ Uma lâmpada incandescente fria tem resistência cerca de 14 vezes menor que ace
 | Caminhos para a corrente | Um só | Um por componente (ramos) |
 | Corrente | A mesma em todos | Se divide; a total é a soma |
 | Tensão | Se divide; a soma é a da fonte | A mesma em todos (a da fonte) |
-| Resistência equivalente | $R_1 + R_2 + \dots$ (maior que a maior) | $1/R_\text{eq} = 1/R_1 + 1/R_2 + \dots$ (menor que a menor) |
+| Resistência equivalente | Soma das resistências; maior que a maior | Soma dos inversos; menor que a menor |
 | Um componente abre | Tudo para | Só aquele ramo para |
 | Quem dissipa mais potência | O de maior resistência | O de menor resistência |
 | Onde se usa | Fusível, chave, amperímetro, pilhas da lanterna | Tomadas e lâmpadas da casa, circuitos do carro, voltímetro |

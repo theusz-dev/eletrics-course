@@ -19,39 +19,75 @@ rascunho: false
 
 import PrimeiraEnergizacao from '../../../lessons/m24/PrimeiraEnergizacao.tsx';
 
-A placa está soldada e a fonte, do lado. O impulso é ligar. Trinta segundos de medida antes disso decidem se um erro vira um conserto ou uma peça queimada.
+A placa está soldada e a fonte está do lado. O impulso é ligar. Trinta segundos de medida antes disso decidem se um erro vira um conserto rápido ou uma peça queimada.
 
 ## A ideia: nunca dar à placa mais corrente do que ela precisa
 
-Uma fonte de bancada com **limite de corrente** é um fusível ajustável: se houver um curto, a tensão cai e a corrente para no limite. O módulo pede cerca de 71 mA com o relé ligado, então 100 mA de limite bastam.
+Uma <Term id="fonte-de-bancada">fonte de bancada</Term> com **limite de corrente** funciona como um fusível ajustável que não queima. Você escolhe a tensão e a corrente máxima. Se a placa tentar puxar mais que o limite (num <Term id="curto-circuito">curto</Term>, por exemplo), a fonte baixa a tensão e segura a corrente naquele valor.
+
+A analogia do fusível para num ponto: o fusível abre e desliga tudo; a fonte continua entregando o limite enquanto você não desligar. Por isso, ao ver a fonte em limite, desligue.
+
+Para escolher o limite, use as contas da primeira aula. O módulo pede cerca de 71 mA com o relé ligado. Um limite de 100 mA deixa a placa boa funcionar e não dá corrente para uma trilha fina esquentar.
 
 ## O roteiro
 
-1. **Olhar.** Lupa em todas as juntas: pontes, bolinhas, peça invertida (diodo, LED, capacitor, transistor).
-2. **Medir desligado.** Resistência entre VCC e GND. Um valor perto de zero é curto. Capacitores fazem o valor subir aos poucos.
-3. **Ligar limitado.** Ajuste 5 V e 100 mA antes de conectar. Se a fonte entrar em limite, desligue.
-4. **Testar as funções**, uma por vez, anotando tensões e correntes.
+<Steps>
+  <Step title="Olhe">
+    Com lupa, passe por todas as juntas: pontes, bolinhas, juntas foscas e peças invertidas (diodo, LED, capacitor, transistor).
+  </Step>
+  <Step title="Meça com tudo desligado">
+    Com o <Term id="multimetro">multímetro</Term> em resistência, meça entre VCC e GND. Perto de zero é curto: não ligue. Na placa boa, o valor sobe aos poucos enquanto o capacitor C1 carrega com a corrente do próprio multímetro.
+  </Step>
+  <Step title="Ligue com limite">
+    Ajuste 5 V e 100 mA **antes** de conectar a placa. Ligue sem sinal: a corrente deve ficar perto de zero. Se a fonte entrar em limite, desligue.
+  </Step>
+  <Step title="Teste uma função de cada vez">
+    Aplique o sinal, ouça o relé, veja o LED e anote tensão e corrente. Compare com o esperado.
+  </Step>
+</Steps>
+
+O que esperar em cada passo, na placa boa:
+
+| Passo | Leitura esperada |
+|---|---|
+| Resistência VCC–GND | Sobe e passa de 100 kΩ |
+| Ligado, sem sinal | 5,00 V e praticamente 0 mA |
+| Com sinal | Relé estala, LED acende, cerca de 71 mA |
+
+Se o sinal vier da mesma fonte (um fio de SIN ao VCC, como na oficina), a fonte também alimenta a base e o LED, e a leitura sobe para cerca de 80 mA. Continua abaixo do limite.
 
 ## Explore: quatro placas, algumas com defeito
 
+Escolha uma placa, faça os passos do roteiro na ordem e compare cada leitura com a tabela acima. Quando uma leitura fugir do esperado, escolha qual é o defeito. Faça as quatro placas: uma está boa, as outras têm um defeito cada.
+
 <PrimeiraEnergizacao client:visible />
+
+Repare em duas pistas. Uma resistência que para em 70 Ω é a bobina do relé ligada direto ao terra: alguma coisa no lugar do transistor está conduzindo sem sinal. E uma placa que só entra em limite quando o sinal chega tem o defeito no caminho que o transistor liga, não na alimentação.
 
 ## Exemplo resolvido: onde está o curto?
 
-A resistência entre VCC e GND é 0,4 Ω. Olhe primeiro as peças ligadas entre as duas redes: C1. Se não houver nada visível, injete uma corrente baixa (100 mA) e meça a queda em milivolts em vários pontos do caminho: quanto mais perto do curto, menor a queda entre VCC e GND.
+**Leitura:** 0,4 Ω entre VCC e GND, com a placa desligada.
+
+1. **Liste as peças ligadas entre as duas redes:** no módulo, só C1 liga VCC direto ao GND. Olhe os terminais dele com lupa.
+2. **Se não houver nada visível**, ligue a fonte com limite baixo (100 mA) e meça a tensão entre VCC e GND, em milivolts, em vários pontos da trilha.
+3. **Siga a queda:** a tensão fica menor à medida que você se aproxima do curto. O ponto de menor leitura é onde ele está.
+
+**Conferência:** depois de remover a ponte, meça de novo a resistência. Ela deve subir e passar de 100 kΩ, como na placa boa.
 
 <RealCase title="O curto que a fonte de celular não perdoou">
 
-Uma placa com uma ponte entre alimentação e terra foi ligada direto num carregador de 2 A. A trilha fina esquentou até descolar antes que alguém tirasse o plugue. Com o limite em 100 mA, o mesmo defeito teria aparecido só como uma leitura estranha na fonte.
+Uma placa com uma ponte entre alimentação e terra foi ligada direto num carregador de 2 A. A trilha fina esquentou até descolar antes que alguém tirasse o plugue.
+
+Com o limite em 100 mA, o mesmo defeito teria aparecido só como uma leitura estranha na fonte.
 
 </RealCase>
 
 ## Erros comuns e segurança
 
-- **Ajustar o limite depois de conectar.** Ajuste antes.
-- **Medir resistência com a placa ligada.** A leitura sai errada e o instrumento pode sofrer.
-- **Trocar a peça queimada sem achar a causa.**
-- **Pôr o dedo para “sentir o que esquenta”.** Aproxime sem encostar; componentes em curto queimam a pele.
+- **Ajustar o limite depois de conectar.** Ajuste antes, com a saída desligada.
+- **Medir resistência com a placa ligada.** A leitura sai errada e o multímetro pode ser danificado.
+- **Trocar a peça queimada sem achar a causa.** A peça nova queima do mesmo jeito.
+- **Pôr o dedo para "sentir o que esquenta".** Aproxime a mão sem encostar; peças em curto queimam a pele.
 
 ## Exercícios
 
@@ -74,15 +110,15 @@ Uma placa com uma ponte entre alimentação e terra foi ligada direto num carreg
         {
           "text": "Desligar e procurar o curto",
           "correct": true,
-          "feedback": "O limite segurou o dano; agora ache a causa."
+          "feedback": "Isso. O limite segurou o dano; agora ache a causa com a placa desligada."
         },
         {
           "text": "Aumentar o limite",
-          "feedback": "Só aumenta o estrago."
+          "feedback": "Mais corrente num curto só aquece mais a trilha e a peça defeituosa."
         },
         {
           "text": "Esperar aquecer para achar a peça",
-          "feedback": "É arriscado e pode destruir a placa."
+          "feedback": "Esperar aquecer pode descolar trilhas e queimar peças. Desligue e meça."
         }
       ]
     },
@@ -92,13 +128,13 @@ Uma placa com uma ponte entre alimentação e terra foi ligada direto num carreg
       "answer": 0.355,
       "tolerance": 0.05,
       "unit": "W",
-      "explanation": "5 × 0,071 = 0,355 W."
+      "explanation": "P = V × I = 5 V × 0,071 A ≈ 0,355 W."
     },
     {
       "type": "vf",
       "prompt": "Uma resistência que começa baixa e vai subindo entre VCC e GND é sempre um curto.",
       "answer": false,
-      "explanation": "É o comportamento de um capacitor carregando pela corrente do multímetro."
+      "explanation": "É o comportamento de um capacitor carregando com a corrente do multímetro. Curto é um valor que fica perto de zero."
     }
   ]}
 />
@@ -109,3 +145,5 @@ Uma placa com uma ponte entre alimentação e terra foi ligada direto num carreg
 - O limite de corrente transforma um curto numa leitura.
 - Compare com o esperado: cerca de 71 mA com o relé ligado.
 - Ache a causa antes de trocar peças.
+
+Na oficina, você junta tudo e liga o módulo a um ESP32: <LinkAula id="m24-projeto-de-placas/08-oficina-modulo-de-rele" />.

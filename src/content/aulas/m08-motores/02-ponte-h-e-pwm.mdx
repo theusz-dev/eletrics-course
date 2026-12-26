@@ -21,7 +21,7 @@ rascunho: false
 import HBridgeStates from '../../../lessons/m08/figures/HBridgeStates.astro';
 import PwmDuty from '../../../lessons/m08/figures/PwmDuty.astro';
 
-Um carrinho de controle remoto anda para a frente, para trás, devagar ou rápido, e tudo isso com um motor de corrente contínua e um par de fios. Ninguém troca fio nenhum de lugar enquanto o carrinho anda, e o motor não ganha uma bateria nova para correr mais. Quem faz o serviço é um circuito de quatro chaves, a **ponte H**, comandado por um sinal que liga e desliga milhares de vezes por segundo, o **PWM**. São as duas ferramentas que controlam praticamente todo motor CC moderno.
+Um carrinho de controle remoto anda para a frente, para trás, devagar ou rápido, e tudo isso com um motor de corrente contínua e um par de fios. Ninguém troca fio de lugar enquanto o carrinho anda, e ninguém troca a bateria para ele correr mais. Quem faz o serviço são duas ideias: um circuito de quatro chaves, a **ponte H**, que escolhe o sentido, e um sinal que liga e desliga o motor milhares de vezes por segundo, o **PWM**, que escolhe a velocidade. Juntas, elas controlam quase todo motor CC moderno.
 
 ## Inverter sem trocar os fios
 
@@ -47,11 +47,13 @@ A solução são quatro chaves. Cada terminal do motor ganha duas: uma que o lig
 
 ### O freio que vem do próprio motor
 
-Por que ligar os dois terminais do motor juntos faz ele frear? Porque um motor girando é um gerador: ele produz a força contraeletromotriz. Com os terminais em curto, essa tensão faz circular uma corrente pela bobina, e a força nessa corrente é **contra** o giro. A energia do movimento vira calor no enrolamento, e o motor para em muito menos tempo do que solto. É o <Term id="freio-dinamico">freio dinâmico</Term>, o mesmo princípio que segura um carrinho de controle remoto parado numa ladeira.
+Por que ligar os dois terminais do motor juntos faz ele frear? Porque um motor girando é um gerador: ele produz a força contraeletromotriz. Com os terminais em curto, essa tensão faz circular uma corrente pela bobina, e a força nessa corrente é **contra** o giro. A energia do movimento vira calor no enrolamento, e o motor para muito mais depressa do que solto. É o <Term id="freio-dinamico">freio dinâmico</Term>.
+
+Ele só freia enquanto há giro: quanto mais devagar, menor a tensão gerada e mais fraco o freio. Por isso um carrinho de controle remoto com freio dinâmico desce uma ladeira devagar, mas não fica totalmente parado nela.
 
 ### O curto proibido
 
-Fechar as duas chaves do mesmo lado liga o positivo direto ao negativo, sem nada no meio. Com uma bateria de carro ou uma bateria de lítio, a corrente chega a centenas de ampères em milissegundos: fios derretem, a bateria esquenta e pode pegar fogo. Numa ponte com transistores, eles queimam antes de qualquer fusível agir. Esse defeito tem nome em inglês, *shoot-through*, e todo circuito de ponte H é desenhado para que ele nunca aconteça.
+Fechar as duas chaves do mesmo lado (S1 e S2, ou S3 e S4) liga o positivo direto ao negativo, sem nada no meio. Com uma bateria de carro ou uma bateria de lítio, a corrente chega a centenas de ampères em milissegundos: fios derretem, a bateria esquenta e pode pegar fogo. Numa ponte com transistores, eles queimam antes de qualquer fusível agir. Esse defeito tem nome em inglês, *shoot-through*, e todo circuito de ponte H é desenhado para que ele nunca aconteça.
 
 ## Explore: a ponte H com quatro chaves
 
@@ -65,21 +67,21 @@ A simulação monta a ponte H com quatro chaves de verdade, um motor CC pequeno 
 4. Com tudo aberto, feche S3 e S2. O que mudou?
 5. Por último, feche S1 e S2 ao mesmo tempo e leia a mensagem do simulador. Depois aperte **Reiniciar** para trocar o fusível.
 
-Com S1 e S4, o motor gira a uns 5.580 rpm e puxa só 0,08 A. Solto, em 0,3 s ele perde só uns 3 % da rotação, porque o atrito é pequeno. Com S2 e S4, ele cai para menos de um quarto da rotação em 0,3 s, com um pico de quase 3 A de corrente de freio. Com S3 e S2, a rotação fica negativa: o motor inverteu. E S1 com S2 rompe o fusível em menos de um milissegundo, com mais de 170 A.
+**O que você deve ver:** com S1 e S4, o motor gira a uns 5.580 rpm e puxa só 0,08 A. Solto, em 0,3 s ele perde só uns 3 % da rotação, porque o atrito é pequeno. Com S2 e S4, ele cai para menos de um quarto da rotação em 0,3 s, com um pico de quase 3 A de corrente de freio. Com S3 e S2, a rotação fica negativa: o motor inverteu. E S1 com S2 rompe o fusível em menos de um milissegundo, com mais de 170 A.
 
 ## As chaves de verdade
 
 Ninguém vira chaves à mão para guiar um robô. Numa ponte H real, as quatro chaves são **transistores**, em geral MOSFETs (aula <LinkAula id="m09-semicondutores/08-mosfet" />), ou então relés, quando o motor só precisa ligar, desligar e inverter. Isso traz três cuidados:
 
 - **Tempo morto.** Um transistor não desliga instantaneamente. Se o circuito desliga S1 e liga S2 no mesmo instante, por alguns microssegundos os dois conduzem juntos, e é o curto proibido em miniatura. O <Term id="tempo-morto">tempo morto</Term> é uma pequena espera, de fração de microssegundo a alguns microssegundos, entre desligar uma chave e ligar a outra do mesmo lado.
-- **Diodos.** Cada transistor tem um diodo em paralelo (no MOSFET, ele já vem de fábrica, dentro do componente). Quando uma chave abre, a indutância do motor quer manter a corrente; o diodo dá caminho a ela, em vez de deixar a tensão subir até queimar o transistor. É a mesma ideia do diodo de roda livre da bobina do relé (aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />).
+- **Diodos.** Cada transistor tem um diodo em paralelo (no MOSFET, ele já vem de fábrica, dentro do componente). Quando uma chave abre, a <Term id="indutancia">indutância</Term> do motor quer manter a corrente; o diodo dá caminho a ela, em vez de deixar a tensão subir até queimar o transistor. É a mesma ideia do diodo de roda livre da bobina do relé (aula <LinkAula id="m09-semicondutores/06-transistor-como-chave" />).
 - **Comando.** As chaves de cima ficam do lado do positivo. Quando são MOSFETs de canal N, como costuma ser, o gate precisa de uma tensão acima da do próprio motor para o transistor conduzir bem. Por isso as pontes costumam vir prontas, num circuito integrado com toda essa lógica dentro.
 
 Nos módulos para Arduino, você encontra pontes H integradas como o L298N (mais antigo, com transistores bipolares, que perde perto de 2 V, típico, entre a fonte e o motor), o TB6612FNG e o DRV8833 (com MOSFETs, que perdem bem menos). Eles têm duas entradas por motor, em geral chamadas IN1 e IN2: uma em nível alto e a outra em nível baixo escolhe o sentido; as duas iguais freiam ou soltam o motor, conforme o chip. A tabela de cada um está na folha de dados do fabricante.
 
-## Velocidade sem desperdício: o PWM
+## PWM: velocidade sem desperdício
 
-A rotação do motor CC acompanha a tensão. O jeito mais óbvio de baixar a tensão é pôr um resistor em série, mas a conta mostra o problema. Para um motor que, a 6 V, puxa 0,25 A, ligado em 12 V, o resistor teria que segurar os outros 6 V: $R = 6 / 0{,}25 = 24\,\Omega$, dissipando $P = 6 \times 0{,}25 = 1{,}5\,\text{W}$, tanto quanto o próprio motor recebe. Metade da energia vira calor no resistor.
+A rotação do motor CC acompanha a tensão. O jeito mais direto de baixar a tensão é pôr um resistor em série, mas a conta mostra o problema. Para um motor que, a 6 V, puxa 0,25 A, ligado em 12 V, o resistor teria que segurar os outros 6 V: $R = 6 / 0{,}25 = 24\,\Omega$, dissipando $P = 6 \times 0{,}25 = 1{,}5\,\text{W}$, tanto quanto o próprio motor recebe. Metade da energia vira calor no resistor.
 
 O <Term id="pwm">PWM</Term> (modulação por largura de pulso) faz diferente. Uma chave liga e desliga o motor muito depressa, sempre na tensão cheia ou em zero. A fração de cada período em que ela fica ligada é o <Term id="ciclo-de-trabalho">ciclo de trabalho</Term>, $D$, de 0 a 100 %. A tensão média que o motor recebe é:
 
@@ -88,6 +90,10 @@ V_\text{média} = D \cdot V
 $$
 
 com $V$ a tensão da fonte. Com 12 V e $D = 50\,\%$, a média é 6 V; com 25 %, 3 V.
+
+<Callout type="dica" title="Uma analogia, e onde ela para">
+É como acender e apagar uma lâmpada tão depressa que o olho só vê a média: ligada metade do tempo, parece acesa pela metade. No motor, quem faz a média é o próprio motor, pela inércia e pela indutância. A analogia para aí: a chave nunca fica "meio ligada"; ela está sempre toda ligada ou toda desligada.
+</Callout>
 
 <Figure
   caption="Figura 2. PWM em 12 V com ciclos de trabalho de 25 %, 50 % e 75 %. O período é o mesmo nos três; muda só a fração dele em que a chave fica ligada. A linha tracejada é a média, que é o que o motor acompanha."
@@ -117,27 +123,44 @@ A simulação usa uma placa parecida com a da aula <LinkAula id="m09-semiconduto
 3. No multímetro, meça a tensão no motor em CC, que é a média. Ela fica perto de 6 V?
 4. Gire o potenciômetro até o fim (100 %) e depois para 25 %. Como a rotação acompanha?
 
-Com 50 %, o motor gira a uns 2.200 rpm, e a tensão média fica perto de 5,6 V. É um pouco menos que os 6 V da conta, porque nos intervalos desligados a corrente passa pelo diodo, que deixa o terminal do motor uns 0,7 V abaixo do positivo: é por isso que VM vai um pouco abaixo de zero. Com 100 %, o motor vai a uns 4.770 rpm; com 25 %, a pouco menos de 1.000 rpm. A rotação acompanha a tensão média, quase em proporção.
+**O que você deve ver:** com 50 %, o motor gira a uns 2.200 rpm, e a tensão média fica perto de 5,6 V. É um pouco menos que os 6 V da conta. Nos intervalos desligados, a corrente do motor passa pelo diodo, e o terminal de baixo do motor sobe uns 0,7 V acima do positivo: a tensão no motor fica em −0,7 V, e não em zero, e isso puxa a média para baixo. Com 100 %, o motor vai a uns 4.770 rpm; com 25 %, a pouco menos de 1.000 rpm. A rotação acompanha a tensão média, quase em proporção.
 
-### Exemplo resolvido: o PWM do carrinho
+## Exemplo resolvido: o PWM do carrinho
 
-Um carrinho tem bateria de 12 V e gera PWM de 4 kHz com ciclo de trabalho de 40 %. Quanto dura cada período, quanto tempo a chave fica ligada e qual a tensão média?
+**Dados:** bateria de 12 V, PWM de 4 kHz, ciclo de trabalho de 40 %. Quanto dura cada período, quanto tempo a chave fica ligada e qual é a tensão média?
 
-O período é o inverso da frequência:
-
-$$
-T = \frac{1}{f} = \frac{1}{4.000\,\text{Hz}} = 0{,}000\,25\,\text{s} = 0{,}25\,\text{ms}
-$$
-
-A chave fica ligada 40 % disso: $0{,}4 \times 0{,}25 = 0{,}1\,\text{ms}$, e desligada os outros 0,15 ms. A tensão média é:
+<Steps>
+  <Step title="O período é o inverso da frequência">
 
 $$
-V_\text{média} = D \cdot V = 0{,}4 \times 12\,\text{V} = 4{,}8\,\text{V}
+\begin{aligned}
+T &= \frac{1}{f} = \frac{1}{4.000\,\text{Hz}} \\
+&= 0{,}000\,25\,\text{s} = 0{,}25\,\text{ms}
+\end{aligned}
 $$
 
-Se esse motor, sem carga, gira a 4.770 rpm com 12 V, a 4,8 V ele vai girar perto de $4.770 \times 0{,}4 \approx 1.900\,\text{rpm}$, um pouco menos por causa da queda no diodo e na resistência do enrolamento.
+  </Step>
+  <Step title="Tempo ligado e tempo desligado">
+    A chave fica ligada 40 % do período: $0{,}4 \times 0{,}25\,\text{ms} = 0{,}1\,\text{ms}$. Desligada, os outros 0,15 ms.
+  </Step>
+  <Step title="A tensão média">
 
-Para controlar sentido e velocidade juntos, junta-se as duas ideias: a ponte H escolhe o par de chaves do sentido, e o PWM liga e desliga uma delas. É exatamente o que um módulo de motor faz quando você manda IN1 em nível alto e um PWM na entrada de habilitação.
+$$
+\begin{aligned}
+V_\text{média} &= D \cdot V = 0{,}4 \times 12\,\text{V} \\
+&= 4{,}8\,\text{V}
+\end{aligned}
+$$
+
+  </Step>
+  <Step title="Confira: a rotação esperada">
+    O motor da simulação, com a ventoinha, gira a 4.770 rpm com 100 %. A conta proporcional dá, com 40 %, $4.770 \times 0{,}4 \approx 1.900\,\text{rpm}$. Ponha o potenciômetro em 0,40 na simulação: o motor firma em uns 1.720 rpm, um pouco menos, pelos mesmos motivos de antes (a queda no diodo e na resistência do enrolamento).
+  </Step>
+</Steps>
+
+## Ponte H e PWM juntos
+
+Para controlar sentido e velocidade ao mesmo tempo, juntam-se as duas ideias: a ponte H escolhe o par de chaves do sentido, e o PWM liga e desliga uma delas. É exatamente o que um módulo de motor faz quando você manda IN1 em nível alto e um PWM na entrada de habilitação.
 
 <RealCase title="O vidro elétrico com dois relés">
 

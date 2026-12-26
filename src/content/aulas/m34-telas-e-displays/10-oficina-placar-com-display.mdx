@@ -73,6 +73,8 @@ Na bancada, os defeitos de display se separam em três grupos: alimentação (a 
 
 <PlacarComDefeito client:visible />
 
+Escolha um placar, leia o sintoma e peça as verificações uma de cada vez, na ordem que você seguiria na bancada. Quando tiver um palpite, escolha o defeito na lista e clique em **Conferir**. Tente resolver cada um com duas ou três verificações: comece pela que separa alimentação, ligações e programa, e só depois vá ao detalhe. Compare cada resultado com a tabela de medidas acima.
+
 ## Exemplo resolvido: a corrente do placar
 
 Quanto o placar puxa do USB, no pior caso? A placa consome uns 50 mA, a luz de fundo do LCD uns 20 mA e o controlador do LCD uns 2 mA, valores típicos.
@@ -102,9 +104,9 @@ Na primeira partida, o placar montado na protoboard funcionava bem até um time 
 
 <Quiz
   questions={[
-    { type: 'numerica', prompt: "Com 5 V, LED de 2 V, transistor de 0,2 V e resistor de 220 Ω, qual a corrente de pico do segmento, em mA?", answer: 12.7, tolerance: 0.2, unit: "mA", explanation: "(5 − 2 − 0,2) / 220 = 0,0127 A." },
+    { type: 'numerica', prompt: "Com 5 V, LED de 2 V, transistor de 0,2 V e resistor de 220 Ω, qual a corrente de pico do segmento, em mA?", answer: 12.7, tolerance: 0.02, unit: "mA", explanation: "(5 − 2 − 0,2) / 220 = 0,0127 A." },
     { type: 'numerica', prompt: "A varredura troca de dígito a cada 2,5 ms com 4 dígitos. Quantas vezes por segundo cada dígito acende?", answer: 100, tolerance: 0, explanation: "Uma volta completa leva 4 × 2,5 = 10 ms: 100 voltas por segundo." },
-    { type: 'multipla', prompt: "O LCD acende a luz de fundo e mostra uma fileira de blocos escuros, gire o contraste como girar. O que conferir primeiro?", options: [
+    { type: 'multipla', prompt: "O LCD acende a luz de fundo e mostra uma fileira de blocos escuros, por mais que você gire o contraste. O que conferir primeiro?", options: [
       { text: "O endereço I²C do programa e os fios SDA e SCL", correct: true, feedback: "Os blocos indicam LCD ligado mas nunca iniciado." },
       { text: "Os resistores dos segmentos do display de LED", feedback: "O display de LED não tem relação com o LCD." },
       { text: "A tensão da rede", feedback: "O placar é todo em 5 V pelo USB." },

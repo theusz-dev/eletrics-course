@@ -9,6 +9,7 @@ import Figure from '../../../components/Figure.astro';
 
 <Figure
   wide
+  scroll
   alt="Corte de uma pilha alcalina AA deitada. Por fora, a carcaça de aço, que termina à direita no terminal positivo, o pequeno ressalto. Encostada na carcaça, por dentro, uma camada escura de dióxido de manganês. Depois, um separador fino e, no centro, o zinco em pó misturado ao eletrólito. Um pino de latão atravessa o zinco pelo meio e vai até a tampa do lado esquerdo, que é o terminal negativo, isolada da carcaça por uma vedação de plástico."
   caption="Uma pilha alcalina AA por dentro. A reação química entre o zinco do centro e o dióxido de manganês da parede empurra elétrons para o terminal negativo. A tensão de cerca de 1,5 V vem desses dois materiais, não do tamanho: AAA, AA, C e D têm a mesma tensão e guardam quantidades diferentes de energia."
 >
@@ -132,7 +133,9 @@ import Figure from '../../../components/Figure.astro';
 </Figure>
 
 <style>
+  /* Keeps the labels readable on phones: the figure scrolls sideways. */
   .fig-pilha {
+    min-width: 34rem;
     color: var(--fg);
   }
 

@@ -31,13 +31,17 @@ Uma <Term id="maquina-de-estados">máquina de estados</Term> descreve um equipam
 - **Transição:** a mudança de um estado para outro, provocada por um evento. "Apagada, recebeu um toque: vai para acesa."
 - **Ação:** o que o equipamento faz na transição ou enquanto está num estado: ligar a luz, começar a contar.
 
-O segredo é que o equipamento está sempre em **um** estado, e só um. E só os eventos previstos para aquele estado mudam alguma coisa. Um toque na luz apagada acende; o mesmo toque na luz fixa apaga.
+<Callout type="dica" title="A regra de ouro">
+O equipamento está sempre em **um** estado, e só um. E só os eventos previstos para aquele estado mudam alguma coisa: um toque na luz apagada acende; o mesmo toque na luz fixa apaga.
+</Callout>
 
 ### O diagrama de estados
 
-A forma mais clara de mostrar uma máquina de estados é um desenho: cada estado é uma caixa, cada transição é uma seta com o evento escrito em cima e, depois de uma barra, a ação. Veja a minuteria de uma escada (a luz que acende por um tempo e apaga sozinha), com uma função a mais: segurar o botão por 2 s deixa a luz acesa direto, para quando alguém vai fazer uma mudança.
+A forma mais clara de mostrar uma máquina de estados é um desenho. Cada estado é uma caixa. Cada transição é uma seta com o evento escrito em cima e, depois de uma barra, a ação.
 
-<Figure caption="Figura 1. Diagrama de estados da minuteria. A placa liga no estado APAGADA. Um toque acende a luz e começa a contagem; um toque com a luz acesa recomeça a contagem; o fim do tempo apaga. Segurar o botão por 2 s leva ao estado FIXA, e um toque volta para APAGADA." alt="Três estados em caixas arredondadas: APAGADA à esquerda, ACESA à direita e FIXA embaixo. Uma seta tracejada, ligar a placa, entra em APAGADA. De APAGADA para ACESA, a seta toque, barra, começa a contar o tempo. De ACESA para APAGADA, a seta tempo esgotado. Em ACESA, uma seta que volta para ela mesma: toque, barra, recomeça. De APAGADA e de ACESA para FIXA, setas segurar 2 s. De FIXA para APAGADA, a seta toque.">
+Veja a minuteria de uma escada (a luz que acende por um tempo e apaga sozinha), com uma função a mais: segurar o botão por 2 s deixa a luz acesa direto, para quando alguém vai fazer uma mudança.
+
+<Figure caption="Figura 1. A minuteria liga em APAGADA. Toque acende e conta; toque com a luz acesa recomeça; fim do tempo apaga. Segurar 2 s leva a FIXA, e um toque volta a APAGADA." alt="Três estados em caixas arredondadas: APAGADA à esquerda, ACESA à direita e FIXA embaixo. Uma seta tracejada, ligar a placa, entra em APAGADA. De APAGADA para ACESA, a seta toque, barra, começa a contar o tempo. De ACESA para APAGADA, a seta tempo esgotado. Em ACESA, uma seta que volta para ela mesma: toque, barra, recomeça. De APAGADA e de ACESA para FIXA, setas segurar 2 s. De FIXA para APAGADA, a seta toque.">
   <DiagramaMinuteria />
 </Figure>
 
@@ -103,13 +107,21 @@ void loop() {
 }
 ```
 
-Repare no que **não** está aí: nenhum `delay(10000)`. Se o programa ficasse parado 10 s esperando, não veria um novo toque nesse tempo, e a contagem não recomeçaria. Em vez disso, ele anota a hora em que a luz acendeu e, a cada volta do `loop()`, compara com o relógio. Cada volta dura microssegundos, e o programa está sempre pronto para o próximo evento. Esse é o jeito de um microcontrolador fazer várias coisas "ao mesmo tempo".
+Repare no que **não** está aí: nenhum `delay(10000)`. Se o programa ficasse parado 10 s esperando, não veria um novo toque nesse tempo, e a contagem não recomeçaria.
 
-A função `toqueNoBotao()` esconde uma máquina de estados pequena: o **debounce**. O contato de um botão trepida por alguns milissegundos quando muda, e o pino lê uma rajada de 0 e 1. O programa só aceita um nível novo depois de ele ficar parado uns 30 ms, e só conta um toque na mudança, não enquanto o botão está apertado. A aula <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" /> mostra a trepidação no osciloscópio.
+Em vez disso, ele anota a hora em que a luz acendeu e, a cada volta do `loop()`, compara com o relógio. Cada volta dura microssegundos, e o programa está sempre pronto para o próximo evento. Esse é o jeito de um microcontrolador fazer várias coisas "ao mesmo tempo".
+
+A função `toqueNoBotao()` esconde uma máquina de estados pequena: o <Term id="debounce">debounce</Term>. O contato de um botão trepida por alguns milissegundos quando muda, e o pino lê uma rajada de 0 e 1. O programa só aceita um nível novo depois de ele ficar parado uns 30 ms. E só conta um toque na mudança, não enquanto o botão está apertado. A aula <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" /> mostra a trepidação no osciloscópio.
 
 ## Explore: a minuteria
 
-Na simulação, um microcontrolador roda a máquina de estados da Figura 1. O botão da escada vai a um pino com pull-up, um trimpot numa entrada analógica ajusta o tempo de 5 a 60 s, e a saída acende um LED branco no lugar da lâmpada. Aperte o play (▶) e clique no microcontrolador para ver o estado (`estado`), o tempo que falta (`restante`) e a última transição (`transicao`).
+Na simulação, um microcontrolador roda a máquina de estados da Figura 1:
+
+- o botão da escada vai a um pino com pull-up;
+- um trimpot numa entrada analógica ajusta o tempo, de 5 a 60 s;
+- a saída acende um LED branco no lugar da lâmpada.
+
+Aperte o play (▶) e clique no microcontrolador para ver o estado (`estado`), o tempo que falta (`restante`) e a última transição (`transicao`).
 
 <Simulation circuit="m12/minuteria" />
 
@@ -119,13 +131,21 @@ Na simulação, um microcontrolador roda a máquina de estados da Figura 1. O bo
 4. Dê um toque no estado FIXA.
 5. Gire o trimpot até o fim e repita o primeiro teste.
 
-Com o trimpot no começo, o tempo é de 10 s. O toque conta quando você **solta** o botão: é assim que a máquina distingue um toque de um "segurar". Um toque com a luz acesa leva o tempo restante de volta a 10 s. Segurando 2 s, a transição vai para FIXA ainda com o botão apertado, e soltar não muda mais nada: a luz fica acesa sem contar. O toque seguinte apaga. Com o trimpot no fim, o tempo passa para 60 s.
+**O que você deve ter visto:**
+
+- Com o trimpot no começo, a luz fica acesa **10 s**. O toque conta quando você **solta** o botão: é assim que a máquina distingue um toque de um "segurar".
+- Um toque com a luz acesa leva o tempo restante de volta a 10 s.
+- Segurando 2 s, a máquina vai para FIXA ainda com o botão apertado. Soltar não muda mais nada: a luz fica acesa sem contar.
+- Em FIXA, o toque seguinte apaga.
+- Com o trimpot no fim, o tempo passa para **60 s**.
 
 Compare com o temporizador analógico da aula <LinkAula id="m04-passivos/04-circuito-rc" />, em que um capacitor descarregando fazia a contagem. O resultado é parecido, mas a versão com microcontrolador ganha funções novas (o modo fixo, por exemplo) só mudando o programa.
 
 ## Explore: a central do portão por dentro
 
-A central do portão é uma máquina de estados maior. A figura interativa abaixo roda o programa da central genérica do curso, o mesmo da aula <LinkAula id="m16-portao/03-a-central-por-dentro" />, ligado a um portão simulado. O diagrama mostra os estados e destaca o atual, e a seta da última transição acende quando ela acontece. Embaixo, você vê as entradas que o programa lê a cada passo (fins de curso, botoeira, fotocélula, corrente do motor) e as saídas que ele comanda (relés e TRIAC).
+A central do portão é uma máquina de estados maior. A figura interativa abaixo roda o programa da central genérica do curso, o mesmo da aula <LinkAula id="m16-portao/03-a-central-por-dentro" />, ligado a um portão simulado.
+
+O diagrama destaca o estado atual, e a seta da última transição acende quando ela acontece. Embaixo ficam as entradas que o programa lê a cada passo (<Term id="fim-de-curso">fins de curso</Term>, <Term id="botoeira">botoeira</Term>, <Term id="fotocelula">fotocélula</Term>, corrente do motor) e as saídas que ele comanda (relés e TRIAC).
 
 <MaquinaDeEstados client:visible />
 
@@ -137,13 +157,24 @@ Faça estes testes e acompanhe o diagrama:
 4. Aperte o controle durante a abertura. E depois aperte de novo.
 5. Desligue o fechamento automático, abra o portão e aperte o controle duas vezes seguidas.
 
-O caminho normal é FECHADO → ABRINDO → ABERTO → FECHANDO → FECHADO. Quem tira a central de ABRINDO é o **fim de curso de abertura**; quem tira de ABERTO, com o fechamento automático, é o **fim da pausa**. A fotocélula interrompida em FECHANDO leva de volta a ABRINDO: o portão nunca fecha sobre um carro. Um comando durante a abertura leva a PARADO, e o comando seguinte segue no sentido oposto ao último movimento, isto é, fecha. É a lógica "abre, para, fecha" que muitas centrais usam, e que confunde quem não sabe que ela existe.
+**O que você deve ter visto:**
 
-A abertura leva uns 16 s, e a pausa do fechamento automático começa em 10 s. Há também um estado para quando algo dá errado: se o motor ficar ligado 40 s sem chegar a um fim de curso, a central vai para ERRO e desliga o motor, em vez de insistir com um ímã que caiu ou um reed quebrado. Para ver isso, escolha no menu **Situação** o portão com o destravamento manual aberto: o motor gira em falso, o portão não anda, e 40 s depois a central desiste.
+- O caminho normal é FECHADO → ABRINDO → ABERTO → FECHANDO → FECHADO. A abertura leva uns 16 s.
+- Quem tira a central de ABRINDO é o **fim de curso de abertura**. Quem tira de ABERTO, com o fechamento automático, é o **fim da pausa** (10 s, no começo).
+- A fotocélula interrompida em FECHANDO leva de volta a ABRINDO: o portão nunca fecha sobre um carro.
+- Um comando durante a abertura leva a PARADO. O comando seguinte vai no sentido oposto ao último movimento, isto é, fecha. É a lógica "abre, para, fecha" de muitas centrais, que confunde quem não sabe que ela existe.
+
+Há também um estado para quando algo dá errado. Se o motor ficar ligado 40 s sem chegar a um fim de curso, a central vai para ERRO e desliga o motor, em vez de insistir com um ímã que caiu ou um reed quebrado. Para ver isso, escolha no menu **Situação** o portão com o destravamento manual aberto: o motor gira em falso, o portão não anda, e 40 s depois a central desiste.
 
 ## Exemplo resolvido: o alarme da porta
 
-Você vai projetar a máquina de estados de um alarme simples: um sensor na porta (reed e ímã, como em <LinkAula id="m05-magnetismo/05-sensores-magneticos" />), uma sirene e um teclado que aceita a senha. Requisitos: ao armar, o morador tem 30 s para sair; com o alarme armado, se a porta abrir, ele tem 20 s para digitar a senha antes de a sirene tocar; a senha certa desarma em qualquer estado.
+Você vai projetar a máquina de estados de um alarme simples: um sensor na porta (reed e ímã, como em <LinkAula id="m05-magnetismo/05-sensores-magneticos" />), uma sirene e um teclado que aceita a senha.
+
+**Requisitos:**
+
+- ao armar, o morador tem 30 s para sair;
+- com o alarme armado, se a porta abrir, ele tem 20 s para digitar a senha antes de a sirene tocar;
+- a senha certa desarma em qualquer estado.
 
 **Passo 1: os estados.** DESARMADO, SAINDO (contagem de 30 s), ARMADO, ENTRANDO (contagem de 20 s) e DISPARADO (sirene tocando).
 
@@ -162,11 +193,19 @@ Você vai projetar a máquina de estados de um alarme simples: um sensor na port
 | ENTRANDO | tempo esgotado | DISPARADO | liga a sirene |
 | DISPARADO | senha certa | DESARMADO | desliga a sirene |
 
-**Passo 4: os casos que faltam.** E se a porta abrir em SAINDO? É o próprio morador saindo: nada muda. E se ficar aberta quando a contagem de saída acabar? Um alarme bem feito avisa ("porta aberta, não armou") em vez de disparar na cara do dono: é mais uma linha na tabela, e talvez um estado a mais. E a sirene tocando para sempre? Muitas cidades limitam o tempo de sirene, e é comum o alarme voltar a ARMADO depois de alguns minutos. Escrever a tabela é o que faz essas perguntas aparecerem antes de a placa estar pronta.
+**Passo 4: os casos que faltam.** É aqui que a tabela mostra o seu valor:
+
+- **A porta abre em SAINDO?** É o próprio morador saindo: nada muda.
+- **A porta continua aberta quando a contagem de saída acaba?** Um alarme bem feito avisa ("porta aberta, não armou") em vez de disparar na cara do dono. É mais uma linha na tabela, e talvez um estado a mais.
+- **A sirene toca para sempre?** Muitas cidades limitam o tempo de sirene, e é comum o alarme voltar a ARMADO depois de alguns minutos.
+
+**Conferência:** percorra a tabela com uma história (arma, sai, volta, digita a senha) e veja se cada passo cai numa linha. Escrever a tabela faz essas perguntas aparecerem antes de a placa estar pronta.
 
 <RealCase title="O portão que &quot;não obedece&quot;">
 
-Um morador reclama que o portão "às vezes não fecha quando aperta o controle". O técnico que conhece a máquina de estados da central pergunta: o portão estava parado no meio do caminho? Ele parou porque alguém apertou o controle durante a abertura (estado PARADO); o comando seguinte segue o sentido oposto ao último movimento, e o último foi abrir, então ele fecha. Se o último fosse fechar, ele abriria. Não é defeito, é a tabela de transições.
+Um morador reclama que o portão "às vezes não fecha quando aperta o controle". O técnico que conhece a máquina de estados da central pergunta: o portão estava parado no meio do caminho?
+
+Se estava, ele parou porque alguém apertou o controle durante um movimento (estado PARADO). O comando seguinte vai no sentido oposto ao último movimento: se o último foi abrir, ele fecha; se foi fechar, ele **abre**. Para quem não conhece a regra, parece que o portão "desobedeceu". Não é defeito, é a tabela de transições.
 
 Outro caso: "o portão abre sozinho quando começa a fechar". Na máquina de estados, só três eventos levam de FECHANDO para ABRINDO: um comando, a fotocélula interrompida e um obstáculo (corrente do motor acima do limite). Sabendo disso, o diagnóstico é olhar o LED da fotocélula na placa e o ajuste de força, em vez de trocar a central. A aula <LinkAula id="m16-portao/09-diagnostico-do-portao" /> usa essa lógica em vários defeitos.
 
@@ -302,4 +341,4 @@ Outro caso: "o portão abre sozinho quando começa a fechar". Na máquina de est
 - A central do portão é uma máquina de estados: FECHADO, ABRINDO, ABERTO, FECHANDO, PARADO e ERRO. A fotocélula em FECHANDO reverte; um comando em ABRINDO para; o tempo máximo leva a ERRO.
 - Conhecer a máquina de estados de um equipamento ajuda a separar defeito de comportamento normal.
 
-Na próxima aula, você vai ver de onde vêm as entradas: os [sensores](../03-sensores/) de temperatura, luz, presença, distância e corrente.
+Na próxima aula, você vai ver de onde vêm as entradas: os <LinkAula id="m12-microcontroladores/03-sensores">sensores</LinkAula> de temperatura, luz, presença, distância e corrente.

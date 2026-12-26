@@ -38,6 +38,14 @@ Na maior parte do planeta, o cinturão interno começa bem acima das órbitas ba
 
 **Latch-up.** Todo chip CMOS tem, sem querer, uma estrutura PNPN entre a alimentação e o terra: um <Term id="tiristor">tiristor</Term> parasita. Uma partícula pode disparar esse tiristor, e ele passa a conduzir direto da alimentação para o terra, sem desligar sozinho. A corrente sobe de miliampères para centenas de miliampères, o chip esquenta e, se ninguém cortar a energia, queima. É o <Term id="latch-up">latch-up</Term> (SEL, *single event latch-up*).
 
+Em resumo:
+
+| Estrago | O que faz | Defesa principal |
+| --- | --- | --- |
+| Dose total | Desgasta os transistores aos poucos | Blindagem, peças tolerantes |
+| Inversão de bit | Vira um bit: 0 por 1 ou 1 por 0 | EDAC, TMR, varredura, watchdog |
+| Latch-up | Curto interno que pode queimar o chip | Limitador de corrente |
+
 ## Defesas
 
 Contra a inversão de bit, a ideia é sempre a mesma: guardar a informação com redundância e corrigir antes que os erros se acumulem.
@@ -53,15 +61,22 @@ Contra a inversão de bit, a ideia é sempre a mesma: guardar a informação com
 
 Comece sem proteção. Depois escolha EDAC sem varredura, EDAC com varredura a cada hora e a cada minuto. Por fim, TMR sem varredura e com varredura a cada hora. Repare também na linha do tempo: onde caem as inversões.
 
-**O que você deve ter visto.** As inversões se concentram nas seis passagens pela anomalia. Sem proteção, 159 inversões estragam 118 das 256 palavras: quase metade da memória, e varrer não adianta, porque não há o que corrigir. Com EDAC sem varredura, sobram 32 palavras perdidas: a maioria tinha um bit errado e foi corrigida, mas em 32 caiu um segundo antes da leitura. Varrendo a cada hora, ficam 6, quase todas de passagens pela anomalia; a cada minuto, nenhuma. O TMR usa o triplo de memória e por isso leva quase o triplo de inversões (449), mas só perde um bit quando a mesma posição vira em duas cópias: 7 sem varredura e nenhum com varredura a cada hora.
+**O que você deve ter visto.** As inversões se concentram nas seis passagens pela anomalia.
+
+- **Sem proteção:** 159 inversões estragam 118 das 256 palavras, quase metade da memória. Varrer não adianta, porque não há o que corrigir.
+- **EDAC sem varredura:** sobram 32 palavras perdidas. A maioria tinha um bit errado e foi corrigida, mas em 32 caiu um segundo erro antes da leitura.
+- **EDAC com varredura:** a cada hora, ficam 6, quase todas de passagens pela anomalia; a cada minuto, nenhuma.
+- **TMR:** usa o triplo de memória e por isso leva quase o triplo de inversões (449). Mas só perde um bit quando a mesma posição vira em duas cópias: 7 palavras sem varredura e nenhuma com varredura a cada hora.
 
 ## Exemplo resolvido: o custo do EDAC
 
-Uma memória de 32 bits por palavra, com EDAC de Hamming que corrige um bit e detecta dois.
+Dados: uma memória de 32 bits por palavra, com EDAC de Hamming que corrige um bit e detecta dois.
 
 **1. Os bits de verificação.** São 7 por palavra: $32 + 7 = 39$ bits guardados para 32 úteis.
 
-**2. O custo.** $7/32 \approx 22$ % de memória a mais. O TMR custa 200 %: três cópias.
+**2. O custo.** $7/32 \approx 0{,}22$, ou 22 % de memória a mais. O TMR custa 200 % a mais: três cópias em vez de uma.
+
+**Conferência.** $32 \cdot 1{,}22 \approx 39$ bits, os mesmos do passo 1.
 
 **3. A escolha.** Para a memória de dados, EDAC com varredura frequente; para a lógica de controle de uma FPGA, onde não há código de Hamming possível, TMR.
 
@@ -92,7 +107,7 @@ A equipe do começo da aula cruzou os horários dos reinícios com a posição d
       { text: "Porque o sol bate mais forte sobre o oceano", feedback: "A radiação da anomalia vem das partículas presas no cinturão, não da luz do sol." },
       { text: "Porque há usinas nucleares no litoral", feedback: "A anomalia é um fenômeno do campo magnético do planeta." },
     ] },
-    { type: 'numerica', prompt: "Uma memória guarda palavras de 64 bits com 8 bits de verificação. Quantos por cento de memória a mais isso custa?", answer: 12.5, tolerance: 0.1, unit: "%", explanation: "8 ÷ 64 = 0,125 = 12,5 %." },
+    { type: 'numerica', prompt: "Uma memória guarda palavras de 64 bits com 8 bits de verificação. Quantos por cento de memória a mais isso custa?", answer: 12.5, tolerance: 0.02, unit: "%", explanation: "8 ÷ 64 = 0,125 = 12,5 %." },
     { type: 'multipla', prompt: "Um chip entrou em latch-up. O que resolve?", options: [
       { text: "Cortar a alimentação dele e religar", correct: true, feedback: "O tiristor parasita só desliga sem corrente." },
       { text: "Reiniciar o programa pelo watchdog", feedback: "O reinício do programa não corta a corrente do tiristor parasita." },

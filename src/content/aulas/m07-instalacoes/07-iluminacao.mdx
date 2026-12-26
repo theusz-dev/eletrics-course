@@ -128,9 +128,11 @@ A lâmpada incandescente precisava de dezenas de watts para brilhar, e uma corre
 Faça a conta do caso 3. Na rede de 127 V e 60 Hz, a reatância de 1 nF e a corrente que ela deixa passar são:
 
 $$
-X_C = \frac{1}{2\pi f C} = \frac{1}{2\pi \times 60 \times 10^{-9}} \approx 2{,}65\,\text{M}\Omega
-\qquad
-I = \frac{127}{2{,}65 \times 10^{6}} \approx 48\,\mu\text{A}
+\begin{aligned}
+X_C &= \frac{1}{2\pi f C} = \frac{1}{2\pi \times 60 \times 10^{-9}} \\[4pt]
+&\approx 2{,}65\,\text{M}\Omega \\[4pt]
+I &= \frac{V}{X_C} = \frac{127\,\text{V}}{2{,}65 \times 10^{6}\,\Omega} \approx 48\,\mu\text{A}
+\end{aligned}
 $$
 
 A lâmpada acesa puxa uns 71 mA. Os 48 µA são menos de um milésimo disso: não acendem a lâmpada, mas enchem o capacitor do driver aos poucos, e ele pisca.
@@ -194,24 +196,26 @@ O LDR desta simulação tem 20 kΩ com 10 lx, uma luz de fim de crepúsculo. Com
 
 Os relés fotoelétricos de verdade têm mais dois cuidados que esta simulação não mostra: uma **diferença** entre a luz de acender e a de apagar, para não ficarem ligando e desligando no crepúsculo, e um **atraso** de alguns segundos, para o farol de um carro passando não apagar a luz da rua.
 
-## Exemplo resolvido: quanto economiza trocar as lâmpadas por LED
+## Exemplo resolvido: a economia do LED
 
 Uma casa tem 10 lâmpadas incandescentes de 60 W, acesas em média 4 horas por dia. Quanto ela economiza por mês trocando todas por lâmpadas LED de 9 W, com a mesma luz? Use a tarifa de exemplo da aula <LinkAula id="m01-eletricidade-do-zero/05-potencia-e-energia" />, R\$ 0,90 por kWh.
 
 **Energia das incandescentes no mês.** Potência total, vezes horas por dia, vezes 30 dias:
 
 $$
-E = 10 \times 0{,}060\,\text{kW} \times 4\,\text{h} \times 30 = 72\,\text{kWh}
-\qquad
-72 \times 0{,}90 = \text{R\$}\ 64{,}80
+\begin{aligned}
+E &= 10 \times 0{,}060\,\text{kW} \times 4\,\text{h} \times 30 = 72\,\text{kWh} \\
+\text{custo} &= 72 \times 0{,}90 = \text{R\$}\ 64{,}80
+\end{aligned}
 $$
 
 **Energia das lâmpadas LED no mês:**
 
 $$
-E = 10 \times 0{,}009\,\text{kW} \times 4\,\text{h} \times 30 = 10{,}8\,\text{kWh}
-\qquad
-10{,}8 \times 0{,}90 = \text{R\$}\ 9{,}72
+\begin{aligned}
+E &= 10 \times 0{,}009\,\text{kW} \times 4\,\text{h} \times 30 = 10{,}8\,\text{kWh} \\
+\text{custo} &= 10{,}8 \times 0{,}90 = \text{R\$}\ 9{,}72
+\end{aligned}
 $$
 
 **Economia:** 61,2 kWh por mês, ou R\$ 55,08 por mês, perto de R\$ 661 por ano. Cada lâmpada trocada economiza R\$ 5,51 por mês: em poucos meses ela se paga (confira o preço na loja). E como a LED dura umas quinze vezes mais, você também compra menos lâmpadas.

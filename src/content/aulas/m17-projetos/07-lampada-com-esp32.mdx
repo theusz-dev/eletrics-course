@@ -56,7 +56,7 @@ O circuito tem duas metades, que só se encontram dentro da fonte (isoladas) e d
 1. Aperte o play e use o botão "App" e o interruptor. Os dois comandam a mesma lâmpada?
 2. Com a lâmpada acesa, quanta corrente sai do pino? Por que o pino não liga a bobina direto?
 
-O aplicativo e o interruptor invertem a mesma lâmpada, cada um por um caminho. O pino fornece só uns 2,4 mA, e a bobina pede uns 72 mA: mais do que o pino aguenta. O transistor do módulo faz essa ponte, como na aula <LinkAula id="m12-microcontroladores/04-atuadores" />.
+**O que você deve ver:** o aplicativo e o interruptor invertem a mesma lâmpada, cada um por um caminho. O pino fornece só uns 2,4 mA, e a bobina pede uns 72 mA, muito mais do que o pino aguenta. O transistor do módulo faz essa ponte, como na aula <LinkAula id="m12-microcontroladores/04-atuadores" />.
 
 ## Montar: fio por fio
 
@@ -66,11 +66,19 @@ O aplicativo e o interruptor invertem a mesma lâmpada, cada um por um caminho. 
 2. O que acontece se a fonte for ligada na saída do relé, em vez de na fase de antes dele?
 3. Por que o interruptor da parede não pode continuar em série com a fase?
 
-Ligada depois do relé, a fonte só recebe energia com a lâmpada acesa: quando o relé abre, a placa desliga e nunca mais consegue fechá-lo. O interruptor em série com a fase tem o mesmo defeito: desligado, ele corta a placa junto. Por isso ele vira um **sensor**, ligado ao GPIO 4, e a fonte fica sempre ligada antes de tudo.
+**Respostas:** ligada depois do relé, a fonte só recebe energia com a lâmpada acesa. Quando o relé abre, a placa desliga e nunca mais consegue fechá-lo. O interruptor em série com a fase tem o mesmo defeito: desligado, ele corta a placa junto. Por isso ele vira um **sensor**, ligado ao GPIO 4, e a fonte fica sempre ligada antes de tudo.
 
 ## O programa
 
-O programa abaixo é para a IDE do Arduino com o pacote da ESP32. Ele cria uma página simples no endereço da placa, com um botão; inverte a lâmpada a cada mudança do interruptor; e apaga a luz sozinha depois de 10 minutos acesa.
+O programa abaixo é para a IDE do Arduino com o pacote da ESP32. Ele faz três coisas:
+
+- cria uma página simples no endereço da placa, com um botão;
+- inverte a lâmpada a cada mudança do interruptor;
+- apaga a luz sozinha depois de 10 minutos acesa.
+
+<Callout type="dica" title="Confira como o seu módulo aciona">
+Muitos módulos relé acionam com o pino em nível **baixo** (LOW), não alto. Teste na bancada: se a lâmpada acende quando o programa diz "apagada", troque `HIGH : LOW` por `LOW : HIGH` na função `mudar()`. Alguns módulos de 5 V também não acionam com os 3,3 V da ESP32; prefira os que dizem aceitar 3,3 V na entrada.
+</Callout>
 
 ```text
 #include <WiFi.h>
@@ -129,13 +137,21 @@ A página é aberta pelo endereço IP da placa, no mesmo Wi-Fi. Para comandar de
 
 ## Exemplo resolvido: o relé aguenta a lâmpada?
 
-A luz da varanda tem duas lâmpadas LED de 12 W em 127 V:
+**Dados:** a luz da varanda tem duas lâmpadas LED de 12 W em 127 V. O contato do relé é de 10 A em 250 V.
 
-$$
-I = \frac{2 \times 12\ \text{W}}{127\ \text{V}} \approx 0{,}19\ \text{A}
-$$
+<Steps>
+  <Step title="Calcule a corrente das lâmpadas">
+    $I = 2 \times 12\ \text{W} / 127\ \text{V} \approx 0{,}19\ \text{A}$. Contra 10 A do contato, sobra muito.
+  </Step>
+  <Step title="Considere o pico de ligação">
+    Lâmpadas LED têm um capacitor na fonte interna. Quando o contato fecha, ele puxa um **pico de corrente** de dezenas de ampères por alguns microssegundos. Com muitas lâmpadas LED num relé pequeno, esse pico pode soldar o contato.
+  </Step>
+  <Step title="Aplique a regra prática">
+    Para lâmpadas LED, use até uns **20 % a 30 % da corrente do contato**: 2 A a 3 A num relé de 10 A, ou uns 250 W a 380 W em 127 V.
+  </Step>
+</Steps>
 
-O contato é de 10 A: sobra muito. Mas lâmpadas LED têm um capacitor na fonte interna, que puxa um **pico de corrente** de dezenas de ampères por alguns microssegundos quando o contato fecha. Com muitas lâmpadas LED num relé pequeno, esse pico pode soldar o contato. A regra prática para lâmpadas LED: use até uns **20 % a 30 % da corrente do contato** (2 A a 3 A num relé de 10 A, uns 250 W a 380 W em 127 V). Duas lâmpadas de 12 W estão muito abaixo disso.
+**Conferência:** 24 W de lâmpadas estão muito abaixo de 250 W. O relé aguenta com folga.
 
 <RealCase title="A placa que reiniciava quando a luz acendia">
 
@@ -229,4 +245,4 @@ A montagem funcionava na bancada, mas na varanda a ESP32 reiniciava às vezes, b
 - O programa inverte a lâmpada **a cada mudança** do interruptor e usa **millis()** para o temporizador.
 - Teste **na bancada** antes, e ligue na rede com o **disjuntor desligado**.
 
-Com esta aula, você fechou o curso de projetos. Volte às trilhas na página inicial para escolher o próximo passo, ou monte o seu próprio projeto juntando as peças que você aprendeu.
+Com esta aula, você fechou o módulo de projetos. Volte às trilhas na página inicial para escolher o próximo passo, ou monte o seu próprio projeto juntando as peças que você aprendeu.

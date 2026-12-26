@@ -22,7 +22,9 @@ A lâmpada com o desenho de uma bateria acende no painel com o carro andando. Mu
 
 ## A ideia: um gerador com eletroímã
 
-O <Term id="alternador">alternador</Term> é puxado pela correia do motor. Dentro dele há um ímã girando dentro de bobinas paradas, e cada vez que o campo passa por uma bobina, induz tensão nela (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />). A diferença para um ímã comum é que este é um **eletroímã**: o <Term id="rotor">rotor</Term> é uma bobina dentro de garras de aço, alimentada por dois anéis e duas <Term id="escova">escovas</Term>. Mudando a corrente do rotor, muda-se a força do campo.
+O <Term id="alternador">alternador</Term> é girado pela correia do motor. Dentro dele, um ímã gira no meio de bobinas paradas. Cada vez que o campo passa por uma bobina, induz tensão nela (aula <LinkAula id="m05-magnetismo/03-inducao-eletromagnetica" />).
+
+Esse ímã não é permanente: é um **eletroímã**. O <Term id="rotor">rotor</Term> é uma bobina dentro de garras de aço, alimentada por dois anéis e duas <Term id="escova">escovas</Term>. Mudando a corrente do rotor, muda a força do campo, e com ela a tensão gerada.
 
 <Model3D
   part="alternator"
@@ -79,7 +81,13 @@ O circuito tem alternador, lâmpada de carga, bateria e consumidores. Mexa na ro
 4. Teste **regulador travado no máximo**. O que acontece com a tensão?
 5. Teste a **correia patinando** em marcha lenta e depois a 2.500 rpm. Por que o defeito pode sumir na estrada?
 
-Carregando, a bateria fica perto de **14,1 V** e a lâmpada apagada. Com tudo ligado, o alternador entrega uns 34 A e a tensão se mantém. Com as escovas gastas, o rotor fica sem campo: a lâmpada acende e a bateria passa a fornecer cerca de 27 A sozinha. Com o regulador travado, a tensão passa de 16 V, o que ferve a bateria e queima lâmpadas e módulos.
+O que você deve ter visto:
+
+1. A lâmpada fica acesa: não há geração.
+2. A bateria fica perto de **14,1 V**, a lâmpada apaga e, com tudo ligado, o alternador entrega uns 34 A sem a tensão cair.
+3. O rotor fica sem campo: a lâmpada acende e a bateria passa a fornecer cerca de **27 A** sozinha. O exemplo resolvido abaixo calcula quanto tempo ela dura.
+4. A tensão passa de **16 V**, o que ferve a bateria e queima lâmpadas e módulos.
+5. Em marcha lenta a lâmpada acende e não há carga. A 2.500 rpm, mesmo patinando, o rotor gira rápido o bastante para carregar: na estrada o defeito some, e volta no trânsito.
 
 ## Explore: a ondulação no osciloscópio
 
@@ -91,25 +99,31 @@ Um multímetro em CC mostra quase a mesma coisa com um diodo ruim: a média cont
 
 Com os diodos bons, a ondulação é de poucos centésimos de volt. Com um diodo aberto ou em curto, ela fica várias vezes maior, e falta um "morro" no desenho. No simulador, o multímetro em CA passa de cerca de 0,01 V para cerca de 0,1 V com o diodo aberto.
 
-## Exemplo resolvido
+## Exemplo resolvido: quanto tempo até o carro parar
 
-Com as escovas gastas e tudo ligado, a simulação mostra a bateria fornecendo 27 A. A bateria é de 60 Ah. Se só metade pode ser usada antes de o motor não pegar mais:
+**Dados:** escovas gastas e tudo ligado; a bateria, de 60 Ah, fornece 27 A sozinha. Só metade da carga (30 Ah) pode ser usada antes de o motor não pegar mais.
+
+**1. Tempo:**
 
 $$
 t = \frac{30\,\text{Ah}}{27\,\text{A}} \approx 1{,}1\,\text{h}
 $$
 
-Pouco mais de uma hora de estrada com tudo ligado. Desligar o que não é essencial aumenta esse tempo, mas o carro precisa de oficina.
+**2. Conferência:** 27 A durante 1,1 h dão 29,7 Ah, perto dos 30 Ah. Pouco mais de uma hora de estrada com tudo ligado. Desligar o que não é essencial aumenta esse tempo, mas o carro precisa de oficina.
 
 ## Na prática
 
 <RealCase title="O roteiro de 5 minutos do sistema de carga">
 
-1. **Motor desligado:** meça a bateria. Perto de 12,6 V, carregada.
-2. **Chave ligada, motor parado:** a lâmpada de carga acende. Se não acende, verifique lâmpada e fiação, porque o alternador pode depender dela para começar.
-3. **Motor ligado, sem consumidores:** a tensão sobe para 13,8 V a 14,4 V (ou o que o manual disser).
-4. **Ligue faróis e desembaçador:** a tensão não deve desabar.
-5. **Multímetro em CA na bateria:** décimos de volt de ondulação indicam diodo ou estator com defeito.
+<Steps>
+  <Step title="Motor desligado: meça a bateria">Perto de 12,6 V, ela está carregada.</Step>
+  <Step title="Chave ligada, motor parado: olhe a lâmpada">
+    A lâmpada de carga deve acender. Se não acende, verifique lâmpada e fiação, porque o alternador pode depender dela para começar a gerar.
+  </Step>
+  <Step title="Motor ligado, sem consumidores">A tensão sobe para 13,8 V a 14,4 V (ou o que o manual disser).</Step>
+  <Step title="Ligue faróis e desembaçador">A tensão não deve desabar.</Step>
+  <Step title="Multímetro em CA na bateria">Décimos de volt de ondulação indicam diodo ou estator com defeito.</Step>
+</Steps>
 
 Antes de condenar o alternador, olhe a **correia** (frouxa, ressecada, brilhante), o cabo do B+ e a massa do motor.
 
@@ -148,7 +162,7 @@ Em muitos carros recentes, a central comanda o regulador: a tensão sobe e desce
       type: 'numerica',
       prompt: 'O alternador gira a 6.000 rpm e o rotor tem 6 pares de polos. Qual é a frequência de cada fase, em hertz?',
       answer: 600,
-      tolerance: 1,
+      tolerance: 0.01,
       unit: 'Hz',
       explanation: 'f = 6.000 × 6 / 60 = 600 Hz.',
     },
@@ -203,4 +217,4 @@ Em muitos carros recentes, a central comanda o regulador: a tensão sobe e desce
 - Sem carga: veja correia, cabos, escovas. Tensão alta demais: regulador.
 - Diodo ruim aparece na **ondulação**, não na tensão média.
 
-Depois desta aula, a oficina do fim do módulo junta tudo num carro que amanhece sem bateria.
+Na próxima aula, as cargas que o alternador alimenta: <LinkAula id="m22-automotiva/04-iluminacao-e-acessorios" />. A oficina do fim do módulo, <LinkAula id="m22-automotiva/09-oficina-carro-sem-bateria" />, junta bateria, alternador e consumo num carro que amanhece sem bateria.

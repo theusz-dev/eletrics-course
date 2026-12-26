@@ -40,7 +40,8 @@ export default function RendimentoDoWafer() {
           Quantos chips bons saem de um wafer
         </h3>
         <p className="lw__lead">
-          Cada ponto vermelho é uma partícula ou um defeito. O chip que ele acerta vai para o lixo.
+          Cada ponto laranja é uma partícula ou um defeito. Chip azul funciona; chip vermelho-escuro
+          foi atingido e vai para o lixo.
         </p>
       </div>
       <div className="lw__body">

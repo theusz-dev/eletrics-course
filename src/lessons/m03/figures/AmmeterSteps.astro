@@ -11,9 +11,9 @@ const panels = [
 ] as const;
 ---
 
-<svg viewBox="0 0 690 230" width="690" height="230" class="fig" aria-hidden="true">
-  {panels.map((p, i) => (
-    <g transform={`translate(${10 + i * 228} 0)`}>
+<div class="panels">
+  {panels.map((p) => (
+    <svg viewBox="-10 0 230 215" width="230" height="215" class="fig" aria-hidden="true">
       <text x="105" y="22" class="title">
         {p.title}
       </text>
@@ -59,11 +59,32 @@ const panels = [
       <text x="105" y="200" class="sub">
         {p.sub}
       </text>
-    </g>
+    </svg>
   ))}
-</svg>
+</div>
 
 <style>
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    justify-items: center;
+    width: 100%;
+  }
+  .panels > svg {
+    width: 100%;
+    height: auto;
+  }
+  /* Phones: one panel per row, so the labels keep a readable size. */
+  @media (max-width: 34rem) {
+    .panels {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.25rem;
+    }
+    .panels > svg {
+      max-width: 14rem;
+    }
+  }
   .fig {
     font-family: var(--font-sans);
     fill: none;

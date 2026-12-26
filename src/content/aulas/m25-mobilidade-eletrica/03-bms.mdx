@@ -42,12 +42,12 @@ Numa placa de BMS de bicicleta você encontra:
 
 - **um conector de balanceamento**, com um fio para cada grupo e um para o negativo (11 fios numa 10S);
 - **um chip de medição**, que lê a tensão de cada grupo várias vezes por segundo;
-- **MOSFETs de potência** em fila, às vezes oito ou mais em paralelo para dividir a corrente. São as "chaves" que abrem a bateria. Reveja a <LinkAula id="m09-semicondutores/08-mosfet">aula de MOSFET</LinkAula>;
+- **<Term id="mosfet">MOSFETs</Term> de potência** em fila, às vezes oito ou mais em paralelo para dividir a corrente. São as "chaves" que abrem a bateria. Reveja a <LinkAula id="m09-semicondutores/08-mosfet">aula de MOSFET</LinkAula>;
 - **um resistor de medição** (<Term id="shunt">shunt</Term>), uma barrinha de poucos miliohms por onde passa toda a corrente: a queda de tensão nele diz a corrente;
 - **resistores de balanceamento**, um por grupo, que esquentam um pouco no fim da carga;
 - **fios grossos** de saída e, em muitos modelos, Bluetooth para um aplicativo que mostra as tensões.
 
-Quase sempre os MOSFETs ficam no **negativo** da bateria. Por isso, quando o BMS corta, o positivo continua com tensão em relação à carcaça, mas o negativo de saída fica "solto". Um multímetro entre os terminais de saída lê zero, ou uma tensão estranha, enquanto as células estão cheias.
+Quase sempre os MOSFETs ficam no **negativo** da bateria. Quando o BMS corta, o negativo de saída fica "solto", desligado das células. O positivo continua ligado a elas. Resultado: um multímetro entre os terminais de saída lê zero, ou uma tensão estranha, mesmo com as células cheias. Isso não quer dizer que a bateria está sem carga.
 
 ## Porta comum e portas separadas
 
@@ -70,17 +70,24 @@ Com portas separadas, a carga só funciona pelo conector de carga. Quem liga o c
 3. Baixe a potência de novo. A bicicleta "volta"? Quanto marca a bateria em repouso?
 4. Clique **Recomeçar**, desligue o grupo envelhecido e repita. Quantos quilômetros a mais você consegue?
 
-O grupo 7 tem 60 % da capacidade e o triplo da resistência dos outros. Como os grupos estão em série, a mesma corrente passa por todos: ele esvazia mais depressa e, com carga, a tensão dele cai mais. Numa subida, com 30 A, a queda no grupo fraco é três vezes maior. Ele bate nos 2,8 V antes dos outros, e o BMS desliga a bateria inteira com os outros nove grupos ainda pela metade. Parado, a tensão do grupo sobe de novo acima do limite, o BMS religa, e o painel, que mede a bateria inteira, continua achando que há carga.
+O que você deve ver: com 1.100 W, aparece **"O BMS cortou"**, e o grupo 7 é o mais baixo. Por quê:
+
+- O grupo 7 tem 60 % da capacidade e o triplo da resistência dos outros.
+- Os grupos estão em série, então a mesma corrente passa por todos. O grupo 7 esvazia mais depressa e, com carga, a tensão dele cai três vezes mais.
+- Numa subida, com uns 30 A, ele bate nos 2,8 V antes dos outros. O BMS desliga a bateria inteira com os outros nove grupos ainda pela metade.
+- Parado, a tensão do grupo sobe de novo acima do limite e o BMS religa. O painel, que mede a bateria inteira, continua achando que há carga.
 
 ## Exemplo resolvido: quanto o grupo fraco cai
 
-Com a bateria a 30 V em repouso (3,0 V por grupo, na média) e um motor pedindo 900 W:
+**Dados:** bateria 10S no meio da descarga. Os nove grupos bons estão em 3,6 V em repouso, com 9 mΩ cada. O grupo fraco está em 3,5 V, com 27 mΩ. Numa subida, o motor puxa 30 A. O BMS corta abaixo de 2,8 V.
 
-$$
-I = \frac{P}{V} = \frac{900}{30} = 30\,\text{A}
-$$
+A queda de tensão em cada grupo é a corrente vezes a resistência dele ($\Delta V = I \times R$):
 
-Um grupo bom, de 9 mΩ, cai $30 \times 0{,}009 = 0{,}27$ V. O grupo fraco, de 27 mΩ, cai $30 \times 0{,}027 = 0{,}81$ V. Se ele já estava em 3,5 V em repouso enquanto os outros estavam em 3,6 V, sob carga fica com $3{,}5 - 0{,}81 = 2{,}69$ V, abaixo do limite de 2,8 V. Os outros ficam em $3{,}6 - 0{,}27 = 3{,}33$ V. O corte não teve nada a ver com a carga média da bateria.
+1. **Queda no grupo bom:** $30\,\text{A} \times 0{,}009\,\Omega = 0{,}27\,\text{V}$. Ele fica com $3{,}6 - 0{,}27 = 3{,}33\,\text{V}$.
+2. **Queda no grupo fraco:** $30\,\text{A} \times 0{,}027\,\Omega = 0{,}81\,\text{V}$. Ele fica com $3{,}5 - 0{,}81 = 2{,}69\,\text{V}$.
+3. **Decisão do BMS:** 2,69 V está abaixo de 2,8 V. O BMS corta a bateria inteira.
+
+**Conferência:** sob carga, a bateria soma $9 \times 3{,}33 + 2{,}69 \approx 32{,}7\,\text{V}$. Com 30 A, são uns 980 W, a potência de uma subida forte. A média dos grupos (3,27 V) estava longe do limite: o corte não teve nada a ver com a carga média.
 
 <DeepDive title="Balanceamento passivo e o que ele não resolve">
   O balanceamento de quase todo BMS de bicicleta é **passivo**: um resistor de algumas dezenas de ohms, ligado por um transistor, sobre cada grupo que passa de um certo limite no fim da carga. Com 4,2 V num resistor de 68 Ω, a corrente é de uns 60 mA. Para igualar um grupo que ficou 1 Ah para trás, são mais de 15 horas. Por isso um desequilíbrio grande, de uma bateria que ficou meses parada, pode levar vários ciclos completos para sumir, e só some se a carga for até o fim.
@@ -112,7 +119,8 @@ Um grupo bom, de 9 mΩ, cai $30 \times 0{,}009 = 0{,}27$ V. O grupo fraco, de 27
   questions={[
     { type: 'numerica', prompt: 'Um grupo com 25 mΩ de resistência interna entrega 28 A. Quanto a tensão dele cai?', answer: 0.7, tolerance: 0.02, unit: 'V', explanation: '28 × 0,025 = 0,7 V.' },
     { type: 'numerica', prompt: 'Quantos fios tem o conector de balanceamento de uma bateria 13S?', answer: 14, tolerance: 0.001, unit: 'fios', explanation: 'Um por grupo mais o negativo: 13 + 1 = 14.' },
-    { type: 'multipla', prompt: 'A bicicleta desliga na subida e volta a ligar depois de parada. Qual a causa mais provável?', options: [{ text: 'Um grupo fraco cai abaixo do limite com corrente alta e o BMS corta', correct: true, feedback: 'Isso. Parado, a tensão do grupo sobe de novo.' }, { text: 'O carregador está com defeito', feedback: 'O carregador não age durante o uso.' }, { text: 'A bateria está cheia demais', feedback: 'Bateria cheia não corta na descarga.' }] },
+    { type: 'multipla', prompt: 'A bicicleta desliga na subida e volta a ligar depois de parada. Qual a causa mais provável?', options: [{ text: 'Um grupo fraco cai abaixo do limite com corrente alta e o BMS corta', correct: true, feedback: 'Isso. Parado, a tensão do grupo sobe de novo.' }, { text: 'O carregador está com defeito', feedback: 'O carregador não age durante o uso; ele explicaria uma bateria que não enche, não um corte na subida.' }, { text: 'A bateria está cheia demais', feedback: 'O limite de bateria cheia (sobretensão) vale na carga. Na subida, quem dispara é o limite de baixo.' }] },
+    { type: 'multipla', prompt: 'Numa bateria com BMS de portas separadas, por onde se liga o carregador?', options: [{ text: 'Pelo conector de carga, que passa pelo MOSFET de carga', correct: true, feedback: 'Isso: só esse caminho tem a proteção de sobretensão.' }, { text: 'Pelos fios de descarga, que são mais grossos', feedback: 'Pelos fios de descarga a carga não passa pela proteção de sobretensão do caminho de carga.' }, { text: 'Tanto faz', feedback: 'Não faz: os dois caminhos têm MOSFETs e proteções diferentes.' }] },
     { type: 'vf', prompt: 'O balanceamento recupera a capacidade de um grupo que envelheceu mais que os outros.', answer: false, explanation: 'Ele iguala a carga, não a capacidade. O grupo fraco continua limitando a bateria.' },
     { type: 'vf', prompt: 'Com o BMS em proteção, o multímetro pode ler zero nos terminais de saída mesmo com as células carregadas.', answer: true, explanation: 'Os MOSFETs abertos desligam a saída, quase sempre no negativo.' },
   ]}

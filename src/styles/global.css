@@ -406,6 +406,17 @@
     border-bottom: 0;
   }
 
+  /* Phones: tighter cells, so 3–4 column tables fit without scrolling. */
+  @media (max-width: 30rem) {
+    .prose table {
+      font-size: 0.85em;
+    }
+
+    .prose :where(th, td) {
+      padding: 0.5em 0.6em;
+    }
+  }
+
   .prose img {
     max-width: 100%;
     height: auto;

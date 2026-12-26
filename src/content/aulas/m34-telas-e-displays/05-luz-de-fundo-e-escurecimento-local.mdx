@@ -45,7 +45,7 @@ A saída é apagar a luz de fundo onde a imagem é escura. É o <Term id="escure
 
 Com a lua no céu escuro, passe por todas as opções de luz de fundo e anote o contraste, o halo e o consumo. Ligue **Mostrar só a luz de fundo** para ver as zonas. Depois troque para o filme com legenda e para a cena de dia.
 
-**O que você deve ter visto.** Sem escurecimento, o contraste é o do painel, 1.000:1, e o céu inteiro tem o mesmo cinza. Com 8 zonas na borda, cada faixa vertical que tem a lua acende inteira: o contraste mal sobe e quase todo o céu fica com halo. Com 32 zonas atrás, o contraste passa de 3.000:1, o consumo cai a menos de um terço, mas cerca de 30 % do céu ainda fica clareado em volta da lua e das estrelas. Com 576 zonas, o halo fica em menos de 2 % do céu e a luz de fundo gasta uns 5 % do total. Na cena de dia, quase toda zona precisa de luz: o escurecimento local quase não economiza.
+**O que você deve ter visto.** Sem escurecimento, o contraste é o do painel, 1.000:1, e o céu inteiro tem o mesmo cinza. Com 8 zonas na borda, cada faixa vertical que tem a lua acende inteira: o contraste mal sobe e quase todo o céu fica com halo. Com 32 zonas atrás, o contraste passa de 3.000:1, o consumo cai a menos de um terço, mas cerca de 30 % do céu ainda fica clareado em volta da lua e das estrelas. Com 576 zonas (mini-LED), o halo cai para uns 2 % do céu e a luz de fundo gasta uns 5 % do total. Na cena de dia, quase toda zona precisa de luz: o escurecimento local quase não economiza.
 
 O halo (*blooming*) é o preço: em volta de cada coisa clara, a zona inteira acende, e o preto daquela zona volta ao cinza de 1/1.000. Os algoritmos das TVs escolhem entre preto profundo e halo pequeno; os menus de "escurecimento local: baixo, médio, alto" mexem justamente nisso.
 
@@ -59,7 +59,7 @@ Outra melhoria é na cor. Os LEDs brancos comuns são LEDs azuis com um pó amar
 
 Para mudar o brilho, o driver da luz de fundo pode:
 
-- **baixar a corrente** dos LEDs (controle por corrente, ou "CC" de corrente contínua nos manuais): a luz é contínua, mas a cor dos LEDs muda um pouco em correntes baixas;
+- **baixar a corrente** dos LEDs (nos manuais, *DC dimming*): a luz é contínua, mas a cor dos LEDs muda um pouco em correntes baixas;
 - **ligar e desligar** os LEDs com corrente fixa, por <Term id="pwm">PWM</Term>, como você viu na <LinkAula id="m11-digital/06-conversao-ad-da-e-pwm" />: o brilho segue o ciclo de trabalho.
 
 O PWM é mais simples e preciso, mas se a frequência for baixa (algumas centenas de hertz), algumas pessoas percebem a cintilação, principalmente com o brilho baixo, e sentem dor de cabeça. Um teste caseiro: filme a tela com o brilho no mínimo, pela câmera do celular. Faixas escuras rolando na imagem indicam PWM lento. Monitores anunciados como "sem cintilação" (*flicker-free*) usam corrente ou PWM de muitos quilohertz.
@@ -93,7 +93,7 @@ Um cliente reclamou que a TV nova, com escurecimento local, mostrava "manchas cl
   questions={[
     { type: 'multipla', prompt: "Por que o preto de uma TV LCD fica cinza no quarto escuro?", options: [
       { text: "O cristal e os polarizadores deixam vazar um pouco da luz de fundo, que fica acesa", correct: true, feedback: "Uns 1/1.000 da luz num painel IPS típico." },
-      { text: "Porque os pixels pretos ficam com defeito", feedback: "É assim em todo LCD sem escurecimento local." },
+      { text: "Porque os pixels pretos ficam com defeito", feedback: "Não é defeito: acontece em todo LCD sem escurecimento local." },
       { text: "Porque a TV aumenta o brilho no escuro", feedback: "O vazamento existe com qualquer brilho." },
     ] },
     { type: 'numerica', prompt: "Um painel tem contraste nativo de 1.000:1 e brilho de 400 cd/m² no branco. Qual o brilho do preto, em cd/m²?", answer: 0.4, tolerance: 0.01, unit: "cd/m²", explanation: "400 / 1.000 = 0,4 cd/m²." },
@@ -110,7 +110,7 @@ Um cliente reclamou que a TV nova, com escurecimento local, mostrava "manchas cl
     { type: 'multipla', prompt: "Filmando a tela com o brilho no mínimo, aparecem faixas escuras rolando. O que isso indica?", options: [
       { text: "A luz de fundo é controlada por PWM de frequência baixa", correct: true, feedback: "A câmera pega os instantes apagados do PWM." },
       { text: "Defeito na matriz ativa", feedback: "Defeito nos TFTs não aparece assim." },
-      { text: "Que a tela é OLED", feedback: "Alguns OLED também usam PWM, mas o sinal vem do PWM, não da tecnologia." },
+      { text: "Que a tela é OLED", feedback: "Muitos OLED também usam PWM; as faixas vêm do PWM, não do tipo de tela." },
     ] },
   ]}
 />

@@ -19,17 +19,14 @@ rascunho: false
 
 import { currentSeries, speedSeries } from '../../../lessons/m19/estrela-triangulo-curvas';
 
-<Callout type="seguranca-rede">
-
-Faça esta aula no simulador ou numa bancada protegida. Antes de tocar num painel real, desligue o disjuntor, sinalize e bloqueie, teste a ausência de tensão com um instrumento que você acabou de testar numa tomada energizada, e nunca trabalhe sozinho. Painel energizado é serviço de profissional habilitado, conforme a <Term id="nr-10">NR-10</Term>.
-
-</Callout>
-
 Toda vez que o ventilador grande de um galpão liga, as lâmpadas piscam. O motor está puxando, por um instante, várias vezes a corrente normal, e a rede do prédio sente. Uma das soluções mais antigas para isso não usa eletrônica: só três contatores e um temporizador.
 
-## A ideia: começar com menos tensão em cada bobina
+## A ideia: menos tensão em cada bobina
 
-O motor tem três bobinas. Na <Term id="ligacao-triangulo">ligação triângulo</Term>, cada uma recebe os 220 V entre duas fases. Na <Term id="ligacao-estrela">ligação estrela</Term>, cada uma fica entre uma fase e o ponto comum, com 127 V.
+O motor tem três bobinas, e dá para ligá-las de dois jeitos:
+
+- na <Term id="ligacao-triangulo">ligação triângulo</Term>, cada bobina recebe os 220 V entre duas fases;
+- na <Term id="ligacao-estrela">ligação estrela</Term>, cada bobina fica entre uma fase e um ponto comum, e recebe só 127 V.
 
 A <Term id="partida-estrela-triangulo">partida estrela-triângulo</Term> liga o motor em estrela para arrancar e, depois que ele ganhou velocidade, passa para triângulo, onde ele trabalha.
 
@@ -93,7 +90,12 @@ A carga começa em 2 N·m e o temporizador em 5 s. O simulador não calcula o tr
 3. Aperte B0, reinicie, ponha o **tempo** em 2 s e repita. Compare o pico na troca.
 4. Ponha o tempo em 5 s e a **carga** em 4 N·m. O motor gira em estrela?
 
-O que você deve ver: em estrela, a corrente de partida é de cerca de 6,4 A. Com 2 N·m de carga, o motor chega a uns 1.680 rpm e a troca para triângulo, aos 5 s, dá um pico de cerca de 4,2 A, assentando em 1.764 rpm e 1,9 A. Com a troca aos 2 s, o motor ainda está lento, e o pico sobe para cerca de 12 A. Com 4 N·m, o motor **não sai do lugar** em estrela: fica parado puxando 6,4 A e só parte na troca, com o pico inteiro de 19 A.
+O que você deve ver:
+
+- Em estrela, a corrente de partida é de cerca de 6,4 A.
+- Com 2 N·m de carga, o motor chega a uns 1.680 rpm. A troca para triângulo, aos 5 s, dá um pico de cerca de 4,2 A, e o motor assenta em 1.764 rpm e 1,9 A.
+- Com a troca aos 2 s, o motor ainda está lento, e o pico sobe para cerca de 12 A.
+- Com 4 N·m, o motor **não sai do lugar** em estrela: fica parado puxando 6,4 A e só parte na troca, com o pico inteiro de 19 A.
 
 ## Comparando com a partida direta
 
@@ -107,17 +109,26 @@ A direta arranca com 19 A e gira quase na hora. A estrela-triângulo arranca com
 
 ### Exemplo resolvido: a carga cabe em estrela?
 
-No simulador, o torque de partida desse motor em triângulo é de cerca de 11,9 N·m. Em estrela:
+**Dados:** no simulador, o torque de partida desse motor em triângulo é de cerca de 11,9 N·m.
+
+1. Em estrela, o torque cai a um terço:
 
 $$
 T_Y = \frac{11{,}9\,\text{N·m}}{3} \approx 4\,\text{N·m}
 $$
 
-em que $T_Y$ é o torque de partida em estrela. Uma carga de 2 N·m, mais um pouco de atrito, cabe: sobra torque para acelerar. Uma carga de 4 N·m, somada ao atrito, já passa do que a estrela entrega, e o eixo não sai do lugar. Os catálogos dão o torque de partida de cada motor; use o do seu, e não este número.
+em que $T_Y$ é o torque de partida em estrela.
+
+2. Carga de 2 N·m, mais um pouco de atrito: fica abaixo de 4 N·m. Sobra torque para acelerar.
+3. Carga de 4 N·m, somada ao atrito: passa do que a estrela entrega. O eixo não sai do lugar.
+
+**Conferência:** é o que a tarefa 4 da simulação mostrou. Os catálogos dão o torque de partida de cada motor; use o do seu, e não este número.
 
 ## Como escolher o tempo
 
-O certo é trocar quando o motor **parou de acelerar** em estrela, perto da rotação final. Com o motor girando, dá para ouvir o som se estabilizar e ver a corrente cair no alicate amperímetro. Cedo demais, o pico volta. Tarde demais, o motor fica fraco e, se a carga for alta para a estrela, esquenta.
+<Callout type="dica" title="A hora certa da troca">
+Troque quando o motor **parou de acelerar** em estrela, perto da rotação final. Dá para ouvir o som se estabilizar e ver a corrente cair no alicate amperímetro. Cedo demais, o pico volta. Tarde demais, o motor fica fraco e, se a carga for alta para a estrela, esquenta.
+</Callout>
 
 ## Quando não serve
 

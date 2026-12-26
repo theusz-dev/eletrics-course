@@ -129,18 +129,26 @@ Um resistor comum no lugar de L3 receberia exatamente metade da potência, porqu
 
 Um chuveiro de 5.500 W, ligado em 220 V. Quanto ele puxa, e quais são os picos?
 
-1. **Corrente eficaz:** $I = P / V = 5.500 / 220 = 25\,\text{A}$. É com esse valor que se escolhem o disjuntor e a bitola do fio (veja <LinkAula id="m07-instalacoes/04-fios-e-cabos" />).
-2. **Resistência:** $R = V / I = 220 / 25 = 8{,}8\,\Omega$.
+1. **Corrente eficaz:** $I = P / V = 5.500\,\text{W} / 220\,\text{V} = 25\,\text{A}$. É com esse valor que se escolhem o disjuntor e a bitola do fio (veja <LinkAula id="m07-instalacoes/04-fios-e-cabos" />).
+2. **Resistência:** $R = V / I = 220\,\text{V} / 25\,\text{A} = 8{,}8\,\Omega$.
 3. **Picos:** a tensão chega a $1{,}414 \times 220 \approx 311\,\text{V}$, e a corrente, a $1{,}414 \times 25 \approx 35{,}4\,\text{A}$.
-4. **Potência instantânea:** no pico, $311 \times 35{,}4 \approx 11.000\,\text{W}$, o dobro da etiqueta. A média, que é o que esquenta a água e o que o medidor de energia conta, é 5.500 W.
+4. **Potência instantânea:** no pico, $311\,\text{V} \times 35{,}4\,\text{A} \approx 11.000\,\text{W}$, o dobro da etiqueta. A média, que esquenta a água e que o medidor de energia conta, é 5.500 W.
+5. **Conferência:** a média é metade do pico, como na Figura 3: $11.000 / 2 = 5.500\,\text{W}$.
 
-O aquecimento e o consumo seguem o valor eficaz. O isolamento dos fios e dos componentes precisa aguentar o pico.
+<Callout type="dica" title="Qual número usar">
+  Consumo, aquecimento, disjuntor e bitola do fio seguem o **eficaz**. O isolamento dos fios, os
+  capacitores e os diodos precisam aguentar o **pico**.
+</Callout>
 
 ## Quando a onda não é senoide
 
-O multímetro mede o valor eficaz em V~. Mas há dois jeitos de fazer isso. Os modelos **true RMS** ("RMS verdadeiro") calculam a raiz da média dos quadrados de verdade. Os modelos comuns, mais baratos, fazem um atalho: retificam o sinal, tiram a média e multiplicam por 1,11, que é a relação entre o eficaz e a média de meio ciclo de uma senoide. Na senoide, o atalho acerta. Em qualquer outra forma de onda, erra.
+O multímetro mede o valor eficaz em V~, mas há dois jeitos de fazer isso.
+
+Os modelos **true RMS** ("RMS verdadeiro") calculam a raiz da média dos quadrados de verdade. Os modelos comuns, mais baratos, fazem um atalho: retificam o sinal, tiram a média e multiplicam por 1,11, que é a relação entre o eficaz e a média de meio ciclo de uma senoide. Na senoide, o atalho acerta. Em qualquer outra forma de onda, erra.
 
 <FormasDeOnda client:visible />
+
+Escolha cada forma de onda no interativo acima e compare o eficaz verdadeiro com o que o multímetro comum mostraria:
 
 1. **Senoide:** os dois multímetros mostram 127 V.
 2. **Semi-senoidal**, a onda dos nobreaks mais baratos: o eficaz verdadeiro é 127 V, o mesmo aquecimento da tomada. O multímetro comum mostra 99,7 V, 21,5% a menos.
