@@ -55,7 +55,7 @@ Como os contatos da aula <LinkAula id="m04-passivos/07-chaves-botoes-e-reles" />
 
 ### A distância e a histerese
 
-Quanto mais perto o ímã, mais forte o campo nas lâminas. Mas o campo não diminui aos poucos: ele despenca. Longe do ímã (a mais de duas ou três vezes o tamanho dele), ele cai com o **cubo** da distância:
+Quanto mais perto o ímã, mais forte o campo nas lâminas. E o campo não diminui aos poucos: ele despenca. Como você viu na primeira aula do módulo, longe do ímã (a mais de duas ou três vezes o tamanho dele) ele cai com o **cubo** da distância:
 
 $$
 B \propto \frac{1}{d^3} \qquad\Rightarrow\qquad \frac{B(2d)}{B(d)} = \frac{1}{2^3} = \frac{1}{8}
@@ -65,6 +65,10 @@ com $B$ o campo magnético, em militesla (mT), e $d$ a distância até o ímã. 
 
 Outra coisa: o reed **fecha** com um campo maior do que aquele em que **abre**. Com as lâminas encostadas, o campo passa quase todo pelo metal, e um campo mais fraco basta para segurá-las, como no relé já puxado. Essa diferença entre o ponto de ligar e o de desligar é a <Term id="histerese">histerese</Term>, e ela é útil: sem ela, um ímã parado bem no limite faria o contato abrir e fechar a cada vibração.
 
+### Explore: aproxime o ímã do sensor
+
+Aproxime e afaste o ímã de um reed e de um sensor Hall, lado a lado.
+
 <ImaSensor client:visible />
 
 1. Comece com o ímã de **ferrite** a 40 mm e aproxime devagar, de milímetro em milímetro. Em que distância o reed fecha?
@@ -72,7 +76,7 @@ Outra coisa: o reed **fecha** com um campo maior do que aquele em que **abre**. 
 3. Troque para o ímã de **neodímio** e repita. O que muda?
 4. Vire o polo (norte para o sensor). O reed muda? E o sensor Hall digital?
 
-Com o ímã de ferrite, o reed fecha a uns 17 mm e só abre a uns 20 mm; entre os dois, ele fica como estava. Isso é a histerese. O ímã de neodímio, cerca de três vezes mais forte, fecha o reed a uns 26 mm e o solta a uns 31 mm. Virar o polo não muda nada no reed. Os números são de um reed e de ímãs típicos: o manual de cada sensor traz a distância de instalação.
+**O que você deve ter visto.** Com o ímã de ferrite, o reed fecha a uns 17 mm e só abre a uns 20 mm; entre os dois, ele fica como estava. Isso é a histerese. O ímã de neodímio, cerca de três vezes mais forte, fecha o reed a uns 26 mm e o solta a uns 31 mm. Virar o polo não muda nada no reed, que fecha com qualquer polo. Já o Hall do widget só liga com o polo sul: com o norte, não liga em distância nenhuma (o porquê vem logo adiante). Os números são de um reed e de ímãs típicos: o manual de cada sensor traz a distância de instalação.
 
 A posição também conta. O melhor é o ímã **deitado ao lado da ampola**, paralelo a ela. Atravessado, o campo pode magnetizar as duas lâminas com o mesmo polo, e aparecem **pontos mortos**: o reed fecha, abre e fecha de novo enquanto o ímã passa. Antes de fixar sensor e ímã, teste a posição com o multímetro na continuidade.
 
@@ -92,15 +96,19 @@ Na simulação, uma bateria de 12 V alimenta um laço com três reeds (porta da 
 2. Abra a **porta da frente** (desligue a chave "Porta da frente fechada"). O que acontece com a corrente, com o LED e com a sirene?
 3. Feche a porta de novo. Agora **corte o fio do laço** (desligue "Fio do laço inteiro").
 
-Com tudo fechado, passam cerca de 30 mA pelo laço, o LED "Pronto" acende e a sirene fica quieta. Abrindo a porta, a corrente cai a zero, o relé solta e a sirene toca. Cortando o fio, acontece o mesmo: para o alarme, fio cortado e porta aberta são iguais.
+**O que você deve ter visto.** Com tudo fechado, passam cerca de 30 mA pelo laço, o LED "Pronto" acende e a sirene fica quieta. Abrindo a porta, a corrente cai a zero, o relé solta e a sirene toca. Cortando o fio, acontece o mesmo: para o alarme, fio cortado e porta aberta são iguais.
 
 ### Exemplo resolvido: a corrente no laço
 
-A bobina do relé tem 400 Ω e a bateria, 12 V. Os reeds fechados e os fios quase não têm resistência perto da bobina. Pela Lei de Ohm:
+**Dados:** bateria de 12 V e bobina do relé de 400 Ω. Os reeds fechados e os fios quase não têm resistência perto da bobina, então só a bobina conta.
+
+1. **Corrente pela Lei de Ohm:**
 
 $$
 I_\text{laço} = \frac{V}{R_\text{bobina}} = \frac{12\,\text{V}}{400\,\Omega} = 0{,}03\,\text{A} = 30\,\text{mA}
 $$
+
+2. **Conferência:** 30 mA é o que o multímetro da simulação marcou com todas as portas fechadas.
 
 Cada reed conduz esses 30 mA, bem dentro do que um reed de alarme aguenta. Já uma sirene de verdade puxa centenas de miliampères (típico) e poderia colar as lâminas: quem a liga é o relé.
 
@@ -125,7 +133,7 @@ Com o portão fechado, o ímã FCF está em cima do sensor. O portão começa a 
 
 Na central do curso, o fim de curso entra num **conector de três vias**: FCA, GND e FCF. O GND é o fio comum dos dois reeds. A regra é **ímã perto, contato fechado**: a entrada daquele reed vai ao GND e o LED dela acende, verde no FCA e vermelho no FCF.
 
-Em muitos modelos, os dois suportes de ímã **não são iguais**: cada um põe o ímã onde só um dos reeds o sente, e trocá-los de ponta faz o portão não parar. Siga o desenho do manual do automatizador. Também há fim de curso por **microchave**, que o suporte empurra, e por **encoder**, que conta as voltas do motor com um sensor Hall (aula <LinkAula id="m16-portao/04-fim-de-curso-e-sensores" />).
+Em muitos modelos, os dois suportes de ímã **não são iguais**: cada um põe o ímã onde só um dos reeds o sente, e trocá-los de ponta faz o portão não parar. Siga o desenho do manual do automatizador. Também há fim de curso por **microchave**, que o suporte empurra, e por <Term id="encoder-incremental">encoder</Term>, que conta as voltas do motor com um sensor Hall (aula <LinkAula id="m16-portao/04-fim-de-curso-e-sensores" />).
 
 <RealCase title="Portão que não para no fim do curso">
 
@@ -148,13 +156,13 @@ O teste é rápido e se faz com os LEDs da central:
   </Step>
 </Steps>
 
-Mexa só no conector do fim de curso e nos suportes. A central está ligada à rede elétrica: não encoste nos bornes da rede e do motor e, para abrir a caixa da central, desligue o disjuntor antes (aula <LinkAula id="m00-comece-aqui/02-seguranca-em-eletricidade" />). E mantenha as mãos longe do pinhão e da cremalheira enquanto a central estiver ligada: um toque no controle remoto liga o motor.
+Mexa só no conector do fim de curso e nos suportes. A central está ligada à rede: não encoste nos bornes da rede e do motor, e desligue o disjuntor antes de abrir a caixa (aula <LinkAula id="m00-comece-aqui/02-seguranca-em-eletricidade" />). E mantenha as mãos longe do pinhão e da cremalheira enquanto a central estiver ligada: um toque no controle remoto liga o motor.
 
 </RealCase>
 
 ## Efeito Hall: sentir o campo sem nenhuma peça mexendo
 
-O reed tem lâminas que se movem, e tudo que se move se gasta. O sensor Hall sente o campo sem nenhuma peça móvel. Ele se baseia no <Term id="efeito-hall">efeito Hall</Term>: faça passar uma corrente por uma placa fina, de uma ponta à outra. Sem campo, as cargas andam retas e não há tensão entre as bordas laterais. Com o campo de um ímã atravessando a placa, as cargas em movimento são empurradas para um dos lados, se acumulam numa borda, e aparece uma pequena tensão entre as bordas: a **tensão Hall**.
+O reed tem lâminas que se movem, e tudo que se move se gasta. O sensor Hall não tem peça móvel. Ele se baseia no <Term id="efeito-hall">efeito Hall</Term>: faça passar uma corrente por uma placa fina, de uma ponta à outra. Sem campo, as cargas andam retas e não há tensão entre as bordas laterais. Com o campo de um ímã atravessando a placa, as cargas em movimento são empurradas para um dos lados, se acumulam numa borda, e aparece uma pequena tensão entre as bordas: a **tensão Hall**.
 
 <Figure
   caption="Figura 2. O efeito Hall. A corrente (setas de cobre) atravessa a placa de cima para baixo. Sem campo, a tensão entre as bordas laterais é zero. Com o campo atravessando a placa (os círculos com X representam o campo entrando na folha), as cargas são empurradas para um dos lados e aparece a tensão Hall entre as bordas."
@@ -187,7 +195,7 @@ O sensor Hall digital tem saída de dois estados. Ele **liga** quando o campo pa
 - **Bipolar:** os pontos de ligar e desligar ficam perto de zero, um de cada lado. Liga com o sul e desliga com o norte, mas o fabricante não garante o que acontece quando o sul só se afasta. É usado com ímãs de vários polos alternados.
 - **Latch** (trava): liga com o sul e **continua ligado** sem campo, até um norte desligá-lo. Com um ímã em anel de polos alternados girando na frente, a saída muda a cada polo: perfeito para contar voltas.
 
-A saída da maioria dos Hall digitais é de **coletor aberto**: por dentro, um transistor que só consegue ligar a saída ao 0 V. Desligado, ele deixa a saída solta. Para ter 5 V nesse momento, ligue um **resistor de pull-up**, de uns 10 kΩ (típico), entre a saída e o +5 V. Resultado: ímã perto, saída em 0 V; ímã longe, 5 V. A lógica fica "ao contrário", e o programa precisa saber disso. O pull-up é assunto da aula <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" />, e muitos microcontroladores já têm um por dentro.
+A saída da maioria dos Hall digitais é de **coletor aberto**: por dentro, um transistor que só consegue ligar a saída ao 0 V. Desligado, ele deixa a saída solta. Para ter 5 V nesse momento, ligue um <Term id="pull-up">resistor de pull-up</Term>, de uns 10 kΩ (típico), entre a saída e o +5 V. Resultado: ímã perto, saída em 0 V; ímã longe, 5 V. A lógica fica "ao contrário", e o programa precisa saber disso. O pull-up é assunto da aula <LinkAula id="m11-digital/03-pull-up-pull-down-e-debounce" />, e muitos microcontroladores já têm um por dentro.
 
 <Part3D
   part="hall-sensor"
@@ -207,19 +215,21 @@ O sensor Hall **linear** não decide nada: a saída é uma tensão proporcional 
 
 - **Velocímetro de bicicleta:** um ímã no raio da roda e um reed no garfo, que fecha uma vez por volta.
 - **Encoder do motor do portão:** um ímã no eixo e um Hall que conta as voltas. Assim a central sabe onde o portão está, desacelera antes do fim e percebe quando ele travou num obstáculo.
-- **Ventoinha do computador:** um Hall dentro dá dois pulsos por volta (típico) no fio de rotação, em coletor aberto; o pull-up fica na placa-mãe.
+- **Ventoinha do computador:** um Hall dá dois pulsos por volta (típico) no fio de rotação; o pull-up fica na placa-mãe.
 - **Alicate amperímetro de corrente contínua:** um Hall linear numa fresta da garra mede o campo em volta do fio. Por isso esse alicate mede corrente contínua, e o de bobina, só alternada (aula <LinkAula id="m03-medicoes/03-medindo-corrente" />).
 - **Capa do celular:** um ímã na capa e um Hall no aparelho. Fechou, a tela apaga.
 
 ### Exemplo resolvido: o velocímetro da bicicleta
 
-Uma roda de bicicleta aro 29 tem cerca de 2,3 m de circunferência (depende do pneu), e o reed fecha 3 vezes por segundo. A cada fechamento, a bicicleta anda uma volta da roda:
+**Dados:** roda de bicicleta aro 29 com cerca de 2,3 m de circunferência (depende do pneu); o reed fecha 3 vezes por segundo. A cada fechamento, a bicicleta anda uma volta da roda.
+
+1. **Velocidade em metros por segundo:**
 
 $$
 v = C \times f = 2{,}3\,\text{m} \times 3\,\text{voltas/s} = 6{,}9\,\text{m/s}
 $$
 
-Para passar para quilômetros por hora, multiplique por 3,6:
+2. **Em quilômetros por hora**, multiplique por 3,6:
 
 $$
 v = 6{,}9 \times 3{,}6 \approx 25\,\text{km/h}
@@ -245,7 +255,7 @@ Compare com a ventoinha a 1.800 rotações por minuto: 30 voltas e 60 pulsos por
 - **Ímã longe demais ou atravessado.** Teste a posição com o multímetro antes de fixar.
 - **Sensor Hall sem pull-up** (a saída fica solta) ou **com o polo errado** (o unipolar não liga nunca).
 - **Inverter a alimentação do Hall.** Muitos modelos queimam. Confira a ordem dos terminais na folha de dados.
-- **No portão,** suportes soltos ou trocados e conector invertido fazem o portão passar do ponto. A central fica ligada à rede: desligue o disjuntor antes de abrir a caixa, e nunca ponha a mão perto do pinhão com a central ligada.
+- **No portão,** abrir a caixa da central com o disjuntor ligado, ou pôr a mão perto do pinhão com a central energizada.
 
 ## Exercícios
 
