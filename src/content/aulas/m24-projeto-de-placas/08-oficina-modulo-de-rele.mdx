@@ -16,19 +16,23 @@ seguranca: baixa-tensao
 rascunho: false
 ---
 
-import { getPoster } from '../../../three/catalog';
-
-É hora de juntar tudo: do arquivo no computador até o relé estalando ao comando do <Term id="microcontrolador">microcontrolador</Term>.
+É hora de juntar tudo: do arquivo no computador até o relé estalando ao comando do <Term id="microcontrolador">microcontrolador</Term>. A oficina segue a mesma ordem do módulo: fabricar, soldar, testar sozinho e só então ligar ao ESP32.
 
 ## Os arquivos do projeto
 
 Baixe o <a href={`${import.meta.env.BASE_URL.replace(/\/$/, '')}/kicad/modulo-rele.zip`} download>projeto do módulo de relé (.zip)</a>, extraia numa pasta e abra o `modulo-rele.kicad_pro`. Dentro vêm o esquema e a placa.
 
-Os arquivos estão no formato do KiCad 7; versões mais novas abrem e convertem. Antes de pedir a fabricação, rode o DRC, gere os Gerbers e confira no visualizador, como na [aula 24.5](../05-conferir-e-fabricar/). O KiCad avisa que a biblioteca `curso` não está configurada: os footprints já estão dentro da placa.
+Os arquivos estão no formato do KiCad 7; versões mais novas abrem e convertem. Se o KiCad avisar que a biblioteca `curso` não está configurada, pode seguir: os footprints já estão gravados dentro da placa.
+
+Antes de pedir a fabricação, rode o DRC, gere os Gerbers e confira no visualizador, como em <LinkAula id="m24-projeto-de-placas/05-conferir-e-fabricar" />.
+
+O modelo mostra a placa montada. Gire e localize o borne de entrada (5 V, sinal e GND), o relé e o borne dos contatos do outro lado. Ligue **Anotações com o nome das peças** e confira onde fica cada uma: é nessa posição que você vai soldá-las.
 
 <Model3D part="relay-driver-board" props={{ assembled: true }} />
 
 ## A oficina
+
+A ordem de solda vai das peças mais baixas para as mais altas: resistores e diodo primeiro, relé e bornes por último. Assim a placa fica apoiada na mesa enquanto você solda cada peça. Abra cada passo e marque quando terminar.
 
 <Workshop id="modulo-de-rele-esp32" />
 
@@ -49,13 +53,24 @@ void loop() {
 }
 ```
 
-O pino do ESP32 trabalha em 3,3 V e entrega só os 2,6 mA da base mais o LED. A bobina é alimentada pelos 5 V.
+O programa liga o pino 26 (`HIGH`), espera 2 segundos, desliga (`LOW`) e espera mais 2 segundos, para sempre. O relé deve estalar a cada 2 segundos.
+
+O pino do ESP32 trabalha em 3,3 V e só entrega a corrente da base (2,6 mA) e a do LED. Quem alimenta a bobina são os 5 V da fonte, chaveados pelo transistor.
+
+No modelo da placa ESP32, procure as duas fileiras de pinos nas bordas. Dois fios saem dali para o módulo: o GPIO 26 vai ao SIN e um pino GND vai ao GND. O terceiro fio leva os 5 V da fonte ao VCC do módulo.
 
 <Model3D part="dev-board" props={{ variant: 'esp32' }} />
 
 ## Exemplo resolvido: o relé não estala
 
-Meça na ordem do sinal: 3,3 V no borne SIN; cerca de 0,7 V na base; menos de 0,3 V no coletor. Se o coletor continua em 5 V, o transistor não conduz: confira a pinagem. Se o coletor vai a quase zero e o relé não estala, o problema é a bobina ou a alimentação dela.
+**Situação:** o programa está rodando, mas o relé não estala. Meça com o multímetro em tensão CC, ponta preta no GND, com o pino em `HIGH`, na ordem em que o sinal passa:
+
+1. **Borne SIN:** deve ter cerca de 3,3 V. Se não tiver, o problema está no fio ou no programa.
+2. **Base de Q1:** cerca de 0,7 V. Zero indica R1 aberto ou mal soldado.
+3. **Coletor de Q1:** menos de 0,3 V. Se continua em 5 V, o transistor não conduz: confira a pinagem dele.
+4. **Bobina:** se o coletor vai a quase zero e o relé não estala, meça os 5 V do outro lado da bobina. O problema é a bobina ou a alimentação dela.
+
+**Conferência:** com o defeito corrigido, a bobina fica com cerca de 4,9 V (5 V menos o pouco que sobra no transistor saturado), e o relé estala.
 
 <RealCase title="O portão que ligava sozinho">
 
@@ -65,7 +80,13 @@ Em módulos ligados direto a um microcontrolador, o pino fica sem nível definid
 
 ## Segurança
 
+<Callout type="perigo" title="Só baixa tensão nesta placa">
 Use esta placa só com cargas de **baixa tensão** (até 24 V). Ela é de estudo: não passou por ensaio de isolação e não tem caixa. Para acionar algo na rede elétrica, use um módulo certificado, dentro de caixa fechada, e chame um eletricista habilitado.
+</Callout>
+
+- Ligue e desligue fios só com a fonte desligada.
+- Nunca leve 5 V a um pino do ESP32: ele trabalha em 3,3 V.
+- O GND da fonte, do módulo e do ESP32 precisa ser comum.
 
 ## Exercícios
 
@@ -78,15 +99,15 @@ Use esta placa só com cargas de **baixa tensão** (até 24 V). Ela é de estudo
         {
           "text": "Nos 5 V, chaveada pelo transistor",
           "correct": true,
-          "feedback": "O pino do ESP32 só comanda a base."
+          "feedback": "Isso. O pino do ESP32 só comanda a base; a corrente da bobina vem da fonte de 5 V."
         },
         {
           "text": "No pino do ESP32",
-          "feedback": "O pino não entrega 71 mA."
+          "feedback": "O pino não entrega 71 mA e pode ser danificado. Por isso existe o transistor."
         },
         {
           "text": "Nos 3,3 V do sinal",
-          "feedback": "A bobina é de 5 V."
+          "feedback": "A bobina é de 5 V; com 3,3 V ela pode nem puxar."
         }
       ]
     },
@@ -96,13 +117,13 @@ Use esta placa só com cargas de **baixa tensão** (até 24 V). Ela é de estudo
       "answer": 4.9,
       "tolerance": 0.05,
       "unit": "V",
-      "explanation": "5 − 0,1 = 4,9 V."
+      "explanation": "A bobina fica entre os 5 V e o coletor: 5 V − 0,1 V = 4,9 V."
     },
     {
       "type": "vf",
       "prompt": "O GND do ESP32 e o GND do módulo precisam estar ligados.",
       "answer": true,
-      "explanation": "Sem referência comum, o sinal não tem por onde voltar."
+      "explanation": "A tensão do pino é medida em relação ao GND do ESP32. Sem GND comum, a base não tem referência e a corrente não tem por onde voltar."
     },
     {
       "type": "multipla",
@@ -111,15 +132,15 @@ Use esta placa só com cargas de **baixa tensão** (até 24 V). Ela é de estudo
         {
           "text": "Manter o transistor desligado quando o pino está solto",
           "correct": true,
-          "feedback": "Define o nível na partida."
+          "feedback": "Isso. Ele puxa a base para o terra enquanto o pino ainda não tem nível definido, na partida."
         },
         {
           "text": "Aumentar a corrente da bobina",
-          "feedback": "Não muda a corrente da bobina."
+          "feedback": "Com o transistor saturado, a corrente da bobina depende da bobina e dos 5 V, não desse resistor."
         },
         {
           "text": "Proteger contra o pico da bobina",
-          "feedback": "Isso é o diodo."
+          "feedback": "Quem protege contra o pico da bobina é o diodo de roda livre."
         }
       ]
     }
@@ -128,7 +149,8 @@ Use esta placa só com cargas de **baixa tensão** (até 24 V). Ela é de estudo
 
 ## Resumo
 
-- O projeto, a fabricação, a solda e o teste formam um ciclo só.
+- Projeto, fabricação, solda e teste formam um ciclo só; cada etapa confere a anterior.
 - Solde do componente mais baixo para o mais alto.
 - Teste sozinho com fonte limitada antes de ligar o ESP32.
+- Relé que não estala: meça na ordem do sinal (SIN, base, coletor, bobina).
 - Só cargas de baixa tensão nesta placa de estudo.
