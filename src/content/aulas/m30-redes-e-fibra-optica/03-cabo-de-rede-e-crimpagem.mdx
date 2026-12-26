@@ -1,0 +1,163 @@
+---
+titulo: 'Cabo de rede: cores, crimpagem e teste'
+modulo: m30-redes-e-fibra-optica
+ordem: 3
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Montar um plugue RJ45 na ordem T568B ou T568A
+  - Crimpar um cabo de rede passo a passo
+  - Ler o resultado de um testador de cabo
+  - Reconhecer par separado, fio trocado e par aberto pelos sintomas
+prerequisitos:
+  - m30-redes-e-fibra-optica/02-bits-no-par-trancado
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+tags: [cabo de rede, RJ45, T568B, T568A, crimpagem, testador de cabo, par separado]
+seguranca: baixa-tensao
+---
+
+import Crimpagem from '../../../lessons/m30/Crimpagem.tsx';
+
+Um cabo de rede crimpado na hora parece funcionar: o notebook liga, a luz da porta acende, o site abre. Uma semana depois o cliente reclama que a internet de 500 Mb/s não passa de 94. Ou que cai sempre que alguém liga o micro-ondas. Quase sempre o problema está em dois centímetros de cabo, dentro do plugue.
+
+## O que tem dentro do cabo
+
+Um cabo de rede Cat5e ou Cat6 tem quatro <Term id="par-trancado">pares trançados</Term>, cada um com um fio de cor sólida e um branco listrado da mesma cor: laranja, verde, azul e marrom. Há dois tipos de fio:
+
+- **Fio rígido (maciço):** um único condutor de cobre por fio. É o cabo das instalações, que passa pelos eletrodutos e termina em tomadas de rede na parede.
+- **Fio flexível:** vários fios finos por condutor. É o dos cordões (os "patch cords") entre a tomada e o computador, que dobram muito.
+
+O plugue é o <Term id="rj45">RJ45</Term>, de oito contatos. Os plugues também vêm em dois tipos, para fio rígido e para fio flexível, e o certo faz diferença: a lâmina do plugue de flexível não segura bem o fio rígido e vice-versa.
+
+<Model3D
+  part="rj45-plug"
+  annotations
+  caption="Plugue RJ45 crimpado, ampliado, com os contatos para cima. Os oito fios estão na ordem T568B, do pino 1 à esquerda ao pino 8 à direita."
+/>
+
+## A ordem das cores
+
+Com a trava do plugue para baixo e os contatos virados para você, o pino 1 fica à esquerda. A ordem mais usada no Brasil é a <Term id="t568b">T568B</Term>:
+
+| Pino | T568B | T568A | Par |
+| --- | --- | --- | --- |
+| 1 | Branco-laranja | Branco-verde | 1-2 |
+| 2 | Laranja | Verde | 1-2 |
+| 3 | Branco-verde | Branco-laranja | 3-6 |
+| 4 | Azul | Azul | 4-5 |
+| 5 | Branco-azul | Branco-azul | 4-5 |
+| 6 | Verde | Laranja | 3-6 |
+| 7 | Branco-marrom | Branco-marrom | 7-8 |
+| 8 | Marrom | Marrom | 7-8 |
+
+O detalhe que confunde todo mundo está nos pinos 3 e 6: eles formam um par, mas ficam separados, com o par azul no meio. Os pares não ficam lado a lado no plugue, porque o padrão herdou a posição do par azul das tomadas de telefone.
+
+As duas ordens funcionam igual. O que importa é usar **a mesma nas duas pontas**: é o **cabo direto**, o certo para ligar qualquer coisa. Uma ponta T568A e outra T568B formam um **cabo cruzado**, que era usado para ligar dois computadores sem switch. Hoje quase todas as portas detectam e acertam o cruzamento sozinhas (o recurso se chama Auto MDI-X), mas o padrão continua sendo o cabo direto.
+
+## Crimpar, passo a passo
+
+<Steps>
+  <Step title="Corte reto e tire a capa">
+    Corte o cabo reto com o alicate e tire uns 3 cm da capa externa com o decapador, sem ferir o isolamento dos fios. Corte o fio de náilon (o "rasgador") e, no Cat6, o separador plástico do meio.
+  </Step>
+  <Step title="Destrance e alinhe">
+    Desfaça as tranças só o necessário, estique os fios e ponha na ordem T568B, um ao lado do outro, sem cruzar.
+  </Step>
+  <Step title="Corte no comprimento">
+    Segurando a ordem com os dedos, corte os oito fios juntos e retos, deixando uns 12 mm para fora da capa. Fio comprido demais deixa a capa fora do plugue; curto demais não chega aos contatos.
+  </Step>
+  <Step title="Empurre até o fundo">
+    Enfie no plugue, com a trava para baixo, até as oito pontas de cobre tocarem a parede da frente e a capa entrar embaixo da cunha de trás. Olhe pela frente e por cima: a ordem tem que estar certa e as pontas, no fundo.
+  </Step>
+  <Step title="Crimpe">
+    Ponha no alicate de crimpar e aperte com firmeza até o fim do curso. Os contatos descem e furam o isolamento, e a cunha prende a capa.
+  </Step>
+  <Step title="Teste">
+    Ligue as duas pontas no testador e confira os oito fios em ordem. Repita na outra ponta antes de instalar.
+  </Step>
+</Steps>
+
+## O testador e o que ele não vê
+
+O testador de cabo mais comum tem duas partes: uma manda um pulso em cada fio, um de cada vez, e a outra acende o LED do pino onde o pulso chegou. Num cabo direto bom, os LEDs acendem juntos, 1 com 1, 2 com 2, até 8.
+
+Ele mostra fio aberto (LED apagado) e fio trocado (LED fora de ordem). Mas ele só testa **continuidade**: não sabe quais fios estão trançados juntos. Se você puser as cores lado a lado, branco-laranja, laranja, branco-verde, verde, branco-azul, azul, branco-marrom, marrom, nas duas pontas, o testador acende de 1 a 8, perfeito. E o cabo não funciona direito, porque os pinos 3 e 6, que precisam ser um par, ficaram em fios de pares diferentes. É o **par separado**: o ruído não se cancela mais, como você viu na aula anterior.
+
+## Explore: crimpe e teste
+
+<Crimpagem client:visible />
+
+O cabo começa com as cores lado a lado nas duas pontas. Faça, na ordem:
+
+1. Teste assim mesmo. O que o testador mostra? E o switch?
+2. Preencha as duas pontas em T568B e teste de novo.
+3. Ponha T568A numa ponta só. Que tipo de cabo virou?
+4. Volte para T568B nas duas e escolha o fio marrom rompido. A que velocidade o switch liga? E com o fio verde rompido?
+
+**O que você deve ter visto.** Com as cores lado a lado, o testador acende de 1 a 8, mas o switch fica instável: é o par separado. Em T568B nas duas pontas, cabo direto a 1 Gb/s. Com A numa ponta e B na outra, cabo cruzado, que funciona por causa do Auto MDI-X. Com o marrom rompido, o link sobe em 100 Mb/s, que só usa os pinos 1, 2, 3 e 6; com o verde rompido, que é do par 3-6, não sobe nada.
+
+## Exemplo resolvido: a rede presa em 94 Mb/s
+
+Um cliente tem plano de 500 Mb/s. No Wi-Fi perto do roteador, mede 420 Mb/s. No notebook ligado por cabo, nunca passa de 94 Mb/s.
+
+**1. O número.** 94 Mb/s é o que sobra de uma porta de 100 Mb/s depois dos cabeçalhos dos pacotes. É a assinatura de um link de 100 Mb/s, não de uma internet lenta.
+
+**2. A porta.** Nas configurações de rede do notebook, a velocidade da conexão aparece como "100 Mb/s". Confirmado: o link negociou 100.
+
+**3. O cabo.** No testador, os LEDs 1, 2, 3, 4, 5 e 6 acendem; o 7 e o 8 não. O par marrom está aberto, provavelmente mal crimpado ou rompido numa dobra.
+
+**4. O conserto.** Refazer a ponta ruim, ou trocar o cordão por um de fábrica, e testar de novo: 1 a 8 em ordem, link a 1.000 Mb/s, e o notebook passa a medir perto de 480 Mb/s.
+
+<RealCase title="O escritório que caía depois do almoço">
+
+Num escritório com doze computadores, três perdiam a rede várias vezes por dia, principalmente quando o ar-condicionado ligava. O testador dava todos os cabos como bons. Olhando de perto os plugues, os três tinham as cores lado a lado: alguém tinha crimpado "na ordem das cores" sem conhecer o padrão. Eram pares separados, que funcionavam em silêncio e falhavam com qualquer ruído. Refeitos em T568B, nunca mais caíram.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Cores lado a lado.** O erro mais comum de todos: passa no testador simples e falha em uso.
+- **Fios que não chegam ao fundo.** O contato desce no isolamento, sem tocar o cobre, ou toca só às vezes. Olhe pela ponta do plugue antes de crimpar.
+- **Capa fora do plugue.** Sem a cunha prendendo a capa, qualquer puxão solta os fios dos contatos.
+- **Plugue errado para o tipo de fio.** Plugue de flexível em cabo rígido corta ou não segura o fio.
+- **Alicate gasto.** Crimpagem fraca deixa contatos meio descidos. O cabo funciona até alguém mexer.
+- **Cortar a ponta com o cabo ligado num aparelho PoE.** O cabo pode estar com até 57 V entre pares. Não é perigoso como a rede elétrica, mas pode fechar curto entre os pares e danificar a porta. Desconecte antes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Qual é a cor do pino 1 no padrão T568B?", options: [
+      { text: "Branco-verde", feedback: "Esse é o pino 1 do T568A." },
+      { text: "Branco-laranja", correct: true, feedback: "T568B começa com branco-laranja e laranja." },
+      { text: "Azul", feedback: "O azul fica no pino 4 nos dois padrões." },
+    ] },
+    { type: 'multipla', prompt: "Quais pinos formam um par, embora fiquem separados no plugue?", options: [
+      { text: "1 e 2", feedback: "Esses ficam lado a lado." },
+      { text: "3 e 6", correct: true, feedback: "O par 3-6 abraça o par azul, que fica nos pinos 4 e 5." },
+      { text: "7 e 8", feedback: "Esses ficam lado a lado." },
+    ] },
+    { type: 'vf', prompt: "Um cabo com as cores lado a lado nas duas pontas acende os LEDs de 1 a 8 no testador simples.", answer: true, explanation: "Cada pino chega no mesmo pino do outro lado. O testador não vê que os pares ficaram separados." },
+    { type: 'multipla', prompt: "O testador acende 1, 2, 3, 6, 7 e 8, mas não 4 e 5. A que velocidade a porta deve ligar?", options: [
+      { text: "1 Gb/s", feedback: "O gigabit precisa dos quatro pares." },
+      { text: "100 Mb/s", correct: true, feedback: "O 100 Mb/s usa só os pinos 1, 2, 3 e 6, que estão bons." },
+      { text: "Não liga", feedback: "Os pares de 100 Mb/s estão inteiros." },
+    ] },
+    { type: 'multipla', prompt: "Uma ponta em T568A e a outra em T568B. O que você tem?", options: [
+      { text: "Um cabo com defeito que nunca funciona", feedback: "Com Auto MDI-X ele funciona." },
+      { text: "Um cabo cruzado", correct: true, feedback: "Os pares laranja e verde trocam de lugar entre as pontas." },
+      { text: "Um cabo de 10 Gb/s", feedback: "A ordem das cores não muda a categoria do cabo." },
+    ] },
+    { type: 'numerica', prompt: "Quantos milímetros de fio, mais ou menos, devem ficar fora da capa antes de entrar no plugue?", answer: 12, tolerance: 3, unit: "mm", explanation: "Uns 12 mm: o suficiente para chegar aos contatos com a capa presa pela cunha." },
+  ]}
+/>
+
+## Resumo
+
+- Ordem **T568B**: branco-laranja, laranja, branco-verde, azul, branco-azul, verde, branco-marrom, marrom. Use a **mesma ordem nas duas pontas**.
+- Os pinos **3 e 6 são um par**: colocar as cores lado a lado separa o par e derruba a rede.
+- Crimpar: capa para dentro do plugue, fios **na ordem, retos e no fundo**, alicate até o fim do curso, e testar.
+- O testador simples vê **fio aberto e fio trocado**, mas **não vê par separado**.
+- **94 Mb/s** no cabo é link de 100 Mb/s: procure um par aberto, quase sempre o 4-5 ou o 7-8.
+
+A seguir, como o mesmo cabo leva energia: <LinkAula id="m30-redes-e-fibra-optica/04-poe" />.

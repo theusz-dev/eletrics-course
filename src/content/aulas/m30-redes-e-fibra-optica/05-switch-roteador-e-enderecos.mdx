@@ -1,0 +1,136 @@
+---
+titulo: Switch, roteador e endereços
+modulo: m30-redes-e-fibra-optica
+ordem: 5
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Diferenciar switch, roteador e ponto de acesso
+  - Ler o endereço IP, a máscara, o gateway e o DNS de um aparelho
+  - Saber o que o DHCP faz e o que um endereço 169.254 quer dizer
+  - Achar por que um aparelho não chega à internet, do mais perto ao mais longe
+prerequisitos:
+  - m30-redes-e-fibra-optica/01-como-a-internet-chega
+tags: [roteador, switch, endereço IP, máscara, gateway, DHCP, DNS, NAT]
+seguranca: nenhum
+---
+
+import RedeDeCasa from '../../../lessons/m30/RedeDeCasa.tsx';
+
+O cabo está perfeito, a luz da porta acende, o Wi-Fi mostra sinal cheio. E a internet não abre. Nem toda falha de rede é física: os aparelhos também precisam se encontrar, e para isso cada um tem um endereço e precisa saber por onde sair. Esta aula mostra o mínimo de endereços para consertar uma rede de casa ou de um escritório pequeno.
+
+## Quem é quem
+
+- **<Term id="switch-de-rede">Switch</Term>.** A caixa com várias portas de rede. Liga aparelhos da mesma rede e entrega cada pacote só na porta do destinatário. Ele aprende quem está em cada porta pelo endereço físico (MAC), um número gravado de fábrica em cada placa de rede.
+- **<Term id="roteador">Roteador</Term>.** Liga a rede da casa à internet. Tudo o que não é da rede local vai para ele, que encaminha para fora.
+- **Ponto de acesso.** O rádio do Wi-Fi, que liga os aparelhos sem fio à rede.
+
+O "roteador Wi-Fi" de casa é os três numa caixa só: um roteador, um switch de quatro portas e um ponto de acesso. Em muitas instalações de fibra, a ONU também é roteador. Quando a casa tem ONU roteando e um roteador próprio depois dela, há dois roteadores em fila: funciona, mas complica abrir portas para câmeras e jogos. O técnico da operadora pode pôr a ONU em modo "bridge", só convertendo a luz, e deixar o roteamento para o roteador da casa.
+
+## O endereço IP e a máscara
+
+Cada aparelho tem um <Term id="endereco-ip">endereço IP</Term>, quatro números de 0 a 255, como `192.168.0.142`. A **máscara** diz que parte do endereço é a rede e que parte é o aparelho. Com a máscara mais comum em casa, `255.255.255.0`:
+
+- `192.168.0` é a **rede**: todos os aparelhos da casa começam assim.
+- `142` é o **aparelho**: de 1 a 254, cada um com o seu.
+
+Dois aparelhos conversam direto, pelo switch, só se estiverem na mesma rede. Com essa máscara, `192.168.0.50` e `192.168.0.142` estão; `192.168.1.50` não está, e não fala com nenhum dos dois, mesmo ligado no mesmo switch.
+
+### O gateway e o DNS
+
+- **<Term id="gateway">Gateway</Term>** é o endereço do roteador. Tudo o que não é da rede local vai para ele. Gateway errado: a impressora funciona, a internet não.
+- **<Term id="dns">DNS</Term>** é quem traduz nomes em endereços. Você digita um nome; o DNS responde com o endereço do servidor. DNS errado: os aplicativos que usam endereços diretos funcionam, os sites pelo nome não abrem.
+
+### O DHCP
+
+Ninguém configura isso à mão em cada celular. O roteador tem um serviço, o <Term id="dhcp">DHCP</Term>, que entrega a cada aparelho que chega um endereço livre, a máscara, o gateway e o DNS. Quando o aparelho pede e ninguém responde, ele se dá sozinho um endereço `169.254.x.x`. Esse endereço é um aviso: o problema está antes do IP, no cabo, na porta, no Wi-Fi ou no próprio roteador.
+
+Aparelhos que precisam de endereço fixo, como câmeras e impressoras, devem receber um endereço **fora da faixa do DHCP**, para o roteador não entregar o mesmo número a outro. Ou, melhor, uma reserva no próprio DHCP.
+
+### O NAT
+
+Os endereços `192.168.x.x` são privados: existem iguais em milhões de casas. Na saída para a internet, o roteador troca o endereço de cada aparelho pelo endereço público da casa e guarda uma tabela para saber a quem devolver cada resposta. Isso se chama NAT. É por ele que, de fora, ninguém alcança a câmera da casa sem uma configuração específica.
+
+## Do perto para o longe
+
+O diagnóstico segue a mesma ideia do caminho da aula 1:
+
+1. **Configuração.** O aparelho tem endereço desta rede? Um `169.254` já diz que o DHCP não respondeu.
+2. **O roteador responde?** Um comando `ping 192.168.0.1` (no Windows, no Prompt de Comando; no celular, num aplicativo de rede) mede se o pacote vai e volta.
+3. **Um endereço da internet responde?** `ping 8.8.8.8`, um servidor público conhecido, testa a saída sem depender de nomes.
+4. **Um nome abre?** Se o 8.8.8.8 responde e o site não abre, é DNS.
+
+## Explore: seis aparelhos
+
+<RedeDeCasa client:visible />
+
+Resolva os seis aparelhos. Para cada um, tente usar no máximo três verificações. Depois responda: em quais deles trocar o cabo ou reiniciar o roteador resolveria?
+
+## Exemplo resolvido: a câmera que sumiu depois da troca do roteador
+
+A operadora trocou o roteador. Os celulares e a TV funcionam, mas a câmera com IP fixo sumiu do aplicativo.
+
+**1. Configuração do roteador novo.** Endereço `192.168.0.1`, máscara `255.255.255.0`, DHCP de `.100` a `.199`.
+
+**2. Configuração da câmera**, lida no aplicativo de configuração do fabricante, ligado direto nela: IP `192.168.1.50`, gateway `192.168.1.1`.
+
+**3. Comparação.** Com a máscara `255.255.255.0`, a rede da câmera é `192.168.1` e a do roteador, `192.168.0`. Redes diferentes: a câmera não fala com ninguém, embora o cabo esteja perfeito e a luz da porta acesa.
+
+**4. Conserto.** Pôr a câmera em `192.168.0.50`, gateway `192.168.0.1`, fora da faixa do DHCP. A câmera volta ao aplicativo.
+
+<RealCase title="O escritório com dois roteadores">
+
+Um escritório comprou um roteador Wi-Fi melhor e ligou na ONU, que já era roteador. As duas redes ficaram em fila: os computadores no Wi-Fi novo em `192.168.1.x` e a impressora, ligada direto na ONU, em `192.168.0.x`. Ninguém mais imprimia. A solução foi deixar só um roteador: o técnico da operadora pôs a ONU em modo bridge, e todos os aparelhos passaram a ficar na mesma rede, a do roteador novo.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **IP fixo dentro da faixa do DHCP.** Cedo ou tarde o roteador entrega o mesmo número a outro aparelho, e os dois caem um de cada vez.
+- **Copiar a configuração de um aparelho velho.** Endereço, gateway e DNS antigos levam a outra rede.
+- **Reiniciar o roteador como primeiro passo.** Às vezes resolve; quase sempre esconde a causa. Olhe a configuração antes.
+- **Deixar a senha padrão do roteador.** Troque no primeiro dia. Um roteador com senha de fábrica é uma porta aberta para a rede da casa inteira.
+- **Abrir portas no roteador para ver câmeras de fora.** Expõe a câmera à internet inteira. Prefira o acesso pela nuvem do fabricante, com senha forte, ou uma VPN.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Com máscara 255.255.255.0, qual destes endereços está na mesma rede que 192.168.0.1?", options: [
+      { text: "192.168.1.10", feedback: "O terceiro número é diferente: outra rede." },
+      { text: "192.168.0.250", correct: true, feedback: "Os três primeiros números coincidem." },
+      { text: "10.0.0.1", feedback: "Rede completamente diferente." },
+    ] },
+    { type: 'multipla', prompt: "O notebook mostra o endereço 169.254.12.80. O que isso indica?", options: [
+      { text: "O DNS está errado", feedback: "O problema está antes: nem endereço ele recebeu." },
+      { text: "O aparelho não recebeu resposta do DHCP", correct: true, feedback: "Ele se deu um endereço sozinho. Confira cabo, Wi-Fi e roteador." },
+      { text: "Está tudo certo", feedback: "Esse endereço não leva a lugar nenhum." },
+    ] },
+    { type: 'multipla', prompt: "O ping em 8.8.8.8 responde, mas nenhum site abre pelo nome. O que está errado?", options: [
+      { text: "O cabo", feedback: "Se o cabo estivesse ruim, o ping também falharia." },
+      { text: "O gateway", feedback: "Se o gateway estivesse errado, o 8.8.8.8 não responderia." },
+      { text: "O DNS", correct: true, feedback: "O caminho até a internet funciona; falta traduzir os nomes." },
+    ] },
+    { type: 'vf', prompt: "Dois aparelhos com endereços de redes diferentes conversam normalmente se estiverem ligados no mesmo switch.", answer: false, explanation: "O switch liga os fios, mas os aparelhos só conversam direto se estiverem na mesma rede IP." },
+    { type: 'multipla', prompt: "Onde é melhor pôr o IP fixo de uma câmera, num roteador que entrega de .100 a .199?", options: [
+      { text: "192.168.0.150", feedback: "Está dentro da faixa do DHCP: risco de conflito." },
+      { text: "192.168.0.50", correct: true, feedback: "Fora da faixa do DHCP e na mesma rede." },
+      { text: "192.168.1.50", feedback: "Outra rede: a câmera não fala com ninguém." },
+    ] },
+    { type: 'multipla', prompt: "O que o roteador faz no NAT?", options: [
+      { text: "Troca o endereço privado de cada aparelho pelo endereço público da casa", correct: true, feedback: "E guarda uma tabela para devolver cada resposta ao aparelho certo." },
+      { text: "Distribui endereços aos aparelhos", feedback: "Isso é o DHCP." },
+      { text: "Traduz nomes em endereços", feedback: "Isso é o DNS." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- **Switch** liga a rede local; **roteador** liga a rede à internet; **ponto de acesso** é o rádio do Wi-Fi. O roteador de casa é os três.
+- **IP + máscara** dizem a rede e o aparelho; **gateway** é a saída; **DNS** traduz nomes. O **DHCP** entrega tudo isso.
+- **169.254.x.x** é falta de DHCP: o problema está no cabo, no Wi-Fi ou no roteador.
+- Diagnóstico do perto ao longe: **configuração, roteador, 8.8.8.8, nome**.
+- IP fixo **fora da faixa do DHCP**, e **um roteador só** na rede.
+
+A seguir, o trecho que mais dá problema dentro de casa: <LinkAula id="m30-redes-e-fibra-optica/06-wi-fi-na-pratica" />.

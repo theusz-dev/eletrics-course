@@ -1,0 +1,158 @@
+---
+titulo: GPON, splitter e orçamento de potência
+modulo: m30-redes-e-fibra-optica
+ordem: 8
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Descrever como uma fibra da central atende dezenas de casas numa rede GPON
+  - Somar as perdas de divisores, fibra, conectores e emendas em decibéis
+  - Calcular a potência que chega na ONU e a margem até o limite
+  - Interpretar as luzes PON e LOS e a potência lida na ONU
+prerequisitos:
+  - m30-redes-e-fibra-optica/07-luz-dentro-do-vidro
+  - m06-corrente-alternada/06-ressonancia-e-filtros
+tags: [GPON, OLT, ONU, divisor óptico, splitter, dBm, orçamento de potência, fotodiodo]
+seguranca: baixa-tensao
+---
+
+import OrcamentoOptico from '../../../lessons/m30/OrcamentoOptico.tsx';
+
+Na rua, uma única fibra sai da central e, alguns quilômetros depois, atende 64 casas. Ninguém liga nada na tomada pelo caminho. A luz é simplesmente dividida: uma vez no armário da rua, outra vez na caixa do poste. A cada divisão sobra menos, e a pergunta que todo projetista e todo técnico faz é a mesma: no fim, quanta luz chega na ONU?
+
+## Como a GPON funciona
+
+Na <Term id="gpon">GPON</Term>, uma porta da <Term id="olt">OLT</Term>, na central, manda luz por uma fibra até um primeiro <Term id="divisor-optico">divisor óptico</Term>, em geral num armário ou numa caixa de emenda. Dali, cada saída segue até uma caixa no poste (a CTO), com outro divisor, e de cada saída dele sai o cabo drop até uma casa.
+
+- **Descida (1490 nm).** A OLT manda a mesma luz para todas as ONUs da porta, cerca de 2,5 Gb/s no total. Cada ONU lê só o que é dela; o resto vem cifrado e ela descarta.
+- **Subida (1310 nm).** As ONUs não podem falar ao mesmo tempo na mesma fibra. A OLT dá a cada uma uma janela de tempo, e elas sobem, uma de cada vez, cerca de 1,25 Gb/s no total.
+
+As duas cores andam na mesma fibra, em sentidos opostos, sem se misturar. É por isso que a <Term id="onu">ONU</Term> tem um filtro que separa as cores, um laser e um fotodiodo no mesmo módulo.
+
+O alcance típico é de até 20 km, e cada porta da OLT atende tipicamente até 64 casas, às vezes 128. Os 2,5 Gb/s se dividem entre elas, mas nem todo mundo usa ao mesmo tempo.
+
+## O divisor
+
+O divisor é um chip de vidro com caminhos que se dividem. Dividir a luz por dois deixa metade em cada saída: $10 \log_{10} 2 = 3{,}01\,\text{dB}$. O divisor real perde um pouco mais. Valores típicos de divisores do tipo PLC com conectores:
+
+| Divisor | Perda ideal | Perda típica |
+| --- | --- | --- |
+| 1:2 | 3,0 dB | 3,7 dB |
+| 1:4 | 6,0 dB | 7,3 dB |
+| 1:8 | 9,0 dB | 10,5 dB |
+| 1:16 | 12,0 dB | 13,7 dB |
+| 1:32 | 15,1 dB | 17,1 dB |
+
+Dois divisores de 1:8 em cascata atendem 64 casas e perdem perto de 21 dB, quase a mesma coisa que um 1:64 sozinho.
+
+## O orçamento de potência
+
+O laser da OLT tem uma potência; o receptor da ONU, uma sensibilidade mínima. Tudo no caminho tira decibéis. Como decibéis se somam, a conta é uma subtração:
+
+$$
+P_\text{ONU} = P_\text{OLT} - \sum \text{perdas}
+$$
+
+com as potências em dBm e as perdas em dB. Esse é o <Term id="orcamento-de-potencia">orçamento de potência</Term>. Valores típicos, para equipamentos da classe mais comum (B+):
+
+| Item | Valor típico |
+| --- | --- |
+| Laser da OLT | +1,5 a +5 dBm |
+| Sensibilidade da ONU | −28 dBm (abaixo disso, ela não entende a luz) |
+| Saturação da ONU | −8 dBm (acima disso, ela é ofuscada) |
+| Fibra em 1490 nm | cerca de 0,3 dB/km, contando emendas de fábrica |
+| Cada conexão com conector | 0,3 a 0,5 dB |
+| Cada emenda por fusão | menos de 0,1 dB |
+
+A diferença entre a potência que chega e os −28 dBm é a **margem**. Ela cobre o envelhecimento, a sujeira e as emendas de um conserto futuro. Na prática, as operadoras gostam de ver na ONU algo entre −15 e −25 dBm.
+
+## Explore: quanta luz chega
+
+<OrcamentoOptico client:visible />
+
+A rede começa com dois divisores 1:8, 4 km de fibra, 4 conexões e 4 emendas.
+
+1. Quanto chega na ONU? Qual a margem até −28 dBm?
+2. Troque o divisor da caixa do poste por 1:16. Quantas casas passa a atender? Ainda funciona?
+3. Volte para 1:8 e ligue o drop dobrado e o conector sujo. O que acontece com as luzes da ONU?
+4. Tire os dois divisores e deixe 1 km de fibra. Por que a ONU reclama?
+
+**O que você deve ter visto.** A rede inicial entrega −21,6 dBm, com 6,4 dB de margem. Com 1:16 no poste, 128 casas e −24,8 dBm: ainda funciona, com pouca margem. Com a dobra e o conector sujo, a potência cai abaixo de −28 dBm, a PON apaga e a LOS acende. Sem divisores, a luz é demais: a ONU satura acima de −8 dBm, e por isso um teste de bancada direto na OLT pede um atenuador.
+
+## Por dentro da ONU: o fotodiodo
+
+A luz que chega encontra um fotodiodo, que a transforma em corrente: cerca de 0,9 ampère por watt de luz, num fotodiodo típico para essas cores. Por isso cada 10 dB a menos de luz é dez vezes menos sinal elétrico.
+
+<Simulation circuit="m30/fotodiodo-da-onu" />
+
+O resistor de 10 kΩ faz o papel do amplificador que vem depois do fotodiodo. Passe pelas quatro opções de luz e compare as tensões. Quanto sinal sobra no limite de −28 dBm, comparado com o máximo de −8 dBm?
+
+Com −8 dBm, a saída fica em 1,43 V; com −18 dBm, em 0,14 V; com −28 dBm, só 14 mV, cem vezes menos que o máximo. Abaixo disso, o ruído do próprio amplificador começa a ganhar, os bits chegam errados e a ONU desiste.
+
+## Exemplo resolvido: a casa no fim da linha
+
+Uma casa fica a 9 km da central. O caminho tem um divisor 1:4 no armário, um 1:16 na caixa do poste, 6 conexões e 8 emendas. A OLT transmite +3 dBm.
+
+**1. Perdas.**
+
+| Item | Conta | Perda |
+| --- | --- | --- |
+| Divisor 1:4 | | 7,3 dB |
+| Divisor 1:16 | | 13,7 dB |
+| Fibra | 9 × 0,3 | 2,7 dB |
+| Conexões | 6 × 0,5 | 3,0 dB |
+| Emendas | 8 × 0,1 | 0,8 dB |
+| **Total** | | **27,5 dB** |
+
+**2. Potência na ONU.**
+
+$$
+P_\text{ONU} = 3 - 27{,}5 = -24{,}5\,\text{dBm}
+$$
+
+**3. Margem.** $-24{,}5 - (-28) = 3{,}5\,\text{dB}$. Funciona, mas um conector sujo de 3 dB deixa essa casa no limite. É a casa que vai ligar reclamando primeiro.
+
+<RealCase title="Por que o técnico mede a potência antes de ir embora">
+
+Numa instalação nova, a ONU ligou, a luz PON acendeu e o cliente navegou. O técnico, mesmo assim, leu a potência no menu da ONU: −26,8 dBm. Funcionava, mas com só 1,2 dB de margem. Ele refez o conector de campo da caixa de terminação, que estava mal clivado, e a leitura foi para −20,9 dBm. Sem essa medida, a casa teria quedas no primeiro dia de chuva ou na primeira vez que alguém mexesse no cordão.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Confiar só na luz PON.** Ela acende até perto do limite. Leia a potência no menu da ONU ou com um medidor.
+- **Somar porcentagens em vez de decibéis.** Divisores e trechos em série se **somam em dB** e se **multiplicam em fração**. Nunca some porcentagens de perda.
+- **Testar a ONU direto na OLT, sem divisor.** Luz demais satura e pode danificar o receptor. Use um atenuador.
+- **Ligar e desligar conectores na caixa do poste.** A caixa é da operadora e fica no poste, junto da rede elétrica. Trabalho em altura e em poste é para técnico autorizado, com equipamento de proteção.
+- **Olhar a saída de um divisor ou da OLT.** A potência é pequena, mas é laser infravermelho e invisível. Nunca olhe para uma fibra ligada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Por que a subida da GPON precisa de janelas de tempo?", options: [
+      { text: "Porque todas as ONUs dividem a mesma fibra até a OLT, e falando juntas se embaralhariam", correct: true, feedback: "A OLT organiza a vez de cada ONU." },
+      { text: "Porque o laser da ONU esquenta", feedback: "Não é o motivo." },
+      { text: "Porque a subida usa outra fibra", feedback: "É a mesma fibra, com outra cor de luz." },
+    ] },
+    { type: 'numerica', prompt: "Quantos decibéis perde, idealmente, um divisor 1:32? (10·log₁₀ 32)", answer: 15.05, tolerance: 0.1, unit: "dB", explanation: "10 × log₁₀ 32 = 15,05 dB. O real perde cerca de 2 dB a mais." },
+    { type: 'numerica', prompt: "A OLT manda +3 dBm e o caminho perde 26 dB. Quanto chega na ONU?", answer: -23, tolerance: 0.05, unit: "dBm", explanation: "3 − 26 = −23 dBm." },
+    { type: 'numerica', prompt: "Com −23 dBm na ONU e sensibilidade de −28 dBm, qual a margem?", answer: 5, tolerance: 0.05, unit: "dB", explanation: "−23 − (−28) = 5 dB." },
+    { type: 'multipla', prompt: "A ONU mostra −6 dBm e não funciona. O que está acontecendo?", options: [
+      { text: "Pouca luz", feedback: "−6 dBm é muita luz." },
+      { text: "Luz demais: o receptor saturou", correct: true, feedback: "Acima de −8 dBm a ONU é ofuscada." },
+      { text: "Conector sujo", feedback: "Sujeira tira luz, não põe." },
+    ] },
+    { type: 'vf', prompt: "Dez decibéis a menos de luz na ONU significam dez vezes menos corrente no fotodiodo.", answer: true, explanation: "A corrente do fotodiodo é proporcional à potência da luz; 10 dB é um fator de dez em potência." },
+  ]}
+/>
+
+## Resumo
+
+- Na **GPON**, uma porta da OLT atende até 64 casas por **divisores passivos**; descida em **1490 nm**, subida em **1310 nm**, na mesma fibra.
+- Cada divisão pela metade perde um pouco mais de **3 dB**; um **1:8** perde cerca de **10,5 dB**.
+- **Potência na ONU = potência da OLT − soma das perdas**, tudo em dB e dBm.
+- A ONU trabalha entre **−28 e −8 dBm**; o ideal é entre **−15 e −25 dBm**, com margem.
+- O fotodiodo dá corrente **proporcional à luz**: −28 dBm é cem vezes menos sinal que −8 dBm.
+
+A seguir, as ferramentas para achar onde a luz se perde: <LinkAula id="m30-redes-e-fibra-optica/09-conectores-emendas-e-ferramentas" />.

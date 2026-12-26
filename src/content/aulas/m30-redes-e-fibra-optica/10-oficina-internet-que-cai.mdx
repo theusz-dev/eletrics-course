@@ -1,0 +1,124 @@
+---
+titulo: 'Oficina: a internet que fica lenta e cai'
+modulo: m30-redes-e-fibra-optica
+ordem: 10
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Separar um problema de internet nos trechos fibra, cabo, Wi-Fi e alimentação
+  - Escolher a medida que corta o caminho ao meio a cada passo
+  - Achar o defeito com poucas verificações e provar o conserto com medidas
+  - Escrever um relatório de atendimento
+prerequisitos:
+  - m30-redes-e-fibra-optica/03-cabo-de-rede-e-crimpagem
+  - m30-redes-e-fibra-optica/06-wi-fi-na-pratica
+  - m30-redes-e-fibra-optica/09-conectores-emendas-e-ferramentas
+tags: [oficina, diagnóstico, internet lenta, internet caindo, ONU, Wi-Fi, cabo de rede, fibra]
+seguranca: baixa-tensao
+---
+
+import InternetQueCai from '../../../lessons/m30/InternetQueCai.tsx';
+
+"A internet está horrível." É a frase que o técnico mais ouve, e ela não diz nada. Pode ser uma dobra no cabo da fachada, um conector sujo, um par rompido no cabo do computador, o roteador atrás da TV, seis vizinhos no mesmo canal ou a fonte da ONU morrendo aos poucos. Cada um tem um sintoma diferente e uma medida que o denuncia. O bom técnico não troca peças até acertar: mede trecho por trecho e para no primeiro que falha.
+
+## O método
+
+O caminho da aula <LinkAula id="m30-redes-e-fibra-optica/01-como-a-internet-chega" /> tem quatro trechos que você consegue testar dentro da casa:
+
+| Trecho | A pergunta | A medida |
+| --- | --- | --- |
+| Alimentação | A ONU e o roteador ficam ligados? | Luzes; tensão da fonte; registro de reinícios |
+| Fibra | Chega luz suficiente na ONU? | Luz LOS; potência óptica em dBm |
+| Cabo | O cabo entrega a velocidade do plano? | Teste no notebook ligado por cabo; velocidade negociada da porta; testador |
+| Wi-Fi | O rádio chega bem onde o aparelho está? | Teste a 2 m do roteador e no cômodo da queixa; analisador de canais |
+
+A ordem ajuda: se a luz não chega, nada depois dela importa. Se o notebook no cabo faz a velocidade do plano, a fibra e o roteador estão bons e o problema está no Wi-Fi ou no aparelho. Se o Wi-Fi é rápido ao lado do roteador e lento no quarto, é distância e parede; se é lento até ao lado do roteador, é canal ou configuração.
+
+Duas pistas valem ouro:
+
+- **"Cai" é diferente de "lento".** Quedas com a LOS piscando apontam para a fibra; quedas com todas as luzes apagando, para a alimentação. Lentidão constante aponta para o cabo ou o Wi-Fi.
+- **Os números redondos.** 94 Mb/s no cabo é porta de 100 Mb/s. −28 dBm na ONU é o limite do receptor.
+
+## Explore: seis casas
+
+<InternetQueCai client:visible />
+
+Resolva as seis casas. Anote quantas verificações usou em cada uma e responda:
+
+1. Em quais casas trocar a ONU ou o roteador teria sido dinheiro jogado fora?
+2. Qual verificação aparece em quase todas as suas soluções? Por quê?
+3. Em qual casa o Wi-Fi era mais rápido que o cabo, e o que isso indicava?
+
+## Exemplo resolvido: a casa que cai quando venta
+
+**Queixa.** A internet cai várias vezes por dia, principalmente quando venta, e volta sozinha.
+
+**1. Luzes.** A LOS pisca em vermelho de vez em quando, e a PON apaga junto. É falta de luz: o problema está da ONU para fora. Não adianta mexer no roteador.
+
+**2. Potência.** −27,9 dBm, oscilando entre −26 e −30 dBm. No limite, e mexendo. Algo no caminho perde luz e se mexe com o vento.
+
+**3. Conector.** Limpo e inspecionado: nada muda. Não é a ponta.
+
+**4. Caneta de luz vermelha**, ligada na porta da caixa do poste por um técnico da operadora: brilho forte no grampo da fachada, onde o drop faz uma dobra apertada antes de entrar na casa.
+
+**5. Conserto e prova.** Ancoragem refeita com curva aberta. A potência volta a −20,1 dBm, estável. Depois de uma semana, nenhuma queda no registro da ONU.
+
+Quatro verificações, nenhuma peça trocada, e cada passo cortou o caminho ao meio.
+
+## Passo a passo do atendimento
+
+<Workshop id="internet-que-cai" />
+
+<RealCase title="A fonte que só falhava à tarde">
+
+Uma loja perdia a internet todo dia por volta das três da tarde. A operadora trocou a ONU duas vezes; o problema continuou. Um técnico reparou que, na queda, todas as luzes apagavam juntas, não só a PON. Mediu a fonte de 12 V: 10,3 V, e ela estava quente. A ONU ficava numa prateleira ao lado da janela, no sol da tarde, com a fonte embaixo de uma pilha de papel. Fonte nova, no lugar ventilado, e as quedas acabaram. As duas ONUs trocadas estavam boas.
+
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Trocar equipamento antes de medir.** Uma ONU nova não conserta uma dobra no drop, nem um par rompido.
+- **Testar velocidade só pelo Wi-Fi.** Sem o teste no cabo, você não separa a internet do rádio.
+- **Esquecer de provar o conserto.** Anote as medidas antes e depois: potência, velocidade no cabo, sinal no cômodo.
+- **Fonte de reposição qualquer.** Confira tensão, polaridade, conector e corrente. Fonte errada queima a ONU.
+- **Mexer no drop ou na caixa do poste.** Peça à operadora: é dela, e o poste tem a rede elétrica.
+- **Olhar para a fibra.** Nunca, nem para ver se tem luz.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: "Na queda, todas as luzes da ONU apagam juntas. Onde está o problema?", options: [
+      { text: "Na fibra", feedback: "Com falta de luz, a ONU continua ligada e acende a LOS." },
+      { text: "Na alimentação da ONU", correct: true, feedback: "Luzes todas apagando é a ONU perdendo energia." },
+      { text: "No Wi-Fi", feedback: "O Wi-Fi não apaga as luzes da ONU." },
+    ] },
+    { type: 'multipla', prompt: "O notebook no cabo faz 94 Mb/s num plano de 500; o Wi-Fi perto do roteador faz 420. Qual a próxima verificação?", options: [
+      { text: "Potência óptica", feedback: "A fibra entrega 420 pelo Wi-Fi: está boa." },
+      { text: "Velocidade negociada da porta e o testador de cabo", correct: true, feedback: "94 Mb/s é a assinatura de um link de 100 Mb/s." },
+      { text: "Analisador de canais", feedback: "O Wi-Fi está rápido." },
+    ] },
+    { type: 'multipla', prompt: "O Wi-Fi é lento até ao lado do roteador, à noite, e o cabo é rápido. O que é mais provável?", options: [
+      { text: "Distância até o quarto", feedback: "Ao lado do roteador não há distância." },
+      { text: "Canal congestionado pelos vizinhos", correct: true, feedback: "Sinal forte e velocidade baixa, piorando à noite: o canal está disputado." },
+      { text: "Conector óptico sujo", feedback: "O cabo está rápido: a fibra está boa." },
+    ] },
+    { type: 'numerica', prompt: "A ONU recebia −27,6 dBm. Depois de limpar o conector, recebe −20,4 dBm. Quantos dB a sujeira tirava?", answer: 7.2, tolerance: 0.05, unit: "dB", explanation: "−20,4 − (−27,6) = 7,2 dB." },
+    { type: 'vf', prompt: "Se a luz LOS está vermelha, trocar o roteador pode resolver.", answer: false, explanation: "A LOS diz que não chega luz na ONU. O roteador fica depois dela." },
+    { type: 'multipla', prompt: "Qual destas informações não precisa estar no relatório de atendimento?", options: [
+      { text: "As medidas antes e depois do conserto", feedback: "São a prova do conserto." },
+      { text: "O que foi trocado ou refeito, e onde", feedback: "Necessário para o próximo atendimento." },
+      { text: "A senha do Wi-Fi do cliente", correct: true, feedback: "Senha não vai em relatório: é do cliente." },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Separe em **alimentação, fibra, cabo e Wi-Fi**, e meça na ordem, do que corta mais o caminho ao que corta menos.
+- **LOS piscando** e potência perto de **−28 dBm**: fibra. **Todas as luzes apagando**: alimentação.
+- **94 Mb/s no cabo**: porta em 100 Mb/s, par aberto. **Wi-Fi lento só longe**: distância e paredes. **Lento até perto**: canal.
+- **Meça antes e depois**, e escreva o relatório com as medidas.
+- Drop, caixa do poste e rede elétrica são da operadora e do eletricista; **nunca olhe para a fibra**.
+
+Você terminou a trilha de redes e fibra óptica. Para continuar, a <LinkAula id="m21-casa-inteligente/06-cameras" /> usa PoE e rede para montar um sistema de câmeras.
