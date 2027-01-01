@@ -1,0 +1,234 @@
+---
+titulo: 'Do código ao chip: compilar, ligar e gravar'
+modulo: m37-c-para-embarcados
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Revisar o mínimo de C que o resto do módulo usa, do jeito que aparece em firmware
+  - Explicar o que fazem o pré-processador, o compilador, o montador e o ligador
+  - Diferenciar os arquivos .c, .h, .o, .elf, .map, .hex e .bin
+  - Entender o que é compilação cruzada e montar um ambiente gratuito para praticar
+prerequisitos:
+  - m12-microcontroladores/05-programando-um-microcontrolador
+  - m12-microcontroladores/01-o-que-e-um-microcontrolador
+tags: [linguagem C, compilador, GCC, toolchain, ligador, linker, elf, hex, compilação cruzada, make]
+seguranca: nenhum
+---
+
+import LinhaDeMontagem from '../../../lessons/m37/LinhaDeMontagem.tsx';
+
+Numa entrevista para uma vaga de firmware, uma pergunta aparece quase sempre: "o que acontece entre você apertar *build* e o LED piscar na placa?". Quem só usou a IDE do Arduino costuma travar, porque o botão **Carregar** esconde tudo. Nesta aula você abre essa caixa. Ela é o primeiro passo para ler uma mensagem de erro do ligador sem medo, entender por que o programa não cabe na flash e, mais adiante, escrever o código que roda antes do `main`.
+
+## O mínimo de C que vamos usar
+
+Na aula <LinkAula id="m12-microcontroladores/05-programando-um-microcontrolador" /> você escreveu programas no estilo Arduino, que são C++ com funções prontas. Em firmware profissional, a linguagem mais comum ainda é o **C puro**. A base é a mesma:
+
+```c
+#include <stdint.h>          // traz os tipos uint8_t, uint32_t...
+
+#define LIMITE 100           // uma constante do pré-processador
+
+static uint32_t contador;    // variável global, visível só neste arquivo
+
+uint32_t dobro(uint32_t x) { // função: recebe um valor, devolve outro
+    return 2u * x;
+}
+
+int main(void) {
+    for (uint32_t i = 0; i < LIMITE; i++) {
+        if (dobro(i) > 50u) {
+            contador++;
+        }
+    }
+    while (1) {              // firmware nunca termina
+    }
+}
+```
+
+Algumas diferenças em relação ao que você viu no Arduino:
+
+- **Não existe `setup()` nem `loop()`.** O programa começa no `main`. O que vinha no `setup()` fica no começo do `main`, e o `loop()` vira um laço infinito, `while (1)` ou `for (;;)`.
+- **Tudo precisa ser declarado antes de usar.** Se `main` chama `dobro`, o compilador precisa ter visto `dobro` (ou a declaração dela) antes. É para isso que servem os arquivos `.h`.
+- **O `u` depois do número** (`2u`, `50u`) diz que a constante é sem sinal. Parece detalhe; na aula <LinkAula id="m37-c-para-embarcados/02-tipos-de-tamanho-fixo" /> você vai ver que evita bugs.
+- **`static` fora de uma função** deixa a variável visível só dentro do arquivo. A aula 37.6 volta nisso.
+
+Se alguma coisa do trecho acima for nova, não tem problema: cada uma delas ganha uma aula neste módulo. Por enquanto, o importante é o caminho que esse texto faz até virar bits na flash.
+
+## Quatro ferramentas, uma depois da outra
+
+O conjunto de programas que transforma o C em firmware se chama <Term id="toolchain">toolchain</Term> (cadeia de ferramentas). A mais usada para ARM é a **GNU Arm Embedded Toolchain**, gratuita, com comandos que começam por `arm-none-eabi-`. Quando você compila com o STM32CubeIDE, o MCUXpresso, o PlatformIO ou a própria IDE do Arduino para placas ARM, é ela (ou uma parecida) que roda por baixo.
+
+Ela tem quatro etapas:
+
+1. **Pré-processador.** Mexe só no texto: cola os arquivos do `#include`, troca cada `#define` pelo valor, decide os blocos de `#if`. O resultado ainda é C.
+2. **Compilador.** Traduz o C para <Term id="assembly">assembly</Term>, as instruções do processador escritas em texto. É nesta etapa que aparecem os erros de sintaxe e os avisos, e é ela que otimiza.
+3. **Montador** (*assembler*). Troca cada instrução de assembly pelo número que o processador entende, o código de máquina, e grava um **arquivo objeto** (`.o`). Cada `.c` do projeto vira um `.o` separado.
+4. **Ligador** (*linker*). Junta todos os `.o` e as bibliotecas num programa só e decide **em que endereço** cada função e cada variável vai morar. Quem diz onde começa a flash e a RAM daquele chip é o <Term id="linker-script">linker script</Term>.
+
+Depois disso, uma ferramenta de conversão tira do arquivo final só os bytes que vão para a flash, e o gravador os escreve no chip.
+
+## Explore: a linha de montagem
+
+<LinhaDeMontagem client:visible />
+
+Passe pelas cinco etapas, na ordem, e responda:
+
+<Steps>
+  <Step title="Pré-processador">
+    O que aconteceu com `LED_PINO` e com `GPIOA_ODR`? O compilador chega a ver esses nomes?
+  </Step>
+  <Step title="Compilador">
+    Procure a instrução que inverte o bit do LED. Qual número aparece nela, e por que é 32?
+  </Step>
+  <Step title="Montador">
+    Quantos bytes ocupa a instrução `eor`? E a `ldr`? Repare que as instruções do Cortex-M têm 2 ou 4 bytes.
+  </Step>
+  <Step title="Ligador">
+    Em que endereço ficou a função `main`? E a variável `piscadas`? Uma está na flash, a outra na RAM.
+  </Step>
+  <Step title="Gravação">
+    Compare a segunda linha do `.hex` com os bytes do montador. Onde aparecem o endereço e os oito bytes?
+  </Step>
+</Steps>
+
+O 32 do `eor` é $2^5$: inverter o bit 5 é fazer OU exclusivo com o número que só tem o bit 5 ligado. A aula <LinkAula id="m37-c-para-embarcados/03-bits-e-mascaras" /> é toda sobre isso.
+
+## Os arquivos que você vai encontrar
+
+| Arquivo | Quem faz | O que tem |
+| --- | --- | --- |
+| `.c` | Você | O código-fonte |
+| `.h` | Você ou o fabricante | Declarações: funções, tipos, constantes, endereços dos registradores |
+| `.o` | Montador | Código de máquina de um arquivo, ainda sem endereço final |
+| `.ld` | Fabricante (você ajusta) | Linker script: tamanhos e endereços da flash e da RAM |
+| `.elf` | Ligador | O programa completo, com nomes, endereços e informação para o depurador |
+| `.map` | Ligador | Relatório: onde ficou cada função e variável e quanto ocupa |
+| `.hex` / `.bin` | objcopy | Só os bytes para gravar, em texto com endereço (`.hex`) ou crus (`.bin`) |
+
+O `.elf` é o arquivo que o **depurador** usa: como ele sabe o nome e o endereço de tudo, consegue mostrar a linha de C que está rodando. O `.hex` e o `.bin` são o que vai para a fábrica gravar milhares de placas.
+
+### Quanto o programa ocupa
+
+No fim de todo build, a toolchain imprime uma linha como esta:
+
+```text
+   text    data     bss     dec     hex filename
+    540       0       4     544     220 firmware.elf
+```
+
+- **text**: código e constantes. Fica na flash.
+- **data**: variáveis globais com valor inicial diferente de zero. Ocupam a RAM *e* a flash (o valor inicial é guardado na flash e copiado para a RAM no boot).
+- **bss**: variáveis globais que começam em zero. Ocupam só a RAM; o boot zera essa área.
+
+Então o uso de flash é $text + data$ e o de RAM (sem contar a pilha) é $data + bss$. No exemplo: 540 bytes de flash e 4 bytes de RAM. A aula <LinkAula id="m37-c-para-embarcados/05-onde-cada-variavel-mora" /> mostra cada seção por dentro.
+
+## Compilação cruzada
+
+No computador, o compilador gera programas para o próprio computador. Em firmware, você compila num computador com processador x86 ou ARM de 64 bits para um chip Cortex-M de 32 bits, que nem tem sistema operacional. Isso é <Term id="compilacao-cruzada">compilação cruzada</Term>, e é por isso que as opções do compilador dizem para qual processador gerar o código:
+
+```text
+arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16 -O2 -c main.c
+```
+
+- `arm-none-eabi`: processador ARM, sem sistema operacional (*none*), com a convenção de chamadas padrão para embarcados (*eabi*).
+- `-mcpu=cortex-m4 -mthumb`: as instruções Thumb do Cortex-M4.
+- `-mfloat-abi=hard -mfpu=...`: usar a unidade de ponto flutuante do chip, se ele tiver.
+- `-O2`: nível de otimização. `-O0` não otimiza (bom para depurar), `-Os` otimiza tamanho.
+- `-c`: só compila, sem ligar.
+
+Ninguém digita isso à mão para cada arquivo. Um arquivo de build (`Makefile`, `CMakeLists.txt`) descreve o projeto, e a ferramenta recompila só o que mudou. As IDEs dos fabricantes geram esses arquivos por você; vale abrir e ler o que elas geraram pelo menos uma vez.
+
+<DeepDive title="Um Makefile mínimo">
+
+```text
+CC      = arm-none-eabi-gcc
+CFLAGS  = -mcpu=cortex-m4 -mthumb -O2 -Wall -Wextra
+LDFLAGS = -T placa.ld -Wl,-Map=firmware.map --specs=nano.specs
+
+firmware.elf: main.o startup.o
+	$(CC) $(CFLAGS) $(LDFLAGS) $^ -o $@
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $< -o $@
+
+firmware.hex: firmware.elf
+	arm-none-eabi-objcopy -O ihex $< $@
+```
+
+Cada regra diz: "para fazer o arquivo da esquerda, preciso dos da direita, e o comando é este". O `make` compara as datas dos arquivos e só refaz o que ficou velho. Em projetos grandes, o CMake gera esses arquivos e cuida de bibliotecas, opções por placa e testes.
+
+</DeepDive>
+
+## Exemplo resolvido: o programa não cabe
+
+Um microcontrolador tem 64 KB de flash (65.536 bytes) e 20 KB de RAM (20.480 bytes). O build termina com:
+
+```text
+   text    data     bss
+  61200    1400    18600
+```
+
+**Flash:** $61.200 + 1.400 = 62.600$ bytes. Sobram $65.536 - 62.600 = 2.936$ bytes, menos de 5 %.
+
+**RAM estática:** $1.400 + 18.600 = 20.000$ bytes. Sobram só 480 bytes para a **pilha**, que guarda as variáveis locais e os endereços de retorno das funções. Isso é pouco: uma função com um vetor local de 512 bytes já estoura.
+
+O programa cabe na flash, mas vai travar em campo. O caminho é olhar o `.map` para achar quem ocupa a `bss` (quase sempre um buffer grande esquecido) e reservar um tamanho de pilha no linker script, para o ligador recusar o build quando faltar memória.
+
+<RealCase title="A atualização que não coube">
+  Um fabricante de controladores de irrigação quis adicionar um protocolo novo ao firmware. O código
+  compilava no computador do desenvolvedor, que usava `-O0` para depurar, e não cabia na flash de 128
+  KB. O time descobriu pelo `.map` que uma biblioteca de `printf` completa, com suporte a `float`,
+  ocupava mais de 20 KB. Trocar pela versão reduzida (`nano.specs`) e compilar com `-Os` liberou
+  espaço de sobra. Ler o `.map` é uma habilidade que recrutadores procuram, porque economiza chip e
+  dinheiro.
+</RealCase>
+
+## Erros comuns
+
+- **Confundir erro do compilador com erro do ligador.** "`undefined reference to 'sensor_ler'`" não é erro de sintaxe: o compilador aceitou a chamada, mas o ligador não achou a função em nenhum `.o`. Falta adicionar o `.c` ao projeto ou a biblioteca ao build.
+- **Gravar o `.elf` como se fosse `.bin`.** Alguns gravadores aceitam qualquer arquivo e gravam o lixo. Use o formato que a ferramenta pede.
+- **Depurar com `-O2` e achar que o depurador enlouqueceu.** Com otimização, variáveis somem e linhas mudam de ordem. Para depurar passo a passo, use `-O0` ou `-Og`; para medir desempenho e tamanho, use o nível de produção.
+- **Ignorar avisos.** Os avisos (`-Wall -Wextra`) apontam boa parte dos bugs de firmware antes de gravar. A aula <LinkAula id="m37-c-para-embarcados/10-comportamento-indefinido" /> mostra quais.
+
+## Para praticar de graça
+
+Você não precisa de placa para as próximas aulas. Três opções:
+
+- **Compiler Explorer** (godbolt.org): cole o C, escolha um compilador "ARM GCC" e veja o assembly ao lado, com cores ligando cada linha. Use as opções `-mcpu=cortex-m4 -mthumb -O2`.
+- **GCC no seu computador** (no Linux, no macOS ou no WSL do Windows): os exercícios de tipos, bits, ponteiros e buffers rodam no computador do mesmo jeito. Compile com `gcc -Wall -Wextra -std=c11 teste.c -o teste`.
+- **Toolchain ARM** instalada junto com a IDE do fabricante do seu chip, para quando você tiver uma placa. Placas de estudo com Cortex-M custam pouco; o M38 usa uma delas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Coloque as etapas na ordem em que acontecem no build.', items: ['Pré-processador troca os #define e cola os #include', 'Compilador gera o assembly', 'Montador gera o arquivo objeto (.o)', 'Ligador junta os .o e define os endereços', 'objcopy gera o .hex para gravar'] },
+    { type: 'multipla', prompt: "O build falha com \"undefined reference to 'uart_enviar'\". O que isso quer dizer?", options: [
+      { text: 'O ligador não achou a função em nenhum arquivo objeto nem biblioteca', correct: true, feedback: 'O compilador aceitou a chamada porque viu a declaração no .h; faltou o .c com a função no build.' },
+      { text: 'Há um erro de sintaxe na linha que chama uart_enviar', feedback: 'Erro de sintaxe aparece na compilação, com o arquivo e a linha. Este é um erro do ligador.' },
+      { text: 'A flash do chip está cheia', feedback: 'Falta de memória aparece como "region FLASH overflowed".' },
+      { text: 'O gravador não encontrou a placa', feedback: 'O build nem chegou a gravar: falhou antes, ao ligar.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada arquivo ao que ele tem.', pairs: [
+      ['.elf', 'Programa completo com nomes e endereços, usado pelo depurador'],
+      ['.map', 'Relatório de onde ficou cada função e variável'],
+      ['.hex', 'Bytes para gravar, em texto, com endereço e soma de verificação'],
+      ['.ld', 'Onde começam e quanto medem a flash e a RAM'],
+      ['.o', 'Código de máquina de um só arquivo, sem endereço final'],
+    ] },
+    { type: 'numerica', prompt: 'O build mostra text = 30.000, data = 500 e bss = 7.500 (bytes). Quantos bytes de flash o firmware ocupa?', answer: 30500, tolerance: 0.001, unit: 'B', explanation: 'Flash = text + data = 30.000 + 500 = 30.500 bytes. A bss não ocupa flash: o boot só zera a área na RAM.' },
+    { type: 'numerica', prompt: 'No mesmo build, quantos bytes de RAM as variáveis globais ocupam?', answer: 8000, tolerance: 0.001, unit: 'B', explanation: 'RAM estática = data + bss = 500 + 7.500 = 8.000 bytes. A pilha vem por cima disso.' },
+    { type: 'vf', prompt: 'Compilação cruzada é compilar num computador um programa que vai rodar em outro tipo de processador.', answer: true, explanation: 'É o caso de todo firmware: você compila num PC para um Cortex-M, AVR ou RISC-V.' },
+  ]}
+/>
+
+## Resumo
+
+- O build tem quatro etapas: pré-processador (texto), compilador (C para assembly), montador (assembly para código de máquina, um `.o` por arquivo) e ligador (junta tudo e define os endereços).
+- O linker script diz onde ficam a flash e a RAM; o `.map` mostra onde ficou cada coisa e quanto ocupa.
+- Flash usada é `text + data`; RAM estática é `data + bss`. A pilha precisa do que sobra.
+- `.elf` é para o depurador; `.hex` e `.bin` são para gravar.
+- Firmware é compilado de forma cruzada, com opções que dizem o processador de destino.
+
+A próxima aula começa pelo tipo de dado mais básico, o inteiro, e pelo motivo de `int` ser uma escolha perigosa em firmware: <LinkAula id="m37-c-para-embarcados/02-tipos-de-tamanho-fixo" />.

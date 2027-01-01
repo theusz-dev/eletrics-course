@@ -1,0 +1,217 @@
+---
+titulo: Ponteiros e endereços
+modulo: m37-c-para-embarcados
+ordem: 4
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar o que é um endereço e o que um ponteiro guarda
+  - Usar & e * para pegar o endereço de uma variável e acessar o valor por ele
+  - Percorrer um vetor com aritmética de ponteiros e prever o salto em bytes
+  - Acessar um registrador pelo endereço do manual com um ponteiro volatile
+  - Passar dados para funções por ponteiro e reconhecer ponteiros inválidos
+prerequisitos:
+  - m37-c-para-embarcados/03-bits-e-mascaras
+tags: [ponteiro, endereço, operador &, operador *, aritmética de ponteiros, vetor, 'NULL', registrador, passagem por referência]
+seguranca: nenhum
+---
+
+import PonteiroNaMemoria from '../../../lessons/m37/PonteiroNaMemoria.tsx';
+
+Ponteiros têm fama de ser a parte difícil do C, e são a parte que as entrevistas de firmware mais cobram. A fama vem de explicações que começam pela sintaxe. Aqui vamos começar pela memória, que é uma coisa concreta: uma fileira de caixinhas numeradas. Quando você enxerga a fileira, o ponteiro vira só mais um número. E em firmware ele é indispensável, porque é o único jeito de o C falar com um registrador.
+
+## A memória é uma fileira de bytes
+
+Para o processador, a memória é uma sequência enorme de **bytes**, cada um com um número: o **endereço**. Num Cortex-M, os endereços têm 32 bits, de `0x00000000` a `0xFFFFFFFF`. A flash costuma começar em `0x08000000`, a RAM em `0x20000000`, e os registradores dos periféricos ficam na faixa de `0x40000000`.
+
+Quando você declara uma variável, o compilador e o ligador reservam bytes para ela num endereço:
+
+```c
+uint16_t leitura = 300;   // 2 bytes, digamos em 0x20000104
+```
+
+Um `uint16_t` ocupa 2 bytes. No ARM, o byte menos significativo fica no endereço menor (*little endian*, a aula 37.7 detalha): 300 é `0x012C`, então o endereço `0x20000104` guarda `0x2C` e o `0x20000105` guarda `0x01`.
+
+## Ponteiro: uma variável que guarda um endereço
+
+Um <Term id="ponteiro">ponteiro</Term> é uma variável cujo valor é um endereço. Dois operadores fazem tudo:
+
+- **`&x`**: o endereço de `x`. Leia "endereço de".
+- **`*p`**: o que está no endereço guardado em `p`. Leia "o apontado por".
+
+```c
+uint16_t leitura = 300;
+uint16_t *p = &leitura;   // p guarda 0x20000104
+
+uint16_t copia = *p;      // lê 300 pelo endereço
+*p = 512;                 // escreve 512 em leitura, sem usar o nome "leitura"
+```
+
+O tipo do ponteiro (`uint16_t *`) diz **quantos bytes ler** e **como interpretar** o que está no endereço. O ponteiro em si, no Cortex-M, sempre ocupa 4 bytes, não importa para o que aponte.
+
+<Callout type="dica" title="Lendo a declaração">
+  `uint16_t *p` se lê da direita para a esquerda: "p é um ponteiro para uint16_t". O asterisco na
+  declaração diz "é ponteiro"; fora da declaração, `*p` diz "o apontado por p". É o mesmo símbolo com
+  dois papéis, e isso confunde todo mundo no começo.
+</Callout>
+
+## Ponteiros e vetores
+
+Um vetor é uma fileira de elementos do mesmo tipo, lado a lado na memória. O nome do vetor, numa expressão, vira o endereço do primeiro elemento:
+
+```c
+uint16_t leituras[4] = {100, 200, 300, 400};
+uint16_t *p = leituras;       // o mesmo que &leituras[0]
+```
+
+Somar 1 a um ponteiro **não** soma 1 ao endereço: avança **um elemento**. Para um `uint16_t *`, o endereço anda 2 bytes; para um `uint32_t *`, 4. Em geral:
+
+$$
+\text{endereço}(p + k) = \text{endereço}(p) + k \cdot \text{sizeof}(*p)
+$$
+
+Por isso `leituras[i]` e `*(leituras + i)` são exatamente a mesma coisa: o colchete é um atalho para a aritmética de ponteiros.
+
+## Explore: o ponteiro andando
+
+<PonteiroNaMemoria client:visible />
+
+<Steps>
+  <Step title="Ande pelo vetor">
+    Com `uint16_t *p`, aperte `p++` três vezes. Quanto o endereço andou a cada passo? Confira *p: 200, 300, 400.
+  </Step>
+  <Step title="Troque o tipo">
+    Volte ao começo e escolha `uint8_t *p`. Agora cada `p++` anda 1 byte, e `*p` lê um byte só. Por que `*p` vale 0 no segundo passo?
+  </Step>
+  <Step title="Passe do fim">
+    Volte a `uint16_t *`, recomece e aperte `p++` quatro vezes. Para onde `p` aponta? O que `*p` lê?
+  </Step>
+  <Step title="Escreva fora do vetor">
+    Agora aperte `(*p)++`. Olhe o valor de `p`: ele mudou sozinho. O que aconteceu?
+  </Step>
+</Steps>
+
+No último passo, `p` apontava para os próprios bytes de `p`. Somar 1 ao "valor apontado" somou 1 ao ponteiro. O C não confere limites: passar do fim de um vetor lê e escreve o que estiver na memória ao lado. Esse é o mecanismo dos **estouros de buffer** (*buffer overflow*), a causa de travamentos misteriosos e de boa parte das falhas de segurança; o M51 volta a eles.
+
+## O ponteiro que fala com o hardware
+
+O manual de referência de um chip diz, por exemplo, que o registrador de saída da porta A está no endereço `0x40020014`. Para ler e escrever nele, converta o número num ponteiro e use `*`:
+
+```c
+#define GPIOA_ODR  (*(volatile uint32_t *)0x40020014u)
+
+GPIOA_ODR |= (1u << 5);   // liga o pino PA5
+```
+
+Lendo de dentro para fora: `0x40020014u` é um número; `(volatile uint32_t *)` o converte em "ponteiro para um uint32_t volátil"; o `*` da frente acessa o que está lá. O `volatile` avisa o compilador que aquele valor pode mudar sozinho e que cada leitura e escrita tem que acontecer de verdade. A aula <LinkAula id="m37-c-para-embarcados/06-volatile-const-e-static" /> explica por que, sem ele, o programa quebra com otimização.
+
+Os arquivos de cabeçalho dos fabricantes fazem isso de um jeito mais organizado, com uma struct que descreve todos os registradores de um periférico em sequência, e um ponteiro para a struct:
+
+```c
+GPIOA->ODR |= (1u << 5);   // GPIOA é um ponteiro para a struct da porta A
+```
+
+A seta `->` acessa um campo da struct apontada. A aula 37.7 mostra como montar essa struct.
+
+## Passar por ponteiro
+
+Em C, os argumentos de uma função são **cópias**. Se a função precisa mudar uma variável de quem chamou, ou devolver mais de um valor, ela recebe um ponteiro:
+
+```c
+bool sensor_ler(int16_t *temperatura, uint16_t *umidade) {
+    if (!sensor_pronto()) {
+        return false;          // não mexe em nada
+    }
+    *temperatura = ler_temp();
+    *umidade     = ler_umid();
+    return true;
+}
+
+int16_t t;
+uint16_t u;
+if (sensor_ler(&t, &u)) { /* usa t e u */ }
+```
+
+Esse padrão (devolver sucesso ou erro, e os dados pelos ponteiros) aparece em quase todo driver. Passar um ponteiro também evita copiar estruturas grandes: em vez de copiar 200 bytes, a função recebe 4.
+
+Se a função só vai **ler** pelo ponteiro, declare `const`: `void enviar(const uint8_t *dados, size_t n);`. Quem chama sabe que os dados não vão mudar, e o compilador recusa uma escrita por engano.
+
+## Ponteiros inválidos
+
+Um ponteiro é só um número, e nada impede que ele tenha um número errado:
+
+- **`NULL`** é o ponteiro "aponta para nada", valor 0. Use para dizer "não tenho um endereço válido" e **teste antes de usar**: `if (p != NULL)`. No Cortex-M, o endereço 0 costuma ser o começo da flash (ou uma cópia dela), então ler `*NULL` às vezes nem falha: devolve lixo. Escrever costuma gerar uma falha de acesso (*HardFault*).
+- **Ponteiro não inicializado:** `uint16_t *p;` dentro de uma função tem um valor qualquer. Escrever por ele corrompe um lugar qualquer.
+- **Ponteiro para variável local que já acabou:** uma função que devolve o endereço de uma variável local devolve um endereço da pilha que vai ser reaproveitado. A aula 37.5 mostra por quê.
+
+## Exemplo resolvido: somar um vetor com ponteiro
+
+```c
+uint32_t soma(const uint16_t *v, size_t n) {
+    uint32_t total = 0;
+    const uint16_t *fim = v + n;     // um depois do último: não se lê
+    while (v < fim) {
+        total += *v;
+        v++;
+    }
+    return total;
+}
+```
+
+Com `leituras` em `0x20000100` e `n = 4`: `fim` vale $\texttt{0x20000100} + 4 \times 2 = \texttt{0x20000108}$. O laço lê os endereços `0x...100`, `0x...102`, `0x...104` e `0x...106` e para quando `v` chega a `0x...108`. Total: $100 + 200 + 300 + 400 = 1.000$. É permitido ter um ponteiro para "um depois do último" (para comparar); ler `*fim` não é.
+
+<RealCase title="Heartbleed: ler além do fim">
+  Em 2014, a falha Heartbleed, na biblioteca OpenSSL, afetou uma parte enorme dos servidores da
+  internet. O código recebia um pedido que dizia "me devolva estes N bytes", e copiava N bytes a partir
+  de um ponteiro sem conferir se o pedido tinha mesmo N bytes. Pedindo mais do que mandava, o atacante
+  recebia de volta o que estava na memória ao lado, incluindo senhas e chaves. É o passo 3 do Explore,
+  num servidor. A mesma biblioteca roda em muitos dispositivos IoT.
+</RealCase>
+
+## Erros comuns
+
+- **Confundir `p` com `*p`:** `p = 5;` muda o endereço; `*p = 5;` muda o valor apontado.
+- **Achar que `p + 1` soma um byte.** Soma um elemento.
+- **Passar do fim do vetor**, quase sempre por um `<=` no lugar de `<` no laço.
+- **Usar ponteiro sem testar `NULL`** quando ele vem de uma função que pode falhar.
+- **Esquecer `volatile`** no ponteiro de um registrador.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'uint32_t v[10]; uint32_t *p = &v[0]; Quantos bytes o endereço p + 3 está à frente de p?', answer: 12, tolerance: 0, unit: 'B', explanation: 'Cada uint32_t tem 4 bytes: 3 × 4 = 12 bytes, de 0x20000200 para 0x2000020C.' },
+    { type: 'multipla', prompt: 'int16_t x = 10; int16_t *p = &x; *p = 20; Quanto vale x?', options: [
+      { text: '20', correct: true, feedback: '*p = 20 escreve no endereço de x.' },
+      { text: '10', feedback: 'p aponta para x, então escrever por *p muda x.' },
+      { text: 'O endereço de x', feedback: 'Isso é o valor de p, não de x.' },
+    ] },
+    { type: 'vf', prompt: 'leituras[2] e *(leituras + 2) acessam o mesmo elemento.', answer: true, explanation: 'O colchete é um atalho para somar ao ponteiro e acessar.' },
+    { type: 'multipla', prompt: 'Por que a definição de um registrador usa (volatile uint32_t *) antes do endereço?', options: [
+      { text: 'Para o número virar um ponteiro para 32 bits que o compilador sempre lê e escreve de verdade', correct: true, feedback: 'O tipo diz o tamanho do acesso; volatile proíbe o compilador de pular acessos.' },
+      { text: 'Para o endereço ficar guardado na flash', feedback: 'O endereço é só um número no código; volatile trata do acesso.' },
+      { text: 'Porque o registrador é uma variável local', feedback: 'Registradores ficam em endereços fixos do chip, não na pilha.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma função devolve &buffer, onde buffer é um vetor local declarado dentro dela. O que acontece?', options: [
+      { text: 'Quem chamou recebe um endereço da pilha que vai ser reaproveitado pela próxima chamada', correct: true, feedback: 'Variáveis locais deixam de existir quando a função retorna. Use um buffer de quem chama, ou static.' },
+      { text: 'Funciona, porque o vetor continua na memória para sempre', feedback: 'Os bytes continuam lá até a próxima função usar a pilha, e aí somem.' },
+      { text: 'O compilador copia o vetor para a flash', feedback: 'Não. O compilador até avisa: "function returns address of local variable".' },
+    ] },
+    { type: 'multipla', prompt: 'Qual laço percorre v[0] a v[n−1] sem passar do fim?', options: [
+      { text: 'for (size_t i = 0; i < n; i++)', correct: true, feedback: 'Para quando i chega a n, sem acessar v[n].' },
+      { text: 'for (size_t i = 0; i <= n; i++)', feedback: 'Acessa v[n], um elemento além do fim.' },
+      { text: 'for (size_t i = 1; i <= n; i++)', feedback: 'Pula v[0] e acessa v[n].' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A memória é uma fileira de bytes numerados; o número é o endereço.
+- Um ponteiro guarda um endereço; `&x` pega o endereço, `*p` acessa o valor apontado, e o tipo diz quantos bytes ler.
+- `p + k` anda `k` elementos, ou seja, `k × sizeof(*p)` bytes; `v[i]` é `*(v + i)`.
+- Registradores são acessados convertendo o endereço do manual em `volatile uint32_t *`.
+- Funções recebem ponteiros para mudar dados de quem chamou; use `const` quando só forem ler.
+- O C não confere limites: passar do fim de um vetor lê e escreve a memória vizinha.
+
+Agora que você sabe que toda variável tem um endereço, a próxima pergunta é onde fica cada uma: <LinkAula id="m37-c-para-embarcados/05-onde-cada-variavel-mora" />.

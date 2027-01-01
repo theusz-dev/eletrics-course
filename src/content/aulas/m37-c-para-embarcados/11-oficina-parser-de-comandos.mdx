@@ -1,0 +1,398 @@
+---
+titulo: 'Oficina: parser de comandos pela serial'
+modulo: m37-c-para-embarcados
+ordem: 11
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Projetar um protocolo de texto simples, com comandos, argumentos, respostas e erros
+  - Implementar em C um parser robusto, com buffer de tamanho fixo, tabela de comandos e conversão de números conferida
+  - Testar o parser no computador com avisos, sanitizadores e um teste para cada defeito conhecido
+  - Levar o parser para uma placa com recepção por interrupção e buffer circular
+  - Publicar o projeto no GitHub como peça de portfólio
+prerequisitos:
+  - m37-c-para-embarcados/08-arrays-strings-e-buffer-circular
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+  - m37-c-para-embarcados/10-comportamento-indefinido
+tags: [oficina, portfólio, parser, serial, UART, protocolo, strtoul, strtok, testes, buffer circular, GitHub]
+seguranca: baixa-tensao
+---
+
+import ParserComDefeitos from '../../../lessons/m37/ParserComDefeitos.tsx';
+
+Quase todo equipamento eletrônico profissional tem uma porta serial escondida, usada na fábrica, na assistência técnica e no desenvolvimento: você digita `STATUS` e ele responde como está; digita `CAL 2 1,25` e ele grava uma calibração. Nesta oficina você vai construir essa peça, com a qualidade que se espera numa empresa: cada byte conferido, nenhum estouro possível, testes automáticos e um README que mostra o que você sabe. É o primeiro projeto do seu portfólio de firmware.
+
+## O protocolo
+
+Antes de escrever código, escreva o contrato. O nosso:
+
+- Um comando por linha, terminada em `\n` (aceitando também `\r\n`).
+- No máximo **32 caracteres** por linha; linhas maiores são descartadas com `ERRO linha longa`.
+- Palavras separadas por um ou mais espaços; o nome do comando pode vir em maiúsculas ou minúsculas.
+- Quatro canais, numerados de 1 a 4.
+
+| Comando | O que faz | Resposta |
+| --- | --- | --- |
+| `LIGA n` | Liga o canal `n` | `OK` |
+| `DESLIGA n` | Desliga o canal `n` | `OK` |
+| `PWM n p` | Ajusta o canal `n` para `p` % (0 a 100) | `OK` |
+| `STATUS` | Mostra os quatro canais | `C1=LIG:75% C2=DES:0% ...` |
+| `AJUDA` | Lista os comandos | Uma linha de ajuda |
+
+Erros: `ERRO canal invalido`, `ERRO valor invalido`, `ERRO comando desconhecido`, `ERRO linha longa`. Sem acentos nas respostas, porque alguns terminais seriais não mostram UTF-8 direito.
+
+## A implementação de referência
+
+O parser é dividido em duas partes: o que **monta a linha** byte a byte, e o que **executa** a linha pronta. Nenhuma das duas sabe que existe uma placa: a entrada é `parser_receber_byte()` e a saída é uma função que quem usa entrega (um callback, aula 37.9).
+
+```c
+/* parser.h */
+#ifndef PARSER_H
+#define PARSER_H
+
+#include <stdint.h>
+
+#define PARSER_MAX_LINHA 32u
+
+typedef void (*parser_saida_t)(const char *texto);
+
+void parser_iniciar(parser_saida_t saida);
+void parser_receber_byte(uint8_t b);   /* chame para cada byte que chegar */
+
+#endif
+```
+
+Primeiro, a montagem da linha. Repare que o vetor tem um byte a mais para o zero final e que o tamanho é conferido **antes** de escrever:
+
+```c
+/* parser.c, parte 1: montar a linha */
+#include "parser.h"
+#include <ctype.h>
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+static parser_saida_t saida;
+static char linha[PARSER_MAX_LINHA + 1u];   /* + 1 para o '\0' */
+static size_t tam;
+static bool descartando;                     /* linha longa: ignora até o \n */
+
+static void executar(char *txt);
+
+void parser_iniciar(parser_saida_t s) {
+    saida = s;
+    tam = 0u;
+    descartando = false;
+}
+
+void parser_receber_byte(uint8_t b) {
+    if (b == '\r') {
+        return;                              /* aceita \n e \r\n */
+    }
+    if (b == '\n') {
+        if (descartando) {
+            saida("ERRO linha longa\n");
+        } else {
+            linha[tam] = '\0';
+            executar(linha);
+        }
+        tam = 0u;
+        descartando = false;
+        return;
+    }
+    if (descartando) {
+        return;
+    }
+    if (tam >= PARSER_MAX_LINHA) {
+        descartando = true;                  /* não escreve além do vetor */
+        return;
+    }
+    linha[tam++] = (char)b;
+}
+```
+
+Depois, a conversão de números. `atoi("abc")` devolve 0 sem avisar; `strtoul` diz onde parou de ler, e assim dá para exigir que o texto inteiro seja um número. A faixa é conferida no tipo largo, antes de guardar no pequeno (o defeito da placa 6):
+
+```c
+/* parser.c, parte 2: números e canais */
+#define CANAIS 4u
+
+static bool ligado[CANAIS];
+static uint8_t pwm[CANAIS];
+
+static bool ler_numero(const char *txt, uint32_t max, uint32_t *valor) {
+    char *fim;
+    if (txt == NULL || *txt == '\0') {
+        return false;
+    }
+    unsigned long v = strtoul(txt, &fim, 10);
+    if (*fim != '\0' || v > max) {           /* sobrou texto, ou passou da faixa */
+        return false;
+    }
+    *valor = (uint32_t)v;
+    return true;
+}
+
+static bool ler_canal(const char *txt, uint32_t *indice) {
+    uint32_t n;
+    if (!ler_numero(txt, CANAIS, &n) || n < 1u) {
+        return false;
+    }
+    *indice = n - 1u;                        /* canal 1 a 4 vira índice 0 a 3 */
+    return true;
+}
+```
+
+Os comandos são funções com a mesma assinatura, numa tabela de despacho `static const`, que fica na flash:
+
+```c
+/* parser.c, parte 3: comandos */
+typedef void (*cmd_fn_t)(const char *a1, const char *a2);
+
+static void cmd_ligar(const char *a1, bool valor) {
+    uint32_t c;
+    if (!ler_canal(a1, &c)) {
+        saida("ERRO canal invalido\n");
+        return;
+    }
+    ligado[c] = valor;
+    saida("OK\n");
+}
+
+static void cmd_liga(const char *a1, const char *a2)    { (void)a2; cmd_ligar(a1, true); }
+static void cmd_desliga(const char *a1, const char *a2) { (void)a2; cmd_ligar(a1, false); }
+
+static void cmd_pwm(const char *a1, const char *a2) {
+    uint32_t c, p;
+    if (!ler_canal(a1, &c)) {
+        saida("ERRO canal invalido\n");
+        return;
+    }
+    if (!ler_numero(a2, 100u, &p)) {
+        saida("ERRO valor invalido\n");
+        return;
+    }
+    pwm[c] = (uint8_t)p;                     /* já sabemos que cabe */
+    saida("OK\n");
+}
+
+static void cmd_status(const char *a1, const char *a2) {
+    char txt[64];
+    size_t usado = 0u;
+    (void)a1;
+    (void)a2;
+    for (uint32_t i = 0u; i < CANAIS; i++) {
+        int n = snprintf(&txt[usado], sizeof(txt) - usado, "%sC%lu=%s:%u%%",
+                         (i == 0u) ? "" : " ", (unsigned long)(i + 1u),
+                         ligado[i] ? "LIG" : "DES", (unsigned)pwm[i]);
+        if (n < 0 || (size_t)n >= sizeof(txt) - usado) {
+            saida("ERRO resposta longa\n");  /* o defeito da placa 7, tratado */
+            return;
+        }
+        usado += (size_t)n;
+    }
+    saida(txt);
+    saida("\n");
+}
+
+static void cmd_ajuda(const char *a1, const char *a2) {
+    (void)a1;
+    (void)a2;
+    saida("LIGA n | DESLIGA n | PWM n p | STATUS   (n = 1 a 4, p = 0 a 100)\n");
+}
+
+static const struct {
+    const char *nome;
+    cmd_fn_t fn;
+} comandos[] = {
+    { "LIGA", cmd_liga },     { "DESLIGA", cmd_desliga }, { "PWM", cmd_pwm },
+    { "STATUS", cmd_status }, { "AJUDA", cmd_ajuda },
+};
+```
+
+Por fim, separar as palavras e achar o comando. `strtok` pula espaços repetidos (o defeito da placa 5) e troca cada separador por um zero dentro da própria linha, sem copiar nada:
+
+```c
+/* parser.c, parte 4: executar */
+#define N_ELEMENTOS(v) (sizeof(v) / sizeof((v)[0]))
+#define MAX_PALAVRAS 3u
+
+static void executar(char *txt) {
+    char *palavra[MAX_PALAVRAS] = { NULL, NULL, NULL };
+    size_t n = 0u;
+    for (char *p = strtok(txt, " "); p != NULL && n < MAX_PALAVRAS; p = strtok(NULL, " ")) {
+        palavra[n++] = p;
+    }
+    if (n == 0u) {
+        return;                              /* linha vazia */
+    }
+    for (char *c = palavra[0]; *c != '\0'; c++) {
+        *c = (char)toupper((unsigned char)*c);
+    }
+    for (size_t i = 0u; i < N_ELEMENTOS(comandos); i++) {
+        if (strcmp(palavra[0], comandos[i].nome) == 0) {
+            comandos[i].fn(palavra[1], palavra[2]);
+            return;
+        }
+    }
+    saida("ERRO comando desconhecido\n");
+}
+```
+
+`strtok` guarda estado escondido (uma variável `static` dentro dela, aula 37.6), então não pode ser usada por duas tarefas ao mesmo tempo. Num sistema com RTOS (M42), use `strtok_r`, que recebe esse estado como argumento.
+
+## Testar no computador primeiro
+
+Como o parser não toca no hardware, ele compila e roda no computador. Um teste mínimo, sem biblioteca nenhuma:
+
+```c
+/* test/test_parser.c */
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+#include "../src/parser.h"
+
+static char resposta[128];
+
+static void capturar(const char *t) {
+    strncat(resposta, t, sizeof(resposta) - strlen(resposta) - 1u);
+}
+
+static const char *enviar(const char *txt) {
+    resposta[0] = '\0';
+    while (*txt != '\0') {
+        parser_receber_byte((uint8_t)*txt++);
+    }
+    return resposta;
+}
+
+int main(void) {
+    parser_iniciar(capturar);
+    assert(strcmp(enviar("LIGA 1\n"), "OK\n") == 0);
+    assert(strcmp(enviar("liga 5\n"), "ERRO canal invalido\n") == 0);      /* placa 1 */
+    assert(strcmp(enviar("PWM 2 abc\n"), "ERRO valor invalido\n") == 0);   /* placa 2 */
+    assert(strcmp(enviar("STATUS\r\n"), "C1=LIG:0% C2=DES:0% C3=DES:0% C4=DES:0%\n") == 0); /* placas 3 e 7 */
+    assert(strcmp(enviar("PWM  3 40\n"), "OK\n") == 0);                    /* placa 5 */
+    assert(strcmp(enviar("PWM 1 300\n"), "ERRO valor invalido\n") == 0);   /* placa 6 */
+    assert(strcmp(enviar("XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX\n"), "ERRO linha longa\n") == 0); /* placa 4 */
+    puts("todos os testes passaram");
+    return 0;
+}
+```
+
+Compile com a rede de proteção da aula 37.10:
+
+```text
+gcc -std=c11 -Wall -Wextra -Werror -Wconversion -fsanitize=undefined,address \
+    src/parser.c test/test_parser.c -o teste && ./teste
+```
+
+Se alguma linha do parser escrever fora do vetor, o sanitizador de endereços para o programa e mostra a linha exata. Na placa, o mesmo erro seria um reinício misterioso.
+
+## Levar para a placa
+
+Na placa, só falta a cola: a interrupção da serial põe cada byte no buffer circular da aula 37.8, e o laço principal entrega os bytes ao parser.
+
+```c
+/* placas/stm32/main.c (esboço; os nomes dependem do seu chip) */
+static void uart_escrever(const char *t) {
+    while (*t != '\0') {
+        uart_enviar_byte((uint8_t)*t++);
+    }
+}
+
+int main(void) {
+    placa_iniciar();                 /* clock, pinos dos canais, serial com interrupção */
+    parser_iniciar(uart_escrever);
+    for (;;) {
+        uint8_t b;
+        while (fila_pegar(&b)) {
+            parser_receber_byte(b);
+        }
+        canais_atualizar(ligado, pwm);   /* escreve nos pinos */
+    }
+}
+```
+
+Para os canais mudarem os pinos, o parser precisa expor o estado de um jeito limpo, por exemplo com funções `parser_canal_ligado(n)` e `parser_canal_pwm(n)`. Decidir essa interface é parte do exercício.
+
+<Workshop id="parser-de-comandos" />
+
+## Explore: sete parsers com defeito
+
+<ParserComDefeitos client:visible />
+
+Comece pela versão de referência para conhecer o comportamento certo. Depois, em cada placa, leia a queixa, tente reproduzir no terminal e escolha o diagnóstico. Todos os sete defeitos são de aulas deste módulo, e cada um tem uma linha no teste acima.
+
+## Exemplo resolvido: a placa 4
+
+**Queixa:** colando um texto comprido, a placa reinicia.
+
+**1. Reproduzir.** Na placa 4, mande uma linha com 40 letras. A placa reinicia e registra a causa: HardFault. Com 30 letras, nada acontece.
+
+**2. Levantar a hipótese.** O limite entre funcionar e quebrar é perto de 32, o tamanho do vetor da linha. Um reinício por falha, e não por watchdog, aponta para memória corrompida.
+
+**3. Confirmar no código.** A montagem da linha faz `linha[tam++] = (char)b;` sem conferir `tam`. Depois do byte 33, a escrita passa do vetor e atinge as variáveis que o ligador colocou depois dele na RAM. Na placa 4, uma delas era o ponteiro para a função de resposta: na próxima resposta, o processador pulou para um endereço feito de letras e caiu em falha.
+
+**4. Corrigir e provar.** Conferir `tam >= PARSER_MAX_LINHA` antes de escrever e descartar até o `\n`. Acrescentar o teste da linha longa. Rodar com `-fsanitize=address` no computador: sem o conserto, o sanitizador acusa `global-buffer-overflow` na linha exata.
+
+<RealCase title="A porta de manutenção que abria tudo">
+  Pesquisadores de segurança encontram com frequência consoles seriais de manutenção deixados em
+  produtos à venda, como roteadores e câmeras, e alguns deles aceitam comandos longos sem conferir o
+  tamanho. Um estouro desses pode deixar alguém com acesso físico executar o próprio código no
+  aparelho. Um parser que confere cada byte, como o desta oficina, fecha a porta. O M51 mostra como
+  também desligar ou proteger essa porta no produto final.
+</RealCase>
+
+## Como apresentar no portfólio
+
+Quem avalia um portfólio de firmware júnior gasta poucos minutos em cada projeto. Faça esses minutos contarem:
+
+- **README que responde "o que, por que e como"**: o protocolo em tabela, uma foto ou GIF da placa respondendo, e os comandos exatos para compilar e testar.
+- **Testes que rodam sozinhos** no CI, com o selo no topo do README.
+- **Uma seção "decisões de projeto"**: por que 32 caracteres, por que buffer circular de 64 posições, por que `strtoul` e não `atoi`, por que nada de `malloc`. Isso mostra raciocínio, que é o que uma entrevista vai explorar.
+- **Honestidade**: uma seção de limitações conhecidas vale mais que esconder um defeito.
+
+Nas próximas oficinas da trilha, o mesmo parser vai ganhar um driver de verdade (M38 e M40), tarefas (M42) e testes mais completos (M44 e M45). Guarde o repositório.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o parser usa strtoul com o ponteiro de fim em vez de atoi?', options: [
+      { text: 'Para recusar textos que não são números inteiros, em vez de aceitá-los como 0', correct: true, feedback: 'atoi("abc") devolve 0 e atoi("50x") devolve 50, sem avisar.' },
+      { text: 'Porque strtoul é mais rápido', feedback: 'A diferença de tempo é pequena; a razão é conferir a entrada.' },
+      { text: 'Porque atoi não existe em microcontroladores', feedback: 'Existe na biblioteca padrão, mas não avisa erros.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que a faixa do PWM é conferida antes de guardar o valor num uint8_t?', options: [
+      { text: 'Porque 300 guardado num uint8_t vira 44, que passaria no teste de 0 a 100', correct: true, feedback: 'É o estouro da aula 37.2 escondendo um valor inválido.' },
+      { text: 'Porque uint8_t não aceita comparações', feedback: 'Aceita; o problema é a informação perdida antes de comparar.' },
+      { text: 'Para economizar memória', feedback: 'A ordem das operações não muda a memória usada.' },
+    ] },
+    { type: 'numerica', prompt: 'A linha tem no máximo 32 caracteres. Quantos bytes tem o vetor que a guarda?', answer: 33, tolerance: 0, unit: 'B', explanation: '32 caracteres e o zero que termina a string.' },
+    { type: 'vf', prompt: 'Como o parser não acessa o hardware, dá para testá-lo inteiro no computador, com sanitizadores.', answer: true, explanation: 'É por isso que a entrada é um byte e a saída é um callback: a placa só faz a cola.' },
+    { type: 'multipla', prompt: 'Num terminal que manda \\r\\n, por que STATUS\\r não seria reconhecido sem tratamento?', options: [
+      { text: 'Porque strcmp compara todos os caracteres, e o \\r invisível torna os textos diferentes', correct: true, feedback: 'O parser descarta o \\r ao receber.' },
+      { text: 'Porque o \\r apaga a linha no terminal', feedback: 'No terminal ele volta o cursor; no parser, é só mais um byte.' },
+      { text: 'Porque o \\r muda o baud rate', feedback: 'É um caractere comum como os outros.' },
+    ] },
+    { type: 'multipla', prompt: 'O que mais pesa para quem avalia o projeto no seu portfólio?', options: [
+      { text: 'Um README claro, testes automáticos e as decisões de projeto explicadas', correct: true, feedback: 'Mostra como você pensa e que o código funciona, em poucos minutos.' },
+      { text: 'A quantidade de linhas de código', feedback: 'Mais linhas não mostram qualidade.' },
+      { text: 'Usar a placa mais cara', feedback: 'O parser roda em qualquer placa; o que conta é o cuidado.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Escreva o protocolo antes do código: comandos, argumentos, respostas, erros e limites.
+- Monte a linha num vetor de tamanho fixo conferindo o tamanho antes de escrever, e trate `\r\n`.
+- Converta números com `strtoul` e o ponteiro de fim, e confira a faixa antes de reduzir o tipo.
+- Use uma tabela de despacho `static const` e um callback para a saída: o parser fica independente da placa.
+- Teste no computador com `-Wall -Wextra -Werror` e sanitizadores, com um teste para cada defeito conhecido.
+- Publique com README, testes no CI e decisões de projeto: é o seu primeiro projeto de portfólio.
+
+O próximo módulo desce um nível: em vez de usar a serial pronta, você vai configurá-la pelos registradores de um microcontrolador ARM Cortex-M, começando pelo que acontece entre o reset e o `main`.

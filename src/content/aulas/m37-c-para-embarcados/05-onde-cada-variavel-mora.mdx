@@ -1,0 +1,197 @@
+---
+titulo: 'Onde cada variável mora: flash, RAM, pilha e heap'
+modulo: m37-c-para-embarcados
+ordem: 5
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Dizer em que seção (.text, .rodata, .data, .bss, pilha ou heap) cada declaração vai parar
+  - Explicar o que o código de boot faz com a .data e a .bss antes do main
+  - Calcular o uso de flash e de RAM de um programa e o espaço que sobra para a pilha
+  - Explicar por que firmware evita malloc e recursão
+prerequisitos:
+  - m37-c-para-embarcados/04-ponteiros
+  - m37-c-para-embarcados/01-do-codigo-ao-chip
+tags: [memória, flash, RAM, pilha, stack, heap, malloc, .data, .bss, .rodata, arquivo map, estouro de pilha]
+seguranca: nenhum
+---
+
+import MapaDeMemoria from '../../../lessons/m37/MapaDeMemoria.tsx';
+
+Um firmware de um leitor de cartões funcionava bem por horas e, de repente, reiniciava. Nada no código parecia errado, e o build dizia que sobravam 2 KB de RAM. O problema só apareceu quando alguém somou o que o build **não** mostra: uma função de criptografia com um vetor local de 1,5 KB, chamada de dentro de outra função com mais 700 bytes de variáveis locais. A pilha desceu até as variáveis globais e as apagou. Para evitar isso, você precisa saber onde cada byte do programa mora.
+
+## Duas memórias, seis lugares
+
+Um microcontrolador tem dois tipos de memória com papéis bem diferentes:
+
+- **Flash:** não se apaga sem energia, é grande (dezenas de KB a alguns MB) e, na prática, só de leitura enquanto o programa roda. Guarda o código e as constantes.
+- **RAM:** perde tudo quando falta energia, é pequena (alguns KB a centenas de KB) e é onde ficam as variáveis.
+
+O ligador organiza o programa em **seções** e coloca cada uma numa das duas memórias:
+
+| Seção | O que vai nela | Memória |
+| --- | --- | --- |
+| `.text` | O código das funções | Flash |
+| `.rodata` | Constantes globais (`const`) e textos literais | Flash |
+| `.data` | Globais e `static` com valor inicial diferente de zero | RAM, com o valor inicial guardado na flash |
+| `.bss` | Globais e `static` sem valor inicial ou iguais a zero | RAM |
+| Pilha | Variáveis locais, argumentos e endereços de retorno | RAM, do fim para o começo |
+| Heap | O que o programa pede com `malloc` | RAM, entre a `.bss` e a pilha |
+
+A regra para decidir é uma pergunta em duas partes: **a variável existe o tempo todo?** (global ou `static`: sim; local: não, vai para a pilha). E, se existe o tempo todo, **muda?** (`const`: flash; se muda, RAM, na `.data` se tem valor inicial, na `.bss` se começa em zero).
+
+## O que acontece antes do `main`
+
+A RAM perde tudo quando a placa desliga. Então, quando o chip liga, quem coloca o 500 em `uint32_t limite = 500;`? É o **código de boot** (*startup*), que roda antes do `main`:
+
+1. Copia o bloco da `.data`, guardado na flash, para o lugar dele na RAM.
+2. Preenche a `.bss` inteira com zeros.
+3. Configura o básico (às vezes o clock) e chama o `main`.
+
+Por isso o C garante que globais sem valor inicial começam em zero, e por isso a `.data` custa em dobro: os bytes ocupam a RAM e a flash. O M38 mostra esse código linha por linha.
+
+## A pilha
+
+A <Term id="pilha">pilha</Term> (*stack*) é uma área da RAM usada como uma pilha de pratos. Cada vez que uma função é chamada, ela ganha um **quadro** (*stack frame*) no topo, com:
+
+- o endereço para onde voltar quando terminar;
+- as variáveis locais;
+- cópias de registradores que ela vai usar.
+
+Quando a função retorna, o quadro é descartado e o espaço volta a ser livre. É rápido (só muda um número, o ponteiro da pilha) e automático, mas tem duas consequências:
+
+- **Variáveis locais somem** quando a função retorna. É por isso que devolver o endereço de uma local (aula 37.4) é um erro.
+- **Variáveis locais não começam zeradas.** Têm o que sobrou na pilha da última função que passou por ali. Sempre inicialize.
+
+No Cortex-M, a pilha começa no **fim** da RAM e cresce **para baixo**, em direção às globais. Não existe uma cerca entre as duas: se a pilha crescer demais, ela escreve por cima do heap e das variáveis globais, sem nenhum aviso. Isso é o <Term id="estouro-de-pilha">estouro de pilha</Term>.
+
+O que faz a pilha crescer:
+
+- **Vetores locais grandes.** `uint8_t quadro[2048];` dentro de uma função ocupa 2 KB de pilha enquanto ela roda.
+- **Chamadas em cadeia.** A pilha máxima é a soma dos quadros no caminho de chamadas mais fundo.
+- **Recursão.** Uma função que chama a si mesma empilha um quadro por chamada, e a profundidade pode depender dos dados.
+- **Interrupções.** Cada interrupção empilha registradores por cima de quem estiver rodando, no pior momento.
+
+## O heap e o `malloc`
+
+O <Term id="heap">heap</Term> é uma reserva de RAM de onde `malloc(n)` tira `n` bytes e `free(p)` devolve. No computador, é o jeito normal de guardar dados de tamanho variável. Em firmware, quase sempre se evita, por quatro motivos:
+
+1. **Pode falhar a qualquer momento.** `malloc` devolve `NULL` quando não há espaço, e o firmware precisa tratar isso em todo lugar.
+2. **Fragmentação.** Depois de muitos `malloc` e `free` de tamanhos diferentes, a memória livre fica picotada: pode haver 2 KB livres no total e nenhum bloco de 500 bytes seguido. Num aparelho que fica ligado meses, isso acontece.
+3. **Tempo imprevisível.** Achar um bloco livre pode demorar mais ou menos, e firmware de tempo real precisa de tempos garantidos.
+4. **O ligador não sabe quanto vai ser usado**, então o build não avisa falta de memória.
+
+A alternativa é **alocação estática**: reservar tudo que o programa vai precisar como globais e `static`, com tamanho fixo. O build então diz exatamente quanta RAM o firmware usa. Normas de sistemas críticos, como o MISRA C do M53, proíbem `malloc` depois da inicialização.
+
+## Explore: o mapa de memória
+
+<MapaDeMemoria client:visible />
+
+<Steps>
+  <Step title="Const ou não">
+    Marque `seno` e depois `seno_ram`. As duas são a mesma tabela de 512 bytes. O que muda na flash e na RAM?
+  </Step>
+  <Step title="Zerado sai de graça">
+    Marque `contador` e `limite`. Por que uma ocupa flash e a outra não?
+  </Step>
+  <Step title="O que o build não mostra">
+    Marque `buffer_rx`, o `malloc` e o `quadro`. Quanto sobrou de RAM? Agora aumente a profundidade da função recursiva até a pilha ficar vermelha.
+  </Step>
+  <Step title="Ache a profundidade segura">
+    Qual a profundidade máxima com tudo marcado? E se você trocar o `quadro` local por um `static`?
+  </Step>
+</Steps>
+
+## Ler o arquivo `.map`
+
+O ligador escreve no `.map` cada símbolo, a seção, o endereço e o tamanho. Um trecho típico:
+
+```text
+.bss            0x20000008      0x408
+ .bss           0x20000008        0x4  main.o        contador
+ .bss           0x2000000c      0x400  uart.o        buffer_rx
+ .bss           0x2000040c        0x4  main.o        chamadas.0
+```
+
+Lendo: a `.bss` começa em `0x20000008` e tem `0x408` = 1.032 bytes; o `buffer_rx` de `uart.o` sozinho ocupa `0x400` = 1.024. Quando a RAM acaba, a primeira coisa a fazer é ordenar esse arquivo por tamanho. Ferramentas gratuitas, como a `arm-none-eabi-nm --size-sort`, fazem isso por você.
+
+<DeepDive title="Medir a pilha de verdade">
+
+Dá para estimar a pilha de três jeitos, do mais simples ao mais rigoroso:
+
+- **Pintar a pilha:** no boot, preencher a área da pilha com um valor conhecido, como `0xDEADBEEF`. Depois de o aparelho rodar todos os casos, contar quantas palavras ainda têm esse valor. O que foi sobrescrito é o uso máximo. Os sistemas de tempo real fazem isso por tarefa (a "marca d'água" do M42).
+- **Análise estática:** a opção `-fstack-usage` do GCC escreve, para cada função, o tamanho do quadro num arquivo `.su`. Somando ao longo do caminho de chamadas mais fundo, tem-se o pior caso, desde que não haja recursão nem ponteiros para função escondendo caminhos.
+- **Proteção por hardware:** os Cortex-M com MPU podem marcar uma faixa logo abaixo da pilha como proibida. Se a pilha chegar lá, o chip gera uma falha na hora, em vez de corromper memória em silêncio. Os Cortex-M33 têm até um registrador de limite da pilha.
+
+</DeepDive>
+
+## Exemplo resolvido: o leitor de cartões
+
+O leitor do começo da aula tem 16 KB de RAM (16.384 bytes). O build mostra `data = 1.200` e `bss = 12.900`. O linker script reserva o resto para a pilha.
+
+**Pilha disponível:** $16.384 - 1.200 - 12.900 = 2.284$ bytes.
+
+**Pior caminho de chamadas:** `main` (120 bytes de quadro) chama `processar_cartao` (700 bytes) que chama `decifrar` (1.500 bytes de vetor local mais 80 de quadro). Uma interrupção da serial pode chegar no meio e usa mais 104 bytes.
+
+$$
+120 + 700 + 1.580 + 104 = 2.504\ \text{bytes}
+$$
+
+Faltam $2.504 - 2.284 = 220$ bytes. O reinício acontecia quando a interrupção caía durante a `decifrar`.
+
+Tornar o vetor `static` não resolveria sozinho: os 1.500 bytes sairiam da pilha e entrariam na `.bss`, e a pilha disponível cairia para 784 bytes. Pelo menos o build passaria a mostrar a RAM de verdade. A correção foi decifrar o cartão em blocos de 256 bytes. O quadro da `decifrar` caiu para 336 bytes e o pior caso ficou em $120 + 700 + 336 + 104 = 1.260$ bytes, com mais de 1 KB de folga.
+
+<RealCase title="Aceleração sem comando">
+  Em processos nos Estados Unidos sobre aceleração involuntária de carros, especialistas que
+  analisaram o firmware do controle do acelerador de um fabricante relataram, entre outros problemas,
+  uso de pilha perto do limite e nenhuma proteção contra o estouro, além de variáveis críticas sem
+  cópia de segurança. O caso, de 2013, virou referência em cursos de firmware de segurança: estouro de
+  pilha não é um problema de "programa travado", pode ser um problema de gente machucada. O M53 volta
+  a ele.
+</RealCase>
+
+## Erros comuns
+
+- **Vetor grande como variável local** numa função chamada com frequência ou de dentro de uma interrupção.
+- **Esquecer o `const`** numa tabela fixa e gastar RAM à toa.
+- **Confiar só no número do build.** Ele não inclui pilha nem heap.
+- **Usar `malloc` e `free` no laço principal** de um aparelho que fica meses ligado.
+- **Recursão** sem limite garantido de profundidade.
+- **Ler uma local sem inicializar**, que tem o valor que sobrou na pilha.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe cada declaração (global, salvo indicação) à seção onde ela fica.', pairs: [
+      ['const uint8_t tabela[64] = { ... };', '.rodata, na flash'],
+      ['uint32_t total = 10;', '.data: RAM, com o 10 guardado na flash'],
+      ['static uint8_t fila[256];', '.bss: RAM zerada no boot'],
+      ['uint8_t tmp[32]; (dentro de uma função)', 'Pilha'],
+      ['uint8_t *p = malloc(32);', 'Os 32 bytes vêm do heap'],
+    ] },
+    { type: 'numerica', prompt: 'Um chip tem 20.480 bytes de RAM. O build mostra data = 800 e bss = 15.000, e não há heap. Quantos bytes sobram para a pilha?', answer: 4680, tolerance: 0, unit: 'B', explanation: '20.480 − 800 − 15.000 = 4.680 bytes.' },
+    { type: 'multipla', prompt: 'Por que uma variável static declarada dentro de uma função mantém o valor entre as chamadas?', options: [
+      { text: 'Porque fica na .data ou na .bss, e não na pilha', correct: true, feedback: 'Existe o programa inteiro, como uma global, mas só é visível dentro da função.' },
+      { text: 'Porque fica na flash', feedback: 'Se mudasse de valor, não poderia ficar na flash.' },
+      { text: 'Porque o compilador copia o valor para a próxima chamada', feedback: 'Não há cópia: é sempre o mesmo lugar na memória.' },
+    ] },
+    { type: 'vf', prompt: 'Uma variável local que não foi inicializada sempre começa em zero.', answer: false, explanation: 'Só globais e static começam em zero. Locais têm o lixo que estava na pilha.' },
+    { type: 'multipla', prompt: 'Qual é o maior risco de usar malloc e free o tempo todo num aparelho que fica meses ligado?', options: [
+      { text: 'A fragmentação: um dia não há um bloco seguido grande o bastante, mesmo com memória livre', correct: true, feedback: 'E o malloc devolve NULL num momento imprevisível.' },
+      { text: 'O malloc gasta muita flash', feedback: 'A biblioteca ocupa alguma flash, mas o problema sério é em campo.' },
+      { text: 'A memória do heap se apaga sozinha', feedback: 'O heap fica na RAM como as outras variáveis.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma função recursiva usa 96 bytes de pilha por chamada e há 3.000 bytes livres. Qual a maior profundidade que cabe?', answer: 31, tolerance: 0, explanation: '3.000 / 96 = 31,25, então 31 chamadas. A 32ª passaria do limite.' },
+  ]}
+/>
+
+## Resumo
+
+- Código e constantes ficam na flash (`.text` e `.rodata`); variáveis ficam na RAM.
+- Globais e `static` com valor inicial vão para a `.data` (e o valor ocupa flash também); sem valor, para a `.bss`, zerada no boot.
+- Locais ficam na pilha, que cresce do fim da RAM para baixo e some quando a função retorna.
+- O build não mostra a pilha nem o heap: meça a pilha e evite vetores locais grandes e recursão.
+- Firmware evita `malloc` e prefere alocação estática, com tamanho conhecido no build.
+
+Agora que você sabe onde as variáveis moram, falta entender três palavras que mudam como o compilador as trata: <LinkAula id="m37-c-para-embarcados/06-volatile-const-e-static" />.

@@ -1,0 +1,233 @@
+---
+titulo: Structs, unions, alinhamento e endianness
+modulo: m37-c-para-embarcados
+ordem: 7
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Declarar e usar structs, typedef e enums em firmware
+  - Prever o tamanho de uma struct com preenchimento e reduzi-lo reordenando os campos
+  - Explicar little endian e big endian e converter dados de protocolo com segurança
+  - Descrever os registradores de um periférico como uma struct, do jeito dos cabeçalhos dos fabricantes
+  - Saber quando evitar campos de bits, unions e structs empacotadas
+prerequisitos:
+  - m37-c-para-embarcados/06-volatile-const-e-static
+tags: [struct, typedef, enum, union, alinhamento, preenchimento, padding, packed, endianness, little endian, big endian, registradores]
+seguranca: nenhum
+---
+
+import StructNaMemoria from '../../../lessons/m37/StructNaMemoria.tsx';
+
+Um aparelho manda pela serial um registro de 8 bytes com a temperatura e a umidade. Do outro lado, um programa de computador recebe os bytes direto numa struct "igual" e lê temperaturas de mais de 3 milhões de graus. As duas structs tinham os mesmos campos na mesma ordem. O que mudou foi o que o C não mostra: os bytes de preenchimento e a ordem dos bytes de cada número. Esta aula é sobre o formato exato dos dados na memória, que é o que importa quando eles saem do chip.
+
+## Struct, typedef e enum
+
+Uma `struct` agrupa variáveis relacionadas num bloco só. Com `typedef`, ela ganha um nome curto:
+
+```c
+typedef enum {
+    SENSOR_OK = 0,
+    SENSOR_SEM_RESPOSTA,
+    SENSOR_FORA_DA_FAIXA,
+} sensor_estado_t;
+
+typedef struct {
+    int16_t  temperatura_cc;   // centésimos de grau
+    uint16_t umidade_pm;       // por mil
+    sensor_estado_t estado;
+} leitura_t;
+
+leitura_t ultima = { .temperatura_cc = 2350, .umidade_pm = 612, .estado = SENSOR_OK };
+ultima.temperatura_cc += 10;
+
+leitura_t *p = &ultima;
+p->estado = SENSOR_FORA_DA_FAIXA;   // p->campo é o mesmo que (*p).campo
+```
+
+O `enum` dá nomes a números, e é o jeito certo de escrever estados e códigos de erro em vez de números soltos. A inicialização com `.campo =` deixa claro o que é cada valor e não quebra se alguém mudar a ordem dos campos. O sufixo `_t` nos nomes de tipos é uma convenção muito usada em firmware.
+
+## Alinhamento e preenchimento
+
+O processador lê a memória mais rápido (e, em alguns chips, só consegue ler) quando um dado de $n$ bytes começa num endereço múltiplo de $n$: um `uint16_t` em endereço par, um `uint32_t` em endereço múltiplo de 4. Isso é o **alinhamento**.
+
+Para garantir, o compilador coloca cada campo de uma struct no próximo endereço alinhado, e enche o buraco com bytes que não servem para nada: o <Term id="preenchimento">preenchimento</Term> (*padding*). No fim, ele arredonda o tamanho para o maior alinhamento, para que num vetor de structs todas continuem alinhadas.
+
+## Explore: os bytes escondidos
+
+<StructNaMemoria client:visible />
+
+<Steps>
+  <Step title="Conte os bytes">
+    Os quatro campos somam 1 + 4 + 1 + 2 = 8 bytes. Quanto mede a struct? Onde estão os bytes tracejados?
+  </Step>
+  <Step title="Reordene">
+    Coloque os campos do maior para o menor: `temperatura`, `leitura`, `ativo`, `canal`. Quanto mede agora? Quanto isso economiza num vetor de 100 registros?
+  </Step>
+  <Step title="Empacote">
+    Volte à ordem original e marque "empacotar". O tamanho cai, mas leia o aviso.
+  </Step>
+  <Step title="Leia os bytes">
+    Ache os quatro bytes da `temperatura` (−125). Por que começam por `83` e terminam em `FF`?
+  </Step>
+</Steps>
+
+A regra prática para quase nunca ter preenchimento: **declare os campos do maior para o menor** (primeiro os de 8 bytes, depois os de 4, os de 2 e os de 1). Use `sizeof(leitura_t)` em vez de somar os campos à mão, e confira com um `_Static_assert(sizeof(leitura_t) == 8, "tamanho mudou");` quando o tamanho for importante: o build falha se alguém mudar a struct sem perceber.
+
+## Endianness: a ordem dos bytes
+
+Um `uint32_t` tem 4 bytes, e a memória guarda um byte por endereço. Em que ordem? Há duas convenções:
+
+- **Little endian:** o byte **menos** significativo no endereço menor. `0x12345678` fica `78 56 34 12`. É o que fazem ARM (como normalmente configurado), x86, RISC-V e ESP32.
+- **Big endian:** o byte **mais** significativo no endereço menor. `0x12345678` fica `12 34 56 78`, na ordem em que se lê. É a ordem da internet (TCP/IP), de muitos protocolos industriais, como o Modbus, e de vários sensores.
+
+Dentro do chip, a <Term id="endianness">endianness</Term> é invisível: `x + 1` dá o mesmo resultado nos dois. Ela aparece quando os bytes saem ou entram: serial, rede, arquivo, flash externa, registradores de um sensor I2C.
+
+O jeito robusto de montar um número a partir de bytes recebidos é com deslocamentos, que funciona igual em qualquer processador:
+
+```c
+// Sensor manda a temperatura em big endian: byte alto primeiro
+int16_t temperatura = (int16_t)(((uint16_t)rx[0] << 8) | rx[1]);
+
+// Para mandar um uint32_t em big endian
+tx[0] = (uint8_t)(valor >> 24);
+tx[1] = (uint8_t)(valor >> 16);
+tx[2] = (uint8_t)(valor >> 8);
+tx[3] = (uint8_t)(valor);
+```
+
+Isso não depende da struct, do preenchimento nem da endianness do chip. É o que os protocolos bem escritos fazem, e o que você vai fazer nos drivers do M40.
+
+<Callout type="atencao" title="Não mande a struct crua">
+  `uart_enviar((uint8_t *)&leitura, sizeof(leitura));` parece prático e é uma armadilha: o outro lado
+  precisa ter o mesmo preenchimento, a mesma endianness e o mesmo tamanho de cada tipo. Um firmware
+  novo compilado com outra opção quebra a comunicação. Monte os bytes um por um, como acima.
+</Callout>
+
+## Registradores como struct
+
+Os registradores de um periférico ficam em sequência na memória, a partir de um endereço base. Um controlador de pinos genérico, por exemplo:
+
+| Offset | Registrador | Função |
+| --- | --- | --- |
+| 0x00 | MODER | Modo de cada pino |
+| 0x04 | OTYPER | Push-pull ou dreno aberto |
+| 0x08 | OSPEEDR | Velocidade |
+| 0x0C | PUPDR | Pull-up e pull-down |
+| 0x10 | IDR | Leitura dos pinos |
+| 0x14 | ODR | Saída dos pinos |
+
+Como todos têm 32 bits e estão em sequência, uma struct descreve o bloco inteiro sem nenhum preenchimento:
+
+```c
+typedef struct {
+    volatile uint32_t MODER;     // 0x00
+    volatile uint32_t OTYPER;    // 0x04
+    volatile uint32_t OSPEEDR;   // 0x08
+    volatile uint32_t PUPDR;     // 0x0C
+    volatile const uint32_t IDR; // 0x10, só leitura
+    volatile uint32_t ODR;       // 0x14
+} gpio_regs_t;
+
+#define GPIOA ((gpio_regs_t *)0x40020000u)
+
+GPIOA->ODR |= (1u << 5);   // escreve em 0x40020000 + 0x14
+```
+
+É exatamente assim que os cabeçalhos dos fabricantes (e o padrão CMSIS da ARM) descrevem os chips. Quando um registrador não existe num offset, eles põem um campo de "reservado" para manter as distâncias certas. Um `_Static_assert(offsetof(gpio_regs_t, ODR) == 0x14, "");` confirma que a struct bate com o manual.
+
+## Unions e campos de bits
+
+Uma `union` é como uma struct em que **todos os campos começam no mesmo endereço**: guarda um de cada vez, e o tamanho é o do maior campo. Em firmware, aparece para olhar os mesmos bytes de dois jeitos:
+
+```c
+typedef union {
+    uint32_t palavra;
+    uint8_t  bytes[4];
+} quatro_bytes_t;
+
+quatro_bytes_t x = { .palavra = 0x12345678u };
+// num ARM, x.bytes[0] == 0x78
+```
+
+Funciona no GCC e é comum, mas o resultado depende da endianness do chip, então não serve para protocolos portáteis.
+
+**Campos de bits** deixam declarar campos menores que um byte:
+
+```c
+struct {
+    uint32_t habilita : 1;
+    uint32_t modo     : 2;
+    uint32_t divisor  : 4;
+} cfg;
+```
+
+Parece perfeito para registradores, mas o C **não define** a ordem dos bits nem como o compilador acessa a memória. Dois compiladores podem montar o mesmo campo de bits de jeitos diferentes, e um acesso de 8 bits a um registrador que só aceita acessos de 32 pode falhar. Por isso os cabeçalhos profissionais usam máscaras e deslocamentos (aula 37.3) em vez de campos de bits, e o MISRA restringe seu uso.
+
+## Exemplo resolvido: o registro que chegou errado
+
+O aparelho do começo da aula declara:
+
+```c
+typedef struct {
+    uint8_t  id;
+    uint32_t temperatura_mc;   // milésimos de grau
+    uint16_t umidade;
+} registro_t;
+```
+
+**No aparelho (Cortex-M, little endian):** `id` no offset 0; 3 bytes de preenchimento; `temperatura_mc` no offset 4; `umidade` no 8; 2 de preenchimento no fim. `sizeof` = 12.
+
+O firmware mandava os 12 bytes crus. O programa do computador tinha a struct com `__attribute__((packed))`, de 7 bytes, e lia `temperatura_mc` a partir do offset 1: os três bytes de preenchimento (zeros) e o byte menos significativo da temperatura. Com 23,5 °C = 23.500 = `0x00005BCC`, os bytes do aparelho eram `id 00 00 00 CC 5B 00 00 ...`. O computador leu `00 00 00 CC` em little endian: `0xCC000000` = 3.422.552.064 milésimos, ou 3,4 milhões de graus.
+
+**Correção:** montar um quadro de 7 bytes explicitamente, campo a campo e em big endian, e documentar o formato. Os dois lados passaram a ler 23.500.
+
+<RealCase title="A sonda que juntou metros e pés">
+  Em 1999, a sonda Mars Climate Orbiter se perdeu ao entrar na órbita de Marte. Um programa em terra
+  calculava o impulso dos motores em libras-força por segundo, e o software que usava esse dado
+  esperava newtons por segundo. O erro não foi de endianness, mas é da mesma família: dois sistemas
+  trocando dados sem um formato documentado e verificado. Em firmware, o "formato" inclui a ordem dos
+  bytes, o tamanho de cada campo e a unidade. Escreva os três.
+</RealCase>
+
+## Erros comuns
+
+- **Mandar ou gravar a struct crua** e esperar que outro programa a leia igual.
+- **Somar os campos à mão** em vez de usar `sizeof` e `offsetof`.
+- **Usar `packed` por hábito**, gerando acessos desalinhados lentos ou falhas em Cortex-M0.
+- **Esquecer a endianness** de um sensor ou protocolo (o Modbus é big endian).
+- **Campos de bits para registradores de hardware.**
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Num Cortex-M, quanto mede struct { uint8_t a; uint32_t b; uint8_t c; }?', answer: 12, tolerance: 0, unit: 'B', explanation: 'a no 0, 3 de preenchimento, b no 4, c no 8, e 3 de preenchimento no fim para o tamanho ser múltiplo de 4: 12 bytes.' },
+    { type: 'numerica', prompt: 'E se os campos forem reordenados como { uint32_t b; uint8_t a; uint8_t c; }?', answer: 8, tolerance: 0, unit: 'B', explanation: 'b no 0, a no 4, c no 5, e 2 de preenchimento no fim: 8 bytes.' },
+    { type: 'multipla', prompt: 'O valor 0xA1B2C3D4 guardado num ARM little endian fica na memória, do endereço menor para o maior, como:', options: [
+      { text: 'D4 C3 B2 A1', correct: true, feedback: 'O byte menos significativo fica no endereço menor.' },
+      { text: 'A1 B2 C3 D4', feedback: 'Essa é a ordem big endian.' },
+      { text: 'B2 A1 D4 C3', feedback: 'Essa ordem não é usada por nenhum dos dois.' },
+    ] },
+    { type: 'multipla', prompt: 'Um sensor I2C manda a leitura em dois bytes, o alto primeiro: rx[0] = 0x01, rx[1] = 0x2C. Qual linha dá 300 em qualquer processador?', options: [
+      { text: 'uint16_t v = ((uint16_t)rx[0] << 8) | rx[1];', correct: true, feedback: '0x01 << 8 = 0x100; OU 0x2C = 0x12C = 300.' },
+      { text: 'uint16_t v = *(uint16_t *)rx;', feedback: 'Num ARM little endian, lê 0x2C01 = 11.265. E pode ser um acesso desalinhado.' },
+      { text: 'uint16_t v = rx[0] + rx[1];', feedback: 'Soma os bytes: 1 + 44 = 45.' },
+    ] },
+    { type: 'vf', prompt: 'Campos de bits são a forma recomendada de descrever registradores de hardware, porque o C define exatamente a ordem dos bits.', answer: false, explanation: 'A ordem e o tamanho de acesso dos campos de bits dependem do compilador. Use máscaras e deslocamentos.' },
+    { type: 'multipla', prompt: 'Por que a struct de registradores do GPIO não tem preenchimento?', options: [
+      { text: 'Todos os campos são uint32_t em sequência, então já estão alinhados', correct: true, feedback: 'Cada um começa num múltiplo de 4, como os registradores do manual.' },
+      { text: 'Porque os campos são volatile', feedback: 'volatile não muda o alinhamento.' },
+      { text: 'Porque ela é declarada com packed', feedback: 'Não precisa: os offsets já batem com o manual.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- `struct` agrupa campos, `typedef` dá um nome ao tipo e `enum` dá nomes a estados e códigos.
+- O compilador alinha cada campo e preenche os buracos; declare do maior para o menor e use `sizeof`, `offsetof` e `_Static_assert`.
+- ARM e ESP32 são little endian; redes e muitos protocolos são big endian. Monte os bytes com deslocamentos.
+- Registradores de um periférico são descritos por uma struct de `volatile uint32_t` num endereço base.
+- Evite mandar structs cruas, campos de bits em hardware e `packed` sem necessidade.
+
+Vetores e structs juntos dão a peça mais usada em drivers de comunicação: a fila que guarda os bytes que chegam. <LinkAula id="m37-c-para-embarcados/08-arrays-strings-e-buffer-circular" />.

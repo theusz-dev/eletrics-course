@@ -1,0 +1,172 @@
+---
+titulo: Comportamento indefinido e avisos do compilador
+modulo: m37-c-para-embarcados
+ordem: 10
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar o que é comportamento indefinido e por que o otimizador tem o direito de "quebrar" o programa
+  - Reconhecer os casos mais comuns em firmware (estouro com sinal, variável não inicializada, fora do vetor, ponteiro nulo, deslocamento grande)
+  - Ligar os avisos certos do compilador e tratá-los como erros
+  - Usar o sanitizador e a análise estática para achar o que os avisos não pegam
+prerequisitos:
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+  - m37-c-para-embarcados/06-volatile-const-e-static
+tags: [comportamento indefinido, undefined behavior, avisos, Wall, Wextra, Werror, otimização, sanitizador, análise estática, cppcheck]
+seguranca: nenhum
+---
+
+import CincoArmadilhas from '../../../lessons/m37/CincoArmadilhas.tsx';
+
+Você já viu dois casos em que o firmware "funciona no Debug e quebra no Release": a variável sem `volatile` (aula 37.6) e o estouro com sinal (aula 37.2). Eles têm a mesma raiz, um conceito que toda pessoa que escreve C profissionalmente precisa entender: o **comportamento indefinido**. Esta aula explica o que é, mostra os cinco casos que mais aparecem em firmware, e monta a rede de ferramentas gratuitas que pega quase todos antes de o código chegar à placa.
+
+## O contrato do C
+
+O padrão da linguagem C descreve o que cada construção faz. Para algumas situações, ele diz explicitamente: "o comportamento é indefinido". Isso quer dizer que **qualquer coisa** é permitida: dar o resultado que você esperava, dar outro resultado, travar, ou funcionar hoje e parar quando você mudar uma linha em outro arquivo.
+
+Parece um defeito da linguagem, mas é um contrato. O compilador supõe que **o seu programa nunca tem comportamento indefinido**, e usa essa suposição para otimizar. Se um `int32_t` nunca estoura, `i + 1 > i` é sempre verdadeiro e pode ser apagado. Se um ponteiro já foi usado, ele não era `NULL`, então o teste de `NULL` seguinte é inútil e pode ser apagado. Essas otimizações deixam o código mais rápido e menor nos programas corretos. Nos incorretos, produzem comportamentos que parecem impossíveis lendo o código.
+
+<Callout type="atencao" title="Comportamento indefinido não é 'o que o chip faz'">
+  "No ARM, o estouro dá a volta" é verdade para a instrução de soma do processador, mas não para o
+  programa em C: o compilador decide antes de o chip entrar na história. O teste na placa não prova
+  que o código está certo.
+</Callout>
+
+Há dois parentes mais brandos. O **comportamento definido pela implementação** muda de compilador para compilador, mas cada um documenta o que faz (o tamanho de `int`, o deslocamento à direita de negativos). O **comportamento não especificado** pode variar sem documentação, como a ordem em que os argumentos de uma função são avaliados: em `f(ler(), ler())`, qual `ler()` roda primeiro não é garantido.
+
+## Explore: cinco armadilhas
+
+<CincoArmadilhas client:visible />
+
+Para cada um dos cinco programas:
+
+<Steps>
+  <Step title="Rode com -O0">
+    O resultado parece razoável? É o que aconteceria na bancada, com o build de depuração.
+  </Step>
+  <Step title="Rode com -O2">
+    O que mudou? Em quais o build de produção quebra algo que funcionava?
+  </Step>
+  <Step title="Descubra quem pega">
+    Veja a ferramenta e a mensagem. Leia a mensagem com atenção: é o formato que você vai encontrar no seu terminal.
+  </Step>
+</Steps>
+
+## Os casos que mais aparecem em firmware
+
+| Caso | Exemplo | Como evitar |
+| --- | --- | --- |
+| Estouro de inteiro com sinal | `int32_t` somado até passar de 2.147.483.647 | Use tipos sem sinal para contagens; confira limites antes de somar |
+| Variável local não inicializada | `uint32_t total; total += x;` | Inicialize na declaração |
+| Acesso fora do vetor | `for (i = 0; i <= n; i++)` | `i < n`, e passe o tamanho junto |
+| Usar ponteiro nulo ou inválido | `*p` com `p == NULL`, ou apontando para uma local que acabou | Teste antes de usar; não devolva endereço de local |
+| Deslocar pelo tamanho do tipo ou mais | `1u << 32`, ou deslocar um negativo para a esquerda | Confira o limite do deslocamento |
+| Mudar a mesma variável duas vezes sem ordem | `i = i++ + 1;` | Uma mudança por expressão |
+| Ler por um ponteiro de outro tipo | ler um `float` como `uint32_t` por cast de ponteiro | Use `memcpy` ou uma `union` |
+| Dividir por zero | `media = soma / n;` com `n == 0` | Teste antes |
+
+O último merece um comentário: no Cortex-M3 e superiores, a divisão inteira por zero dá 0 por padrão (há um bit de configuração para gerar falha), o que esconde o erro. É mais um motivo para não confiar no teste de bancada.
+
+## A rede de proteção gratuita
+
+Nenhuma ferramenta pega tudo. Juntas, elas pegam quase tudo. Em ordem de custo:
+
+**1. Avisos do compilador, tratados como erro.** O mínimo para qualquer projeto de firmware:
+
+```text
+-Wall -Wextra -Werror -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion -Wundef
+```
+
+- `-Wall -Wextra`: o pacote básico, que pega variáveis não inicializadas, comparações com e sem sinal, parâmetros sem uso, e muito mais.
+- `-Werror`: transforma avisos em erros. Sem ele, os avisos se acumulam até ninguém mais ler.
+- `-Wconversion` e `-Wsign-conversion`: avisam conversões que podem perder dados, como guardar um `uint32_t` num `uint16_t`. Dão trabalho no começo e pegam muitos bugs reais.
+- `-Wdouble-promotion`: avisa quando um `float` vira `double` sem querer, o que num chip que só tem ponto flutuante de 32 bits fica muito lento.
+- `-Wshadow`: avisa quando uma variável local esconde outra com o mesmo nome.
+
+Alguns avisos só aparecem com otimização ligada, porque dependem da análise que o otimizador faz. Compile pelo menos uma vez com o nível de produção e os avisos ligados.
+
+**2. Sanitizadores, rodando no computador.** O GCC e o Clang têm a opção `-fsanitize=undefined,address`, que inclui no programa verificações de estouro com sinal, deslocamento inválido, acesso fora do vetor e ponteiro nulo. Eles deixam o programa grande demais para rodar no microcontrolador, mas a lógica do firmware (parsers, filtros, máquinas de estado, buffers) pode ser compilada e testada no computador. É por isso que a oficina deste módulo e o M45 insistem em testes no computador.
+
+**3. Análise estática.** Ferramentas como **cppcheck** e **clang-tidy** (gratuitas) leem o código sem rodar e acham caminhos problemáticos: ponteiro usado antes do teste, vetor acessado fora do limite, recurso não liberado. Em projetos críticos, usam-se também ferramentas que verificam as regras do MISRA C (M53).
+
+**4. Revisão de código.** Outra pessoa lendo, com uma lista do que procurar. O M45 mostra como.
+
+<DeepDive title="Por que o compilador apaga o teste de NULL">
+
+No programa 4 do Explore, o compilador vê:
+
+```c
+int16_t v = *p;         // se p fosse NULL, isto seria comportamento indefinido
+if (p == NULL) { ... }  // então, se chegou aqui, p não é NULL
+```
+
+Como o programa "não pode" ter comportamento indefinido, a primeira linha prova que `p` não é `NULL`, e o `if` é sempre falso. O GCC aplica essa otimização por padrão (`-fdelete-null-pointer-checks`). Num sistema operacional, ler o endereço 0 gera uma falha na hora e a otimização nunca faz diferença. Num Cortex-M, o endereço 0 é memória válida (o começo da flash, onde está a tabela de vetores), e a leitura "funciona". Por isso alguns projetos de firmware compilam com `-fno-delete-null-pointer-checks`. A solução de verdade continua sendo testar antes de usar.
+
+</DeepDive>
+
+## Exemplo resolvido: limpar os avisos de um projeto herdado
+
+Você recebe um projeto que compila com `-Wall` e mostra 240 avisos. Como atacar sem quebrar nada?
+
+1. **Não desligue os avisos.** Conte-os por tipo: `arm-none-eabi-gcc ... 2>&1 | grep -o '\[-W[a-z-]*\]' | sort | uniq -c`.
+2. **Comece pelos que indicam bug quase certo:** `-Wuninitialized`, `-Warray-bounds`, `-Wreturn-type` (função sem `return`), `-Wimplicit-function-declaration` (chamada sem protótipo). Cada um desses é um defeito em potencial.
+3. **Depois, os de conversão e sinal**, com cuidado: cada correção é uma decisão sobre o tipo certo, não só um cast para calar.
+4. **Por fim, ligue `-Werror`** no CI (M45), para os avisos não voltarem.
+
+Num projeto real desse tipo, é comum que os avisos de "variável não inicializada" e "função sem return" expliquem defeitos que já estavam na lista de reclamações dos clientes.
+
+<RealCase title="O freio que dependia da ordem">
+  Um fabricante de equipamentos agrícolas investigava por que um controlador de freio hidráulico se
+  comportava diferente depois de uma atualização do compilador. A lógica tinha uma expressão em que a
+  mesma variável era lida e alterada duas vezes, sem ordem definida. A versão antiga do compilador
+  avaliava num sentido, a nova em outro. Nenhuma das duas estava "errada": o código é que dependia de
+  algo que o C não garante. A análise estática que a equipe passou a rodar no CI marcou a linha no
+  primeiro dia.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que "funcionou na placa" prova que o código está certo.**
+- **Desligar um aviso em vez de entender.** Um cast ou um `#pragma` cala a mensagem e deixa o bug.
+- **Só compilar com `-O0`** durante o desenvolvimento e descobrir os problemas no build de produção, às vésperas da entrega.
+- **Não testar a lógica no computador**, onde os sanitizadores funcionam.
+- **Depender da ordem de avaliação** em expressões com chamadas de função ou `++`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que significa, para o compilador, um trecho com comportamento indefinido?', options: [
+      { text: 'Que ele pode supor que o trecho nunca acontece e otimizar com essa suposição', correct: true, feedback: 'É por isso que o resultado pode mudar com o nível de otimização.' },
+      { text: 'Que o processador faz o que o hardware dele faz naturalmente', feedback: 'O compilador age antes do processador e pode mudar o código.' },
+      { text: 'Que o compilador sempre gera um erro', feedback: 'Na maioria dos casos ele compila sem reclamar.' },
+    ] },
+    { type: 'vf', prompt: 'Se um programa com comportamento indefinido funcionou em todos os testes na placa, ele vai continuar funcionando depois de uma atualização do compilador.', answer: false, explanation: 'Uma versão nova do compilador, outra opção de otimização ou uma mudança em outra parte do código podem mudar o resultado.' },
+    { type: 'multipla', prompt: 'Qual destas linhas tem comportamento indefinido?', options: [
+      { text: 'int32_t x = INT32_MAX; x = x + 1;', correct: true, feedback: 'Estouro de inteiro com sinal.' },
+      { text: 'uint32_t x = UINT32_MAX; x = x + 1;', feedback: 'Sem sinal, dá a volta para 0 por regra da linguagem.' },
+      { text: 'uint8_t x = 200; uint16_t y = x * 2;', feedback: 'A conta é feita em int e dá 400, que cabe em uint16_t.' },
+    ] },
+    { type: 'multipla', prompt: 'Para que serve -Werror?', options: [
+      { text: 'Faz o build falhar quando há avisos, para eles não se acumularem', correct: true, feedback: 'Avisos ignorados viram centenas, e ninguém mais os lê.' },
+      { text: 'Liga todos os avisos possíveis', feedback: 'Isso é -Wall -Wextra e companhia; -Werror muda o que acontece com eles.' },
+      { text: 'Mostra os erros em vermelho', feedback: 'Não tem relação com cor.' },
+    ] },
+    { type: 'multipla', prompt: 'Um parser de comandos do firmware pode ser testado com -fsanitize=undefined. Onde?', options: [
+      { text: 'No computador, compilando o parser com um programa de teste', correct: true, feedback: 'Os sanitizadores deixam o programa grande demais para o microcontrolador, mas a lógica roda igual no PC.' },
+      { text: 'Na placa, no build de produção', feedback: 'O código extra dos sanitizadores não costuma caber nem ser suportado no microcontrolador.' },
+      { text: 'Em lugar nenhum: sanitizadores só servem para programas de computador', feedback: 'A lógica do firmware que não depende do hardware pode ser testada no computador.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene as defesas da mais barata para a mais cara de usar num projeto.', items: ['Avisos do compilador com -Werror', 'Testes no computador com sanitizadores', 'Análise estática no CI', 'Revisão de código por outra pessoa'] },
+  ]}
+/>
+
+## Resumo
+
+- Comportamento indefinido é o que o padrão do C não define; o compilador supõe que ele nunca acontece e otimiza com isso.
+- Por isso o código pode funcionar com `-O0` e quebrar com `-O2`, ou mudar com uma versão nova do compilador.
+- Os casos mais comuns: estouro com sinal, variável não inicializada, fora do vetor, ponteiro nulo, deslocamento grande.
+- Ligue `-Wall -Wextra -Werror` e os avisos de conversão; compile também com otimização.
+- Teste a lógica no computador com sanitizadores e rode análise estática.
+
+Agora você tem todas as peças para a oficina: um parser de comandos pela serial, do jeito que aparece em produtos de verdade, e um projeto para o seu portfólio: <LinkAula id="m37-c-para-embarcados/11-oficina-parser-de-comandos" />.
