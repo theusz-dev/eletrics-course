@@ -344,6 +344,17 @@
     font-size: 1.0625rem;
   }
 
+  /* Small phones: long formulas and words need the width. */
+  @media (max-width: 24rem) {
+    .prose > :where(p, ul, ol, dl, .callout, .real-case, .deep-dive, .steps) {
+      font-size: 1.125rem;
+    }
+
+    .prose > :where(p, ul, ol) .katex {
+      font-size: 0.95em !important;
+    }
+  }
+
   .prose > p {
     text-wrap: pretty;
   }
