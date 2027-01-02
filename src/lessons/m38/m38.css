@@ -1,0 +1,127 @@
+.m38__input {
+  max-width: 14rem;
+}
+.m38__map {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m38__region {
+  display: grid;
+  grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr);
+  gap: 0.1rem 0.75rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.8125rem;
+}
+.m38__region > span {
+  grid-row: span 2;
+  color: var(--fg-muted);
+}
+.m38__region > small {
+  color: var(--fg-muted);
+}
+.m38__region--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+@media (max-width: 34rem) {
+  .m38__region {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .m38__region > span {
+    grid-row: auto;
+  }
+}
+.m38__doc {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.6rem;
+  background: var(--bg);
+  font-size: 0.875rem;
+}
+.m38__doc h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.m38__doc p {
+  margin: 0;
+}
+.m38__task {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+}
+.m38__task p {
+  margin: 0;
+}
+.m38__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.m38__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+.m38__svg text {
+  fill: var(--fg-muted);
+  font-size: 11px;
+}
+.m38__wave {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.m38__grid-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.m38__lane {
+  fill: var(--surface);
+}
+.m38__seg-main {
+  fill: #8a94a3;
+}
+.m38__seg-timer {
+  fill: #4f86e8;
+}
+.m38__seg-uart {
+  fill: #36a873;
+}
+.m38__seg-botao {
+  fill: #d99a2b;
+}
+.m38__miss {
+  fill: #d9483b;
+}
+.m38__steps {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m38__steps li {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+}
+.m38__steps li[data-quem='isr'] {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}

@@ -1,8 +1,8 @@
 ---
 termo: "HardFault"
-resumo: "Exceção do Cortex-M que o processador dispara quando algo dá muito errado: acesso a endereço inválido, instrução indefinida, pilha estourada."
+resumo: "Exceção do Cortex-M para falhas graves: acesso a endereço inválido, instrução inválida ou uma falha que não pôde ser tratada."
 sinonimos: ["falha grave"]
-relacionados: [interrupcao, registrador, ponteiro]
-aula: m45-carreira-em-embarcados/02-depuracao-com-swd
+relacionados: [tabela-de-vetores, interrupcao, registrador]
+aula: m38-firmware-cortex-m/03-do-reset-ao-main
 ---
-Ao entrar na falha, o processador empilha os registradores, incluindo o PC da instrução que falhou. Os registradores CFSR, HFSR e BFAR dizem o tipo e o endereço.
+Os registradores de status de falha do SCB dizem a causa e o endereço. Ler esses registradores é a primeira coisa a fazer ao depurar um.

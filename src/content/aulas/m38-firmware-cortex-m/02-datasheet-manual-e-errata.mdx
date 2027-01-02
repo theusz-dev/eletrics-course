@@ -1,0 +1,174 @@
+---
+titulo: Ler datasheet, manual de referência e errata
+modulo: m38-firmware-cortex-m
+ordem: 2
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Dizer o que há no datasheet, no manual de referência, no manual do núcleo e na errata
+  - Achar um registrador no manual e calcular o endereço pela base e pelo offset
+  - Ler a descrição de um registrador (bits, nome, acesso e valor de reset) e escrever o valor certo
+  - Consultar a errata antes de depurar um comportamento estranho de um periférico
+prerequisitos:
+  - m38-firmware-cortex-m/01-por-dentro-de-um-cortex-m
+tags: [datasheet, manual de referência, errata, registrador, valor de reset, USART, documentação]
+seguranca: nenhum
+---
+
+import CacaAoRegistrador from '../../../lessons/m38/CacaAoRegistrador.tsx';
+
+Pergunte a quem contrata para firmware qual é a habilidade que mais falta nos juniores, e muitos vão responder algo parecido com "ler documentação". Não é falta de inglês, nem preguiça. É que a documentação de um microcontrolador tem milhares de páginas divididas em vários documentos, e ninguém ensina onde procurar. Esta aula ensina o caminho. Com ele, você abre o manual de qualquer chip e acha o que precisa em minutos.
+
+## Os quatro documentos
+
+Para um microcontrolador de 32 bits, o fabricante publica pelo menos três documentos, e a ARM publica um quarto. Cada um responde a uma pergunta diferente.
+
+| Documento | Tamanho típico | Responde | Procure nele |
+| --- | --- | --- | --- |
+| **Datasheet** | 100 a 250 páginas | O que este chip tem e quais os limites? | Lista de periféricos, tabela de pinos e funções alternativas, tensões, correntes, consumo em cada modo, encapsulamentos |
+| **Manual de referência** | 1.000 a 2.000 páginas | Como cada periférico funciona, registrador por registrador? | Mapa de memória, árvore de clock, cada registrador com seus bits, diagramas de funcionamento |
+| **Manual do núcleo** (da ARM ou do fabricante, às vezes chamado de manual de programação) | 200 a 300 páginas | Como o processador funciona? | Instruções, NVIC, SysTick, falhas, modos de baixo consumo do núcleo |
+| **Errata** | 10 a 60 páginas | O que não funciona como o manual diz? | Defeitos conhecidos por revisão do silício, com contornos |
+
+O erro mais comum de quem começa é procurar os registradores no datasheet. Não estão lá. O <Term id="datasheet">datasheet</Term> é o catálogo; o manual de referência é o manual de oficina.
+
+Um detalhe importante: **o manual de referência costuma cobrir uma família inteira** (por exemplo, todos os STM32F405, F407, F415 e F417 num documento só). Alguns periféricos descritos nele não existem no seu chip. Confira no datasheet do chip exato o que ele tem.
+
+Além desses, há as **notas de aplicação** (application notes): documentos curtos sobre um assunto, como "como projetar o oscilador a cristal" ou "como usar o ADC com a melhor precisão". Quando um assunto é difícil, procure "application note" mais o nome do periférico no site do fabricante. Elas costumam ter exatamente o que o manual não explica.
+
+## Como um registrador é descrito
+
+Toda descrição de registrador no manual de referência segue o mesmo formato. Aprender a ler uma é aprender a ler todas.
+
+1. **Nome e sigla**: "USART control register 1 (USART_CR1)".
+2. **Offset**: "Address offset: 0x0C". É a distância a partir da base do periférico. A base está no mapa de memória, em outra seção do manual.
+3. **Valor de reset**: "Reset value: 0x0000 0000". É o que o registrador vale quando o chip liga. Saber isso diz o que você precisa configurar e o que já vem certo.
+4. **Desenho dos bits**: uma tabela de 32 casas, com o nome de cada campo e o tipo de acesso abaixo dele.
+5. **Descrição de cada campo**, bit a bit.
+
+Os tipos de acesso que aparecem embaixo de cada bit:
+
+| Sigla | Quer dizer | Cuidado |
+| --- | --- | --- |
+| rw | Lê e escreve | O comum |
+| r | Só leitura | Escrever não faz nada |
+| w | Só escrita | Ler devolve 0, não o que você escreveu |
+| rc_w1 | Lê, e escrever 1 apaga | Escrever 0 não faz nada; para apagar a flag, escreva 1 nela |
+| rc_w0 | Lê, e escrever 0 apaga | Escrever 1 não faz nada |
+| Res. | Reservado | Mantenha o valor de reset. Nunca escreva um valor qualquer |
+
+O "reservado" merece atenção. Um bit reservado pode ganhar função na próxima revisão do chip, e escrever 1 nele pode mudar o comportamento de um jeito que o manual atual não descreve. Por isso se usa ler-modificar-escrever com máscara (aula <LinkAula id="m37-c-para-embarcados/03-bits-e-mascaras" />), que mexe só nos bits que interessam.
+
+## O endereço de um registrador
+
+Endereço = **base do periférico** + **offset do registrador**. A base vem da tabela do mapa de memória (seção "Memory map" ou "Register boundary addresses"); o offset vem da descrição do registrador.
+
+Exemplo: a USART2 está em `0x4000_4400`. O CR1 está no offset `0x0C`. Então o CR1 da USART2 fica em `0x4000_440C`. A USART3 tem os mesmos registradores nos mesmos offsets, a partir de outra base. É por isso que a struct do capítulo anterior funciona para todas as instâncias: só muda o ponteiro.
+
+## Explore: caça ao registrador
+
+O widget traz trechos dos três documentos de um chip fictício, no formato dos reais. Responda às quatro perguntas, abrindo o documento certo para cada uma.
+
+<CacaAoRegistrador client:visible />
+
+<Steps>
+  <Step title="Pergunta 1">A base da USART2 aparece no manual de referência, no parágrafo acima da tabela. Some o offset do CR1.</Step>
+  <Step title="Pergunta 2">Na tabela de bits do CR1, ache UE, TE e RE. Monte o valor com deslocamentos, como em C: `(1u << 13) | (1u << 3) | (1u << 2)`.</Step>
+  <Step title="Pergunta 3">A fórmula da taxa está no fim do manual. Faça a conta no papel antes de digitar. Vale também digitar em decimal.</Step>
+  <Step title="Pergunta 4">Só a errata responde. Repare que a resposta muda conforme a revisão do silício, que está gravada no chip.</Step>
+  <Step title="Volte ao datasheet">Em que pinos e com qual função alternativa a USART2 sai do chip? Você vai precisar disso na aula de GPIO.</Step>
+</Steps>
+
+## Exemplo resolvido: configurar a USART2 lendo só o manual
+
+A tarefa: 115.200 bit/s, 8 bits de dados, sem paridade, um bit de parada, com o clock do barramento a 16 MHz. Seguindo o manual, a ordem é:
+
+1. **Ligar o clock da USART2** no RCC. Sem isso, o periférico ignora as escritas (aula 38.4 explica). No manual, a USART2 está no barramento APB1, bit `USART2EN` do registrador `RCC_APB1ENR`.
+2. **Configurar os pinos PA2 e PA3** na função alternativa 7 (pela tabela do datasheet). Detalhes na aula 38.5.
+3. **Calcular o BRR**: USARTDIV = 16.000.000 / (16 × 115.200) = 8,68. Mantissa 8, fração 0,68 × 16 = 10,9, arredondada para 11. BRR = `(8 << 4) | 11` = `0x8B`.
+4. **Ligar a USART, o transmissor e o receptor** no CR1: `0x200C`.
+
+```c
+RCC->APB1ENR |= RCC_APB1ENR_USART2EN;          /* 1. clock */
+/* 2. pinos: aula 38.5 */
+USART2->BRR = (8u << 4) | 11u;                  /* 3. 115.200 bit/s a 16 MHz */
+USART2->CR1 = USART_CR1_UE | USART_CR1_TE | USART_CR1_RE;   /* 4. 0x200C */
+```
+
+Os nomes `USART_CR1_UE` e afins vêm do cabeçalho do fabricante e valem exatamente os bits do manual. Use sempre os nomes, não os números: `0x200C` no código é ilegível, e um número errado não aparece na revisão.
+
+Confira o erro da taxa: com BRR = `0x8B`, a taxa real é 16.000.000 / (16 × 8,6875) = 115.108 bit/s, 0,08 % abaixo. A serial tolera alguns por cento. Com clocks que não dividem bem, o erro pode passar de 2 % e a comunicação falhar de vez em quando: por isso existem cristais de frequências "estranhas", como 11,0592 MHz.
+
+## A errata: leia antes de culpar o seu código
+
+Todo chip tem defeitos. O fabricante publica os conhecidos na <Term id="errata">errata</Term>, organizados por periférico e por **revisão do silício** (Z, A, B, 1, 2...). Cada item tem a descrição, as revisões afetadas e, quase sempre, um contorno.
+
+Quando um periférico faz algo que o manual diz que não devia, a ordem de suspeita é:
+
+1. Seu código (quase sempre).
+2. A errata (de vez em quando, e é rápido conferir).
+3. O hardware da placa.
+
+Leia a errata inteira do seu chip uma vez, no começo do projeto. Leva meia hora e evita dias. Exemplos reais de itens de errata: uma flag que não apaga numa situação específica, o I2C que trava se o barramento tiver ruído num momento exato, o ADC com precisão pior numa faixa de temperatura, um modo de baixo consumo que não acorda por certo pino.
+
+<Callout type="dica" title="Use a busca do PDF">
+  Os manuais são PDFs enormes. Procure pelo nome do registrador (`USART_CR1`) ou do bit (`RXNEIE`), não
+  pelo assunto. E mantenha o marcador do PDF aberto na lateral: o sumário do manual é o melhor mapa do
+  chip que existe.
+</Callout>
+
+<RealCase title="Três dias numa flag que não apagava">
+  Uma equipe de medidores de água passou três dias convencida de que o driver da serial tinha um bug:
+  depois de um pico de dados, a serial parava de receber para sempre. O código apagava a flag de
+  overrun lendo o registrador de status, como o manual mandava. Quando alguém finalmente abriu a
+  errata, lá estava: naquela revisão do chip, a flag só apagava lendo o status e depois o dado. Uma
+  linha a mais resolveu. Desde então, a equipe tem uma regra no checklist de início de projeto:
+  "errata lida?".
+</RealCase>
+
+## Erros comuns
+
+- **Procurar registrador no datasheet.** Registrador fica no manual de referência.
+- **Usar o manual da família e esquecer o datasheet.** O manual descreve a UART5; o seu chip de 48 pinos pode não ter UART5.
+- **Esquecer o clock do periférico.** É o erro número um. O periférico sem clock ignora as escritas e lê 0.
+- **Apagar uma flag rc_w1 escrevendo 0.** Não faz nada. E `REG |= FLAG` para apagar uma flag rc_w1 pode apagar outras flags que estavam em 1 no mesmo registrador; escreva só o bit: `REG = FLAG`.
+- **Escrever valores quaisquer em bits reservados.** Use máscara e mantenha o resto.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe a pergunta ao documento que a responde.', pairs: [
+      ['Qual a corrente máxima de um pino?', 'Datasheet'],
+      ['O que faz o bit 5 do USART_CR1?', 'Manual de referência'],
+      ['Como o NVIC decide a prioridade?', 'Manual do núcleo'],
+      ['Por que esta flag não apaga na revisão A?', 'Errata'],
+    ] },
+    { type: 'multipla', prompt: 'O timer TIM3 fica em 0x4000_0400 e o registrador ARR no offset 0x2C. Qual o endereço do TIM3_ARR?', options: [
+      { text: '0x4000_042C', correct: true, feedback: 'Base mais offset.' },
+      { text: '0x4000_0000 + 0x2C = 0x4000_002C', feedback: 'Essa é a base do TIM2, não do TIM3.' },
+      { text: '0x2C', feedback: 'O offset sozinho não é um endereço.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma flag está marcada como rc_w1 no manual. Como apagá-la?', options: [
+      { text: 'Escrevendo 1 no bit dela', correct: true, feedback: 'rc_w1: escrever 1 apaga, escrever 0 não faz nada.' },
+      { text: 'Escrevendo 0 no bit dela', feedback: 'Isso seria rc_w0.' },
+      { text: 'Lendo o registrador', feedback: 'Seria rc_r. O manual diz qual é.' },
+    ] },
+    { type: 'numerica', prompt: 'Com o clock da USART a 42 MHz, qual a parte inteira (mantissa) de USARTDIV para 9.600 bit/s?', answer: 273, tolerance: 0, explanation: '42.000.000 / (16 × 9.600) = 273,4. A mantissa é 273.' },
+    { type: 'vf', prompt: 'Se o valor de reset de um registrador já é o que você precisa, não é preciso escrever nele.', answer: true, explanation: 'Verdade, e é um motivo para conhecer o valor de reset. Alguns times escrevem assim mesmo, para deixar a configuração explícita no código.' },
+    { type: 'multipla', prompt: 'Um periférico não responde: você escreve nos registradores dele e, ao ler de volta, vem sempre 0. O que conferir primeiro?', options: [
+      { text: 'Se o clock do periférico foi ligado no RCC', correct: true, feedback: 'Sem clock, o periférico ignora as escritas e lê 0.' },
+      { text: 'A errata', feedback: 'Vale olhar, mas o clock esquecido é muito mais comum.' },
+      { text: 'Se o chip está queimado', feedback: 'Queima acontece, mas é o último suspeito.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Datasheet: o que o chip tem e os limites. Manual de referência: cada registrador. Manual do núcleo: o processador. Errata: o que não funciona como descrito.
+- Endereço do registrador = base do periférico + offset.
+- Cada registrador tem valor de reset, campos e tipo de acesso (rw, r, w, rc_w1...). Bits reservados mantêm o valor de reset.
+- Use os nomes do cabeçalho do fabricante, não números soltos.
+- Ligue o clock do periférico antes de tudo.
+- Leia a errata inteira no começo do projeto e de novo antes de um bug estranho.
