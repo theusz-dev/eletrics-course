@@ -1,0 +1,231 @@
+---
+titulo: Threads, filas e tempo no Zephyr
+modulo: m49-zephyr-e-lorawan
+ordem: 3
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Criar threads com K_THREAD_DEFINE e escolher prioridade e tamanho de pilha
+  - Diferenciar threads preemptivas e cooperativas pela prioridade
+  - Passar dados entre threads com k_msgq e dimensionar a fila
+  - Usar k_sleep, k_timer e k_work para tarefas periódicas e trabalho adiado
+  - Traduzir as primitivas do FreeRTOS para as do Zephyr
+prerequisitos:
+  - m49-zephyr-e-lorawan/01-o-que-e-o-zephyr
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+tags: [Zephyr, threads, prioridade, preempção, cooperativa, k_msgq, k_work, k_timer, k_sleep, FreeRTOS]
+seguranca: nenhum
+---
+
+import LinhaDoTempoThreads from '../../../lessons/m49/LinhaDoTempoThreads.tsx';
+
+O sensor de vibração de uma bomba precisa ser lido a cada 100 ms, sem atraso, porque a análise depende do intervalo certo. O mesmo firmware calcula médias, manda os dados pelo rádio e atende o shell. Num laço principal único, um envio de rádio lento atrasa a leitura. Com threads, cada trabalho tem a sua vez, e o kernel garante que o mais urgente vem primeiro. Nesta aula você monta esse arranjo no Zephyr e vê, numa linha do tempo, o que cada escolha de prioridade faz.
+
+## Threads no Zephyr
+
+Uma **thread** é uma função que roda como se tivesse o processador só para ela, com a sua própria <Term id="pilha">pilha</Term>. O kernel troca de thread quando uma bloqueia (dorme, espera uma fila) ou quando uma mais prioritária fica pronta. É o que o FreeRTOS chama de tarefa, e que o M42 detalha.
+
+O jeito mais simples de criar uma thread é em tempo de compilação, com `K_THREAD_DEFINE`:
+
+```c
+#include <zephyr/kernel.h>
+
+#define PILHA_SENSOR 768
+#define PRIO_SENSOR  5
+
+static void sensor_thread(void *p1, void *p2, void *p3)
+{
+    while (1) {
+        medir();
+        k_msleep(100);                 /* dorme: libera a CPU para as outras */
+    }
+}
+
+/* nome, pilha, função, 3 argumentos, prioridade, opções, atraso para começar */
+K_THREAD_DEFINE(sensor_id, PILHA_SENSOR, sensor_thread, NULL, NULL, NULL,
+                PRIO_SENSOR, 0, 0);
+```
+
+A thread começa sozinha no boot, sem você chamar nada. O `main` também é uma thread (de prioridade 0, por padrão), e pode terminar sem derrubar as outras.
+
+### Prioridade: número menor ganha
+
+No Zephyr, **quanto menor o número, maior a prioridade**. E o sinal importa:
+
+| Prioridade | Tipo | Comportamento |
+| --- | --- | --- |
+| 0 ou mais | Preemptiva | Perde a CPU na hora em que uma thread de número menor fica pronta |
+| Negativa | Cooperativa | Uma vez rodando, só sai quando bloqueia ou cede (`k_yield`); ninguém a interrompe, fora as <Term id="interrupcao">interrupções</Term> |
+
+Threads cooperativas são úteis para trechos que não podem ser cortados no meio, mas são perigosas: uma cooperativa que demora 40 ms atrasa **todo mundo** em 40 ms. O kernel e alguns subsistemas usam prioridades negativas; a aplicação quase sempre usa positivas.
+
+Cuidado ao traduzir do FreeRTOS: lá, **número maior** é prioridade maior. A lógica é a mesma, o sentido da escala é o contrário.
+
+## Filas de mensagem: k_msgq
+
+Threads não devem compartilhar variáveis soltas (é condição de corrida, aula 42.5). O jeito certo de passar dados é uma fila. A `k_msgq` copia mensagens de tamanho fixo:
+
+```c
+struct leitura {
+    int32_t umidade_centesimos;
+    uint32_t instante_ms;
+};
+
+/* nome, tamanho de cada mensagem, quantas cabem, alinhamento */
+K_MSGQ_DEFINE(fila_leituras, sizeof(struct leitura), 16, 4);
+
+/* na thread do sensor */
+struct leitura l = { .umidade_centesimos = ler(), .instante_ms = k_uptime_get_32() };
+if (k_msgq_put(&fila_leituras, &l, K_NO_WAIT) != 0) {
+    perdidas++;                        /* fila cheia: conte, não trave */
+}
+
+/* na thread do rádio */
+struct leitura l;
+while (k_msgq_get(&fila_leituras, &l, K_NO_WAIT) == 0) {
+    empacotar(&l);                     /* esvazia tudo o que chegou */
+}
+```
+
+O último argumento é o **tempo de espera**: `K_NO_WAIT` volta na hora, `K_FOREVER` bloqueia até dar certo, e `K_MSEC(50)` espera no máximo 50 ms. Numa thread que não pode atrasar, como a do sensor, use `K_NO_WAIT` e conte as perdas. Nunca chame com espera dentro de uma interrupção.
+
+**Dimensionar a fila** é uma conta simples: produção × tempo entre esvaziamentos, com folga. O sensor produz 10 leituras por segundo e o rádio esvazia a cada 1 s: a fila precisa de pelo menos 10 posições, e 16 dá folga para um atraso do rádio.
+
+## Tempo: dormir, temporizar e adiar
+
+O Zephyr mede o tempo em *ticks* do kernel, mas você quase sempre escreve em unidades reais: `K_MSEC(100)`, `K_SECONDS(5)`, `K_MINUTES(15)`.
+
+- **`k_sleep(K_MSEC(100))`** (ou `k_msleep(100)`): a thread dorme e libera a CPU. Se todas dormem, roda a thread *idle*, que pode pôr o chip em baixo consumo.
+- **`k_busy_wait(100)`**: espera **ocupada**, em microssegundos, sem liberar a CPU. Só para esperas curtíssimas de hardware.
+- **`k_timer`**: chama uma função periodicamente, no contexto da interrupção do temporizador. A função tem de ser curta.
+- **`k_work`**: um pedido de trabalho que roda numa thread de trabalho (*workqueue*). Serve para **adiar** o que não pode rodar na interrupção.
+
+O par `k_timer` + `k_work` é um padrão clássico: o timer dispara na hora certa e só agenda o trabalho; o trabalho pesado roda fora da interrupção.
+
+```c
+static void medir_work_fn(struct k_work *w)
+{
+    medir_e_enfileirar();              /* pode usar I2C, log, filas com espera */
+}
+K_WORK_DEFINE(medir_work, medir_work_fn);
+
+static void tique(struct k_timer *t)
+{
+    k_work_submit(&medir_work);        /* na interrupção: só agenda */
+}
+K_TIMER_DEFINE(timer_medicao, tique, NULL);
+
+int main(void)
+{
+    k_timer_start(&timer_medicao, K_MSEC(100), K_MSEC(100));   /* 1º disparo, período */
+    return 0;
+}
+```
+
+Por que o timer em vez de `k_msleep(100)` num laço? Porque `medir(); k_msleep(100);` dá um período de 100 ms **mais** o tempo de medir, e o erro se acumula. O timer dispara a cada 100 ms exatos. Para "uma vez daqui a 10 s", use `k_work_delayable` com `k_work_schedule()`.
+
+## Do FreeRTOS para o Zephyr
+
+| FreeRTOS | Zephyr | Observação |
+| --- | --- | --- |
+| `xTaskCreate` | `K_THREAD_DEFINE` ou `k_thread_create` | No Zephyr, a pilha costuma ser estática |
+| Prioridade maior = número maior | Prioridade maior = número **menor** | Negativo é cooperativo |
+| `vTaskDelay(pdMS_TO_TICKS(100))` | `k_msleep(100)` | |
+| `xQueueSend` / `xQueueReceive` | `k_msgq_put` / `k_msgq_get` | Ambos copiam a mensagem |
+| `xSemaphoreTake` / `Give` | `k_sem_take` / `k_sem_give` | |
+| Mutex com herança de prioridade | `k_mutex` | Herança de prioridade já vem ligada |
+| Timer de software | `k_timer` | A função roda na interrupção |
+| Tarefa de serviço adiada | `k_work` na *system workqueue* | |
+
+## Explore: a linha do tempo das threads
+
+<LinhaDoTempoThreads client:visible />
+
+<Steps>
+  <Step title="Confira o padrão">
+    Com as prioridades iniciais (sensor 5, rádio 7, filtro 8), o sensor é atendido em 4 ms, o tempo de rodar. Repare que o filtro é cortado no meio quando o sensor acorda.
+  </Step>
+  <Step title="Inverta">
+    Dê ao filtro a prioridade 3. O pior atraso do sensor vai para 64 ms: ele espera o filtro inteiro.
+  </Step>
+  <Step title="Cooperativa">
+    Volte o filtro para 8 e ponha o rádio em −1 (cooperativa). O sensor passa a esperar o rádio terminar: 49 ms.
+  </Step>
+  <Step title="Fila pequena">
+    Volte o rádio para 7 e reduza a fila para 8 mensagens. Quantas leituras se perdem em 2 s? E com 10?
+  </Step>
+  <Step title="CPU sem folga">
+    Suba o custo do filtro até 240 ms. Com 100 % de uso, nenhuma prioridade salva todo mundo.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: dimensionar a estação
+
+A estação de campo tem três threads. Vamos escolher prioridades e o tamanho da fila.
+
+**1. Liste os prazos.** Sensor: período 100 ms, roda 4 ms, precisa começar em até 10 ms. Filtro: período 250 ms, roda 60 ms, sem prazo apertado. Rádio: período 1 s, roda 45 ms, precisa terminar antes do próximo envio.
+
+**2. Prioridade por prazo.** Quem tem o prazo mais curto fica com a maior prioridade (a regra da taxa monotônica, aula 42.3): sensor 5, rádio 7, filtro 8.
+
+**3. Confira a utilização.**
+
+$$
+U = \frac{4}{100} + \frac{60}{250} + \frac{45}{1000} = 0{,}04 + 0{,}24 + 0{,}045 = 0{,}325
+$$
+
+32,5 % da CPU: sobram 67,5 % em que a thread *idle* pode pôr o chip para dormir.
+
+**4. Dimensione a fila.** 10 leituras por segundo, esvaziada a cada 1 s: mínimo 10. Com 16, aguenta o rádio atrasar 600 ms.
+
+**5. Confira no simulador.** Pior atraso do sensor 4 ms, pico da fila 10 de 16, nenhuma perda, CPU no idle em 68 % (os 67,5 % da conta, arredondados).
+
+<RealCase title="A fila que enchia toda segunda-feira">
+  Um registrador de dados de uma câmara fria perdia leituras só em alguns dias. O problema: toda
+  segunda às 6 h, o firmware compactava o log da semana na flash, numa thread de prioridade maior
+  que a do sensor. A compactação levava 3 s, e a fila de 16 leituras de 100 ms transbordava. A
+  correção foi baixar a prioridade da compactação e contar as leituras descartadas no shell. O
+  contador em zero virou critério de teste.
+</RealCase>
+
+## Erros comuns
+
+- **Inverter a escala de prioridade** vindo do FreeRTOS: no Zephyr, número menor é mais urgente.
+- **Pilha pequena demais.** Um `printk` com formatação ou uma chamada de log pode consumir centenas de bytes. Use `CONFIG_THREAD_ANALYZER=y` para ver quanto cada pilha usa de verdade.
+- **Laço sem bloqueio.** Uma thread com `while (1) { if (flag) ... }` sem dormir nunca libera a CPU; as de prioridade menor morrem de fome.
+- **Trabalho pesado na função do `k_timer`.** Ela roda na interrupção. Use `k_work`.
+- **`K_FOREVER` onde não pode esperar.** Numa thread com prazo, use `K_NO_WAIT` ou um tempo limite, e trate a falha.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Duas threads ficam prontas ao mesmo tempo, uma com prioridade 3 e outra com 7. Qual roda primeiro?', options: [
+      { text: 'A de prioridade 3', correct: true, feedback: 'No Zephyr, número menor é prioridade maior.' },
+      { text: 'A de prioridade 7', feedback: 'Seria assim no FreeRTOS. No Zephyr é o contrário.' },
+      { text: 'As duas dividem a CPU em fatias iguais', feedback: 'Fatias de tempo só valem entre threads de mesma prioridade, se ligadas.' },
+    ] },
+    { type: 'multipla', prompt: 'O que muda quando uma thread tem prioridade negativa?', options: [
+      { text: 'Ela é cooperativa: rodando, só sai quando bloqueia ou cede', correct: true, feedback: 'Nenhuma outra thread a interrompe, só interrupções de hardware.' },
+      { text: 'Ela nunca roda', feedback: 'Roda, e com prioridade alta.' },
+      { text: 'Ela roda dentro de uma interrupção', feedback: 'Continua sendo uma thread, com pilha própria.' },
+    ] },
+    { type: 'numerica', prompt: 'Um sensor produz 20 leituras por segundo e o rádio esvazia a fila a cada 2 s. Qual o tamanho mínimo da fila, em mensagens?', answer: 40, tolerance: 0, explanation: '20 × 2 = 40. Na prática, use mais, para aguentar atrasos.' },
+    { type: 'multipla', prompt: 'Por que usar k_timer + k_work em vez de trabalho pesado na função do timer?', options: [
+      { text: 'A função do timer roda na interrupção e deve ser curta; o k_work roda numa thread', correct: true, feedback: 'Na thread, dá para usar I2C, log e filas com espera.' },
+      { text: 'O k_work é mais preciso que o timer', feedback: 'A precisão vem do timer; o k_work só executa.' },
+      { text: 'O k_timer não funciona com períodos menores que 1 s', feedback: 'Funciona com milissegundos.' },
+    ] },
+    { type: 'vf', prompt: 'medir(); k_msleep(100); num laço dá um período de exatamente 100 ms.', answer: false, explanation: 'O período é 100 ms mais o tempo de medir, e o erro se acumula. Um k_timer periódico dá o período exato.' },
+    { type: 'numerica', prompt: 'Três threads rodam 5 ms a cada 50 ms, 20 ms a cada 200 ms e 30 ms a cada 1.000 ms. Qual a utilização da CPU, em %?', answer: 23, tolerance: 0.01, unit: '%', explanation: '5/50 + 20/200 + 30/1000 = 0,1 + 0,1 + 0,03 = 0,23.' },
+  ]}
+/>
+
+## Resumo
+
+- Threads são criadas com `K_THREAD_DEFINE`; cada uma tem pilha e prioridade.
+- No Zephyr, número menor é mais prioritário; negativo é cooperativo e não é interrompido por outras threads.
+- `k_msgq` passa dados copiando mensagens; dimensione pela produção × tempo entre esvaziamentos e conte as perdas.
+- `k_sleep` libera a CPU; `k_timer` dá períodos exatos; `k_work` tira o trabalho da interrupção.
+- As ideias são as do FreeRTOS, com nomes diferentes e a escala de prioridade invertida.
+
+Com as threads organizadas, falta usar o que o Zephyr tem de mais produtivo: a API comum dos drivers, o log, o shell e as configurações gravadas. <LinkAula id="m49-zephyr-e-lorawan/04-drivers-e-subsistemas" />.
