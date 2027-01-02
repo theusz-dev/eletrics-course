@@ -1,0 +1,124 @@
+---
+titulo: Bluetooth Low Energy
+modulo: m43-iot-profissional
+ordem: 3
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar os papéis do BLE (anunciante, central, periférico) e as fases de anúncio e conexão
+  - Organizar os dados de um sensor em serviços e características GATT
+  - Codificar e decodificar valores de características em little-endian
+  - Escolher intervalo de conexão, latência e MTU pelo consumo e pela vazão
+prerequisitos:
+  - m43-iot-profissional/01-arquitetura-de-um-produto-iot
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [BLE, Bluetooth Low Energy, GATT, anúncio, característica, serviço, notificação, intervalo de conexão, MTU, pareamento, NimBLE]
+seguranca: nenhum
+---
+
+import SensorBLE from '../../../lessons/m43/SensorBLE.tsx';
+
+O **Bluetooth Low Energy** (BLE) é o que liga o seu dispositivo ao celular do cliente: para configurar, para ler um sensor de perto, para abrir uma fechadura. Ele não tem nada a ver com o Bluetooth de fones de ouvido, a não ser o rádio de 2,4 GHz. Foi feito para **mandar pouco, raramente, gastando quase nada**, e um sensor BLE bem projetado dura anos com uma bateria de moeda.
+
+## Anunciar e conectar
+
+Um dispositivo BLE começa **anunciando**: a cada 100 ms a 10 s, manda um pacote curto (até 31 bytes no modo clássico) nos três canais de anúncio, com o nome, os serviços que oferece e, se quiser, alguns dados. Quem escuta os anúncios é a **central**, normalmente o celular.
+
+Há dois usos:
+
+- **Só anúncio**: o sensor põe a temperatura dentro do próprio anúncio, e qualquer celular por perto lê, sem conectar. É como funcionam os *beacons*. Gasta pouquíssimo, mas é público e de mão única.
+- **Conexão**: a central pede para conectar, e os dois passam a se encontrar em instantes combinados, a cada **<Term id="intervalo-de-conexao">intervalo de conexão</Term>**. É onde vivem leitura, escrita e notificações.
+
+O dispositivo que aceita a conexão é o **periférico**. A maioria dos sensores é periférico; o celular é a central.
+
+## GATT: como os dados são organizados
+
+Numa conexão, os dados são organizados pelo **<Term id="gatt">GATT</Term>**: uma lista de **serviços**, cada um com **características**. Cada característica tem um valor, um UUID e propriedades (ler, escrever, notificar).
+
+O Bluetooth SIG padroniza muitos, com UUIDs de 16 bits: o serviço de bateria (0x180F) com o nível em % (0x2A19), o de sensoriamento ambiental (0x181A) com temperatura (0x2A6E) e umidade (0x2A6F). Usar os padronizados faz o seu sensor funcionar com aplicativos genéricos. Para o que é só seu (configuração, comandos), crie serviços com UUIDs aleatórios de 128 bits.
+
+```c
+/* temperatura em centésimos de grau, sint16, little-endian (o formato do 0x2A6E) */
+static int ler_temperatura(uint16_t con, uint16_t attr, struct ble_gatt_access_ctxt *ctxt, void *arg) {
+    int16_t c100 = (int16_t)lroundf(sensor_temperatura() * 100.0f);
+    return os_mbuf_append(ctxt->om, &c100, sizeof c100);   /* o ESP32 já é little-endian */
+}
+```
+
+O exemplo usa a pilha **NimBLE**, a mais leve das duas que o ESP-IDF oferece. O formato do valor é responsabilidade sua: **documente o tipo, a escala e a ordem dos bytes** de cada característica. O BLE usa **little-endian** em tudo.
+
+## Explore: o aplicativo lê o sensor
+
+<SensorBLE client:visible />
+
+<Steps>
+  <Step title="Leia a temperatura">Com 23,45 °C, chegam os bytes 29 09: 0x0929 = 2.345 centésimos. Mexa na temperatura e leia de novo; tente um valor negativo e veja o complemento de dois.</Step>
+  <Step title="A ordem errada">Marque a ordem errada e leia. O aplicativo mostra 105,05 °C. É um dos defeitos mais comuns entre a equipe de firmware e a do aplicativo, e a causa é sempre uma documentação que não disse "little-endian".</Step>
+  <Step title="O custo do intervalo">Com 7,5 ms, o rádio gasta cerca de 2 mA em média. Com 1 s, 18 µA, mas uma notificação pode esperar até 1 s. Com latência do periférico, o sensor pula eventos quando não tem o que mandar.</Step>
+</Steps>
+
+## Notificações, não leituras
+
+Se o aplicativo precisa acompanhar a temperatura, ele **não** deve ler a característica a cada segundo. Ele **se inscreve** (escreve no descritor CCCD da característica), e o sensor **notifica** quando o valor muda. Menos pacotes, menos consumo, resposta mais rápida. Existe também a **indicação**, que é uma notificação com confirmação; use quando perder uma não for aceitável.
+
+## Intervalo, latência e MTU
+
+Três números decidem consumo e desempenho de uma conexão:
+
+- **Intervalo de conexão** (7,5 ms a 4 s): de quanto em quanto tempo os dois acordam o rádio. Quem propõe é o periférico; quem decide é a central. Celulares costumam aceitar de 15 ms a 2 s, e cada sistema operacional tem as suas regras.
+- **Latência do periférico**: quantos eventos o periférico pode pular se não tiver nada a dizer. Dá resposta rápida quando há dados e consumo baixo quando não há.
+- **MTU**: o tamanho máximo de um pacote de atributo. O padrão é 23 bytes, o que deixa 20 de dados por notificação. Negociar 247 permite 244, e transferências grandes (uma atualização de firmware por BLE, um lote de medidas) ficam muitas vezes mais rápidas.
+
+## Pareamento e segurança
+
+Sem pareamento, qualquer pessoa por perto pode conectar e ler ou escrever as características. Para dados pessoais ou comandos (uma fechadura!), use **pareamento com LE Secure Connections**, que troca chaves por curva elíptica, e marque as características sensíveis como "precisa de criptografia". O modo "Just Works" cifra, mas não protege contra um intruso no meio; para isso o usuário precisa confirmar um código (*numeric comparison* ou *passkey*). E lembre: o endereço BLE de um aparelho é rastreável; os celulares usam endereços aleatórios que mudam, e o seu dispositivo pode fazer o mesmo.
+
+<DeepDive title="BLE 5: mais longe ou mais rápido">
+  O Bluetooth 5 trouxe dois modos de rádio novos. O **2M PHY** dobra a taxa, para transferir mais
+  rápido e ficar menos tempo com o rádio ligado. O **Coded PHY** troca taxa por alcance, chegando a
+  quatro vezes mais longe. E os **anúncios estendidos** carregam até 255 bytes por pacote. Nem todo
+  celular suporta tudo; confira antes de depender de um deles.
+</DeepDive>
+
+<RealCase title="A bateria de moeda que durava três semanas">
+  Um sensor de porta com BLE, projetado para durar dois anos numa CR2032, voltava das casas dos
+  primeiros clientes com a bateria vazia em três semanas. Na bancada, durava anos. A diferença: o
+  aplicativo de um dos sistemas operacionais pedia intervalo de conexão de 15 ms e nunca liberava a
+  conexão. O firmware passou a pedir, logo depois de conectar, um intervalo de 500 ms com latência
+  de 4, e a desconectar depois de 30 s sem atividade. A vida da bateria voltou ao projetado.
+</RealCase>
+
+## Erros comuns
+
+- **Formato da característica sem documentação.** Tipo, escala e little-endian, por escrito.
+- **Aplicativo lendo em laço em vez de se inscrever.**
+- **Aceitar o intervalo que a central quiser.** Peça o seu depois de conectar.
+- **Características de comando sem pareamento.** Qualquer um por perto controla o aparelho.
+- **Mais de 20 bytes por notificação sem negociar a MTU.**
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Uma característica de temperatura (sint16, centésimos de °C, little-endian) chega com os bytes 0C FE. Qual a temperatura?', options: [
+      { text: '−5,00 °C', correct: true, feedback: '0xFE0C = −500 em complemento de dois: −5,00 °C.' },
+      { text: '650,36 °C', feedback: 'Isso é ler 0xFE0C sem sinal.' },
+      { text: '33,26 °C', feedback: 'Isso é juntar os bytes na ordem errada.' },
+    ] },
+    { type: 'numerica', prompt: 'Com intervalo de 100 ms e latência do periférico 4, qual o pior atraso de uma notificação, em ms?', answer: 500, tolerance: 0, unit: 'ms', explanation: 'O periférico pode pular 4 eventos: só fala no quinto, 5 × 100 ms.' },
+    { type: 'vf', prompt: 'Com a MTU padrão de 23 bytes, cada notificação carrega até 20 bytes de dados.', answer: true, explanation: 'Três bytes vão para o cabeçalho do ATT.' },
+    { type: 'multipla', prompt: 'O aplicativo precisa mostrar a temperatura ao vivo. O que fazer?', options: [
+      { text: 'Inscrever-se para notificações da característica', correct: true, feedback: 'O sensor avisa quando muda.' },
+      { text: 'Ler a característica a cada 100 ms', feedback: 'Gasta energia dos dois lados e atrasa.' },
+      { text: 'Reconectar a cada leitura', feedback: 'Cada conexão custa tempo e energia.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O dispositivo anuncia; a central conecta; numa conexão, os dados vivem no GATT.
+- Serviços e características padronizados quando existirem; UUIDs de 128 bits para os seus.
+- Documente tipo, escala e little-endian de cada característica.
+- Notificação em vez de leitura; intervalo, latência e MTU escolhidos pelo consumo e pela vazão.
+- Pareamento com LE Secure Connections para dados pessoais e comandos.

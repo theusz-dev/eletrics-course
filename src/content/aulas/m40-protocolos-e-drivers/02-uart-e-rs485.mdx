@@ -1,0 +1,162 @@
+---
+titulo: UART e RS-485
+modulo: m40-protocolos-e-drivers
+ordem: 2
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Desenhar o quadro da UART (início, dados, paridade, parada) e ler um no analisador lógico
+  - Calcular o erro de baud rate e dizer quando ele passa do que a serial tolera
+  - Receber por interrupção ou DMA sem perder bytes, tratando overrun, erro de quadro e ruído
+  - Ligar um barramento RS-485 meio-duplex e controlar a direção do transceptor no momento certo
+prerequisitos:
+  - m40-protocolos-e-drivers/01-como-dois-chips-conversam
+  - m38-firmware-cortex-m/02-datasheet-manual-e-errata
+tags: [UART, serial, baud rate, paridade, overrun, RS-232, RS-485, meio-duplex, terminação, DE]
+seguranca: baixa-tensao
+---
+
+import QuadroUart from '../../../lessons/m40/QuadroUart.tsx';
+
+A <Term id="uart">UART</Term> é o protocolo mais antigo e mais usado deste módulo. Você já usou: no `Serial.println` do Arduino, na oficina do parser do módulo de C, no cálculo do BRR do módulo de Cortex-M. Agora você vai ver o que acontece no fio, bit por bit, e por que a serial às vezes "perde bytes" ou manda lixo. No fim, leva a mesma ideia para o RS-485, que atravessa um galpão inteiro.
+
+## O quadro
+
+Parada, a linha fica em **1** (nível alto). Para mandar um byte, o transmissor:
+
+1. Puxa a linha para **0** por um tempo de bit: o **bit de início** (start bit). É a borda de descida que avisa o receptor.
+2. Manda os **8 bits de dados**, do **menos significativo para o mais significativo** (LSB primeiro).
+3. Opcionalmente, manda um **bit de paridade**.
+4. Volta a **1** por pelo menos um tempo de bit: o **bit de parada** (stop bit).
+
+O formato mais comum se escreve **8N1**: 8 bits de dados, sem paridade, 1 bit de parada. São 10 bits por byte. A 115.200 bit/s, cada bit dura 8,68 µs e cada byte, 86,8 µs: no máximo 11.520 bytes por segundo.
+
+O receptor espera a borda de descida, conta meio bit para chegar ao **meio do bit de início**, confere que ainda está em 0 (se não estiver, era ruído) e então lê a linha no meio de cada bit seguinte, usando o próprio relógio. Na prática, a UART do microcontrolador amostra 16 vezes por bit e decide pela maioria das três amostras do meio, o que filtra ruídos curtos.
+
+### A paridade
+
+Com paridade **par**, o bit extra é escolhido para que o total de bits 1 (dados mais paridade) seja par. Se um bit trocar no caminho, a conta não fecha e o receptor marca **erro de paridade**. Detecta um bit trocado, não dois, e não corrige nada. Hoje é pouco usada em ligações curtas; no Modbus RTU, o padrão é 8E1 (paridade par).
+
+## O erro de baud rate
+
+Como não há clock, o receptor conta o tempo com o próprio relógio. Se os relógios dos dois lados diferem em 2 %, no meio do último bit (o de parada, 9,5 bits depois do início) o erro acumulado é de 9,5 × 2 % = 19 % de um bit. Ainda dá para ler no meio certo. Com 5 %, o erro chega a 47 %: quase meio bit, e qualquer distorção nas bordas faz o receptor ler o bit vizinho.
+
+A regra prática: **a soma dos erros dos dois lados precisa ficar abaixo de uns 3 %**. Cada lado tem o erro do oscilador (o interno chega a 1 % ou mais com a temperatura) e o erro de arredondamento do divisor (o BRR da aula <LinkAula id="m38-firmware-cortex-m/02-datasheet-manual-e-errata" />).
+
+## Explore: o quadro no analisador
+
+<QuadroUart client:visible />
+
+<Steps>
+  <Step title="Leia o quadro">Com "Oi" e 0 % de erro, encontre na captura o bit de início, os bits de dados de trás para frente e o bit de parada. O "O" é 0x4F: 1111 0010 na ordem em que sai.</Step>
+  <Step title="Desregule">Mova o erro do receptor devagar. Em que ponto o texto recebido muda? Repare que é bem acima dos 3 %: o simulador não tem ruído nem bordas lentas, a vida real tem.</Step>
+  <Step title="Paridade">Ligue a paridade par e veja o bit a mais no quadro. Com erro alto, às vezes o receptor detecta o problema pela paridade.</Step>
+  <Step title="O RS-485">Volte o erro a 0 e marque a opção do RS-485. O último byte chega com erro de quadro. Guarde isso para a segunda metade da aula.</Step>
+</Steps>
+
+## Receber sem perder bytes
+
+A 115.200 bit/s, chega um byte a cada 86,8 µs. O registrador de dados da UART guarda só um byte. Se o firmware não ler antes do próximo chegar, acontece **overrun**: o byte novo se perde e a flag ORE sobe. Três jeitos de receber, do pior para o melhor:
+
+1. **Lendo num laço** (`while (!(USART2->SR & USART_SR_RXNE))`): o firmware não faz mais nada. Só para testes.
+2. **Uma interrupção por byte**: a ISR lê o `DR` e põe num <Term id="buffer-circular">buffer circular</Term>. O main tira do buffer quando puder. É o que você fez no parser do módulo de C. Funciona até algumas centenas de kbit/s.
+3. **DMA circular com detecção de linha ociosa**: o DMA enche um buffer sozinho, e a interrupção de IDLE (a linha ficou parada por um tempo de byte) avisa que uma mensagem terminou. É o padrão para taxas altas e mensagens de tamanho variável.
+
+E três erros que a UART sinaliza e o firmware precisa tratar (lendo o registrador de status e apagando a flag, senão a recepção pode parar):
+
+- **Overrun (ORE)**: um byte se perdeu.
+- **Erro de quadro (FE)**: o bit de parada chegou em 0. Baud errado, ruído, ou o outro lado desligou no meio.
+- **Ruído (NE)**: as três amostras do meio do bit discordaram.
+
+## RS-232 e RS-485
+
+A UART do microcontrolador trabalha com níveis **TTL**: 0 V e 3,3 V. Isso não passa de poucos metros. Para ir mais longe, põe-se um **transceptor** que muda os níveis elétricos sem mudar o quadro.
+
+**RS-232** é o padrão das portas seriais antigas de computador: ±3 a ±15 V, com 1 lógico em tensão negativa. Ainda aparece em equipamentos industriais e de laboratório. Um chip conversor (da família MAX232 e similares) faz a ponte. Vai até uns 15 m.
+
+**<Term id="rs-485">RS-485</Term>** é o que interessa para a indústria:
+
+- **Diferencial**: dois fios, A e B. O nível lógico é o sinal da diferença entre eles. Ruído que chega igual nos dois se cancela.
+- **Até 1.200 m** a taxas baixas, e até 32 cargas padrão no mesmo par (mais, com transceptores de fração de carga).
+- **Meio-duplex** na ligação mais comum, de dois fios: todos falam no mesmo par, **um de cada vez**. Cada transceptor tem um pino **DE** (driver enable): em 1, ele transmite; em 0, fica só ouvindo.
+- **Terminação**: um resistor de 120 Ω entre A e B nas **duas pontas** do cabo, e só nelas, para evitar reflexões. E resistores de polarização (*bias*) que mantêm a linha num nível definido quando ninguém transmite.
+
+## O momento de desligar o transmissor
+
+O erro que você viu no widget é o bug mais comum de RS-485. O firmware escreve o último byte no registrador de dados, vê a flag **TXE** (registrador de transmissão vazio) e desliga o DE. Mas TXE só quer dizer que o byte saiu do registrador para o **registrador de deslocamento**: ele ainda está sendo transmitido, bit a bit. Desligar o DE nesse instante corta o fim do último byte.
+
+A flag certa é a **TC** (*transmission complete*): ela sobe quando o último bit de parada saiu. Muitas UARTs de microcontroladores têm até um modo que controla o DE sozinho, no tempo certo (procure "driver enable" ou "RS-485 mode" no manual).
+
+```c
+void rs485_enviar(const uint8_t *dados, size_t n) {
+    GPIOA->BSRR = DE_PINO;                        /* transmite */
+    for (size_t i = 0; i < n; i++) {
+        while (!(USART2->SR & USART_SR_TXE)) { }  /* espaço para o próximo byte */
+        USART2->DR = dados[i];
+    }
+    while (!(USART2->SR & USART_SR_TC)) { }       /* o último bit saiu do fio */
+    GPIOA->BSRR = DE_PINO << 16;                  /* volta a ouvir */
+}
+```
+
+O outro lado do problema: **não demore** para voltar a ouvir. Num protocolo de pergunta e resposta como o Modbus, o escravo pode começar a responder poucos milissegundos depois da pergunta. Se o mestre ainda estiver com o DE ligado, ele fala por cima da resposta. Em produção, esse envio é feito com interrupção ou DMA e a troca de direção acontece na interrupção de TC.
+
+## Exemplo resolvido: a serial que falha no frio
+
+Uma placa usa o oscilador interno (HSI, 16 MHz, erro de até 1 % na faixa normal e 2 % a −20 °C) e um BRR calculado para 115.200 bit/s. O outro lado é um computador, com erro desprezível.
+
+1. Erro do divisor: com BRR = `0x8B`, a taxa fica em 115.108, −0,08 %.
+2. Erro do oscilador a −20 °C: até 2 %.
+3. Soma: cerca de 2,1 %. Perto do limite prático de 3 %, e o módulo de rádio do outro lado da placa, que também usa um oscilador interno, pode acrescentar mais 1 %.
+
+Conclusão: nessa faixa de temperatura, o projeto precisa de um cristal ou de uma taxa com autoajuste. Alguns chips têm **detecção automática de baud** (auto-baud), que mede a largura do bit de início do primeiro byte.
+
+<RealCase title="O último byte do Modbus">
+  Uma integradora de sistemas de irrigação trocou o microcontrolador de um controlador de válvulas
+  por um mais rápido. Com o chip novo, um em cada vinte comandos Modbus vinha com erro de CRC no
+  painel. O firmware, portado sem mudanças, desligava o DE do RS-485 ao ver a flag TXE. No chip
+  antigo, mais lento, o código levava tempo suficiente entre a flag e a troca de direção para o
+  último byte terminar. No chip novo, não. Trocar TXE por TC resolveu. O bug estava lá desde o
+  começo; só ficou visível quando o processador ficou mais rápido.
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer que a UART manda o bit menos significativo primeiro.** Ao ler um quadro no osciloscópio, os bits aparecem "ao contrário".
+- **Não tratar o overrun.** Em alguns chips, com ORE em 1, a UART para de receber até a flag ser apagada.
+- **Desligar o DE do RS-485 na flag TXE.** O último byte sai cortado. Use TC.
+- **Terminação em todos os nós.** Só nas duas pontas do cabo. Com terminação em todos, a carga fica pesada demais.
+- **RS-485 sem GND de referência.** É diferencial, mas a tensão de modo comum tem limite (−7 a +12 V). Entre prédios diferentes, a diferença de terra pode passar disso.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Em 8N1 a 9.600 bit/s, quantos bytes por segundo, no máximo, passam numa direção?', answer: 960, tolerance: 0, explanation: 'São 10 bits por byte: 9.600 ÷ 10 = 960 bytes por segundo.' },
+    { type: 'multipla', prompt: 'O caractere "A" (0x41 = 0100 0001) é mandado em 8N1. Em que ordem os bits de dados aparecem no fio?', options: [
+      { text: '1, 0, 0, 0, 0, 0, 1, 0', correct: true, feedback: 'Do menos significativo para o mais significativo.' },
+      { text: '0, 1, 0, 0, 0, 0, 0, 1', feedback: 'Essa é a ordem da escrita em binário. A UART manda o LSB primeiro.' },
+      { text: '0, 0, 0, 0, 0, 0, 1, 1', feedback: 'Não: 0x41 tem só dois bits em 1, nas posições 0 e 6.' },
+    ] },
+    { type: 'numerica', prompt: 'Com 3 % de diferença entre os relógios, qual o desvio acumulado, em fração de bit, no meio do bit de parada (9,5 bits depois do início)?', answer: 0.285, tolerance: 0.01, explanation: '9,5 × 0,03 = 0,285 bit. Abaixo de meio bit, mas sem muita folga para bordas distorcidas.' },
+    { type: 'multipla', prompt: 'Num RS-485 meio-duplex, em que momento o firmware deve desligar o DE depois de transmitir?', options: [
+      { text: 'Quando a flag TC sobe: o último bit de parada saiu', correct: true, feedback: 'TC garante que o registrador de deslocamento esvaziou.' },
+      { text: 'Quando a flag TXE sobe', feedback: 'TXE só diz que o registrador de dados esvaziou; o último byte ainda está saindo.' },
+      { text: 'Logo depois de escrever o último byte no DR', feedback: 'Cortaria o último byte inteiro.' },
+    ] },
+    { type: 'vf', prompt: 'Num barramento RS-485 com dez nós, cada nó deve ter o próprio resistor de terminação de 120 Ω.', answer: false, explanation: 'Só as duas pontas do cabo levam terminação. Dez resistores em paralelo dariam 12 Ω de carga.' },
+    { type: 'multipla', prompt: 'A serial recebe lixo nos primeiros bytes e depois estabiliza. A borda do bit de início está certa no analisador. O que mais provavelmente está errado?', options: [
+      { text: 'A taxa do receptor difere da do transmissor', correct: true, feedback: 'Erro de baud desloca a amostragem bit a bit.' },
+      { text: 'Falta terminação', feedback: 'Numa ligação curta de UART TTL, terminação não é o problema.' },
+      { text: 'A paridade está ligada dos dois lados', feedback: 'Paridade igual dos dois lados não gera lixo.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Quadro da UART: linha em 1, bit de início em 0, 8 bits do LSB para o MSB, paridade opcional, bit de parada em 1. 8N1 são 10 bits por byte.
+- O receptor amostra no meio de cada bit com o próprio relógio. A soma dos erros de relógio precisa ficar abaixo de uns 3 %.
+- Receba por interrupção com buffer circular ou por DMA com detecção de linha ociosa. Trate overrun, erro de quadro e ruído.
+- RS-485: par diferencial, até 1.200 m, meio-duplex com pino DE, terminação de 120 Ω só nas pontas.
+- Desligue o DE na flag TC, não na TXE.

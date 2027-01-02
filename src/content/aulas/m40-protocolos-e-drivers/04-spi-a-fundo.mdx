@@ -1,0 +1,173 @@
+---
+titulo: SPI a fundo
+modulo: m40-protocolos-e-drivers
+ordem: 4
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Explicar os sinais do SPI e os quatro modos (CPOL e CPHA) e achar o modo certo no datasheet
+  - Ligar vários dispositivos no mesmo barramento e controlar o CS corretamente
+  - Ler, gravar e apagar uma memória flash SPI respeitando páginas, setores e o write enable
+  - Escolher a velocidade do SPI pelo dispositivo, pela placa e pelo cabo
+prerequisitos:
+  - m40-protocolos-e-drivers/01-como-dois-chips-conversam
+  - m38-firmware-cortex-m/08-adc-e-dma
+tags: [SPI, MOSI, MISO, SCK, CS, CPOL, CPHA, modos SPI, flash SPI, página, setor, cartão SD]
+seguranca: baixa-tensao
+---
+
+import ModosSpi from '../../../lessons/m40/ModosSpi.tsx';
+
+Quando o assunto é velocidade dentro da placa, o protocolo é o <Term id="spi">SPI</Term>. Telas, memórias flash, cartões SD, conversores AD rápidos, chips de rádio: todos falam SPI, a dezenas de MHz. Ele é mais simples que o I2C (sem endereço, sem ACK, sem open-drain) e, justamente por isso, tem menos proteção contra erros. Um modo errado ou um CS mal controlado não gera erro nenhum: só dados errados.
+
+## Quatro sinais
+
+- **SCK**: o clock, gerado pelo controlador.
+- **MOSI** (ou COPI, ou SDO do lado do controlador): dados do controlador para o dispositivo.
+- **MISO** (ou CIPO, ou SDI do lado do controlador): dados do dispositivo para o controlador.
+- **CS** (ou SS, chip select), ativo em 0: escolhe com quem o controlador está falando.
+
+O SPI é **full-duplex** e funciona como dois registradores de deslocamento ligados em anel: a cada pulso de clock, um bit sai do controlador pelo MOSI e um bit entra pelo MISO. **Para ler, é preciso mandar**. Quando o controlador quer ler 3 bytes, ele manda 3 bytes quaisquer (normalmente 0x00 ou 0xFF) só para gerar os 24 pulsos de clock.
+
+## Os quatro modos
+
+Dois bits definem o modo:
+
+- **CPOL** (polaridade): o nível do SCK parado. 0 = parado em 0; 1 = parado em 1.
+- **CPHA** (fase): em que borda se lê. 0 = lê na **primeira** borda de cada bit (e o dado muda na segunda); 1 = lê na **segunda** borda (e o dado muda na primeira).
+
+| Modo | CPOL | CPHA | SCK parado | Lê na borda de |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 | subida |
+| 1 | 0 | 1 | 0 | descida |
+| 2 | 1 | 0 | 1 | descida |
+| 3 | 1 | 1 | 1 | subida |
+
+O modo 0 é o mais comum, seguido do 3. Muitas memórias aceitam os dois, porque nos dois a leitura acontece na subida. O datasheet do dispositivo quase nunca escreve "modo 0": ele mostra um **diagrama de tempo** com o SCK e os dados. Você descobre o modo olhando em que nível o SCK está parado e em que borda o dado está estável.
+
+## Explore: modo errado e uma flash por dentro
+
+<ModosSpi client:visible />
+
+<Steps>
+  <Step title="O modo errado">Com o controlador no modo 1, os bytes lidos saem diferentes do ID esperado. Passe para o modo 0 e depois para o 3.</Step>
+  <Step title="Gravar sem liberar">Na flash, aperte "Gravar" sem o WREN antes. Leia o registro: a memória ignorou, sem erro.</Step>
+  <Step title="Gravar por cima">Aperte WREN e grave no endereço 0, onde estava 0x12 0x34. Os bytes que saem não são AB CD: a gravação só transforma 1 em 0.</Step>
+  <Step title="Apagar">WREN, apagar o setor, WREN, gravar de novo. Agora sim.</Step>
+  <Step title="A virada de página">Com a memória apagada, grave no endereço 14. Os dois últimos bytes vão parar no começo da mesma página, não na próxima. (No widget, a página tem 16 bytes para caber na tela; nas memórias reais, 256.)</Step>
+</Steps>
+
+## O CS: mais importante do que parece
+
+Para o dispositivo, **a descida do CS começa um comando e a subida termina**. Isso tem três consequências:
+
+1. **O CS precisa ficar em 0 durante o comando inteiro.** Uma leitura de flash é "comando, endereço de 3 bytes, dados". Se o firmware sobe o CS entre o comando e os dados, a memória descarta tudo. Funções de HAL que transferem um byte por chamada e controlam o CS sozinhas causam exatamente isso.
+2. **Muitos dispositivos só executam o comando na subida do CS.** Numa flash, a gravação de uma página começa quando o CS sobe, não quando o último byte chega.
+3. **Com vários dispositivos, só um CS em 0 por vez.** Os outros deixam o MISO em alta impedância. Se dois CS ficam em 0 juntos, dois dispositivos brigam pelo MISO.
+
+Outro detalhe: no boot, **antes de o firmware configurar os pinos, o CS flutua**. Se ele cair para 0 por acaso, a memória pode ver pulsos de ruído como comandos. Um pull-up externo de 10 kΩ em cada CS resolve.
+
+## A <Term id="memoria-flash-spi">memória flash SPI</Term>
+
+É o componente SPI mais comum em firmware profissional: guarda registros de dados, configurações, imagens de atualização, fontes e imagens de tela. As regras são as mesmas em quase todos os fabricantes, e todas apareceram no widget:
+
+- **Ler é livre**: comando 0x03 (ou 0x0B, rápido), endereço de 3 bytes, e quantos bytes quiser. Passando do fim, continua no próximo endereço.
+- **Gravar só transforma 1 em 0.** O valor final é o E lógico entre o que havia e o que você gravou. Para voltar bits a 1, é preciso **apagar**.
+- **Apagar é por setor** (4 KB, normalmente), por bloco (32 ou 64 KB) ou o chip inteiro. Tudo vira 0xFF. Leva de dezenas a centenas de milissegundos.
+- **Gravar é por página** (256 bytes, normalmente). Uma gravação que passa do fim da página **volta ao começo da mesma página**. O driver precisa dividir a gravação nas fronteiras.
+- **Toda gravação e todo apagamento precisam de um WREN** (0x06) antes. O WREN se desfaz sozinho depois de cada operação.
+- **Espere terminar**: leia o registrador de status (comando 0x05) até o bit BUSY (WIP) zerar antes do próximo comando.
+- **Cada setor aguenta um número limitado de apagamentos**, tipicamente 100 mil. Um firmware que apaga o mesmo setor a cada minuto acaba com ele em dois meses. Por isso registros de dados escrevem em anel, espalhando o desgaste.
+
+```c
+void flash_gravar_pagina(uint32_t addr, const uint8_t *dados, size_t n) {
+    flash_cmd(0x06);                              /* WREN */
+    cs_baixo();
+    spi_byte(0x02);                               /* PAGE PROGRAM */
+    spi_byte(addr >> 16); spi_byte(addr >> 8); spi_byte(addr);
+    for (size_t i = 0; i < n; i++) spi_byte(dados[i]);
+    cs_alto();                                    /* a gravação começa aqui */
+    while (flash_status() & 0x01) { }             /* BUSY: até ~1 ms */
+}
+```
+
+Na vida real, o `while` tem tempo limite, e a função só aceita `n` que não atravesse a página (outra função, acima dela, divide a gravação).
+
+O **ID** da memória (comando 0x9F) devolve o fabricante, o tipo e a capacidade. Leia no boot e confira: se o ID vier 0x00 ou 0xFF, a memória não está respondendo; se vier diferente do esperado, o modo SPI ou a ligação estão errados. Esse teste simples evita gravar dados numa memória que não está lá.
+
+## Velocidade
+
+O limite de velocidade vem de três lugares: o **datasheet do dispositivo** (um máximo de SCK para cada comando; leituras rápidas costumam aceitar mais), o **microcontrolador** (o SPI divide o clock do barramento por 2, 4, 8...) e **a placa**. Trilhas longas e, pior, fios de protoboard acrescentam capacitância e reflexões. Uma flash que funciona a 40 MHz numa placa bem feita pode errar bits a 10 MHz num jumper de 20 cm. Comece devagar, confira com o analisador e suba.
+
+### Cartão SD
+
+O cartão SD tem um modo SPI, muito usado em projetos simples: comandos de 6 bytes com CRC, respostas, blocos de 512 bytes. Ele começa obrigatoriamente **a no máximo 400 kHz** durante a inicialização e só depois aceita velocidades altas. E tem um sistema de arquivos (FAT) por cima, que costuma vir de uma biblioteca pronta (FatFs é a mais usada).
+
+<DeepDive title="Quad SPI e memória mapeada">
+  Memórias maiores aceitam **Quad SPI**: quatro linhas de dados em vez de uma, quadruplicando a
+  velocidade. Vários microcontroladores têm um controlador QSPI que **mapeia a flash externa no mapa
+  de memória**: o firmware lê a memória como se fosse a flash interna, e dá até para executar código
+  direto dela (*execute in place*). É assim que placas com tela guardam imagens e fontes de vários
+  megabytes.
+</DeepDive>
+
+## Exemplo resolvido: o modo a partir do diagrama
+
+O datasheet de um conversor AD mostra: SCK parado em 1; os dados de saída mudam na descida do SCK; o conversor lê a entrada na subida.
+
+1. SCK parado em 1: **CPOL = 1**.
+2. Com SCK parado em 1, a primeira borda de cada bit é a descida. Os dados **mudam** na descida, então o dado está estável e é **lido** na segunda borda, a subida: **CPHA = 1**.
+3. CPOL = 1 e CPHA = 1: **modo 3**.
+
+Conferência: a tabela diz que o modo 3 lê na subida. Fecha.
+
+<RealCase title="A tela que mostrava lixo só na placa nova">
+  Um fabricante de controladores de acesso trocou a placa para uma versão mais compacta. A tela SPI,
+  que funcionava a 20 MHz, passou a mostrar pontos errados espalhados. O firmware era o mesmo. O
+  analisador mostrou bordas de SCK com oscilação (ringing) que cruzavam o limiar duas vezes: a trilha
+  nova era longa e passava perto do regulador chaveado. Um resistor de 33 Ω em série com o SCK,
+  perto do microcontrolador, amorteceu a oscilação. É um truque de placa, mas quem descobriu foi o
+  desenvolvedor de firmware com o analisador na mão.
+</RealCase>
+
+## Erros comuns
+
+- **Modo errado.** Nada avisa: os bytes só saem deslocados. Confira com o ID do dispositivo.
+- **Subir o CS no meio do comando.** O dispositivo abandona a operação.
+- **Gravar a flash sem WREN, ou sem apagar antes.** No primeiro caso, nada acontece; no segundo, os dados se misturam.
+- **Atravessar a página numa gravação.** Os bytes voltam ao começo da página.
+- **Não esperar o BUSY.** O próximo comando é ignorado enquanto a memória está gravando.
+- **CS sem pull-up no boot.** Ruído vira comando.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O datasheet mostra SCK parado em 0 e os dados estáveis na subida do clock. Qual o modo?', options: [
+      { text: 'Modo 0', correct: true, feedback: 'CPOL = 0 (parado em 0) e leitura na primeira borda (a subida): CPHA = 0.' },
+      { text: 'Modo 1', feedback: 'No modo 1, com SCK parado em 0, a leitura é na descida.' },
+      { text: 'Modo 3', feedback: 'No modo 3, o SCK fica parado em 1.' },
+    ] },
+    { type: 'numerica', prompt: 'Um byte de flash apagada (0xFF) recebe uma gravação de 0xA5 e depois outra de 0x5A, sem apagar entre elas. Qual o valor final, em decimal?', answer: 0, tolerance: 0, explanation: '0xFF E 0xA5 = 0xA5; 0xA5 E 0x5A = 0x00.' },
+    { type: 'numerica', prompt: 'Com páginas de 256 bytes, uma gravação de 20 bytes começa no endereço 250. Quantos bytes vão parar no começo da mesma página, se o driver não dividir a gravação?', answer: 14, tolerance: 0, explanation: 'Cabem 6 bytes (250 a 255); os outros 14 voltam ao começo da página.' },
+    { type: 'vf', prompt: 'Para ler 4 bytes de um dispositivo SPI, o controlador precisa mandar 4 bytes.', answer: true, explanation: 'O clock só existe quando o controlador transmite; a cada bit enviado, um bit é recebido.' },
+    { type: 'multipla', prompt: 'A memória responde 0xFF 0xFF 0xFF ao comando de ID. O que isso indica primeiro?', options: [
+      { text: 'A memória não está respondendo: MISO parado em 1, CS errado ou memória sem alimentação', correct: true, feedback: 'MISO em alta impedância com pull-up, ou ninguém selecionado, dá 0xFF.' },
+      { text: 'A memória é de um fabricante desconhecido', feedback: '0xFF não é um código válido de fabricante.' },
+      { text: 'O modo SPI está errado', feedback: 'Modo errado dá valores deslocados, não tudo em 1.' },
+    ] },
+    { type: 'multipla', prompt: 'Um registrador de dados apaga e grava o mesmo setor de 4 KB a cada minuto. Com 100 mil ciclos de apagamento, em quanto tempo o setor se desgasta?', options: [
+      { text: 'Cerca de 69 dias', correct: true, feedback: '100.000 minutos ÷ 1.440 por dia ≈ 69 dias. Por isso se grava em anel.' },
+      { text: 'Cerca de 10 anos', feedback: 'Seria o caso se o desgaste fosse espalhado por centenas de setores.' },
+      { text: 'Nunca', feedback: 'Todo setor de flash tem um limite de apagamentos.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- SPI: SCK, MOSI, MISO e um CS por dispositivo. Full-duplex: para ler, é preciso mandar.
+- O modo (CPOL e CPHA) diz o nível do clock parado e a borda de leitura. Tire do diagrama de tempo do datasheet e confira lendo o ID.
+- O CS começa e termina cada comando: fica em 0 durante o comando inteiro. Ponha pull-up nos CS.
+- Flash SPI: gravar só zera bits, apagar é por setor, gravar é por página e volta ao começo dela, WREN antes de cada operação, espere o BUSY.
+- Velocidade é limitada pelo dispositivo, pelo microcontrolador e pela placa. Comece devagar e confira no analisador.

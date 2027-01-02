@@ -1,0 +1,125 @@
+---
+titulo: Contar ciclos e otimizar
+modulo: m46-assembly-arm
+ordem: 7
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Medir o tempo de um trecho de código com o contador de ciclos do DWT
+  - Representar sinais e coeficientes em ponto fixo Q15
+  - Comparar versões de um filtro FIR em ciclos por amostra e em fração da CPU
+  - Usar as instruções SIMD do Cortex-M4 e a biblioteca CMSIS-DSP
+prerequisitos:
+  - m46-assembly-arm/03-ler-o-assembly-do-compilador
+tags: [otimização, ciclos, DWT, CYCCNT, ponto fixo, Q15, SIMD, smlad, filtro FIR, CMSIS-DSP, desempenho]
+seguranca: nenhum
+---
+
+import QuatroFiltros from '../../../lessons/m46/QuatroFiltros.tsx';
+
+Otimizar sem medir é adivinhar. A boa notícia é que um Cortex-M3 ou superior traz um cronômetro perfeito embutido: um contador que soma um a cada ciclo do núcleo. Com ele, você mede quanto tempo leva qualquer trecho de código, em ciclos exatos, e sabe se a otimização funcionou. Esta aula usa um caso real, um filtro digital, para percorrer a escada de otimização que se usa na indústria.
+
+## Medir com o DWT
+
+O **<Term id="contador-de-ciclos">contador de ciclos</Term>** fica no bloco DWT (*data watchpoint and trace*):
+
+```c
+CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;   /* liga o bloco de trace */
+DWT->CYCCNT = 0;
+DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;             /* liga o contador */
+
+uint32_t t0 = DWT->CYCCNT;
+filtra_bloco(entrada, saida, 64);
+uint32_t ciclos = DWT->CYCCNT - t0;               /* a subtração sem sinal lida com a volta */
+```
+
+Três cuidados: meça várias vezes e olhe o **pior caso**, não só a média; desligue ou conte as interrupções no meio; e meça com as mesmas opções de compilação do produto. Para o tempo total de uma tarefa, a alternativa mais simples é um pino: liga no começo, desliga no fim, e o osciloscópio ou o analisador lógico mostram a duração e a variação.
+
+## Ponto fixo Q15
+
+Muitos microcontroladores não têm FPU, e mesmo nos que têm, o SIMD de inteiros é mais rápido para filtros. A solução é o **<Term id="ponto-fixo">ponto fixo</Term>**: guardar números entre −1 e +1 como inteiros de 16 bits, com escala 32768.
+
+| Valor real | Q15 | Hex |
+| --- | --- | --- |
+| 0,5 | 16384 | 0x4000 |
+| −0,25 | −8192 | 0xE000 |
+| quase 1 | 32767 | 0x7FFF |
+| −1 | −32768 | 0x8000 |
+
+Multiplicar dois Q15 dá um número em Q30, de 32 bits. Somar vários produtos exige um **acumulador** maior que isso, e no fim um deslocamento de 15 bits volta ao Q15, com **saturação**: se o resultado passar de 32767, fica em 32767, em vez de dar a volta para um negativo, o que soaria como um estalo num áudio ou um pico falso num sensor.
+
+## O filtro
+
+Um filtro FIR calcula cada amostra de saída como uma soma ponderada das últimas N entradas:
+
+```c
+int16_t fir(const int16_t *h, const int16_t *x, int n) {   /* x aponta para a amostra mais nova */
+    int64_t acc = 0;
+    for (int k = 0; k < n; k++)
+        acc += (int32_t)h[k] * x[-k];
+    return sat16((acc + (1 << 14)) >> 15);
+}
+```
+
+Cada coeficiente é uma multiplicação e uma soma. Com 32 coeficientes a 48 mil amostras por segundo, são 1,5 milhão de multiplicações por segundo. Quanto isso custa da CPU depende de como o laço foi escrito.
+
+## Explore: quatro versões do mesmo filtro
+
+<QuatroFiltros client:visible />
+
+<Steps>
+  <Step title="32 coeficientes, 80 MHz">-O0 gasta 478 ciclos por amostra, 28,7 % da CPU. -O2 cai para 208 (12,5 %). Desenrolado por 4, 146 (8,8 %). Com SIMD, 76 ciclos, 4,6 %: seis vezes menos que a primeira versão, com o mesmo resultado.</Step>
+  <Step title="128 coeficientes">Agora a versão -O0 precisa de mais de 100 % da CPU: ela simplesmente não dá conta. A SIMD ainda usa menos de 15 %.</Step>
+  <Step title="Clock">Troque o clock. O número de ciclos não muda; só a fração da CPU. Às vezes a solução mais barata é otimizar e baixar o clock, para gastar menos energia.</Step>
+</Steps>
+
+## A escada de otimização
+
+1. **Ligar o otimizador** (-O2 ou -Os). É de graça e costuma dar o maior ganho.
+2. **Ajudar o compilador**: tipos do tamanho certo, `restrict` nos ponteiros que não se sobrepõem, laços com contagem conhecida, nada de chamada de função dentro do laço crítico.
+3. **Desenrolar** o laço, à mão ou com `#pragma GCC unroll 4`, para dividir o custo do desvio e da contagem.
+4. **Usar as instruções certas**: no Cortex-M4 e no M7, **<Term id="simd">SIMD</Term>**. `smlad` multiplica dois pares de 16 bits e soma os dois produtos num acumulador de 32 bits; `smlald`, num de 64. Uma leitura de 32 bits traz duas amostras de uma vez. O CMSIS expõe tudo como funções (`__SMLALD`, por exemplo), sem assembly.
+5. **Usar uma biblioteca otimizada**: a CMSIS-DSP, gratuita, tem `arm_fir_q15`, `arm_fir_fast_q15` e dezenas de outras, já escritas assim. Na indústria, este é quase sempre o passo 4 de verdade.
+6. **Assembly à mão**, só quando os passos anteriores não bastaram, a medição prova que o trecho é o gargalo e há teste de equivalência (aula 9).
+
+<DeepDive title="Onde o tempo realmente vai">
+  Antes de otimizar um trecho, descubra se ele importa. Um perfil simples: um timer a alguns kHz
+  que, na interrupção, guarda o pc empilhado (aula 5) num histograma. Depois de alguns segundos, as
+  funções com mais amostras são as que consomem a CPU. Ferramentas comerciais de trace (ETM, SWO
+  com amostragem de PC) fazem isso de forma contínua e sem interromper o programa. Muitas vezes o
+  gargalo está num lugar que ninguém suspeitava, como um `printf` de depuração esquecido.
+</DeepDive>
+
+<RealCase title="O aparelho auditivo que ganhou bateria">
+  Num produto de áudio a bateria, o processamento de um filtro com dezenas de coeficientes usava
+  quase metade da CPU de um Cortex-M4 a 48 MHz, o que obrigava a manter o clock alto. Trocando o C
+  ingênuo por `arm_fir_fast_q15`, da CMSIS-DSP, o mesmo filtro passou a caber com folga a 24 MHz.
+  Metade do clock, quase metade do consumo dinâmico, e horas a mais de bateria para o usuário. Sem
+  uma linha de assembly escrita à mão.
+</RealCase>
+
+## Erros comuns
+
+- **Otimizar sem medir**, ou medir em -O0.
+- **Olhar só a média**, quando o que quebra um sistema de tempo real é o pior caso.
+- **Acumular Q15 em 32 bits** sem checar se a soma cabe (aula 9).
+- **Esquecer a saturação** no fim.
+- **Reescrever em assembly** o que a CMSIS-DSP já faz.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quanto vale 0,75 em Q15?', answer: 24576, tolerance: 0, explanation: '0,75 × 32768 = 24.576.' },
+    { type: 'numerica', prompt: 'Um filtro gasta 208 ciclos por amostra. A 48 kHz, num núcleo de 80 MHz, que porcentagem da CPU ele usa?', answer: 12.48, tolerance: 0.01, unit: '%', explanation: '208 × 48.000 / 80.000.000 = 0,1248.' },
+    { type: 'ordenar', prompt: 'Ordene a escada de otimização, do primeiro ao último recurso.', items: ['Ligar o otimizador do compilador', 'Ajudar o compilador: tipos, restrict, laços simples', 'Desenrolar e usar SIMD ou a CMSIS-DSP', 'Assembly à mão, com teste de equivalência'] },
+    { type: 'vf', prompt: 'A subtração DWT->CYCCNT − t0 dá o resultado certo mesmo se o contador der a volta em 32 bits no meio da medição.', answer: true, explanation: 'Aritmética sem sinal módulo 2³², desde que a medição dure menos que uma volta.' },
+  ]}
+/>
+
+## Resumo
+
+- DWT->CYCCNT mede ciclos exatos; olhe o pior caso.
+- Q15 guarda −1 a +1 em 16 bits; acumule com folga e sature no fim.
+- -O2, desenrolar e SIMD levaram o filtro de 478 para 76 ciclos por amostra.
+- A CMSIS-DSP é o atalho profissional; assembly à mão é o último recurso.

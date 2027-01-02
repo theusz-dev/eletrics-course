@@ -1,0 +1,164 @@
+---
+titulo: I2C a fundo
+modulo: m40-protocolos-e-drivers
+ordem: 3
+nivel: A
+duracaoMin: 60
+objetivos:
+  - 'Ler uma transação I2C bit a bit: START, endereço, ACK e NACK, START repetido e STOP'
+  - Ler e escrever um registrador de um sensor com a sequência certa
+  - Dimensionar o pull-up pela capacitância do barramento e pela velocidade
+  - Reconhecer e recuperar um barramento travado
+prerequisitos:
+  - m40-protocolos-e-drivers/01-como-dois-chips-conversam
+  - m38-firmware-cortex-m/05-gpio-por-registradores
+tags: [I2C, SDA, SCL, endereço, ACK, NACK, START repetido, pull-up, capacitância, clock stretching, barramento travado]
+seguranca: baixa-tensao
+---
+
+import TransacaoI2C from '../../../lessons/m40/TransacaoI2C.tsx';
+
+O <Term id="i2c">I2C</Term> liga dezenas de chips com dois fios e é o protocolo dos sensores: temperatura, umidade, pressão, acelerômetros, relógios, EEPROMs, expansores de pinos. É simples de começar e cheio de detalhes que derrubam projetos: o endereço deslocado, o pull-up errado, o barramento que trava depois de um reset. Esta aula passa por todos eles, olhando os bits.
+
+## Dois fios, open-drain
+
+- **SCL**: o clock, gerado pelo controlador.
+- **SDA**: os dados, nos dois sentidos.
+
+As duas linhas são **<Term id="open-drain">open-drain</Term>**, com um resistor de **<Term id="pull-up">pull-up</Term>** para o VDD. Ninguém força o nível alto: cada chip só puxa para 0 ou solta. É isso que permite dois chips discordarem sem curto (aula <LinkAula id="m38-firmware-cortex-m/05-gpio-por-registradores" />) e que torna possível o ACK, a arbitragem entre controladores e o *clock stretching*.
+
+## A transação
+
+Enquanto SCL está em 1, SDA não pode mudar, **exceto** em duas situações especiais que marcam o começo e o fim:
+
+- **START (S)**: SDA desce com SCL em 1.
+- **STOP (P)**: SDA sobe com SCL em 1.
+
+Entre os dois, tudo são bytes de 8 bits, **do mais significativo para o menos significativo** (ao contrário da UART), cada um seguido de um nono bit de **confirmação**:
+
+- **ACK**: quem recebeu o byte puxa SDA para 0 no nono pulso de clock.
+- **NACK**: ninguém puxa, e SDA fica em 1 pelo pull-up.
+
+O primeiro byte depois do START é o **endereço**: 7 bits de endereço e 1 bit de direção (0 = escrita, 1 = leitura). O dispositivo com aquele endereço responde ACK; se ninguém tem, o resultado é NACK.
+
+### Ler um registrador
+
+Sensores I2C têm registradores internos, como um microcontrolador em miniatura. Para ler o registrador 0x0F do sensor no endereço 0x44, a sequência é:
+
+1. **START**, endereço **0x44 com escrita** (byte 0x88), ACK.
+2. **O número do registrador**, 0x0F, ACK. O sensor guarda esse número como ponteiro interno.
+3. **START repetido** (um START sem STOP antes), endereço **0x44 com leitura** (byte 0x89), ACK.
+4. O sensor manda o primeiro byte; o controlador responde **ACK** ("quero mais").
+5. O sensor manda o segundo byte; o controlador responde **NACK** ("chega").
+6. **STOP**.
+
+O START repetido existe para que nenhum outro controlador tome o barramento entre a escrita do ponteiro e a leitura. Alguns sensores aceitam STOP e START no lugar dele; outros não. Siga o diagrama do datasheet.
+
+## Explore: a transação e a borda
+
+<TransacaoI2C client:visible />
+
+<Steps>
+  <Step title="Siga os bits">Na leitura do registrador, ache o START, o byte 0x88 (0x44 com escrita), os ACKs, o START repetido e o NACK no último byte.</Step>
+  <Step title="Ninguém em casa">Troque para "Endereço sem dispositivo". O nono bit fica em 1: NACK. Um firmware que não confere isso segue adiante e lê lixo.</Step>
+  <Step title="O pull-up">No modo rápido (400 kHz), com 200 pF, troque o pull-up de 4,7 kΩ para 2,2 kΩ e veja a borda ficar quadrada. Agora teste o pull-up interno.</Step>
+  <Step title="Forte demais">Tente 1 kΩ com 50 pF: a borda é ótima, mas o limite de 3 mA de corrente dos chips fica perto. Abaixo de 967 Ω, o nível baixo sobe demais.</Step>
+</Steps>
+
+## O endereço de 7 ou de 8 bits
+
+É o engano mais comum de I2C, e vale uma seção só para ele. Alguns datasheets escrevem o endereço de **7 bits** (0x44); outros escrevem o **byte inteiro**, já deslocado, com o bit de direção (0x88 para escrita, 0x89 para leitura). As bibliotecas também variam: algumas querem o de 7 bits e deslocam sozinhas, outras querem o byte.
+
+Se você passa 0x88 para uma função que espera 7 bits, ela desloca de novo: `0x88 << 1 = 0x110`, que não cabe em 8 bits e vira 0x10 no fio. Ninguém responde. O analisador mostra na hora: **"0x08 escrita, NACK"**. Sempre confira no analisador qual byte saiu no fio.
+
+## O pull-up certo
+
+O pull-up carrega a **capacitância do barramento** (os pinos dos chips, as trilhas, o cabo) a cada borda de subida. Com resistor grande e capacitância alta, a borda sobe devagar, como uma carga de capacitor no módulo de passivos:
+
+**t<sub>subida</sub> (30 % a 70 %) ≈ 0,847 × R × C**
+
+A norma do I2C limita o tempo de subida: **1.000 ns** no modo padrão (100 kHz), **300 ns** no rápido (400 kHz), **120 ns** no rápido plus (1 MHz). E limita a capacitância total a **400 pF**.
+
+Por outro lado, o resistor não pode ser pequeno demais: os chips só garantem puxar **3 mA** mantendo a linha abaixo de **0,4 V**. Com 3,3 V: R<sub>mín</sub> = (3,3 − 0,4) ÷ 3 mA ≈ **967 Ω**.
+
+Exemplo: 400 kHz com 200 pF. R<sub>máx</sub> = 300 ns ÷ (0,847 × 200 pF) ≈ 1,77 kΩ. Um valor comercial entre 1 kΩ e 1,5 kΩ serve. O clássico 4,7 kΩ daria 800 ns: funciona a 100 kHz, falha a 400 kHz.
+
+O pull-up interno do microcontrolador (30 a 50 kΩ) só serve para testes curtos a 100 kHz. Em placa de produto, use resistores externos. E um detalhe de placa: se vários módulos prontos têm cada um o próprio pull-up, eles ficam em paralelo. Quatro módulos com 4,7 kΩ dão 1,2 kΩ, o que pode ficar abaixo do mínimo para o microcontrolador.
+
+## Clock stretching
+
+Um dispositivo lento pode **segurar SCL em 0** depois de um byte, avisando "espere, estou processando". O controlador vê que soltou SCL e ele não subiu, e espera. Isso se chama *clock stretching*. A maioria dos periféricos I2C de microcontroladores lida com isso sozinha; alguns, não (e esse é um item frequente de errata). Drivers robustos têm **tempo limite** para essa espera, porque um dispositivo com defeito pode segurar SCL para sempre.
+
+## O barramento travado
+
+Cenário clássico: o microcontrolador reinicia (watchdog, queda de energia) **no meio de uma leitura**. O sensor estava mandando um byte e segurava SDA em 0 para um bit. Agora o controlador acorda, vê SDA em 0 e entende que outro controlador está usando o barramento. Ele nunca consegue gerar um START. O sensor, por sua vez, espera os pulsos de clock que faltam para terminar o byte. Ninguém cede.
+
+A recuperação está na especificação do I2C:
+
+1. Configure SCL como GPIO open-drain (temporariamente fora do periférico).
+2. Gere até **9 pulsos** em SCL, conferindo SDA depois de cada um. Em algum momento, o sensor termina o byte e solta SDA.
+3. Gere um **STOP** manual (SDA de 0 para 1 com SCL em 1).
+4. Devolva os pinos ao periférico e reinicie-o.
+
+Faça isso **no boot** e sempre que uma transação estourar o tempo limite. Alguns sensores também têm um pino de reset, ou podem ter a alimentação cortada por um transistor, o que resolve de vez.
+
+## Exemplo resolvido: ler a temperatura por registradores
+
+```c
+#define SENSOR 0x44u
+
+i2c_status_t sensor_ler_reg(uint8_t reg, uint8_t *buf, size_t n) {
+    i2c_status_t st = i2c_escrever(SENSOR, &reg, 1, I2C_SEM_STOP);  /* S, 0x88, reg */
+    if (st != I2C_OK) return st;                                    /* NACK? para aqui */
+    return i2c_ler(SENSOR, buf, n);                                 /* Sr, 0x89, n bytes, P */
+}
+```
+
+Repare que a função devolve um status, e que um NACK no endereço interrompe a sequência. A aula <LinkAula id="m40-protocolos-e-drivers/06-como-se-escreve-um-driver" /> detalha como construir `i2c_escrever` e `i2c_ler` com tempo limite e recuperação.
+
+<RealCase title="O sensor que travava depois do watchdog">
+  Numa linha de estufas automatizadas, controladores paravam de ler a umidade depois de algumas
+  semanas e só voltavam desligando da tomada. O registro de falhas mostrava sempre um reset por
+  watchdog pouco antes. O firmware reiniciava no meio de uma leitura I2C, o sensor ficava segurando
+  o SDA, e o driver novo nunca conseguia gerar o START. Nove pulsos de clock no boot resolveram. Os
+  controladores antigos nunca tinham mostrado o problema porque nunca davam reset por watchdog.
+</RealCase>
+
+## Erros comuns
+
+- **Endereço de 8 bits numa função de 7 bits.** Confira o byte no analisador.
+- **Pull-up de 4,7 kΩ "por padrão" a 400 kHz com muitos chips.** Calcule pela capacitância.
+- **Pull-ups de vários módulos em paralelo.** Some as resistências.
+- **Ignorar o NACK.** O firmware lê lixo achando que é dado.
+- **Esperar sem tempo limite.** Um sensor travado trava o firmware junto.
+- **Não recuperar o barramento no boot.** Depois de um reset no meio de uma leitura, ele continua travado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um sensor tem endereço de 7 bits 0x68. Qual o byte, em decimal, que vai no fio para uma leitura?', answer: 209, tolerance: 0, explanation: '(0x68 << 1) | 1 = 0xD1 = 209.' },
+    { type: 'ordenar', prompt: 'Coloque em ordem a leitura de um registrador de um sensor I2C.', items: ['START', 'Endereço com bit de escrita, ACK', 'Número do registrador, ACK', 'START repetido', 'Endereço com bit de leitura, ACK', 'Dados, com NACK no último byte', 'STOP'] },
+    { type: 'numerica', prompt: 'Barramento com 100 pF no modo rápido (máximo de 300 ns de subida). Qual o maior pull-up, em kΩ?', answer: 3.54, tolerance: 0.02, unit: 'kΩ', explanation: '300 ns ÷ (0,847 × 100 pF) = 3,54 kΩ.' },
+    { type: 'multipla', prompt: 'Depois de um reset por watchdog, o controlador I2C nunca consegue gerar o START, e SDA está em 0. O que fazer?', options: [
+      { text: 'Gerar até 9 pulsos em SCL até o dispositivo soltar o SDA, e então um STOP', correct: true, feedback: 'É a recuperação prevista na especificação do I2C.' },
+      { text: 'Trocar o pull-up por um menor', feedback: 'O SDA está preso pelo dispositivo, não por falta de pull-up.' },
+      { text: 'Aumentar o clock', feedback: 'O controlador nem consegue começar.' },
+    ] },
+    { type: 'vf', prompt: 'No I2C, quem recebe um byte responde ACK puxando SDA para 0 no nono pulso de clock.', answer: true, explanation: 'Na escrita, quem responde é o dispositivo; na leitura, o controlador.' },
+    { type: 'multipla', prompt: 'Quatro módulos prontos, cada um com pull-ups de 4,7 kΩ no SDA e no SCL, estão no mesmo barramento. Qual a resistência de pull-up resultante?', options: [
+      { text: 'Cerca de 1,2 kΩ', correct: true, feedback: '4,7 kΩ ÷ 4 = 1,175 kΩ, perto do mínimo de 967 Ω.' },
+      { text: '4,7 kΩ', feedback: 'Os resistores ficam em paralelo.' },
+      { text: '18,8 kΩ', feedback: 'Seria em série, o que não é o caso.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Dois fios open-drain com pull-up. START e STOP são as únicas mudanças de SDA com SCL em 1.
+- Bytes do MSB para o LSB, cada um com ACK ou NACK no nono bit. O primeiro byte é o endereço de 7 bits mais o bit de direção.
+- Ler registrador: escrita do ponteiro, START repetido, leitura, NACK no último byte, STOP.
+- Cuidado com o endereço de 7 ou de 8 bits. O analisador mostra o byte real.
+- Pull-up entre cerca de 967 Ω e 0,847 × R × C = tempo de subida máximo do modo.
+- Tenha tempo limite em toda espera e recupere o barramento travado com 9 pulsos de SCL e um STOP.

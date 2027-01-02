@@ -1,0 +1,174 @@
+---
+titulo: Documentar o firmware
+modulo: m41-arquitetura-de-firmware
+ordem: 8
+nivel: A
+duracaoMin: 40
+objetivos:
+  - Escolher o documento certo para cada pergunta sobre um firmware
+  - Escrever um README, um diagrama de blocos e um diagrama de sequência úteis
+  - Registrar decisões de arquitetura num formato curto que sobrevive ao tempo
+  - Documentar o contrato de uma API com comentários que o Doxygen entende
+prerequisitos:
+  - m41-arquitetura-de-firmware/02-camadas
+tags: [documentação, README, diagrama de blocos, diagrama de sequência, ADR, Doxygen, comentários, contrato]
+seguranca: nenhum
+---
+
+import PerguntasDoNovato from '../../../lessons/m41/PerguntasDoNovato.tsx';
+
+Documentação de firmware tem má fama: longa, desatualizada, ninguém lê. Isso acontece quando se documenta **tudo** do mesmo jeito. A documentação que funciona é pequena e responde a perguntas específicas, cada uma no lugar onde quem pergunta vai procurar. Esta aula mostra cinco tipos de documento, quase sempre curtos, que cobrem o que uma equipe de firmware precisa.
+
+## Explore: a primeira semana
+
+<PerguntasDoNovato client:visible />
+
+<Steps>
+  <Step title="Associe">Para cada pergunta, escolha o documento. Cada um responde a uma.</Step>
+  <Step title="O custo">Veja o caminho sem documentação e o tempo estimado. Some tudo.</Step>
+  <Step title="A pergunta cara">A do I2C a 100 kHz é a mais cara. Por quê? Nenhum código responde a "por quê".</Step>
+</Steps>
+
+## 1. O README
+
+Na raiz do repositório. É o primeiro arquivo que qualquer pessoa abre, e responde a "o que é isto e como eu uso":
+
+- O que o firmware faz, em duas frases, e para que placa.
+- **Como compilar e gravar**, com as versões exatas das ferramentas e os comandos que dá para copiar.
+- Como rodar os testes.
+- Onde está o resto da documentação.
+
+Se um colega novo não consegue compilar o projeto em 15 minutos só com o README, o README está incompleto. Para projetos de portfólio, ele é também a vitrine: recrutadores leem o README antes de qualquer arquivo `.c`.
+
+## 2. O diagrama de blocos
+
+Uma figura com os módulos e as setas de dependência, desenhada por camadas, como na aula <LinkAula id="m41-arquitetura-de-firmware/02-camadas" />. Responde "o que existe e quem fala com quem". Não precisa ser bonito. Precisa estar **atualizado**, e por isso deve ser fácil de editar: um diagrama em texto (Mermaid, PlantUML) dentro do repositório é atualizado no mesmo commit que muda o código, e o GitHub o desenha sozinho.
+
+```text
+flowchart TB
+  app[termostato] --> log & sht & bsp
+  log --> flash[w25]
+  sht --> i2c[i2c_stm32]
+  flash --> spi[spi_stm32]
+```
+
+## 3. O diagrama de sequência
+
+Mostra **a ordem** das chamadas e dos eventos entre módulos, numa situação específica: o boot, uma leitura do sensor, uma atualização de firmware, a recuperação de um erro. O código mostra cada módulo; só o diagrama de sequência mostra a conversa entre eles.
+
+```text
+sequenceDiagram
+  main->>bsp: bsp_iniciar()
+  main->>log: log_iniciar()  (lê o log da .noinit)
+  main->>registro: achar_ultimo()
+  registro->>w25: flash_ler() ×N
+  main->>sht: sht_iniciar()
+  sht->>i2c: i2c_recuperar()
+```
+
+Faça um para cada fluxo que cruza mais de três módulos ou que já gerou um defeito.
+
+## 4. O registro de decisão (ADR)
+
+O documento mais subestimado. Um **<Term id="registro-de-decisao">registro de decisão de arquitetura</Term>** (ADR, da sigla em inglês) é uma página curta, numerada, que nunca é apagada:
+
+```text
+# ADR-007: I2C do sensor a 100 kHz
+
+Data: março. Estado: aceita.
+
+## Contexto
+O cabo do sensor chega a 3 m em algumas instalações. A 400 kHz, com 2,2 kΩ,
+medimos 620 ns de subida no cabo de 3 m; o limite é 300 ns.
+
+## Decisão
+Rodar a 100 kHz (limite de 1.000 ns). A leitura passa de 0,3 ms para 1,1 ms,
+irrelevante para um período de 10 s.
+
+## Alternativas descartadas
+- Pull-up de 1 kΩ: abaixo do mínimo com os outros chips do barramento.
+- Extensor de barramento I2C: custo de peça não aprovado.
+
+## Consequências
+Se o cabo for limitado a 1 m numa versão futura, revisitar.
+```
+
+O código diz **o que** o firmware faz. Só o ADR diz **por que**, e o porquê é o que impede alguém de "otimizar" o I2C para 400 kHz e quebrar os equipamentos com cabo longo. Escreva um ADR sempre que uma decisão tiver alternativas razoáveis e um motivo que não aparece no código.
+
+## 5. O comentário da API
+
+Nos cabeçalhos (`.h`), cada função pública documenta seu **contrato**: o que recebe, o que devolve, o que pode dar errado, quanto tempo leva e de onde pode ser chamada. O formato mais usado é o do **Doxygen**, uma ferramenta livre que gera páginas a partir desses comentários:
+
+```c
+/**
+ * @brief Grava até uma página na flash.
+ *
+ * Divide nada: @p n não pode atravessar a fronteira de 256 bytes.
+ * Bloqueia até 3 ms esperando o fim da gravação.
+ *
+ * @warning Não chamar de interrupção.
+ * @param addr  Endereço inicial.
+ * @param dados Bytes a gravar.
+ * @param n     Quantidade, de 1 a 256.
+ * @return FLASH_OK, FLASH_ERRO_TEMPO ou FLASH_ERRO_PARAM.
+ */
+flash_status_t flash_gravar_pagina(uint32_t addr, const uint8_t *dados, size_t n);
+```
+
+O que **não** documentar: o óbvio. `i++; /* incrementa i */` é ruído. Dentro das funções, comente o **porquê** de algo surpreendente (`/* errata 2.1.4: ler SR2 depois de SR1 */`), não o que a linha faz.
+
+## O que manter atualizado
+
+Documentação desatualizada é pior que nenhuma. Duas práticas que funcionam:
+
+- **Documentação no repositório**, revisada no mesmo pull request que muda o código. Se o revisor vê uma mudança de API sem mudança no comentário, pede.
+- **Pouca documentação.** Cinco documentos curtos e atualizados valem mais que um manual de cem páginas de dois anos atrás.
+
+<RealCase title="A otimização que voltou três vezes">
+  Numa empresa de rastreadores veiculares, o intervalo de reconexão ao servidor era de 30 s. Três
+  desenvolvedores diferentes, em anos diferentes, baixaram para 5 s para "conectar mais rápido".
+  Nas três vezes, uma torre de celular sobrecarregada começou a recusar os rastreadores, e a
+  mudança foi desfeita. Na terceira, alguém escreveu um ADR explicando o motivo e o incidente. Não
+  houve quarta vez.
+</RealCase>
+
+## Erros comuns
+
+- **Documentar tudo igual.** Cada pergunta tem seu documento.
+- **Diagrama numa ferramenta que só uma pessoa tem.** Use texto no repositório.
+- **Decisões sem ADR.** O porquê se perde na primeira troca de equipe.
+- **Comentário que repete o código.** Comente o contrato e o surpreendente.
+- **README sem os comandos exatos.** "Compile com o GCC" não basta; diga qual versão e qual comando.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe a pergunta ao documento.', pairs: [
+      ['Como eu gravo o firmware?', 'README'],
+      ['Por que o watchdog é de 4 s e não de 1 s?', 'ADR'],
+      ['O que acontece, em ordem, numa atualização pela rede?', 'Diagrama de sequência'],
+      ['Esta função pode ser chamada de uma interrupção?', 'Comentário da API'],
+      ['Quais módulos usam o barramento SPI?', 'Diagrama de blocos'],
+    ] },
+    { type: 'multipla', prompt: 'Qual destes comentários vale a pena?', options: [
+      { text: '/* errata 2.1.4: SR2 precisa ser lido depois de SR1, senão ADDR não limpa */', correct: true, feedback: 'Explica algo que o código sozinho não mostra.' },
+      { text: '/* lê SR1 */', feedback: 'Repete o código.' },
+      { text: '/* TODO: melhorar */', feedback: 'Não diz o que nem por quê.' },
+    ] },
+    { type: 'vf', prompt: 'Um ADR antigo deve ser apagado quando a decisão muda.', answer: false, explanation: 'Escreve-se um ADR novo que substitui o antigo. O histórico explica como se chegou até ali.' },
+    { type: 'multipla', prompt: 'Por que preferir diagramas em texto (Mermaid, PlantUML) dentro do repositório?', options: [
+      { text: 'Porque são atualizados e revisados no mesmo commit que muda o código', correct: true, feedback: 'E qualquer pessoa da equipe consegue editar.' },
+      { text: 'Porque ficam mais bonitos', feedback: 'Às vezes ficam menos bonitos, e tudo bem.' },
+      { text: 'Porque o compilador confere', feedback: 'O compilador não lê diagramas.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- README: o que é, como compilar, gravar e testar, com os comandos exatos.
+- Diagrama de blocos: módulos e dependências. Diagrama de sequência: a ordem numa situação.
+- ADR: a decisão, o contexto, as alternativas e as consequências. Nunca apagado.
+- Comentário da API: o contrato de cada função pública, no formato do Doxygen.
+- Tudo no repositório, curto, revisado junto com o código.

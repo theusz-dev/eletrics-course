@@ -802,7 +802,7 @@ export const CURRICULUM: PlannedModule[] = [
       ['06-interrupcoes-no-rtos', 'Interrupções no RTOS'],
       ['07-memoria-e-pilhas', 'Memória e pilhas'],
       ['08-deadlock-e-corridas', 'Deadlock, fome e condições de corrida', 'A'],
-      ['09-oficina-registrador-de-dados', 'Oficina: registrador de dados com quatro tarefas'],
+      ['09-oficina-registrador-de-dados', 'Oficina: registrador de dados em FreeRTOS'],
     ],
   ),
   mod(
