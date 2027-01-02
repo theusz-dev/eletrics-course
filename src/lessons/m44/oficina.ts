@@ -48,7 +48,7 @@ export const DEFEITOS: { id: DefeitoLogger; texto: string; porque: string }[] = 
     id: 'corrupcao',
     texto: 'O registro corrompe quando falta energia durante a gravação',
     porque:
-      'Depois do corte pelo relé, o último bloco voltou com o CRC errado e a placa não percebeu. A gravação precisa marcar o bloco como válido só no fim (aula 42.9).',
+      'Depois do corte pelo relé, o último bloco voltou com o CRC errado e a placa não percebeu. A gravação precisa marcar o bloco como válido só no fim, depois dos dados e do CRC.',
   },
 ];
 

@@ -23,7 +23,7 @@ Um registrador de dados tem uma promessa simples: guardar uma leitura por segund
 
 ## O que vamos testar
 
-A placa é o registrador de dados com quatro tarefas da aula 42.9: sensor, filtro, gravação na flash e comunicação. Se você ainda não chegou lá, use a placa do parser da aula 37.11: os testes de versão, consumo e serial funcionam igual, e os outros você acrescenta depois.
+A placa é o registrador de dados em FreeRTOS da aula 42.9, com cinco tarefas: sensor, filtro, gravação na flash, tela e comunicação. Para esta oficina, configure a gravação para guardar uma média por segundo, o ritmo que o teste de amostragem confere. Se você ainda não chegou lá, use a placa do parser da aula 37.11: os testes de versão, consumo e serial funcionam igual, e os outros você acrescenta depois.
 
 | Teste | O que mede | Limite | Defeito que pega |
 | --- | --- | --- | --- |
@@ -114,7 +114,7 @@ def test_queda_de_energia(placa, inst):
             assert crc_ok(enviar(placa, f"LOG {b}")), f"bloco {b} corrompido"
 ```
 
-Um corte que cai no meio de uma gravação na flash deixa um bloco pela metade. O firmware correto (aula 42.9) grava os dados, depois o CRC, e só no fim marca o bloco como válido; no boot, ignora blocos sem a marca. Um firmware que marca antes de terminar passa em quase todos os cortes, e falha só quando o corte cai na janela de poucos milissegundos da gravação. Por isso o teste repete 50 vezes, em momentos sorteados: um defeito que aparece uma vez em 30 cortes só é pego assim.
+Um corte que cai no meio de uma gravação na flash deixa um bloco pela metade. O jeito correto é gravar os dados, depois o CRC, e só no fim marcar o bloco como válido; no boot, o firmware ignora blocos sem a marca. Se a tarefa de gravação da sua oficina 42.9 ainda não faz assim, este teste vai mostrar, e a correção vira mais um item do portfólio. Um firmware que marca antes de terminar passa em quase todos os cortes, e falha só quando o corte cai na janela de poucos milissegundos da gravação. Por isso o teste repete 50 vezes, em momentos sorteados: um defeito que aparece uma vez em 30 cortes só é pego assim.
 
 O `sleep(0.3)` depois de abrir o relé não é enfeite: os capacitores de entrada seguram a placa ligada por um tempo. Meça com o osciloscópio quanto tempo a sua placa leva para apagar de verdade e use o dobro.
 
