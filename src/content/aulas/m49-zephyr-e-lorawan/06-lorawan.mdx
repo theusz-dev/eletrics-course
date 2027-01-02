@@ -1,0 +1,228 @@
+---
+titulo: LoRaWAN
+modulo: m49-zephyr-e-lorawan
+ordem: 6
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Descrever os papéis de dispositivo, gateway, servidor de rede, servidor de join e aplicação
+  - Diferenciar as classes A, B e C e escolher a certa para cada produto
+  - Explicar a ativação OTAA e ABP, as chaves e os contadores, e por que OTAA é o padrão
+  - Entender as janelas de recepção, o ADR e as regras do plano AU915
+  - Entrar numa rede LoRaWAN e enviar uma mensagem com a API do Zephyr
+prerequisitos:
+  - m49-zephyr-e-lorawan/05-lora-por-dentro
+tags: [LoRaWAN, gateway, servidor de rede, classe A, OTAA, ABP, AppKey, DevEUI, FCnt, RX1, RX2, ADR, AU915, The Things Network, ChirpStack]
+seguranca: nenhum
+---
+
+import EntrarNaRede from '../../../lessons/m49/EntrarNaRede.tsx';
+
+Uma distribuidora de água instala 3.000 medidores com rádio numa cidade. Cada um manda a leitura uma vez por hora. Se cada medidor falasse com um receptor próprio, seriam 3.000 receptores; se todos transmitissem quando quisessem, sem regras, um atropelaria o outro. E alguém de fora não pode inventar leituras nem ler as dos vizinhos. O <Term id="lorawan">LoRaWAN</Term> é o protocolo que resolve isso em cima do rádio LoRa: quem fala com quem, quando, com que chaves. Nesta aula você segue um sensor desde o primeiro "oi" até a configuração descer da nuvem.
+
+## Quem é quem
+
+Uma rede LoRaWAN tem cinco papéis:
+
+| Papel | O que faz | Onde fica |
+| --- | --- | --- |
+| **Dispositivo** | Mede e transmite. Dorme quase o tempo todo | No campo, a bateria |
+| **Gateway** | Escuta 8 canais ao mesmo tempo e repassa **tudo** o que ouvir pela internet. Não abre o conteúdo | Num poste, numa caixa d'água, no telhado |
+| **Servidor de rede** | Descarta cópias repetidas, confere integridade e contadores, escolhe o gateway para responder, controla a taxa dos dispositivos | Na nuvem |
+| **Servidor de join** | Guarda a chave raiz de cada dispositivo e autoriza a entrada na rede | Na nuvem, às vezes separado por segurança |
+| **Aplicação** | Recebe os dados, decifra a carga e manda comandos de volta | O seu sistema |
+
+O dispositivo **não se conecta** a um gateway específico. Ele transmite, e todos os gateways que ouvirem repassam. Com dois gateways cobrindo a mesma área, um sensor continua funcionando se um deles cair.
+
+Você pode usar uma rede pronta ou montar a sua. A **The Things Network** é uma rede comunitária gratuita (com limites de uso) e tem gateways em várias cidades do Brasil. O **ChirpStack** é um servidor de rede de código aberto para rodar no seu próprio servidor, com os seus gateways. E há operadoras comerciais que cobram por dispositivo.
+
+## Classes A, B e C
+
+Um rádio escutando gasta quase tanto quanto transmitindo. A classe define **quando o dispositivo escuta**:
+
+- **Classe A**: só escuta em duas janelas curtas logo depois de transmitir. O resto do tempo, dorme. É a classe de todo sensor a bateria e a única obrigatória.
+- **Classe B**: além das janelas da classe A, acorda em horários marcados, sincronizado por um sinal (*beacon*) dos gateways. Serve para atuadores a bateria que aceitam esperar segundos ou minutos.
+- **Classe C**: escuta o tempo todo, fora quando transmite. Responde na hora, mas só serve com alimentação externa, como um relé de iluminação pública.
+
+A consequência da classe A: **a nuvem não consegue falar com o dispositivo quando quer**. Um comando fica na fila do servidor e desce na janela seguinte ao próximo uplink. Se o sensor transmite a cada hora, o comando pode levar uma hora.
+
+### As janelas de recepção
+
+Depois de cada transmissão, o dispositivo de classe A abre:
+
+- **RX1**: 1 s depois do fim do uplink, no canal de descida correspondente.
+- **RX2**: 2 s depois, numa frequência fixa e numa taxa lenta e robusta (na AU915, 923,3 MHz em SF12 com 500 kHz).
+
+No join, as janelas são mais longas: 5 s e 6 s. Se o rádio abrir a janela atrasado, perde a resposta. É por isso que a pilha LoRaWAN precisa de um temporizador preciso, e que uma thread de prioridade alta demais na sua aplicação pode derrubar o join.
+
+## Ativação: OTAA e ABP
+
+Antes de mandar dados, o dispositivo precisa de um **endereço** (DevAddr, 4 bytes) e de **chaves de sessão**. Há dois jeitos:
+
+**<Term id="otaa">OTAA</Term>** (ativação pelo ar). O dispositivo sai da fábrica com três valores:
+
+| Valor | Tamanho | Para que serve |
+| --- | --- | --- |
+| DevEUI | 8 bytes | Identidade única do dispositivo, como um número de série |
+| JoinEUI (antes AppEUI) | 8 bytes | Qual servidor de join atende |
+| AppKey | 16 bytes | A chave raiz AES-128, secreta. Nunca trafega pelo ar |
+
+Ele manda um **Join-request** com DevEUI, JoinEUI e um **DevNonce** (um número que não pode se repetir), assinado com um código de integridade (MIC) calculado com a AppKey. O servidor de join confere, gera as chaves de sessão e devolve um **Join-accept** cifrado, com o DevAddr. Os dois lados calculam as mesmas chaves de sessão a partir da AppKey e dos números trocados, sem que elas passem pelo ar.
+
+Na versão 1.0.x do LoRaWAN, a mais comum nos dispositivos, são duas chaves de sessão: a **NwkSKey**, que o servidor de rede usa para conferir o MIC de cada mensagem, e a **AppSKey**, que cifra a carga. O servidor de rede não tem a AppSKey: quem opera a rede não consegue ler os seus dados. A versão 1.1 divide as chaves em mais partes, mas a ideia é a mesma.
+
+**ABP** (ativação por personalização). DevAddr e chaves de sessão são gravados direto no firmware. Não há join. Parece mais simples, mas as chaves nunca mudam, e o **contador de mensagens** vira um problema: o servidor recusa qualquer mensagem com contador (FCnt) menor ou igual ao último que viu, para impedir que alguém regrave um pacote antigo. Se a placa reiniciar e o contador voltar a zero, as mensagens são descartadas até ele passar do último valor.
+
+OTAA é o padrão para produto. ABP aparece em testes e em casos muito específicos.
+
+## Taxa adaptativa: ADR
+
+O <Term id="adr">ADR</Term> (*adaptive data rate*) deixa o servidor de rede escolher o SF e a potência de cada dispositivo. O servidor olha o SNR das últimas mensagens (tipicamente umas 20): se está sobrando sinal, manda o dispositivo baixar o SF ou a potência, por um comando que pega carona num downlink. Com isso, um sensor perto do gateway passa a usar SF7 e gasta muito menos bateria, e o canal fica livre para os outros.
+
+O ADR funciona bem para sensores parados. Para algo que se move (um rastreador num caminhão), o sinal muda rápido demais, e o ADR pode deixar o dispositivo num SF baixo quando ele já está longe. Nesses casos, desligue o ADR e escolha o SF no firmware.
+
+## Na AU915: o que o firmware precisa saber
+
+- O join começa em **SF10** (DR2), que cabe nos 400 ms, até a rede dizer se o limite de permanência vale.
+- O gateway escuta uma **sub-banda** de 8 canais. O firmware precisa da **máscara de canais** da sua rede, senão sorteia canais que o gateway não ouve e parte das mensagens some. A sub-banda 2 (canais 8 a 15) é a mais comum.
+- A rede comunitária The Things Network limita cada dispositivo a 30 s de tempo no ar por dia na subida e a 10 downlinks por dia. Vale como boa prática em qualquer rede.
+
+## LoRaWAN no Zephyr
+
+O Zephyr tem um subsistema LoRaWAN pronto. O rádio é um nó do devicetree com o apelido `lora0`, e o Kconfig liga a pilha e a região:
+
+```text
+# prj.conf
+CONFIG_LORA=y
+CONFIG_LORAWAN=y
+CONFIG_LORAWAN_REGION_AU915=y
+CONFIG_ENTROPY_GENERATOR=y
+```
+
+O código, resumido a partir do exemplo `samples/subsys/lorawan/class_a`:
+
+```c
+#include <zephyr/lorawan/lorawan.h>
+
+static uint8_t dev_eui[]  = { 0x70, 0xB3, 0xD5, 0x7E, 0xD0, 0x05, 0x12, 0x34 };
+static uint8_t join_eui[] = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+static uint8_t app_key[16] = { /* vem do servidor de join; nunca no repositório */ };
+
+int main(void)
+{
+    const struct device *lora = DEVICE_DT_GET(DT_ALIAS(lora0));
+    if (!device_is_ready(lora)) {
+        return 0;
+    }
+    lorawan_start();
+
+    struct lorawan_join_config cfg = {
+        .mode = LORAWAN_ACT_OTAA,
+        .dev_eui = dev_eui,
+        .otaa = { .join_eui = join_eui, .app_key = app_key, .nwk_key = app_key,
+                  .dev_nonce = devnonce_lido_das_settings },
+    };
+    while (lorawan_join(&cfg) != 0) {
+        cfg.otaa.dev_nonce++;               /* nunca repetir */
+        salvar_devnonce(cfg.otaa.dev_nonce);
+        k_sleep(K_SECONDS(30));            /* e esperar cada vez mais */
+    }
+
+    uint8_t carga[4] = { /* umidade e chuva */ };
+    lorawan_send(2, carga, sizeof(carga), LORAWAN_MSG_UNCONFIRMED);   /* porta 2 */
+    return 0;
+}
+```
+
+Repare no `dev_nonce`: ele precisa continuar crescendo depois de um reinício, então mora nas settings da aula 49.4. E a AppKey não vai para o GitHub: ela é gravada na fábrica, por dispositivo (o M51 mostra como guardar chaves).
+
+## Explore: entrar na rede e enviar uma mensagem
+
+<EntrarNaRede client:visible />
+
+<Steps>
+  <Step title="O caminho certo">
+    Com "Tudo certo", avance os oito passos. Em qual passo o dispositivo ganha o DevAddr? Quem consegue ler os 4 bytes da carga?
+  </Step>
+  <Step title="Chave errada">
+    Escolha "AppKey digitada errada". Onde o fluxo para? O dispositivo fica sabendo do erro?
+  </Step>
+  <Step title="Região errada e sinal fraco">
+    Teste "Firmware compilado para EU868" e "Sensor no fundo de um poço". Os dois param no mesmo passo, por motivos diferentes.
+  </Step>
+  <Step title="ABP e o contador">
+    Escolha a última falha. Por que o servidor descarta uma mensagem perfeitamente válida?
+  </Step>
+</Steps>
+
+Em todas as falhas, o dispositivo só vê silêncio. Diagnosticar LoRaWAN é olhar os dois lados: o log do firmware e o console do servidor de rede, onde aparecem os pacotes que chegaram e por que foram recusados.
+
+## Exemplo resolvido: quanto tempo o comando leva para descer
+
+A aplicação quer mudar o intervalo de um sensor de classe A que transmite a cada 15 minutos. O operador clica em "enviar" às 10h03. O último uplink foi às 10h00.
+
+**1. O comando entra na fila do servidor de rede.** O sensor está dormindo e não escuta.
+
+**2. Próximo uplink: 10h15.** O servidor vê o uplink e manda o comando na janela RX1, 1 s depois, pelo gateway que ouviu melhor.
+
+**3. O sensor recebe às 10h15 e 1 s** e aplica o novo intervalo.
+
+Tempo total: 12 minutos. No pior caso, um intervalo inteiro, 15 minutos. Se o downlink se perder, mais 15. Para um produto, isso vira requisito escrito: "mudanças de configuração valem em até dois intervalos".
+
+<RealCase title="Os medidores que reiniciavam a contagem">
+  Um projeto de medição de água ativou os medidores por ABP, para simplificar a fábrica. O contador
+  de mensagens ficava só na RAM. Numa queda de energia da região, centenas de medidores reiniciaram
+  ao mesmo tempo, com o contador em zero, e o servidor de rede passou a descartar tudo: o sistema
+  entendeu como uma tentativa de regravar pacotes antigos. Foram semanas sem leitura até uma
+  atualização mudar os medidores para OTAA, com o DevNonce guardado na flash.
+</RealCase>
+
+## Erros comuns
+
+- **Região ou sub-banda erradas.** O firmware transmite, o gateway não ouve. Confira a região no Kconfig e a máscara de canais da sua rede.
+- **DevNonce repetido.** Reiniciar com o DevNonce em zero faz o servidor recusar o join. Guarde o DevNonce na flash.
+- **Esperar resposta imediata.** Em classe A, comandos descem só depois de um uplink.
+- **Mensagens confirmadas em tudo.** Cada confirmação é um downlink, e enquanto o gateway transmite ele não escuta ninguém. A próxima aula mostra o custo.
+- **Chaves no código-fonte.** AppKey no repositório público é uma chave que qualquer um pode usar para se passar pelo seu sensor.
+- **Tentar o join sem parar.** Um dispositivo que falha no join e tenta de novo a cada segundo esgota a bateria e congestiona a rede. Espere cada vez mais entre as tentativas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que um gateway LoRaWAN faz com um pacote que ouve?', options: [
+      { text: 'Repassa para o servidor de rede sem abrir o conteúdo', correct: true, feedback: 'O gateway não tem as chaves; é uma ponte entre o rádio e a internet.' },
+      { text: 'Decifra a carga e manda para a aplicação', feedback: 'Só a aplicação tem a AppSKey.' },
+      { text: 'Só repassa se o dispositivo estiver conectado a ele', feedback: 'Não há conexão com um gateway específico.' },
+    ] },
+    { type: 'multipla', prompt: 'Um relé de iluminação pública, ligado na rede elétrica, precisa obedecer na hora. Qual classe usar?', options: [
+      { text: 'Classe C', correct: true, feedback: 'Escuta o tempo todo; a alimentação externa paga o consumo.' },
+      { text: 'Classe A', feedback: 'O comando só desceria depois do próximo uplink.' },
+      { text: 'Classe B', feedback: 'Responde em horários marcados, não na hora.' },
+    ] },
+    { type: 'vf', prompt: 'Em OTAA, a AppKey é enviada pelo ar no Join-request, cifrada.', answer: false, explanation: 'A AppKey nunca trafega. O Join-request leva DevEUI, JoinEUI e DevNonce, assinados com um MIC.' },
+    { type: 'multipla', prompt: 'Por que o operador da rede não consegue ler a carga das suas mensagens?', options: [
+      { text: 'A carga é cifrada com a AppSKey, que só a aplicação tem', correct: true, feedback: 'O servidor de rede tem só a NwkSKey, para conferir a integridade.' },
+      { text: 'Porque a carga não passa pelo servidor de rede', feedback: 'Ela passa, mas cifrada.' },
+      { text: 'Porque a carga é comprimida', feedback: 'A proteção é criptográfica.' },
+    ] },
+    { type: 'numerica', prompt: 'Um sensor de classe A transmite a cada 30 minutos. No pior caso, quantos minutos um comando pode esperar para descer, se nada se perder?', answer: 30, tolerance: 0, unit: 'min', explanation: 'O comando espera o próximo uplink, que pode levar um intervalo inteiro.' },
+    { type: 'multipla', prompt: 'Em que situação é melhor desligar o ADR?', options: [
+      { text: 'Num rastreador que se move de caminhão', correct: true, feedback: 'O sinal muda mais rápido do que o ADR consegue acompanhar.' },
+      { text: 'Num sensor de solo parado perto do gateway', feedback: 'É o caso ideal para o ADR, que baixa o SF e poupa bateria.' },
+      { text: 'Em qualquer dispositivo a bateria', feedback: 'Para sensores parados, o ADR economiza bateria.' },
+    ] },
+    { type: 'vf', prompt: 'Em ABP, se a placa reiniciar e o contador de mensagens voltar a zero, o servidor de rede recusa as mensagens seguintes.', answer: true, explanation: 'Um contador menor que o último visto parece um pacote regravado, e é descartado.' },
+  ]}
+/>
+
+## Resumo
+
+- Dispositivos transmitem; todos os gateways que ouvem repassam; o servidor de rede confere e entrega à aplicação.
+- Classe A escuta só depois de transmitir (sensores a bateria); B em horários marcados; C o tempo todo.
+- OTAA gera chaves de sessão novas a cada join, a partir da AppKey, que nunca trafega; ABP grava as chaves e sofre com o contador.
+- A NwkSKey protege a integridade; a AppSKey cifra a carga, e só a aplicação a tem.
+- O ADR ajusta SF e potência para sensores parados; na AU915, o join começa em SF10 e a máscara de canais precisa bater com a rede.
+- No Zephyr, `lorawan_start`, `lorawan_join` e `lorawan_send`, com o DevNonce guardado nas settings.
+
+Agora que o sensor entra na rede, a pergunta de todo projeto de campo: quanto tempo a bateria dura? <LinkAula id="m49-zephyr-e-lorawan/07-anos-de-bateria" />.

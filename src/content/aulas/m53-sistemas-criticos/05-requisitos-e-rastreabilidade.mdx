@@ -1,0 +1,195 @@
+---
+titulo: Requisitos, rastreabilidade e o modelo em V
+modulo: m53-sistemas-criticos
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Escrever requisitos de segurança testáveis, com número, tolerância e tempo
+  - Explicar o modelo em V e o que é verificado em cada nível
+  - Montar uma matriz de rastreabilidade do requisito ao teste e achar as lacunas
+  - Entender o papel das revisões e da independência num projeto crítico
+prerequisitos:
+  - m53-sistemas-criticos/04-analise-estatica-e-cobertura
+  - m41-arquitetura-de-firmware/08-documentar-o-firmware
+tags: [requisitos, rastreabilidade, modelo em V, verificação, validação, revisão, matriz de rastreabilidade, ciclo de vida]
+seguranca: nenhum
+---
+
+import MatrizDeRastreabilidade from '../../../lessons/m53/MatrizDeRastreabilidade.tsx';
+
+Um auditor abre o seu projeto, aponta uma linha de `seguranca.c` e pergunta: "por que este código existe?". Depois aponta um requisito e pergunta: "como você sabe que ele foi cumprido?". Num projeto comum, as respostas estão na cabeça de alguém. Num projeto crítico, estão num documento, e levam menos de um minuto para achar. Essa ligação entre o que foi pedido, o que foi feito e o que foi testado se chama <Term id="rastreabilidade">rastreabilidade</Term>, e é a espinha dorsal de toda norma de segurança funcional.
+
+## Requisito bom é requisito testável
+
+Um **requisito** descreve o que o sistema deve fazer, sem dizer como. Num projeto crítico, cada requisito de segurança precisa ser **verificável**: deve existir um teste, uma análise ou uma inspeção que responda "cumpriu" ou "não cumpriu" sem discussão.
+
+Compare:
+
+| Ruim | Por quê | Bom |
+| --- | --- | --- |
+| O aquecedor deve ser seguro. | Não há teste que responda. É um objetivo. | Se a temperatura medida passar de 75 °C, o firmware deve abrir os dois relés em até 500 ms. |
+| O sistema deve responder rapidamente. | "Rápido" para quem? | O alarme deve acender em até 200 ms depois de detectada a falha. |
+| O firmware deve tratar falhas do sensor. | Quais falhas? Tratar como? | Se o sensor ler fora de 0 °C a 120 °C, o firmware deve entrar em estado seguro. |
+| O relé não deve colar. | O firmware não controla isso. É um requisito de hardware, se tanto. | Se houver corrente no aquecedor com o relé comandado aberto por mais de 1 s, o firmware deve abrir o segundo relé e registrar a falha. |
+
+Alguns hábitos que ajudam:
+
+- **Um requisito, uma frase, uma obrigação.** "Deve fazer X e Y" vira dois requisitos.
+- **Use "deve"** para obrigação; evite "deveria", "se possível", "normalmente".
+- **Números com unidade e tolerância**: temperatura, tempo, frequência.
+- **Diga a condição e a reação**: "se ..., o firmware deve ... em até ...".
+- **Cada requisito tem um identificador** que nunca muda (REQ-017), para ser citado no código, nos testes e nas revisões.
+
+## O modelo em V
+
+As normas descrevem o desenvolvimento num formato que se desenha como um V, por isso o nome <Term id="modelo-em-v">modelo em V</Term>. Do lado esquerdo, descendo, você **detalha**: dos perigos aos requisitos do sistema, à arquitetura, ao projeto de cada módulo, ao código. Do lado direito, subindo, você **verifica**, cada nível contra o seu par da esquerda.
+
+| Lado esquerdo (especificar) | Lado direito (verificar) | Pergunta que o teste responde |
+| --- | --- | --- |
+| Análise de riscos e metas de segurança | Validação do produto | O produto, pronto, é seguro no uso real? |
+| Requisitos do sistema | Testes do sistema | A placa com firmware cumpre os requisitos? |
+| Arquitetura (hardware e software) | Testes de integração | Os módulos conversam do jeito projetado? |
+| Projeto de cada módulo | Testes unitários | Cada função faz o que o projeto diz? |
+| Código | Revisão de código e análise estática | O código segue as regras e o projeto? |
+
+Duas palavras que confundem: **verificação** responde "construímos o produto certo do jeito certo?", conferindo cada etapa com a anterior. **Validação** responde "construímos o produto certo?", conferindo com a necessidade real. Um aquecedor pode passar em todos os testes de verificação e falhar na validação, porque o requisito esqueceu que a água pode acabar.
+
+Onde a analogia do V deixa de valer: na prática ninguém desce o lado esquerdo inteiro antes de subir. Equipes trabalham em ciclos curtos, como em qualquer projeto moderno. O V descreve **quais ligações precisam existir** no fim, não a ordem do calendário.
+
+## A matriz de rastreabilidade
+
+A rastreabilidade é a lista dessas ligações. Na forma mais simples, uma tabela:
+
+| Requisito | Projeto | Código | Teste | Resultado |
+| --- | --- | --- | --- | --- |
+| REQ-02 | ARQ-5 | `seguranca.c: seg_corte_alta()` | TST-02 | Passou, v1.3.0 |
+
+Ela é lida nos **dois sentidos**:
+
+- **Para a frente** (do requisito ao teste): todo requisito foi implementado e testado? Um requisito sem teste é uma promessa que ninguém conferiu.
+- **Para trás** (do código ao requisito): todo código e todo teste vêm de algum requisito? Código sem requisito é uma função que ninguém pediu, e que ninguém analisou do ponto de vista da segurança.
+
+Em projetos grandes, a matriz vive numa ferramenta de gestão de requisitos (há várias, comerciais e livres). Em projetos pequenos, e no seu portfólio, dá para fazer com texto: o identificador do requisito aparece num comentário do código e no nome do teste, e um script gera a tabela.
+
+```c
+/* REQ-02: acima de 75 °C, abrir os dois relés em até 500 ms. */
+void seg_corte_alta(int16_t t_centigraus)
+{
+    ...
+}
+```
+
+```c
+/* TST-02 verifica REQ-02 */
+void test_REQ02_abre_reles_acima_de_75C(void)
+{
+    ...
+}
+```
+
+## Explore: as lacunas da matriz
+
+<MatrizDeRastreabilidade client:visible />
+
+<Steps>
+  <Step title="Leia cada linha nos dois sentidos">
+    Para cada requisito, procure o projeto, o código e o teste. Para a última linha, pergunte de
+    onde veio aquele código.
+  </Step>
+  <Step title="Dê o diagnóstico">
+    Escolha o que falta em cada linha e confira. Há quatro tipos de lacuna diferentes nas seis
+    linhas, e duas estão completas.
+  </Step>
+  <Step title="Decida a prioridade">
+    Se você só pudesse corrigir uma lacuna hoje, qual seria? Pense em qual delas dá a falsa
+    impressão de que está tudo certo.
+  </Step>
+</Steps>
+
+## Revisões e independência
+
+Rastreabilidade mostra que as ligações existem; **revisões** mostram que elas estão certas. Num projeto crítico, nada entra sem que outra pessoa leia: requisitos, arquitetura, código, testes e os resultados dos testes. Cada revisão deixa registro: quem revisou, o que encontrou e como foi resolvido.
+
+As normas pedem **independência** crescente com o nível de rigor. Nos níveis baixos, basta que o revisor não seja o autor. Nos altos, a verificação é feita por outra equipe, e a avaliação final do processo, por alguém de fora do projeto, às vezes de outra empresa. A razão é simples: quem escreveu o código lê o que quis escrever, não o que escreveu.
+
+<DeepDive title="O caso de segurança">
+
+No fim de um projeto crítico, tudo isso vira um documento chamado **caso de segurança** (em inglês, _safety case_): um argumento organizado de que o sistema é seguro o bastante para o uso pretendido, apoiado em evidências. A estrutura costuma ser:
+
+1. **Afirmação:** "o aquecedor não causa queimaduras em uso normal nem com uma falha única".
+2. **Argumento:** "porque cada falha única identificada na FMEA leva ao estado seguro antes de 90 °C".
+3. **Evidências:** a FMEA (aula 53.7), os requisitos de segurança, a matriz de rastreabilidade, os resultados dos testes com falhas injetadas (aula 53.8), os relatórios de análise estática e de cobertura, os registros de revisão.
+
+A rastreabilidade é o que permite que uma pessoa de fora siga cada argumento até a evidência sem depender de ninguém da equipe.
+
+</DeepDive>
+
+## Exemplo resolvido: de um perigo a três requisitos
+
+Perigo identificado na análise de riscos do aquecedor: **"a água passa de 90 °C e queima quem usa"**.
+
+1. **Meta de segurança** (o que nunca pode acontecer): "a temperatura da água não deve passar de 90 °C, nem com uma falha única de qualquer componente".
+2. **Quais falhas levam a isso?** Sensor lendo baixo, relé colado, firmware travado com a saída ligada (a FMEA da aula 53.7 faz isso com método).
+3. **Um requisito para cada mecanismo**, cada um testável:
+   - REQ-04: "se os dois sensores discordarem em mais de 5 °C por 2 s, o firmware deve abrir os relés e acender o alarme".
+   - REQ-06: "se houver corrente no aquecedor por mais de 1 s com o relé principal comandado aberto, o firmware deve abrir o segundo relé".
+   - REQ-05: "o firmware deve alimentar o watchdog de janela entre 20 ms e 80 ms; fora da janela, o chip reinicia com os relés abertos".
+4. **Um teste para cada requisito**, escrito a partir do texto do requisito: desconectar o sensor B; simular corrente com o relé aberto; travar o laço principal e acelerá-lo.
+5. **Rastreabilidade para trás:** a meta de segurança aponta para os três requisitos; cada requisito aponta para o perigo. Se amanhã alguém propuser tirar o segundo relé para economizar, a matriz mostra qual perigo fica descoberto.
+
+<RealCase title="A mudança pequena que ninguém analisou">
+  Num equipamento industrial, um cliente pediu um "modo rápido" para aquecer mais depressa na partida.
+  A mudança parecia pequena: aumentar a potência por alguns minutos. Um desenvolvedor implementou,
+  testou e mandou. Na auditoria seguinte, a função aparecia no código e nos testes, mas não tinha
+  requisito, nem análise de riscos. Quando a equipe fez a análise, descobriu que, no modo rápido, a
+  temperatura passava do limite do sensor antes de o corte agir. A rastreabilidade para trás não
+  evitou o erro, mas o encontrou antes de um acidente. É o caso da última linha do Explore.
+</RealCase>
+
+## Erros comuns
+
+- **Requisito que descreve a solução** ("usar um NTC de 10 kΩ") em vez do comportamento. Às vezes é necessário, mas vem como requisito de projeto, separado.
+- **Teste escrito a partir do código**, e não do requisito: ele confirma o que o código faz, inclusive os defeitos.
+- **Matriz feita no fim do projeto**, para a auditoria. Ela serve para achar lacunas durante o trabalho.
+- **Mudar código sem atualizar a matriz.** Cada mudança passa por análise de impacto: quais requisitos e testes ela toca.
+- **Confundir verificação com validação.** Passar em todos os testes prova que você fez o que foi especificado, não que a especificação estava certa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual destes é um requisito testável?', options: [
+      { text: 'Se a tensão da bateria cair abaixo de 3,3 V, o firmware deve desligar o motor em até 100 ms', correct: true, feedback: 'Tem condição, reação, número e tempo.' },
+      { text: 'O firmware deve proteger a bateria', feedback: 'Não diz contra o quê, nem como saber se cumpriu.' },
+      { text: 'O motor deve desligar rapidamente quando necessário', feedback: '"Rapidamente" e "quando necessário" não têm teste.' },
+    ] },
+    { type: 'multipla', prompt: 'A matriz mostra um teste e uma função que não apontam para nenhum requisito. O que isso indica?', options: [
+      { text: 'Uma função que ninguém pediu nem analisou do ponto de vista da segurança', correct: true, feedback: 'Ou se escreve o requisito e se refaz a análise, ou o código sai.' },
+      { text: 'Que o projeto está adiantado', feedback: 'Código sem requisito é um risco, não um adiantamento.' },
+      { text: 'Nada; testes a mais nunca fazem mal', feedback: 'O teste não é o problema; a função sem análise é.' },
+    ] },
+    { type: 'vf', prompt: 'No modelo em V, os testes unitários verificam o projeto de cada módulo, e os testes do sistema verificam os requisitos do sistema.', answer: true, explanation: 'Cada nível do lado direito confere o seu par do lado esquerdo.' },
+    { type: 'multipla', prompt: 'Qual é a diferença entre verificação e validação?', options: [
+      { text: 'Verificação confere cada etapa com a especificação; validação confere o produto com a necessidade real', correct: true, feedback: '"Fizemos certo?" contra "fizemos a coisa certa?".' },
+      { text: 'São sinônimos', feedback: 'As normas distinguem as duas.' },
+      { text: 'Verificação é manual e validação é automática', feedback: 'As duas podem ter partes manuais e automáticas.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que as normas pedem revisão por outra pessoa, e nos níveis altos por outra equipe?', options: [
+      { text: 'Quem escreveu tende a ler o que quis escrever, e não o que escreveu', correct: true, feedback: 'A independência reduz a chance de o mesmo engano passar duas vezes.' },
+      { text: 'Para dividir a culpa', feedback: 'O objetivo é achar defeitos, não culpados.' },
+      { text: 'Porque o autor não tem permissão de ler o próprio código', feedback: 'O autor revisa também; só não pode ser o único.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene do mais abstrato ao mais concreto, como no lado esquerdo do V.', items: ['Perigo e meta de segurança', 'Requisito de segurança do sistema', 'Arquitetura do firmware', 'Projeto do módulo', 'Código'] },
+  ]}
+/>
+
+## Resumo
+
+- Requisito de segurança bom é testável: condição, reação, número, tolerância e tempo, com um identificador fixo.
+- O modelo em V liga cada nível de especificação ao nível de teste que o verifica.
+- A matriz de rastreabilidade é lida nos dois sentidos: todo requisito tem teste, todo código tem requisito.
+- Revisões com independência crescente pegam o que o autor não vê.
+- No fim, tudo vira o caso de segurança: afirmação, argumento e evidências.
+
+Com os requisitos no lugar, falta a arquitetura que faz o firmware sobreviver às falhas. A próxima aula constrói essa arquitetura: <LinkAula id="m53-sistemas-criticos/06-estado-seguro" />.

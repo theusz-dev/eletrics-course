@@ -1,0 +1,155 @@
+/* Module 53 (critical systems): clickable code lines, the heater chart and the barriers. */
+
+.m53__code button {
+  display: block;
+  width: 100%;
+  min-height: 1.75rem;
+  padding: 0 0.9rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: pre;
+  cursor: pointer;
+}
+
+.m53__code button:hover {
+  background: var(--accent-soft);
+}
+
+.m53__code button[aria-pressed='true'] {
+  background: var(--warning-soft);
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.m53__code button.m53--ok {
+  background: var(--success-soft);
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+.m53__code button.m53--miss {
+  background: var(--danger-soft);
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.m53__code button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.m53__code .m53__n {
+  display: inline-block;
+  width: 2.2em;
+  color: var(--fg-subtle);
+  user-select: none;
+}
+
+.m53__chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m53__chart text {
+  fill: var(--fg-muted);
+  font-size: 11px;
+}
+
+.m53__chart .m53__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.m53__chart .m53__real {
+  fill: none;
+  stroke: var(--danger);
+  stroke-width: 2.5;
+}
+
+.m53__chart .m53__a {
+  fill: none;
+  stroke: #4f86e8;
+  stroke-width: 1.75;
+  stroke-dasharray: 5 3;
+}
+
+.m53__chart .m53__b {
+  fill: none;
+  stroke: #36a873;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+
+.m53__chart .m53__c {
+  fill: none;
+  stroke: #b770d4;
+  stroke-width: 1.5;
+  stroke-dasharray: 1 3;
+}
+
+.m53__chart .m53__on {
+  fill: var(--warning-soft);
+}
+
+.m53__chart .m53__limit {
+  stroke: var(--danger);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+}
+
+.m53__chart .m53__fault {
+  stroke: var(--fg-muted);
+  stroke-dasharray: 2 2;
+  stroke-width: 1;
+}
+
+.m53__barreiras {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m53__barreira {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger);
+  border-radius: 0.5rem;
+  background: var(--bg);
+}
+
+.m53__barreira[data-fechada='sim'] {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+
+.m53__barreira[data-destaque='sim'] {
+  outline: 2px solid var(--warning);
+  outline-offset: 1px;
+}
+
+.m53__barreira p {
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+}
+
+.m53__tabela {
+  overflow-x: auto;
+}
+
+.m53__tabela select {
+  max-width: 14rem;
+  font-size: 0.8125rem;
+}
+
+.m53__tabela tr[data-certo='sim'] {
+  background: var(--success-soft);
+}
+
+.m53__tabela tr[data-certo='nao'] {
+  background: var(--danger-soft);
+}

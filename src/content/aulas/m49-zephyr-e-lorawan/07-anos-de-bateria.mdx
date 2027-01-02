@@ -1,0 +1,187 @@
+---
+titulo: Anos de bateria com LoRaWAN
+modulo: m49-zephyr-e-lorawan
+ordem: 7
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Montar o orçamento de energia de um sensor LoRaWAN fase a fase
+  - Calcular a corrente média e a duração da bateria, incluindo autodescarga e validade
+  - Escolher tamanho da carga, intervalo, SF e tipo de mensagem pensando na bateria
+  - Reconhecer os vazamentos que derrubam a duração, como o regulador e o divisor de tensão
+  - Usar o gerenciamento de energia do Zephyr para dormir de verdade
+prerequisitos:
+  - m49-zephyr-e-lorawan/06-lorawan
+  - m32-ia-em-microcontroladores/08-caber-no-chip-e-na-bateria
+tags: [bateria, orçamento de energia, corrente média, sono profundo, LoRaWAN, mensagem confirmada, downlink, autodescarga, Zephyr PM, tempo no ar]
+seguranca: baixa-tensao
+---
+
+import OrcamentoDeBateria from '../../../lessons/m49/OrcamentoDeBateria.tsx';
+
+O folheto do sensor promete "até 10 anos de bateria". Seis meses depois da instalação, metade dos sensores de um cliente está sem bateria. O firmware é o mesmo do teste. A diferença: no campo, longe do gateway, o ADR subiu os sensores para SF12; alguém ligou as mensagens confirmadas "para garantir"; e o regulador da placa gasta 50 µA dormindo, um detalhe que ninguém mediu. Cada escolha parecia pequena. Nesta aula você aprende a fazer a conta antes, e a ver qual escolha pesa mais.
+
+## A ideia: carga por ciclo
+
+Um sensor a <Term id="bateria">bateria</Term> vive num ciclo que se repete: acorda, mede, transmite, escuta as janelas, volta a dormir. Cada fase puxa uma corrente durante um tempo, e **corrente × tempo é carga**, em coulombs (ou em mA·h, a unidade da bateria: 1 mAh = 3,6 C).
+
+A corrente média é a carga de um ciclo dividida pela duração do ciclo:
+
+$$
+I_{med} = \frac{\sum_i I_i \, t_i}{T_{ciclo}}
+$$
+
+$I_i$ e $t_i$ são a corrente e o tempo de cada fase, e $T_{ciclo}$ é o intervalo entre envios. A duração da bateria é a capacidade útil dividida pelo que se gasta por ano.
+
+Parece conta de padaria, e é. O difícil é não esquecer nenhuma fase.
+
+## As fases de um sensor LoRaWAN
+
+Valores típicos de um rádio da família SX126x e de um microcontrolador de baixo consumo:
+
+| Fase | Corrente típica | Tempo | Observação |
+| --- | --- | --- | --- |
+| Sono | 1,5 a 3 µA | Quase todo o ciclo | Processador em sono profundo, RTC ligado, rádio dormindo |
+| Acordado (boot, leitura) | 4 mA | 30 ms | Mais o sensor ligado, 1,5 mA por 100 ms |
+| Transmissão a 14 dBm | 45 mA | Tempo no ar | A 20 dBm, uns 118 mA |
+| Recepção (janelas) | 5 mA | 6 símbolos por janela | Sem downlink, a janela fecha ao não achar o preâmbulo |
+
+Três observações que mudam o projeto:
+
+- **A transmissão domina** em SF alto: é a maior corrente vezes o maior tempo.
+- **As janelas sem mensagem são baratas**: o rádio só procura o preâmbulo por uns símbolos e fecha. Um downlink de verdade, como o ACK de uma mensagem confirmada, custa o tempo no ar dele inteiro.
+- **O sono pesa muito mais do que parece**: são 900 segundos de cada 900,2. Um regulador que gasta 50 µA dormindo faz o sono virar a maior conta.
+
+## Autodescarga e validade
+
+A bateria não guarda carga para sempre. Pilhas de lítio para sensores (lítio-dissulfeto de ferro, nas AA de lítio, e lítio-cloreto de tionila, nas células industriais) perdem tipicamente 1 % da capacidade por ano parada. E toda química envelhece: na prática, os projetos contam com uns 15 anos no máximo, mesmo que a carga desse para mais.
+
+Também não dá para usar 100 % da capacidade: abaixo de uma tensão mínima o rádio não transmite, e o frio reduz a capacidade disponível. O explorador usa 85 % da capacidade nominal.
+
+<Callout type="atencao" title="A bateria de moeda e o pico de corrente">
+  Uma CR2032 tem 220 mAh, mas foi feita para correntes de poucos miliampères. Um pico de 45 mA na
+  transmissão derruba a tensão dela, e o processador pode reiniciar no meio do envio. Se usar bateria
+  de moeda, ponha um capacitor grande (centenas de µF, de baixa resistência interna) para fornecer o
+  pico, e meça a tensão durante a transmissão. A aula 39.2 mostra esse tipo de queda.
+</Callout>
+
+## O que o firmware decide
+
+- **Intervalo.** Metade do intervalo, o dobro de transmissões. Pergunte ao cliente do que ele precisa: umidade do solo muda em horas, não em segundos.
+- **SF.** Cada passo dobra o tempo no ar. O ADR escolhe bem para sensores parados; seu trabalho é a antena e a posição, para o ADR poder escolher SF baixo.
+- **Tamanho da carga.** Mande números em binário, não texto. A umidade 61,25 % cabe em 2 bytes como 6125, em vez de 5 caracteres em JSON. Quatro leituras podem ir juntas num pacote, em vez de quatro pacotes (13 bytes de cabeçalho cada).
+- **Mensagens confirmadas.** Cada ACK é um downlink: o rádio recebe por mais tempo, e quando o ACK se perde (acontece, tipicamente 1 em 10 numa rede cheia), o dispositivo retransmite. Pior: enquanto o gateway transmite um ACK, ele não escuta ninguém. Confirme só o que importa, como um alarme.
+- **Downlinks.** Para mudar a configuração, mande um downlink quando precisar, não em todo ciclo.
+- **Sono de verdade.** Cada periférico esquecido ligado (um LED, um divisor de tensão para medir a bateria, um pull-up puxando corrente, um sensor sempre alimentado) vira microampères o tempo todo.
+
+## Dormir no Zephyr
+
+No Zephyr, você não chama "durma" explicitamente. Quando todas as threads estão bloqueadas (em `k_sleep`, esperando uma fila), roda a thread *idle*, e com `CONFIG_PM=y` o kernel escolhe o modo de baixo consumo mais fundo que cabe no tempo até o próximo evento. Por isso, o firmware que dorme bem é o que **bloqueia em vez de ficar conferindo**.
+
+Os periféricos também podem dormir: com `CONFIG_PM_DEVICE_RUNTIME=y`, um driver desliga o periférico quando ninguém está usando, e liga de novo no próximo acesso. Para o sensor de solo, alimentado por um pino, a regra é simples: liga o pino, espera estabilizar, mede, desliga.
+
+```c
+gpio_pin_set_dt(&alimenta_sensor, 1);
+k_msleep(100);                           /* tempo de estabilizar, da folha de dados */
+ler_umidade(&u);
+gpio_pin_set_dt(&alimenta_sensor, 0);    /* 1,5 mA que não ficam ligados 15 min */
+```
+
+Medir o consumo de verdade, do microampère ao miliampère, é assunto da aula 39.6. Faça a conta antes e meça depois: se os dois não baterem, há um vazamento escondido.
+
+## Explore: a bateria durando meses ou anos
+
+<OrcamentoDeBateria client:visible />
+
+<Steps>
+  <Step title="O ponto de partida">
+    Com os valores iniciais (15 min, SF7, 4 bytes, 14 dBm, 3 µA), a corrente média fica em 6,6 µA. Qual fase gasta mais? Por que o resultado fala em validade?
+  </Step>
+  <Step title="Longe do gateway">
+    Suba para SF10 e depois SF12. A bateria cai para uns 12 anos e depois para menos de 4. Repare no tempo no ar por dia.
+  </Step>
+  <Step title="O regulador gastão">
+    Volte ao SF7 e mude a corrente em sono para 50 µA. Que fase domina agora?
+  </Step>
+  <Step title="Confirmar tudo">
+    Em SF10, ligue as mensagens confirmadas. Quanto a média sobe?
+  </Step>
+  <Step title="Bateria de moeda">
+    Em SF7, troque para a CR2032. Ainda dá anos? E em SF10?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o sensor de partida, à mão
+
+Um sensor manda 4 bytes a cada 15 minutos ($T_{ciclo} = 900$ s), em SF7 e 14 dBm, dorme a 3 µA e roda com 2 pilhas AA de lítio de 3.000 mAh.
+
+**1. Transmissão.** 17 bytes em SF7: 51,5 ms (aula 49.5). $45\ \text{mA} \times 51{,}5\ \text{ms} = 2.316\ \mu\text{C}$.
+
+**2. Recepção.** Duas janelas sem mensagem: 6 símbolos em SF7 ($6 \times 1{,}024 = 6{,}1$ ms) e 6 em SF12 com 500 kHz ($6 \times 8{,}2 = 49{,}2$ ms). Total 55,3 ms a 5 mA: $276\ \mu\text{C}$.
+
+**3. Acordado.** 130 ms de processador a 4 mA ($520\ \mu\text{C}$) e o sensor 100 ms a 1,5 mA ($150\ \mu\text{C}$): $670\ \mu\text{C}$.
+
+**4. Sono.** Sobra quase o ciclo todo: $899{,}8\ \text{s} \times 3\ \mu\text{A} = 2.699\ \mu\text{C}$.
+
+**5. Média.**
+
+$$
+I_{med} = \frac{2.316 + 276 + 670 + 2.699}{900} = \frac{5.961\ \mu\text{C}}{900\ \text{s}} \approx 6{,}6\ \mu\text{A}
+$$
+
+**6. Por ano.** $6{,}6\ \mu\text{A} \times 8.766\ \text{h} \approx 58\ \text{mAh}$ de consumo, mais 1 % de autodescarga (30 mAh): 88 mAh por ano.
+
+**7. Duração.** Capacidade útil $0{,}85 \times 3.000 = 2.550$ mAh. $2.550 / 88 \approx 29$ anos pela carga. Como a química não passa de uns 15 anos, o limite é a validade: **15 anos**, o que o explorador mostra.
+
+Repare no sono: quase metade da conta, e ninguém "faz nada" nele. Com 50 µA de sono, ele sozinho vira 45.000 µC por ciclo, e a duração cai para uns 5 anos.
+
+<RealCase title="O divisor de tensão que comia a bateria">
+  Um time mediu a tensão da bateria com um divisor de dois resistores de 100 kΩ ligado direto no
+  pino do ADC. Com 3,6 V, o divisor puxa 18 µA o tempo todo, seis vezes o sono da placa. A bateria
+  prevista para 10 anos durou pouco mais de 3. A correção custou um MOSFET para ligar o divisor só
+  na hora de medir e virou item da lista de verificação do projeto: nenhuma corrente fixa para o GND
+  sem um interruptor.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Fazer a conta só da transmissão** e esquecer o sono, que em SF baixo pesa tanto quanto ela.
+- **Medir o consumo com o depurador conectado.** A sonda mantém partes do chip acordadas; a placa parece gastar muito mais. Desconecte para medir.
+- **Texto em vez de binário.** JSON numa rede de 11 bytes por mensagem é desperdício de tempo no ar e de bateria.
+- **Confirmar todas as mensagens.** Custa bateria, ocupa o gateway e não garante nada que um contador no próprio dado não mostraria.
+- **Bateria de lítio maltratada.** Pilhas de lítio não são recarregáveis: não ligue em carregador, não fure, não aqueça. Descarte em ponto de coleta. Em caixa fechada ao sol, a temperatura passa fácil de 60 °C: confira a faixa de temperatura da bateria escolhida.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um sensor puxa 45 mA por 330 ms ao transmitir, a cada 15 min, e 3 µA no resto do tempo. Qual a corrente média, em µA? (Despreze as outras fases.)', answer: 19.5, tolerance: 0.03, unit: 'µA', explanation: '45 mA × 0,33 s = 14.850 µC; sono ≈ 900 × 3 = 2.700 µC; (14.850 + 2.700)/900 ≈ 19,5 µA.' },
+    { type: 'multipla', prompt: 'O que mais encurta a bateria de um sensor em SF7 que dorme a 50 µA?', options: [
+      { text: 'O sono, que vira a maior parcela da carga', correct: true, feedback: '50 µA × 900 s = 45.000 µC, contra 2.316 µC da transmissão.' },
+      { text: 'A transmissão, como sempre', feedback: 'Em SF7, com sono alto, o sono domina.' },
+      { text: 'As janelas de recepção', feedback: 'Sem downlink, elas custam pouco.' },
+    ] },
+    { type: 'vf', prompt: 'Mandar quatro leituras num pacote gasta menos que quatro pacotes de uma leitura.', answer: true, explanation: 'Cada pacote paga 13 bytes de cabeçalho e o preâmbulo; juntar divide esse custo.' },
+    { type: 'multipla', prompt: 'Por que confirmar todas as mensagens é uma má ideia numa rede grande?', options: [
+      { text: 'Cada ACK é um downlink, e o gateway não escuta ninguém enquanto transmite', correct: true, feedback: 'Além de gastar a bateria do sensor, a rede perde uplinks dos outros.' },
+      { text: 'Porque mensagens confirmadas não são cifradas', feedback: 'São cifradas como as outras.' },
+      { text: 'Porque o ACK chega por Wi-Fi', feedback: 'O ACK desce pelo mesmo rádio LoRa.' },
+    ] },
+    { type: 'numerica', prompt: 'A corrente média é 20 µA. Quantos mAh o sensor consome por ano? (1 ano = 8.766 h)', answer: 175.3, tolerance: 0.01, unit: 'mAh', explanation: '20 µA × 8.766 h = 175.320 µAh ≈ 175,3 mAh.' },
+    { type: 'multipla', prompt: 'No Zephyr, como o processador entra em baixo consumo entre as medições?', options: [
+      { text: 'Quando todas as threads bloqueiam, a thread idle com CONFIG_PM põe o chip no modo mais fundo que cabe', correct: true, feedback: 'Por isso o firmware deve bloquear (k_sleep, filas) em vez de conferir flags num laço.' },
+      { text: 'Chamando uma função de sono no fim do main', feedback: 'O kernel decide pelo tempo até o próximo evento.' },
+      { text: 'Só desligando o Kconfig do log', feedback: 'O log não decide o modo de energia.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Corrente média = soma de corrente × tempo de cada fase, dividida pelo ciclo; duração = capacidade útil ÷ consumo anual.
+- A transmissão domina em SF alto; o sono domina quando vaza; janelas sem downlink custam pouco.
+- Conte autodescarga, capacidade útil e a validade da química: acima de uns 15 anos, quem manda é a bateria.
+- Intervalo, SF, carga binária e poucas confirmações são as alavancas do firmware.
+- No Zephyr, bloqueie as threads e deixe o `CONFIG_PM` dormir; desligue periféricos e divisores quando não usar.
+
+O LoRaWAN cobre quilômetros. Para falar com o celular a poucos metros, ou entrar numa rede IP, o Zephyr tem outras pilhas prontas: <LinkAula id="m49-zephyr-e-lorawan/08-bluetooth-e-rede-no-zephyr" />.

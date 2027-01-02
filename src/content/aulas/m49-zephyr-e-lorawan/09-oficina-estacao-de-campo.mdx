@@ -1,0 +1,228 @@
+---
+titulo: 'Oficina: estação de campo LoRaWAN com Zephyr'
+modulo: m49-zephyr-e-lorawan
+ordem: 9
+nivel: I
+duracaoMin: 150
+objetivos:
+  - Projetar o firmware de uma estação de campo com Zephyr, do devicetree às threads
+  - Codificar a carga em binário e escrever o decodificador do lado do servidor
+  - Tratar falhas de rede, de configuração, de reinício e de sensor sem perder dados nem bateria
+  - Medir o consumo e comparar com o orçamento de energia
+  - Publicar o projeto no GitHub como peça de portfólio
+prerequisitos:
+  - m49-zephyr-e-lorawan/04-drivers-e-subsistemas
+  - m49-zephyr-e-lorawan/06-lorawan
+  - m49-zephyr-e-lorawan/07-anos-de-bateria
+tags: [oficina, portfólio, Zephyr, LoRaWAN, estação de campo, umidade do solo, pluviômetro, settings, downlink, carga binária, Twister, native_sim]
+seguranca: baixa-tensao
+---
+
+import EstacaoComFalhas from '../../../lessons/m49/EstacaoComFalhas.tsx';
+
+Um produtor de café quer saber quando irrigar cada talhão, e o mais perto de uma tomada fica a 3 km. A empresa de tecnologia que atende a região quer uma estação barata: umidade do solo, chuva, bateria para anos, sem ninguém ir ao campo. Esse é o tipo de produto que as vagas de IoT descrevem, e é o projeto desta oficina. No fim, você terá um firmware Zephyr que aguenta as falhas de uma semana real no campo, e um repositório que mostra isso a quem for avaliar o seu trabalho.
+
+## O enunciado
+
+A estação:
+
+- Mede a umidade do solo (sensor capacitivo, pelo ADC) e a chuva (pluviômetro de báscula: cada pulso é 0,2 mm, tipicamente) a cada **15 minutos**.
+- Manda por LoRaWAN, classe A, OTAA, na faixa **AU915**.
+- Dura **pelo menos 5 anos** com 2 pilhas AA de lítio.
+- Aceita mudar o intervalo **pelo ar**, por downlink.
+- **Critérios de pronto**: 99 % das leituras de uma semana chegam ao servidor, nenhuma leitura errada chega como se fosse certa, e a bateria estimada passa de 5 anos, mesmo com as falhas do simulador abaixo.
+
+## A arquitetura
+
+O firmware junta o módulo inteiro:
+
+| Peça | Aula | Na estação |
+| --- | --- | --- |
+| Devicetree | 49.2 | Canal do ADC do sensor, pino que alimenta o sensor, pino do pluviômetro, rádio com apelido `lora0` |
+| Kconfig | 49.2 | `CONFIG_LORAWAN`, `CONFIG_LORAWAN_REGION_AU915`, `CONFIG_SETTINGS`, `CONFIG_PM`, `CONFIG_WATCHDOG` |
+| `k_timer` + `k_work` | 49.3 | Disparo da medição no intervalo exato |
+| `k_msgq` | 49.3 | Leituras da medição para o rádio |
+| ADC, GPIO, log, shell, settings | 49.4 | Medição, contagem de chuva, diagnóstico e configuração gravada |
+| LoRaWAN | 49.5 e 49.6 | Join, envio, downlink e o DevNonce nas settings |
+| Orçamento de energia | 49.7 | Intervalo, SF, carga de 6 bytes, sensor desligado fora da medição |
+
+## A carga em 6 bytes
+
+Texto gasta bytes, e bytes gastam tempo no ar. A carga é binária, em little endian:
+
+| Byte | Campo | Tipo | Unidade |
+| --- | --- | --- | --- |
+| 0 e 1 | Umidade do solo | `uint16_t` | Centésimos de porcento |
+| 2 e 3 | Chuva desde o último envio | `uint16_t` | Décimos de milímetro |
+| 4 | Bateria | `uint8_t` | Dezenas de mV acima de 2 V |
+| 5 | Estado | bits | Bit 0: sensor sem resposta; bit 1: reiniciou; bit 2: leituras atrasadas no pacote; bit 3: configuração recusada |
+
+```c
+/* carga.c: sem hardware, testável no native_sim */
+#include <stdint.h>
+#include <zephyr/sys/byteorder.h>
+
+#define ESTADO_SENSOR_FALHOU  (1u << 0)
+#define ESTADO_REINICIOU      (1u << 1)
+#define ESTADO_ATRASADAS      (1u << 2)
+#define ESTADO_CONFIG_RECUSADA (1u << 3)
+
+struct leitura {
+    uint16_t umidade_centesimos;   /* 0 a 10000 */
+    uint16_t chuva_decimos_mm;
+    uint16_t bateria_mv;
+    uint8_t estado;
+};
+
+size_t carga_codificar(const struct leitura *l, uint8_t out[6])
+{
+    uint16_t mv = (l->bateria_mv < 2000u) ? 2000u : l->bateria_mv;
+    uint32_t b = (mv - 2000u) / 10u;
+    sys_put_le16(l->umidade_centesimos, &out[0]);
+    sys_put_le16(l->chuva_decimos_mm, &out[2]);
+    out[4] = (uint8_t)((b > 255u) ? 255u : b);      /* satura, nunca estoura */
+    out[5] = l->estado;
+    return 6u;
+}
+```
+
+Repare na saturação do byte da bateria: é o cuidado com estouro da aula 37.2. E na ordem dos bytes, fixada por `sys_put_le16`, que funciona igual em qualquer processador.
+
+Do lado do servidor, a rede chama um **decodificador** (na The Things Network e no ChirpStack, uma função em JavaScript) que faz o caminho inverso e entrega um JSON para a aplicação. Ele também vai para o repositório, com testes.
+
+## O downlink de configuração
+
+A aplicação manda, na porta 10, o novo intervalo em minutos (`uint16_t`, little endian). O firmware **confere antes de aceitar**:
+
+```c
+static void ao_receber(uint8_t porta, uint8_t flags, int16_t rssi, int8_t snr,
+                       uint8_t len, const uint8_t *dados)
+{
+    if (porta != 10 || dados == NULL || len != 2) {
+        return;
+    }
+    uint16_t min = sys_get_le16(dados);
+    if (min < 5 || min > 1440) {                      /* 5 min a 24 h */
+        LOG_WRN("intervalo recusado: %u min", min);
+        estado_pendente |= ESTADO_CONFIG_RECUSADA;      /* avisa no próximo uplink */
+        return;
+    }
+    intervalo_min = min;
+    settings_save_one("app/intervalo", &intervalo_min, sizeof(intervalo_min));
+    k_timer_start(&timer_medicao, K_MINUTES(min), K_MINUTES(min));
+}
+
+static struct lorawan_downlink_cb cb = { .port = LW_RECV_PORT_ANY, .cb = ao_receber };
+/* no boot: lorawan_register_downlink_callback(&cb); */
+```
+
+O callback roda no contexto da pilha LoRaWAN: nada de trabalho pesado nele. Gravar um valor nas settings é rápido o bastante; uma operação longa iria para um `k_work`.
+
+## O DevNonce que sobrevive
+
+A aula 49.6 mostrou o que acontece se o DevNonce repete depois de um reinício: o servidor recusa o join, e a estação some. A solução é guardar o DevNonce nas settings **antes** de cada tentativa:
+
+```c
+static uint16_t dev_nonce;   /* carregado por settings_load() no boot */
+
+static int entrar_na_rede(struct lorawan_join_config *cfg)
+{
+    uint32_t espera_s = 15;
+    while (1) {
+        dev_nonce++;
+        settings_save_one("lw/devnonce", &dev_nonce, sizeof(dev_nonce));   /* antes de usar */
+        cfg->otaa.dev_nonce = dev_nonce;
+        if (lorawan_join(cfg) == 0) {
+            return 0;
+        }
+        k_sleep(K_SECONDS(espera_s));
+        espera_s = MIN(espera_s * 2, 3600);            /* espera crescente, até 1 h */
+    }
+}
+```
+
+A espera crescente evita que uma estação sem rede transmita sem parar, gastando a bateria e congestionando o canal.
+
+<Workshop id="estacao-de-campo" />
+
+## Explore: uma semana no campo
+
+<EstacaoComFalhas client:visible />
+
+Todas as falhas da semana estão ligadas, e o firmware não tem nenhuma estratégia. Leia o diário, ligue uma estratégia por vez e veja o que cada uma resolve. Só com as quatro a estação cumpre os critérios de pronto. Repare que algumas falhas escondem outras: com a estação fora do ar desde o dia 4, você nem fica sabendo que o sensor soltou no dia 5.
+
+## Exemplo resolvido: codificar uma leitura
+
+Umidade 61,25 %, chuva de 2,4 mm desde o último envio, bateria em 3,52 V, tudo normal.
+
+**1. Umidade.** $61{,}25 \times 100 = 6.125 = \text{0x17ED}$. Em little endian: `ED 17`.
+
+**2. Chuva.** $2{,}4 \times 10 = 24 = \text{0x0018}$: `18 00`.
+
+**3. Bateria.** $(3.520 - 2.000) / 10 = 152 = \text{0x98}$: `98`.
+
+**4. Estado.** Nenhuma falha: `00`.
+
+Carga: `ED 17 18 00 98 00`, 6 bytes. Com os 13 do LoRaWAN, 19 bytes no ar: em SF7, os mesmos 51,5 ms dos 17 bytes, porque os dois tamanhos caem no mesmo bloco de símbolos (aula 49.5). Em JSON, `{"u":61.25,"c":2.4,"b":3.52}` teria 28 bytes e não caberia em SF10 na AU915.
+
+**5. Conferir no decodificador.** $\text{0xED} + \text{0x17} \times 256 = 237 + 5.888 = 6.125$, ou seja, 61,25 %. O teste automatizado faz essa volta para valores nos limites: 0 %, 100 %, bateria abaixo de 2 V e acima de 4,55 V (que satura em 255).
+
+<RealCase title="O sensor que pedia irrigação em dia de chuva">
+  Num projeto de irrigação automática, um sensor de solo que perdia o contato mandava umidade 0 %,
+  e o sistema abria as válvulas. Numa noite de chuva, um talhão inteiro ficou encharcado por causa de
+  um conector oxidado. A correção foi no firmware, não no sensor: leitura fora da faixa física ou sem
+  resposta vira um bit de falha no pacote, e o servidor não usa o valor. "Nenhuma leitura errada
+  chega como certa" virou critério de aceitação do produto.
+</RealCase>
+
+## Como apresentar no portfólio
+
+Este projeto mostra de uma vez o que as vagas de IoT pedem: RTOS, rádio, baixo consumo e robustez. Para quem avalia enxergar isso em poucos minutos:
+
+- **Uma foto da estação no campo** e um gráfico de uma semana de dados, logo no topo do README.
+- **A carga byte a byte**, com o decodificador e os testes dele.
+- **O orçamento de energia calculado e o medido, lado a lado.** Se não bateram, explique o que você achou. Isso vale mais do que números perfeitos.
+- **A tabela de falhas**: o que acontece, o que o firmware faz, como você provocou e o que viu no console da rede.
+- **Compilação reproduzível**: manifesto do west com versão fixa, build para `native_sim` e para a placa no CI.
+
+Numa entrevista, as perguntas vão ser sobre as decisões: por que SF7 e ADR, por que não mensagens confirmadas, por que o DevNonce nas settings, por que binário. Escreva essas respostas na seção "decisões de projeto" do README, e você já estará ensaiado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A umidade é 45,07 %. Quais são os dois primeiros bytes da carga?', options: [
+      { text: '9B 11', correct: true, feedback: '4.507 = 0x119B; little endian: 9B 11.' },
+      { text: '11 9B', feedback: 'Essa é a ordem big endian.' },
+      { text: '2D 07', feedback: 'Seria codificar 45 e 7 separados.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que guardar o DevNonce nas settings antes de cada tentativa de join?', options: [
+      { text: 'Para que, depois de um reinício, a placa nunca repita um DevNonce já visto pelo servidor', correct: true, feedback: 'Um DevNonce repetido faz o servidor recusar o join.' },
+      { text: 'Para o join ser mais rápido', feedback: 'Não muda o tempo; evita a recusa.' },
+      { text: 'Porque a pilha LoRaWAN não aceita DevNonce na RAM', feedback: 'Aceita; o problema é perder o valor no reinício.' },
+    ] },
+    { type: 'numerica', prompt: 'A bateria está em 2,85 V. Quanto vale o byte 4 da carga?', answer: 85, tolerance: 0, explanation: '(2.850 − 2.000) / 10 = 85.' },
+    { type: 'vf', prompt: 'Um downlink com intervalo de 0 minutos deve ser aplicado, porque veio do servidor autenticado.', answer: false, explanation: 'Autenticado não quer dizer correto: um erro de digitação no painel também é autenticado. Confira a faixa antes de aceitar.' },
+    { type: 'multipla', prompt: 'O sensor de solo não responde. O que a estação deve mandar?', options: [
+      { text: 'O pacote com o bit de falha do sensor ligado, e o servidor ignora a umidade', correct: true, feedback: 'O dado ausente fica claro, e nada é inventado.' },
+      { text: 'Umidade 0 %', feedback: 'Vira uma leitura errada que parece certa.' },
+      { text: 'Nada: esperar o sensor voltar', feedback: 'O servidor não saberia distinguir falha de sensor de falha de rede.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que a espera entre tentativas de join cresce até 1 hora?', options: [
+      { text: 'Para não esgotar a bateria nem congestionar o canal enquanto não há rede', correct: true, feedback: 'É o mesmo princípio da reconexão com espera crescente do M43.' },
+      { text: 'Porque a rede só aceita joins de hora em hora', feedback: 'A rede aceita a qualquer momento.' },
+      { text: 'Para sincronizar com os outros sensores', feedback: 'O objetivo é justamente não sincronizar as tentativas.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A estação junta o módulo: devicetree e Kconfig, `k_timer` + `k_work`, `k_msgq`, drivers, settings e LoRaWAN.
+- A carga em binário, little endian e com saturação cabe em 6 bytes e custa o mesmo tempo no ar que 4.
+- Downlinks são conferidos antes de aceitar; DevNonce e configuração ficam nas settings.
+- Falhas de rede, de configuração, de reinício e de sensor têm uma estratégia cada, testada de propósito.
+- O consumo medido é comparado com o orçamento; a diferença é investigada.
+- O repositório mostra carga, orçamento, tabela de falhas e decisões de projeto: é o que a entrevista vai perguntar.
+
+O LoRaWAN leva dados do campo. Em fábricas, o dispositivo precisa falar com CLPs por cabos e protocolos industriais: é o assunto do próximo módulo, <LinkAula id="m50-redes-industriais-no-firmware" />.
