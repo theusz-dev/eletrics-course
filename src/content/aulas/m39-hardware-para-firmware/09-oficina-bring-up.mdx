@@ -1,0 +1,187 @@
+---
+titulo: 'Oficina: bring-up da placa do sensor'
+modulo: m39-hardware-para-firmware
+ordem: 9
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Diagnosticar seis defeitos de montagem e de projeto numa placa nova, medindo antes de mexer
+  - Fazer o bring-up completo de uma placa com microcontrolador e sensor, com registro
+  - Escrever um firmware de bring-up com comandos de teste pela serial
+  - Medir e documentar tensões, clock, transações I2C, latência de interrupção e consumo
+  - Publicar o projeto no GitHub como peça de portfólio
+prerequisitos:
+  - m39-hardware-para-firmware/07-bring-up-de-uma-placa-nova
+  - m39-hardware-para-firmware/08-ruido-que-parece-bug
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [oficina, portfólio, bring-up, diagnóstico, multímetro, osciloscópio, fonte de bancada, I2C, consumo, latência, GitHub]
+seguranca: baixa-tensao
+---
+
+import BancadaDoSensor from '../../../lessons/m39/BancadaDoSensor.tsx';
+
+Numa entrevista para uma vaga de firmware, uma pergunta aparece com frequência, de um jeito ou de outro: "chegou uma placa nova e ela não funciona; o que você faz?". Quem responde "debugo o código" perde pontos. Quem descreve a ordem do bring-up, as medidas e o registro mostra que já esteve numa bancada. Esta oficina dá as duas coisas: prática de diagnóstico em seis placas com defeito, aqui na página, e um projeto de bring-up na sua própria placa, documentado para o portfólio.
+
+## A placa e os seis defeitos
+
+A placa é a do sensor, que você conhece desde a aula 39.1: Cortex-M4, regulador de 3,3 V, cristal de 8 MHz, BOOT0, SWD, serial, sensor I2C em 0x44, LED e botão. O primeiro lote do protótipo chegou com **seis placas, cada uma com um defeito diferente**. Três são de **montagem** (a fábrica errou) e três são de **projeto** (o esquema ou a placa estavam errados, e vão estar errados em todas as placas até a próxima revisão).
+
+Essa diferença muda o que você faz depois. Um erro de montagem se conserta na placa e se reporta à montadora. Um erro de projeto se contorna no protótipo (um fio, um resistor soldado por cima) e vira uma correção obrigatória no esquema, anotada no registro.
+
+## A bancada
+
+Os três instrumentos da oficina, como você vai encontrá-los. O multímetro mede resistência sem energia, a fonte limita a corrente na primeira energização, o osciloscópio mostra o que muda no tempo.
+
+<Model3D part="multimeter" props={{ mode: 'ohm200', reading: '0.3', unit: 'Ω' }} caption="Multímetro na faixa de 200 Ω, entre o 3V3 e o terra de uma placa em curto: 0,3 Ω." />
+
+<Model3D part="oscilloscope" props={{ waveform: 'quadrada', frequency: 1000, amplitude: 2.5, voltsPerDiv: 1, timePerDiv: 0.0005 }} caption="Osciloscópio com a ponta no terminal de calibração: a quadrada de 1 kHz com cantos retos confirma a ponta em ×10 compensada, antes de medir a placa." />
+
+## Explore: seis placas na bancada
+
+<BancadaDoSensor client:visible />
+
+Para cada placa, trabalhe como no bring-up:
+
+1. **Leia a queixa** e levante uma hipótese. Qual bloco da aula 39.1 ela aponta?
+2. **Meça para confirmar ou descartar**, começando pelo que não exige energia. Anote no caderno.
+3. **Só diagnostique quando uma medida separar a sua hipótese das outras.** "O sensor não responde" pode ser o sensor, o barramento, os pull-ups, o conector ou o firmware: qual medida diferencia?
+4. **Leia o conserto** e repare se o erro foi de montagem ou de projeto.
+
+## Exemplo resolvido: a placa 2
+
+**Queixa:** o firmware roda e o sensor responde, mas a tensão da bateria no ADC sai sempre errada.
+
+**1. Hipótese.** Tudo funciona menos o ADC. Os suspeitos são a referência do ADC (o VDDA), o divisor da bateria e o firmware do ADC.
+
+**2. Serial.** A leitura bruta é 4095, o máximo de um ADC de 12 bits, e a tensão calculada dá 0,00 V. Um valor travado no máximo não parece ruído nem erro de escala: parece a referência errada.
+
+**3. Tensão no VDDA.** 0,6 V, e não 3,29 V como na placa boa. O ADC compara a entrada com uma referência quase nula: qualquer tensão parece enorme.
+
+**4. Resistência sem energia.** Entre VDDA e 3V3, aberto. Na placa boa, 0,1 Ω pela ferrite.
+
+**5. Causa.** No esquema, a saída da ferrite recebeu o nome `+3V3_A` e o pino do VDDA, `+3V3A`. Para o programa de desenho, são duas redes diferentes, e nenhuma trilha as liga. O chip funcionava alimentado pelos diodos internos, do jeito mais frágil possível. **Erro de projeto:** vai estar em todas as placas do lote.
+
+**6. Contorno e correção.** No protótipo, um fio fino do lado de saída da ferrite até o pino do VDDA (ou até o capacitor C7, que está colado nele). No registro: "rev B: unificar o nome da rede do VDDA; acrescentar ao checklist de revisão a busca por redes com um único ponto". Muitos programas de desenho têm uma verificação (o ERC) que acusa redes com um só pino; ela teria pegado o erro.
+
+<Workshop id="bring-up-placa-do-sensor" />
+
+## O projeto do portfólio
+
+Agora a sua placa. Pode ser a que você projetou no M24, uma placa de estudo com STM32 ou um ESP32 DevKit com o sensor na protoboard. A placa importa menos do que o método, as medidas e a documentação.
+
+**Critérios de pronto:**
+
+- O bring-up foi feito na ordem, e o registro tem todas as medidas com o valor esperado ao lado.
+- O firmware de bring-up responde aos comandos CLOCK, I2C SCAN, SENSOR ID, LED, BOTAO, RESET? e SONO.
+- Há uma captura de osciloscópio (ou de analisador lógico) de uma transação I2C, com o endereço do sensor identificado.
+- A latência da interrupção do botão foi medida com pino de depuração, com o melhor e o pior caso.
+- O consumo dormindo foi medido e comparado com a folha de dados, com a diferença explicada.
+- Se algo deu errado, o defeito, a causa e a correção estão no registro.
+
+**Estrutura do repositório:**
+
+```text
+bring-up-placa-sensor/
+├── README.md
+├── hardware/
+│   ├── esquema.pdf              (ou a foto do esquema desenhado à mão)
+│   └── tabela-de-pinos.md
+├── firmware/
+│   ├── src/board.h
+│   ├── src/main.c
+│   ├── src/comandos.c           (o parser da 37.11 com os testes de bring-up)
+│   └── Makefile                 (ou o projeto da sua ferramenta)
+├── bringup/
+│   ├── checklist.md
+│   └── registros/placa-01.md
+└── medidas/
+    ├── i2c-transacao.png
+    ├── latencia-botao.png
+    └── consumo.md
+```
+
+**Modelo de README:**
+
+```markdown
+# Bring-up de uma placa com sensor I2C
+
+Placa: Black Pill (STM32F411) com sensor de temperatura e umidade em I2C, LED e botão.
+
+## O que tem aqui
+- Tabela de pinos e board.h tirados do esquema
+- Firmware de bring-up com comandos de teste pela serial
+- Checklist e registro do bring-up, com todas as medidas
+- Capturas de osciloscópio e medidas de consumo
+
+## Comandos do firmware de bring-up
+| Comando | Resposta |
+| --- | --- |
+| CLOCK | fonte e frequência do clock |
+| I2C SCAN | endereços encontrados |
+| ...     | ... |
+
+## Medidas
+| Medida | Esperado | Medido |
+| --- | --- | --- |
+| 3V3 | 3,30 V | 3,31 V |
+| Latência da interrupção do botão | 12 a 20 ciclos | 0,22 µs (mín.), 14,8 µs (máx.) |
+| Consumo dormindo | 20 µA (folha de dados) | 2,1 mA: LED de alimentação e regulador da placa |
+
+## O que aprendi
+...
+```
+
+A linha de consumo do exemplo não está "errada": medir 2,1 mA numa placa de estudo e explicar que o LED de alimentação e o regulador dominam é exatamente o tipo de raciocínio que um avaliador procura.
+
+## Como apresentar no portfólio
+
+- **Fotos da bancada e capturas do osciloscópio** valem mais que parágrafos. Legende cada uma: o que é cada canal, a escala e o que você concluiu.
+- **O registro de bring-up** mostra método. Mesmo numa placa de estudo, um registro organizado é raro em portfólios júnior.
+- **Honestidade sobre o que falhou.** "O sensor não respondia: faltavam os pull-ups, achei medindo o SDA parado em 0 V" é uma história que você conta numa entrevista.
+- **Ligação com os outros projetos.** O parser do M37 virou o firmware de bring-up; no M40, esta mesma placa ganha drivers de verdade. Um portfólio que evolui conta uma história.
+
+<RealCase title="A entrevista que virou bancada">
+  Algumas empresas de eletrônica embarcada fazem parte da entrevista na bancada: entregam uma
+  placa com um defeito plantado, um multímetro, um osciloscópio e o esquema, e observam. O que
+  costumam avaliar não é se a pessoa acha o defeito em cinco minutos, mas se mede antes de mexer,
+  se começa pelo que não exige energia, se usa o esquema e se explica o raciocínio em voz alta.
+  É exatamente o que esta oficina treina.
+</RealCase>
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Uma placa põe a fonte em limite de corrente assim que é ligada. Qual é a próxima medida?', options: [
+      { text: 'Desligar e medir a resistência entre o 3V3 e o terra', correct: true, feedback: 'Confirma o curto sem energia; depois, a lupa procura onde ele está.' },
+      { text: 'Aumentar o limite da fonte para ver o que esquenta', feedback: 'Funciona às vezes, mas arrisca queimar a trilha. Primeiro confirme e procure sem energia.' },
+      { text: 'Conectar a sonda SWD', feedback: 'Com a placa em curto, o chip nem está alimentado.' },
+    ] },
+    { type: 'multipla', prompt: 'O firmware diz que pisca o LED, o pino alterna entre 0 e 3,3 V no osciloscópio, e o LED não acende. Qual o defeito mais provável?', options: [
+      { text: 'O LED está montado invertido, ou queimado', correct: true, feedback: 'O pino e o firmware estão certos; o teste de diodo do multímetro confirma.' },
+      { text: 'O pino está configurado como entrada', feedback: 'Como entrada, ele não alternaria entre 0 e 3,3 V.' },
+      { text: 'O clock está errado', feedback: 'O pino alterna: o firmware roda. Um clock errado mudaria a velocidade do pisca.' },
+    ] },
+    { type: 'multipla', prompt: 'No conector do sensor, o pino marcado SDA mostra um clock regular de 100 kHz. O que isso indica?', options: [
+      { text: 'SDA e SCL estão trocados entre a placa e o sensor', correct: true, feedback: 'O clock é o SCL. Um erro de projeto no símbolo ou na pinagem do conector.' },
+      { text: 'O sensor está queimado', feedback: 'Um sensor queimado não transforma o dado em clock.' },
+      { text: 'Os pull-ups estão faltando', feedback: 'Sem pull-ups, as linhas ficariam em 0 V.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destes é um erro de projeto, e não de montagem?', options: [
+      { text: 'BOOT0 sem resistor no esquema', correct: true, feedback: 'Vai estar em todas as placas até a próxima revisão.' },
+      { text: 'Ponte de solda no regulador', feedback: 'É da montagem: outras placas do lote podem não ter.' },
+      { text: 'Capacitor de 100 nF no lugar de 12 pF', feedback: 'É da montagem: o rolo errado na máquina.' },
+    ] },
+    { type: 'vf', prompt: 'Medir 2 mA dormindo numa placa de estudo cuja folha de dados do chip promete 20 µA quer dizer que o firmware não está dormindo.', answer: false, explanation: 'Pode ser o LED de alimentação, o regulador ou o conversor USB-serial da placa. Meça bloco por bloco antes de culpar o firmware.' },
+  ]}
+/>
+
+## Resumo
+
+- Leia a queixa, levante hipóteses pelo bloco do esquema e meça, começando sem energia.
+- Diagnostique só quando uma medida separar a hipótese das outras.
+- Erro de montagem se conserta na placa; erro de projeto se contorna e vira correção no esquema.
+- O projeto do portfólio é um bring-up completo, com firmware de teste, registro, capturas e consumo.
+- Fotos legendadas, registro organizado e honestidade sobre o que falhou valem mais que código bonito.
+
+No próximo módulo, esta placa ganha drivers de verdade para a serial, o I2C, o SPI e o CAN, escritos a partir da folha de dados e conferidos no analisador lógico: <LinkAula id="m40-protocolos-e-drivers" />.

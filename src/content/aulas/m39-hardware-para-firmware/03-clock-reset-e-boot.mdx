@@ -1,0 +1,209 @@
+---
+titulo: Clock, reset e pinos de boot
+modulo: m39-hardware-para-firmware
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Explicar como um cristal e seus capacitores de carga dão o clock ao chip, e calcular esses capacitores
+  - Escrever o firmware que percebe um cristal que não partiu, em vez de travar
+  - Descrever o circuito de reset e registrar a causa de cada reset
+  - Prever o que os pinos de boot do STM32 e do ESP32 fazem com o que estiver ligado a eles no reset
+prerequisitos:
+  - m39-hardware-para-firmware/02-alimentacao-do-microcontrolador
+  - m38-firmware-cortex-m/04-arvore-de-clock
+tags: [cristal, oscilador, capacitor de carga, HSE, reset, NRST, BOOT0, ESP32, strapping, GPIO0, GPIO12, bootloader]
+seguranca: baixa-tensao
+---
+
+import PinoDeBoot from '../../../lessons/m39/PinoDeBoot.tsx';
+
+Um técnico monta um sensor de porta num ESP32 e escolhe um pino que estava livre, o GPIO12, com um resistor de pull-up para 3,3 V, como manda o manual do sensor. Grava o firmware: nada funciona. Tira o sensor: funciona. Põe de novo: nada. O firmware não mudou, e nem chegou a rodar. O culpado é um pino que o chip lê **uma única vez**, no instante do reset, e que decide até a tensão da memória flash.
+
+Esta aula cobre as três coisas que acontecem antes da primeira linha do seu `main`: o clock começa a bater, o reset é solto e o chip decide de onde vai ler o programa.
+
+## O clock: cristal e capacitores de carga
+
+Todo microcontrolador tem um oscilador interno, pronto no reset, sem peça externa. Ele é bom o bastante para começar, mas varia com a temperatura e a tensão: de 1 % a alguns por cento, típico. Para uma serial, um USB, um relógio que não atrasa ou um rádio, isso é pouco. Por isso a maioria das placas tem um <Term id="cristal-de-quartzo">cristal de quartzo</Term> (o Y1 da nossa placa), com precisão típica de 20 partes por milhão: 0,002 %.
+
+O cristal sozinho não oscila. Ele forma um <Term id="oscilador">oscilador</Term> com um amplificador dentro do chip (os pinos OSC_IN e OSC_OUT) e com **dois capacitores de carga**, um de cada lado para o terra. O fabricante do cristal informa a capacitância de carga $C_L$ para a qual ele foi calibrado, e os capacitores precisam chegar nela:
+
+$$
+C_L = \frac{C_1 \cdot C_2}{C_1 + C_2} + C_{\text{parasita}}
+$$
+
+em que $C_1$ e $C_2$ são os capacitores (pF) e $C_{\text{parasita}}$ é a capacitância das trilhas e dos pinos, tipicamente de 2 a 5 pF. Com $C_1 = C_2 = C$, a fórmula fica $C = 2 \cdot (C_L - C_{\text{parasita}})$.
+
+**Exemplo:** um cristal de 8 MHz com $C_L = 9\,\text{pF}$ e uns 3 pF de parasita pede $C = 2 \cdot (9 - 3) = 12\,\text{pF}$. É o que está na nossa placa (C9 e C10).
+
+O que acontece quando o valor está errado:
+
+- **Um pouco fora:** o cristal oscila, mas numa frequência ligeiramente diferente. Dezenas de ppm a mais ou a menos; um relógio que atrasa alguns segundos por dia.
+- **Muito fora** (100 nF do rolo errado, como na oficina da aula 39.9): o amplificador não consegue fazer o cristal oscilar. O clock simplesmente não parte.
+
+## O firmware que espera o cristal
+
+No M38, a configuração do clock liga o oscilador externo (HSE) e espera o bit "pronto". Escrito do jeito ingênuo, um cristal que não parte trava a placa para sempre, sem nenhum aviso:
+
+```c
+RCC->CR |= RCC_CR_HSEON;
+while ((RCC->CR & RCC_CR_HSERDY) == 0) { }   /* cristal morto: fica aqui para sempre */
+```
+
+O jeito profissional tem tempo limite e um plano B:
+
+```c
+bool clock_iniciar(void) {
+    RCC->CR |= RCC_CR_HSEON;
+    for (uint32_t i = 0; i < HSE_TIMEOUT_CICLOS; i++) {
+        if (RCC->CR & RCC_CR_HSERDY) {
+            pll_configurar_com_hse();      /* 8 MHz do board.h */
+            return true;
+        }
+    }
+    RCC->CR &= ~RCC_CR_HSEON;
+    pll_configurar_com_hsi();              /* continua com o oscilador interno */
+    falha_registrar(FALHA_HSE);            /* e avisa no log */
+    return false;
+}
+```
+
+Com isso, uma placa com o cristal defeituoso liga, pisca o LED e escreve no log "HSE não partiu". No bring-up (aula 39.7), essa linha economiza uma tarde.
+
+## O reset
+
+O pino de reset (NRST nos STM32, EN no ESP32) mantém o chip parado enquanto estiver em 0. Na placa, ele tem:
+
+- **Um pull-up** (interno, e muitas vezes também externo, de 10 kΩ) para soltar o chip quando ninguém segura o pino.
+- **Um capacitor de 100 nF para o terra**, que segura o reset por alguns milissegundos depois de ligar, até a alimentação estabilizar, e filtra pulsos de ruído.
+- **Um botão** e **o pino do conector de depuração**, para você e para a sonda reiniciarem o chip.
+
+Mas o pino é só uma das causas. Brown-out, watchdog, reset por software e falhas do processador também reiniciam. O chip guarda **qual foi a causa** num registrador (nos STM32, as flags em `RCC->CSR`; no ESP-IDF, a função `esp_reset_reason()`). Ler e registrar isso no começo de cada boot é uma das práticas mais baratas e úteis do firmware profissional:
+
+```c
+void causa_do_reset_registrar(void) {
+    uint32_t csr = RCC->CSR;
+    if (csr & RCC_CSR_BORRSTF)  log_info("reset: brown-out");
+    else if (csr & RCC_CSR_IWDGRSTF) log_info("reset: watchdog");
+    else if (csr & RCC_CSR_SFTRSTF)  log_info("reset: software");
+    else if (csr & RCC_CSR_PINRSTF)  log_info("reset: pino NRST");
+    RCC->CSR |= RCC_CSR_RMVF;        /* limpa as flags para o próximo */
+}
+```
+
+(A ordem dos testes importa: alguns resets também ligam a flag de pino. O manual de referência do seu chip explica qual flag acompanha qual.)
+
+## Pinos de boot
+
+Alguns pinos, os <Term id="pino-de-boot">pinos de boot</Term>, são lidos no instante em que o reset é solto e decidem **o que o chip faz**. Depois disso, viram pinos comuns. Por isso o que estiver ligado a eles naquele instante manda, mesmo que o seu firmware os configure de outro jeito um milissegundo depois.
+
+**No STM32, o BOOT0.** Com 0 no reset, o processador começa pela flash: o seu programa. Com 1, começa pelo **bootloader de fábrica** gravado na memória de sistema, que espera um programa novo pela serial ou pelo USB. A placa precisa de um resistor de 10 kΩ do BOOT0 para o terra. Sem ele, o pino flutua e o chip às vezes roda o seu programa, às vezes o bootloader.
+
+**No ESP32, os pinos de configuração** (*strapping pins*, na documentação):
+
+| Pino | Padrão interno | Lido no reset como | Efeito |
+| --- | --- | --- | --- |
+| GPIO0 | Pull-up | 0 | Modo de gravação: espera o programa pela serial (é o botão BOOT) |
+| GPIO2 | Pull-down | 1 | Precisa ficar em 0 (ou solto) para o modo de gravação funcionar |
+| GPIO12 (MTDI) | Pull-down | 1 | A flash interna passa a receber 1,8 V; uma flash de 3,3 V não responde |
+| GPIO15 (MTDO) | Pull-up | 0 | Cala as mensagens da ROM na serial durante o boot |
+| GPIO5 | Pull-up | | Tempo da interface SDIO; raramente importa |
+
+A ROM do ESP32 imprime esses níveis na primeira linha do boot, no "byte de boot": `boot:0x13` é um boot normal, `boot:0x3` é o modo de gravação, `boot:0x33` indica o GPIO12 em 1. Saber ler essa linha resolve a maioria dos "meu ESP32 não inicia".
+
+## Explore: a placa que não inicia
+
+<PinoDeBoot client:visible />
+
+<Steps>
+  <Step title="Reproduza o caso do começo da aula">
+    No ESP32, o GPIO12 já começa com o sensor e o pull-up. Aperte EN e leia o log: `flash read err` e um reinício atrás do outro.
+  </Step>
+  <Step title="Tire o pull-up">
+    Deixe o GPIO12 sem nada e aperte EN: `boot:0x13`, boot normal, e o "olá" do programa.
+  </Step>
+  <Step title="Entre no modo de gravação">
+    Escolha o botão BOOT apertado no GPIO0 e aperte EN. É exatamente o que você faz com os dois botões da placa quando o gravador não consegue entrar sozinho.
+  </Step>
+  <Step title="Cale o log">
+    Ponha o GPIO15 no terra. O programa roda, mas a ROM não fala nada. Quem espera a mensagem de boot acha que a placa morreu.
+  </Step>
+  <Step title="Agora o STM32">
+    Deixe o BOOT0 solto e aperte RESET dez vezes. Conte quantas vezes o firmware rodou. Depois ponha 10 kΩ para o terra.
+  </Step>
+</Steps>
+
+Na placa de desenvolvimento, os dois botões do lado do conector USB são exatamente estes: EN reinicia, BOOT segura o GPIO0 em 0. O conversor USB-serial ainda faz os dois sozinhos, pelos sinais DTR e RTS, quando a ferramenta de gravação pede.
+
+<Model3D part="dev-board" props={{ variant: 'esp32', power: true }} annotations caption="Placa com ESP32: os botões EN (reset) e BOOT (GPIO0) ficam dos dois lados do conector USB." />
+
+## Exemplo resolvido: escolher os pinos de um projeto com ESP32
+
+O projeto precisa de um botão, um sensor de porta com pull-up, um LED e um relé. Os pinos livres na placa são GPIO2, GPIO4, GPIO12, GPIO13, GPIO14 e GPIO15.
+
+**1. Tire os pinos de configuração das funções perigosas.** O sensor de porta tem pull-up: no GPIO12, mudaria a tensão da flash; no GPIO15, não faz mal (o padrão já é 1); no GPIO2, atrapalharia a gravação. Vai para o **GPIO13**, que não é lido no boot.
+
+**2. O relé não pode pulsar no boot.** Pinos de configuração e alguns outros mudam de estado durante o boot. Um relé ali pode estalar a cada reset. Vai para o **GPIO4**, com o módulo de relé ativo em nível alto e um pull-down para manter desligado até o firmware assumir.
+
+**3. O LED pode ficar num pino de configuração com segurança**, se não mudar o nível lido. Um LED do GPIO2 ao terra, com resistor, mantém o pino em 0: o modo de gravação continua funcionando. Vai para o **GPIO2**.
+
+**4. O botão** vai para o **GPIO14**, com pull-up interno, ativo em nível baixo.
+
+O GPIO12 e o GPIO15 ficam livres. Se um dia for obrigatório usar o GPIO12 com pull-up, o ESP32 permite gravar um eFuse que fixa a tensão da flash em 3,3 V e faz o chip ignorar esse pino. É uma gravação **permanente**, feita uma vez por chip com a ferramenta `espefuse`, que exige conferir antes qual flash a placa usa. Na dúvida, troque de pino.
+
+<RealCase title="A linha de produção que gravava metade das placas">
+  Uma pequena fábrica gravava o firmware de um controlador com ESP32 numa estação com garras
+  de teste. Metade das placas falhava com "Failed to connect". O projetista tinha posto um LED
+  de status com o anodo no 3,3 V e o catodo no GPIO2, ativo em nível baixo: o LED e seu resistor
+  puxavam o pino para cima, e a gravação exige o GPIO2 em 0. As placas que gravavam tinham um LED
+  de tensão direta um pouco maior. A revisão seguinte moveu o LED; até lá, a estação de gravação
+  ganhou uma ponta que segurava o GPIO2 no terra.
+</RealCase>
+
+## Erros comuns
+
+- **Pull-up, pull-down ou carga em pino de boot** sem ler a tabela de configuração do chip.
+- **BOOT0 sem resistor**, contando com "o pull-down interno". Alguns chips não têm, e o pino flutua.
+- **Capacitores do cristal copiados de outra placa** sem olhar o $C_L$ do cristal comprado.
+- **Espera sem tempo limite** pelo cristal, pela PLL ou por qualquer bit de hardware.
+- **Não registrar a causa do reset.** Sem isso, todo reinício em campo vira mistério.
+- **Capacitor grande demais no NRST ou no EN.** O reset fica lento e a ferramenta de gravação, que pulsa o pino, não consegue reiniciar o chip a tempo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um cristal pede CL = 12 pF, e a placa tem uns 4 pF de capacitância parasita. Com C1 = C2, qual o valor de cada capacitor, em pF?', answer: 16, tolerance: 0, unit: 'pF', explanation: 'C = 2 · (12 − 4) = 16 pF. Na série comercial, 15 pF ou 16 pF.' },
+    { type: 'multipla', prompt: 'A serial de uma placa funciona numa sala fria e erra caracteres perto do forno. O firmware usa o oscilador interno. Qual a causa mais provável?', options: [
+      { text: 'A frequência do oscilador interno variou com a temperatura', correct: true, feedback: 'Alguns por cento de variação somados ao erro do outro lado passam da tolerância da serial.' },
+      { text: 'O cristal externo não partiu', feedback: 'O firmware nem usa o cristal.' },
+      { text: 'O brown-out disparou', feedback: 'O brown-out reiniciaria a placa, não trocaria caracteres.' },
+    ] },
+    { type: 'multipla', prompt: 'O log de um ESP32 mostra boot:0x3 (DOWNLOAD_BOOT...) e waiting for download. O que aconteceu?', options: [
+      { text: 'O GPIO0 estava em 0 no reset', correct: true, feedback: 'Modo de gravação: o botão BOOT apertado, ou algo puxando o GPIO0 para o terra.' },
+      { text: 'A flash está com defeito', feedback: 'Com problema na flash, a mensagem seria "flash read err".' },
+      { text: 'O firmware travou no main', feedback: 'O firmware nem começou: a ROM ficou esperando um programa pela serial.' },
+    ] },
+    { type: 'vf', prompt: 'Como o BOOT0 só é lido no reset, o firmware pode consertar um BOOT0 flutuando configurando o pino como saída em 0 no começo do main.', answer: false, explanation: 'Quando o BOOT0 leu 1, o seu main nem roda: o chip foi para o bootloader. A correção tem de ser de hardware.' },
+    { type: 'multipla', prompt: 'Por que ler a causa do reset logo no começo do main?', options: [
+      { text: 'Para saber, em campo, se o reinício foi brown-out, watchdog, software ou o botão', correct: true, feedback: 'É a primeira pista de qualquer reinício misterioso, e custa poucas linhas.' },
+      { text: 'Porque o chip não inicia sem isso', feedback: 'O chip inicia igual; a informação é que se perde.' },
+      { text: 'Para acelerar o boot', feedback: 'Não muda o tempo de boot.' },
+    ] },
+    { type: 'multipla', prompt: 'Num ESP32, qual pino é a pior escolha para um sensor com pull-up para 3,3 V?', options: [
+      { text: 'GPIO12', correct: true, feedback: 'Em 1 no reset, ele muda a tensão da flash para 1,8 V e o chip não lê a flash de 3,3 V.' },
+      { text: 'GPIO13', feedback: 'O GPIO13 não é lido no boot: boa escolha.' },
+      { text: 'GPIO15', feedback: 'O padrão do GPIO15 já é 1; um pull-up não muda o boot.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O cristal precisa dos capacitores de carga certos: $C = 2 \cdot (C_L - C_{\text{parasita}})$.
+- Espere o cristal com tempo limite, caia para o oscilador interno e registre a falha.
+- O reset tem pull-up, capacitor e botão; a causa de cada reset fica num registrador: registre.
+- Pinos de boot são lidos uma vez, no reset: BOOT0 no STM32; GPIO0, GPIO2, GPIO12 e GPIO15 no ESP32.
+- A primeira linha do log do ESP32 (`rst:` e `boot:`) diz por que ele reiniciou e como iniciou.
+
+O chip roda. Agora ele precisa conversar com o mundo, que tem 5 V, relés e descargas de estática: <LinkAula id="m39-hardware-para-firmware/04-entradas-e-saidas-no-mundo-real" />.
