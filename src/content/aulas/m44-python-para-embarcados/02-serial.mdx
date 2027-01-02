@@ -1,0 +1,187 @@
+---
+titulo: Conversar com a placa pela serial
+modulo: m44-python-para-embarcados
+ordem: 2
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Achar a porta serial da placa e abri-la com pyserial
+  - Mandar comandos e ler respostas linha a linha, com tempo limite
+  - Reconhecer e evitar os quatro defeitos clássicos de um script de serial
+  - Escrever uma função de envio que confere a resposta, tenta de novo e reconecta
+prerequisitos:
+  - m44-python-para-embarcados/01-python-para-quem-faz-firmware
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [pyserial, serial, UART, timeout, readline, reset_input_buffer, reconexão, protocolo, USB]
+seguranca: nenhum
+---
+
+import ScriptNaSerial from '../../../lessons/m44/ScriptNaSerial.tsx';
+
+O script parecia perfeito: mandava `STATUS`, lia a resposta, mandava `PWM 1 75`, lia a resposta. Funcionou mil vezes na mesa do desenvolvedor. Na bancada de testes, com uma versão nova do firmware que demorava um pouco mais para responder, o script começou a jurar que o PWM respondia `C1=LIG:0%` e que o STATUS respondia `OK`. Nada estava quebrado na placa. O script é que não sabia esperar. Esta aula ensina a conversar com a placa pela <Term id="uart">serial</Term> do jeito que aguenta o mundo real.
+
+## A porta serial no computador
+
+Quase toda placa de desenvolvimento tem um conversor USB-serial: do lado da placa, a UART do microcontrolador; do lado do computador, uma porta serial "virtual". O nome dela muda com o sistema:
+
+| Sistema | Nome típico |
+| --- | --- |
+| Linux | `/dev/ttyACM0` (placas com USB nativo e a maioria das sondas de depuração) ou `/dev/ttyUSB0` (conversores USB-serial avulsos) |
+| macOS | `/dev/cu.usbmodem1101` ou `/dev/cu.usbserial-0001` |
+| Windows | `COM3`, `COM4`... (veja no Gerenciador de Dispositivos) |
+
+A biblioteca é a **pyserial** (`pip install pyserial`; no código, `import serial`). Ela traz um comando para listar as portas:
+
+```text
+python -m serial.tools.list_ports -v
+```
+
+No Linux, se der "Permission denied", seu usuário precisa estar no grupo que pode usar portas seriais. Em Debian e Ubuntu, `sudo usermod -aG dialout $USER`, e depois saia e entre de novo na sessão.
+
+## O primeiro script
+
+```python
+import serial
+
+with serial.Serial("/dev/ttyACM0", 115200, timeout=1) as s:
+    s.write(b"STATUS\n")
+    resposta = s.readline()           # lê até o \n, ou até o tempo acabar
+    print(resposta)                   # b'C1=DES:0% C2=DES:0% C3=DES:0% C4=DES:0%\n'
+```
+
+Três argumentos importam:
+
+- **A porta** e o **baud rate**, que precisa ser o mesmo do firmware (aula 37.11 usava 115.200 bit/s). Com baud errado, chegam bytes sem sentido.
+- **`timeout`**, em segundos: quanto tempo cada leitura espera. É a decisão mais importante do script.
+
+`readline()` junta bytes até chegar um `\n`. Se o tempo acabar antes, devolve o que tiver chegado, muitas vezes `b""`, **sem erro nenhum**. O script precisa conferir.
+
+### Os três valores de timeout
+
+- `timeout=None`: espera **para sempre**. Se a placa travar, o script trava junto.
+- `timeout=0`: não espera nada; devolve só o que já está no buffer. Útil em laços que fazem outras coisas, raramente em testes.
+- `timeout=1` (ou 0.5, 2...): espera até esse tempo e desiste. É o que você quer quase sempre.
+
+Como escolher o número? Pela resposta mais lenta do protocolo, com folga. Se o comando mais demorado leva 150 ms, 1 s é um bom valor. Um timeout curto demais é pior que um longo: ele não trava, mas **engana**, como você vai ver.
+
+### A placa que reinicia ao abrir a porta
+
+Muitas placas do estilo Arduino reiniciam quando o computador abre a serial: o sinal DTR do conversor está ligado ao reset, de propósito, para a gravação automática. O primeiro comando chega com a placa ainda iniciando e se perde. Espere a mensagem de início do firmware (por exemplo `PRONTO`) antes de mandar qualquer coisa, ou espere 2 s. Se o firmware não manda nada no início, faça ele mandar: é uma linha de código e resolve o problema para sempre.
+
+## Explore: o script contra a placa
+
+O widget roda um script de verdade, linha por linha, contra o parser da aula 37.11, e mostra o tempo em milissegundos de cada byte que vai (TX) e volta (RX).
+
+<ScriptNaSerial client:visible />
+
+<Steps>
+  <Step title="Comece com tudo certo">
+    Placa normal, timeout de 1 s, script simples. Cada comando recebeu a própria resposta? Troque o
+    timeout para 0.1: continua certo?
+  </Step>
+  <Step title="Deixe o STATUS lento">
+    Escolha "STATUS demorado" com timeout 0.1. Compare a coluna "O script imprimiu" com "Devia ser".
+    Em que comando a confusão começa, e por que ela não acaba mais?
+  </Step>
+  <Step title="Trave a placa">
+    Escolha "Placa travada" e timeout None. O que acontece com o script? E com timeout de 1 s?
+  </Step>
+  <Step title="Puxe o cabo">
+    Escolha "Cabo puxado". O script simples sobrevive? Agora ligue a versão robusta e repita os
+    quatro cenários.
+  </Step>
+</Steps>
+
+## Por que as respostas se trocam
+
+Acompanhe o cenário "STATUS demorado" com timeout de 100 ms:
+
+1. Em 0 ms o script manda `LIGA 1`; em 5 ms chega `OK`. Tudo certo.
+2. Em 5 ms manda `STATUS`. A placa leva 150 ms para responder. Em 105 ms, o tempo acaba: `readline()` devolve `''`.
+3. Em 105 ms o script manda `PWM 1 75`. Em 155 ms chega... a resposta do **STATUS**, que estava atrasada. O script lê e imprime como se fosse a resposta do PWM.
+4. A resposta do PWM fica no buffer e vai ser lida como resposta do próximo comando. Daí em diante, **tudo fica deslocado de um**.
+
+Esse defeito tem nome: perda de sincronismo entre pedido e resposta. É traiçoeiro porque nada dá erro: o script roda até o fim, imprime respostas que parecem válidas e, se for um teste, pode até passar.
+
+## O script robusto
+
+Quatro hábitos resolvem os quatro defeitos:
+
+1. **Timeout sempre**, nunca `None`, escolhido pela resposta mais lenta.
+2. **Limpar o que sobrou** antes de cada comando, com `s.reset_input_buffer()`, que joga fora os bytes já recebidos e não lidos.
+3. **Conferir a resposta**: uma resposta de `STATUS` começa com `C1=`; a de `LIGA` é `OK` ou `ERRO`. Uma linha que não combina com o comando é lixo atrasado: descarte e leia de novo.
+4. **Tentar de novo e desistir com clareza.** Três tentativas e, se nada vier, uma exceção com o nome do comando. E, se o cabo sair, pegar a `serial.SerialException`, fechar, reabrir e repetir.
+
+Abra a versão robusta no widget e leia a função `enviar()`. No cenário do STATUS demorado, repare nas linhas "não é resposta de PWM: descartada": é o item 3 funcionando.
+
+Um detalhe do cenário do cabo: quando o USB volta, a placa reinicia e perde o estado. O script robusto reconecta e termina a lista, mas o último `STATUS` mostra o canal 1 desligado. O script não errou: ele mostrou que a placa reiniciou. Num teste de verdade, você confere uma mensagem de início ou um contador de reinícios para ver isso.
+
+## Exemplo resolvido: escolher o timeout
+
+Um firmware responde quase tudo em 5 ms, mas o comando `CAL` grava na flash e leva até 320 ms no pior caso, medido com o osciloscópio. A serial é de 115.200 bit/s e a maior resposta tem 48 caracteres. Que timeout usar?
+
+**1. Tempo de transmissão da resposta.** Com 10 bits por byte (aula 37.8) e 49 bytes (48 mais o `\n`):
+
+$$
+t_{tx} = \frac{49 \times 10}{115.200} \approx 4{,}3\ \text{ms}
+$$
+
+**2. Pior caso.** 320 ms de processamento + 4,3 ms de transmissão ≈ 325 ms.
+
+**3. Folga.** O computador também atrasa: o sistema operacional, o conversor USB (que junta bytes em pacotes de até alguns milissegundos) e outros programas. Dobrar o pior caso é uma regra prática comum: 650 ms. Arredondando, **timeout = 1 s**.
+
+Se o teste manda 200 comandos e a placa trava no primeiro, o script demora 200 × 3 tentativas × 1 s = 10 minutos para terminar. Por isso o script robusto **para** na primeira placa que não responde, em vez de tentar todos os comandos.
+
+<RealCase title="O teste que passava com a placa desligada">
+  Um caso clássico de bancada: um teste conferia se a resposta do comando de autodiagnóstico
+  "não continha a palavra FALHA". Um dia a placa queimou na bancada, e o teste continuou passando.
+  Com a placa desligada, readline() devolvia b"" depois do timeout, e um texto vazio de fato não
+  contém FALHA. O conserto foi mudar a conferência para exigir a resposta certa (começa com DIAG OK)
+  em vez de procurar a errada. Regra de ouro: um teste confere o que tem que estar lá, não a
+  ausência do que não pode estar.
+</RealCase>
+
+## Erros comuns
+
+- **`timeout=None`** em testes: uma placa travada trava a bancada inteira, às vezes pela noite toda.
+- **Timeout curto demais**: as respostas se deslocam e o script não percebe.
+- **Não conferir `b""`**: tratar a falta de resposta como resposta.
+- **Não limpar o buffer** antes de um comando, depois de um erro ou de uma reconexão.
+- **Esquecer o `\n`** no comando: a placa fica esperando o fim da linha, e o script fica esperando a resposta.
+- **Abrir a porta em dois programas** ao mesmo tempo, por exemplo o monitor serial da IDE e o script. No Linux os dois abrem e dividem os bytes; no Windows o segundo falha com "Access denied".
+- **Baud diferente do firmware**: bytes ilegíveis, que às vezes parecem caracteres estranhos e às vezes nada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que s.readline() devolve se a placa não responde e o timeout é 1 s?', options: [
+      { text: "b'' depois de 1 s, sem exceção", correct: true, feedback: 'Por isso o script precisa conferir se a resposta está vazia.' },
+      { text: 'Lança serial.SerialTimeoutException', feedback: 'Essa exceção existe para escrita com write_timeout. A leitura simplesmente devolve o que chegou.' },
+      { text: 'None', feedback: 'Devolve bytes, vazios neste caso.' },
+    ] },
+    { type: 'multipla', prompt: 'Com timeout curto, o STATUS respondeu tarde e o script passou a imprimir a resposta de cada comando ao lado do comando seguinte. Qual combinação resolve?', options: [
+      { text: 'Timeout maior que a resposta mais lenta, reset_input_buffer() antes de cada comando e conferir se a resposta combina com o comando', correct: true, feedback: 'Os três juntos impedem que uma resposta atrasada seja lida no lugar de outra.' },
+      { text: 'Diminuir o baud rate', feedback: 'Isso deixa tudo mais lento e não muda a lógica de espera.' },
+      { text: 'Pôr time.sleep(1) depois de cada readline()', feedback: 'O atraso continua existindo; o sleep só deixa o script mais lento.' },
+    ] },
+    { type: 'numerica', prompt: 'A 115.200 bit/s, com 10 bits por byte, quantos milissegundos leva para chegar uma resposta de 64 bytes?', answer: 5.56, tolerance: 0.02, unit: 'ms', explanation: '64 × 10 / 115.200 = 0,00556 s ≈ 5,6 ms.' },
+    { type: 'numerica', prompt: 'O comando mais lento de um firmware leva 180 ms. Pela regra de dobrar o pior caso, qual o menor timeout, em ms?', answer: 360, tolerance: 0.02, unit: 'ms', explanation: '2 × 180 = 360 ms. Na prática se arredonda para 0,5 s ou 1 s.' },
+    { type: 'vf', prompt: 'Um teste que confere que a resposta não contém ERRO é tão bom quanto um que confere que ela é OK.', answer: false, explanation: 'Uma resposta vazia, de uma placa desligada, não contém ERRO. Confira o que deve estar lá.' },
+    { type: 'multipla', prompt: 'A primeira mensagem para uma placa do estilo Arduino sempre se perde, e as outras funcionam. O que é mais provável?', options: [
+      { text: 'Abrir a porta reinicia a placa pelo DTR, e o primeiro comando chega antes do firmware iniciar', correct: true, feedback: 'Espere a mensagem de início do firmware antes de mandar o primeiro comando.' },
+      { text: 'O primeiro byte de toda comunicação serial se perde', feedback: 'Não existe essa regra; é o reinício da placa.' },
+      { text: 'O baud rate está errado', feedback: 'Com baud errado, nenhuma mensagem funcionaria.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- pyserial abre a porta com `serial.Serial(porta, baud, timeout=...)`; `write` manda bytes e `readline` lê até o `\n`.
+- `readline` devolve `b""` quando o tempo acaba, sem erro: confira sempre.
+- Nunca use `timeout=None` em testes; escolha o timeout pela resposta mais lenta, com folga.
+- Resposta atrasada desloca tudo o que vem depois. Limpe o buffer, confira se a resposta combina com o comando e tente de novo.
+- Trate `SerialException` para sobreviver a um cabo que sai, e pare com uma mensagem clara quando a placa não responde.
+
+Texto é fácil de ler no terminal. Muitos sensores e protocolos, porém, mandam bytes crus: <LinkAula id="m44-python-para-embarcados/03-bytes-e-protocolos" />.

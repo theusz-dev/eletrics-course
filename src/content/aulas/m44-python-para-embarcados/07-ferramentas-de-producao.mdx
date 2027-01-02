@@ -1,0 +1,164 @@
+---
+titulo: Ferramentas de produção
+modulo: m44-python-para-embarcados
+ordem: 7
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Automatizar a gravação em lote com as ferramentas de linha de comando dos fabricantes
+  - Dar a cada placa um número de série único, sem repetição entre estações
+  - Fazer um teste de fábrica curto, que separa placas boas das ruins em segundos
+  - Registrar cada placa para rastrear um defeito de campo até o lote e o dia
+prerequisitos:
+  - m44-python-para-embarcados/05-hardware-no-laco
+  - m44-python-para-embarcados/06-scripts-no-build
+tags: [produção, gravação em lote, esptool, STM32CubeProgrammer, pyOCD, número de série, teste de fábrica, rastreabilidade, CSV, rendimento]
+seguranca: baixa-tensao
+---
+
+import LinhaDeProducao from '../../../lessons/m44/LinhaDeProducao.tsx';
+
+Imagine que, seis meses depois do lançamento, a nuvem de uma fabricante de sensores comece a misturar os dados de dois clientes: um em Curitiba, outro em Recife, com as leituras aparecendo uma no painel do outro. Os dois aparelhos têm o **mesmo número de série**: a fábrica abriu uma segunda bancada de gravação para dar conta de um pedido grande, e o script copiado para o segundo computador começou a contar do mesmo número que o primeiro. É um erro fácil de cometer, e o widget desta aula reproduz exatamente ele. Na fábrica, um script de Python não é um detalhe: ele decide o que cada aparelho é.
+
+## O caminho de uma placa na fábrica
+
+Depois da montagem (os componentes soldados na linha SMT), cada placa passa por uma estação de gravação e teste. O operador encaixa a placa numa **jiga**: uma base com pinos de mola (*pogo pins*) que tocam pontos de teste da placa, sem solda. O script faz o resto:
+
+1. **Detectar** a placa no gravador ou na porta serial.
+2. **Gravar** o firmware de produção e **verificar** lendo de volta.
+3. **Dar a identidade**: número de série e, se houver, chaves e certificados.
+4. **Testar**: consumo, tensões, comunicação, sensores. Segundos, não minutos.
+5. **Registrar** tudo: quem, quando, qual firmware, quais medidas, qual resultado.
+6. **Etiquetar** as aprovadas; separar as reprovadas para análise.
+
+A estação tem um operador, não um engenheiro. A tela dele mostra uma coisa só: verde ou vermelho, e o motivo em poucas palavras.
+
+## Gravar em lote
+
+Cada fabricante tem uma ferramenta de linha de comando, e o script chama essa ferramenta com `subprocess`:
+
+| Chip | Ferramenta | Exemplo |
+| --- | --- | --- |
+| ESP32 | esptool (em Python; até a versão 4 se chamava esptool.py) | `esptool --port COM5 write-flash 0x0 firmware.bin` |
+| STM32 | STM32CubeProgrammer, pela CLI | `STM32_Programmer_CLI -c port=SWD -w firmware.bin 0x08000000 -v -rst` |
+| Vários Cortex-M | pyOCD ou OpenOCD, com uma sonda SWD | `pyocd flash -t <alvo> firmware.hex` |
+| RP2040 | picotool | `picotool load firmware.uf2 -x` |
+
+Confira na documentação da versão que você usa: os nomes das opções mudam entre versões (no esptool 5, por exemplo, `write_flash` virou `write-flash` e a verificação passou a ser automática). O script deve olhar o **código de saída** da ferramenta, como na aula 44.6:
+
+```python
+r = subprocess.run(["esptool", "--port", porta, "write-flash", "0x0", binario],
+                   capture_output=True, text=True)
+if r.returncode != 0:
+    raise FalhaDeGravacao(r.stdout[-500:])   # guarda o fim do log para análise
+```
+
+Uma falha de gravação às vezes é um mau contato na jiga: **uma ou duas tentativas a mais** são normais. Mais que isso, a placa vai para análise. E o script grava sempre o **mesmo arquivo, conferido por hash**: no começo do turno, ele calcula o SHA-256 do `.bin` com `hashlib` e compara com o valor liberado pela engenharia. Um arquivo trocado por engano vira centenas de placas erradas.
+
+## O número de série
+
+O <Term id="numero-de-serie">número de série</Term> identifica cada unidade para sempre: na nuvem, na nota fiscal, na garantia, no recall. Três regras:
+
+- **Único, sem exceção.** Dois aparelhos com o mesmo número são, para a nuvem, o mesmo aparelho.
+- **Nunca reaproveitado.** Uma placa reprovada depois de receber o número leva o número junto para o lixo. Buracos na sequência são normais; repetição, nunca.
+- **Vem de um lugar só.** Um contador central (um banco de dados, um serviço na rede da fábrica, ou um arquivo num servidor com trava) entrega o próximo número a quem pedir. Um arquivo em cada computador só funciona enquanto existir uma estação.
+
+Onde gravar na placa? Numa área da flash fora do firmware (que sobrevive às atualizações), numa memória OTP (que só pode ser escrita uma vez) ou num chip de EEPROM. Muitos microcontroladores têm de fábrica um identificador único gravado em silício, como o UID de 96 bits dos STM32 ou o endereço MAC dos ESP32. Ele é ótimo para **ligar** o seu número de série ao chip no registro, mas não substitui um número seu, legível e impresso na etiqueta.
+
+## O teste de fábrica
+
+O teste de fábrica não é o teste de sistema da aula 44.4. Aquele prova que o **firmware** está certo; este prova que **esta placa** foi bem montada. Por isso ele é curto e mira defeitos de montagem:
+
+- **Consumo** dentro da faixa (curto, componente faltando, componente invertido).
+- **Tensões** dos trilhos.
+- **Cada periférico responde**: o sensor no I2C, a memória no SPI, o rádio manda um pacote.
+- **Cada pino importante** muda de estado: LEDs, relés, botões (com os relés da jiga).
+
+Um firmware de produção, diferente do firmware do produto, costuma ter comandos só para esse teste. Ele é gravado, faz o teste e depois é substituído pelo firmware final, ou continua lá com os comandos de teste desligados.
+
+## Explore: um lote de oito placas
+
+<LinhaDeProducao client:visible />
+
+<Steps>
+  <Step title="Produza com uma estação">
+    Uma estação, contador em arquivo local. Produza placa por placa e leia o CSV. O que aconteceu
+    com as placas 3, 6 e 8?
+  </Step>
+  <Step title="Abra a segunda estação">
+    Troque para duas estações, ainda com contador local, e produza o lote inteiro. Quantos números
+    de série se repetiram?
+  </Step>
+  <Step title="Centralize o contador">
+    Troque para o contador central e produza de novo. Os números continuam em sequência? Por que a
+    placa 6 recebeu um número, se foi reprovada?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o rendimento do lote
+
+Das 8 placas do lote, uma não foi detectada (placa 8), uma foi reprovada no consumo (placa 6) e seis passaram. A placa 3 falhou a verificação da gravação uma vez e passou na segunda tentativa.
+
+**1. Rendimento no teste.** Das placas que chegaram ao teste, quantas passaram:
+
+$$
+\text{rendimento} = \frac{6}{7} \approx 86\ \%
+$$
+
+**2. O que cada falha diz.** A placa 8, não detectada, aponta para a montagem do microcontrolador ou para a jiga: o gravador nem achou o chip. A placa 6, com 17,9 mA, aponta para um componente a mais consumindo, como a placa 1 da aula 44.5. A placa 3, com uma falha de gravação, provavelmente é contato da jiga: se isso subir para 10 % das placas, é hora de trocar os pinos de mola.
+
+**3. O registro.** Uma linha no CSV por placa, inclusive as reprovadas, com o número de série, o firmware, as tentativas e o motivo. Quando um aparelho voltar de campo com defeito, o número da etiqueta leva à linha do registro: dia, estação, lote, consumo medido na fábrica. Se o consumo já estava no limite naquele dia, o defeito nasceu na fábrica; se estava no meio da faixa, nasceu depois.
+
+Numa fábrica de verdade, um lote tem centenas ou milhares de placas, e o acompanhamento do rendimento por dia e por estação mostra problemas cedo: uma queda de 98 % para 90 % numa estação só quase sempre é a jiga gasta daquela estação.
+
+<RealCase title="O recall que coube numa consulta">
+  Um cenário típico: um fornecedor de capacitores avisa uma fabricante de controladores que um lote de componentes
+  tem um defeito que aparece depois de meses. Sem registro, a solução seria trocar todos os
+  aparelhos vendidos naquele ano. Com o registro de produção, que liga cada número de série ao
+  lote de componentes usado naquela semana de montagem, a empresa identifica quais números de série
+  estão em risco e chama só esses clientes. O script que escreve uma linha de CSV por placa
+  se paga muitas vezes nesse dia. É por isso que normas de setores como o automotivo e o
+  médico exigem rastreabilidade.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Contador de número de série em cada computador**: funciona até a segunda estação.
+- **Reaproveitar o número de uma placa reprovada**: dois registros com o mesmo número, um deles falso.
+- **Não conferir o hash** do firmware no começo do turno.
+- **Tentar gravar indefinidamente**: três tentativas e análise; insistir esconde um problema da jiga.
+- **Não registrar as reprovadas**: o registro precisa das falhas para mostrar tendências.
+- **Teste de fábrica longo demais**: cada segundo multiplica pelo tamanho do lote.
+- **Tela complicada para o operador**: verde ou vermelho, e o motivo.
+
+A estação de produção é de baixa tensão quando a placa é alimentada pela jiga. Produtos que ligam na rede elétrica são testados sem a parte de potência conectada, ou em estações com proteção própria e pessoal habilitado, seguindo a NR-10.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Uma placa recebeu o número EC-2701-001206 e depois foi reprovada no teste. O que fazer com esse número?', options: [
+      { text: 'Registrar a reprovação com o número e nunca mais usá-lo', correct: true, feedback: 'Buracos na sequência são normais; repetir um número, nunca.' },
+      { text: 'Dar o mesmo número para a próxima placa', feedback: 'O registro ficaria com duas placas diferentes sob o mesmo número.' },
+      { text: 'Apagar a linha do registro', feedback: 'As reprovações são a informação mais útil do registro.' },
+    ] },
+    { type: 'numerica', prompt: 'Um lote tem 500 placas. 480 chegaram ao teste e 456 passaram. Qual é o rendimento no teste, em %?', answer: 95, tolerance: 0.01, unit: '%', explanation: '456 / 480 = 0,95 = 95 %. As 20 que nem chegaram ao teste são um problema à parte.' },
+    { type: 'numerica', prompt: 'O teste de fábrica leva 40 s por placa e a fábrica produz 900 placas por turno numa estação. Quantas horas a estação fica ocupada só testando?', answer: 10, tolerance: 0.01, unit: 'h', explanation: '900 × 40 = 36.000 s = 10 h. Mais que um turno de 8 h: precisa de uma segunda estação, ou de um teste mais curto.' },
+    { type: 'multipla', prompt: 'Qual é a diferença entre o teste de sistema da aula 44.4 e o teste de fábrica?', options: [
+      { text: 'O de sistema prova que o firmware está certo; o de fábrica prova que cada placa foi bem montada', correct: true, feedback: 'Por isso o de fábrica é curto e mira defeitos de montagem.' },
+      { text: 'Nenhuma; é o mesmo teste', feedback: 'Têm objetivos e tempos muito diferentes.' },
+      { text: 'O de fábrica é mais completo', feedback: 'É mais curto: cada segundo conta numa linha de produção.' },
+    ] },
+    { type: 'vf', prompt: 'O UID gravado de fábrica no microcontrolador dispensa um número de série próprio.', answer: false, explanation: 'O UID é útil para ligar o chip ao registro, mas o número de série é seu, legível, impresso na etiqueta e independente do chip, que pode ser trocado num reparo.' },
+  ]}
+/>
+
+## Resumo
+
+- Na fábrica, um script detecta, grava, verifica, dá o número de série, testa, registra e etiqueta cada placa.
+- A gravação chama as ferramentas dos fabricantes (esptool, STM32CubeProgrammer, pyOCD, picotool) e confere o código de saída e o hash do arquivo.
+- Número de série: único, nunca reaproveitado, vindo de um contador central.
+- O teste de fábrica é curto e mira defeitos de montagem; o operador vê verde ou vermelho.
+- Uma linha de registro por placa, inclusive as reprovadas, transforma um recall geral numa lista de números de série.
+
+Tudo o que o módulo ensinou vai para uma bancada só, na oficina: <LinkAula id="m44-python-para-embarcados/08-oficina-bancada-de-teste" />.

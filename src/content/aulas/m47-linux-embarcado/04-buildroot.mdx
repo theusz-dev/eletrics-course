@@ -1,0 +1,191 @@
+---
+titulo: 'Montar um sistema com Buildroot'
+modulo: m47-linux-embarcado
+ordem: 4
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar o que o Buildroot gera e por que uma imagem sob medida é melhor que uma distribuição pronta em produto
+  - Configurar a arquitetura, a toolchain, o kernel, o bootloader e os pacotes com make menuconfig
+  - Estimar o tamanho da imagem e escolher entre musl, uClibc-ng e glibc, BusyBox e systemd
+  - Guardar a configuração num defconfig e acrescentar arquivos próprios com overlay e external tree
+prerequisitos:
+  - m47-linux-embarcado/03-compilacao-cruzada
+tags: [Buildroot, menuconfig, defconfig, BusyBox, musl, glibc, rootfs overlay, BR2_EXTERNAL, imagem, sdcard.img]
+seguranca: nenhum
+---
+
+import ConfiguradorBuildroot from '../../../lessons/m47/ConfiguradorBuildroot.tsx';
+
+Um Raspberry Pi OS ou um Debian cabem na placa, iniciam e funcionam. Por que as empresas não entregam produtos assim? Porque vêm com centenas de pacotes que ninguém usa, cada um com falhas de segurança a corrigir, ocupam gigabytes, levam 30 segundos para iniciar e mudam a cada atualização da distribuição. Em produto, você quer o contrário: só o que o aparelho precisa, sempre igual, reproduzível a partir de um arquivo de configuração. É isso que o <Term id="buildroot">Buildroot</Term> faz.
+
+## O que o Buildroot gera
+
+O Buildroot é um conjunto de Makefiles e receitas. Você escolhe as opções num menu, roda `make` e ele, sozinho:
+
+1. Baixa e compila uma **toolchain cruzada** (ou usa uma pronta), com a biblioteca C escolhida.
+2. Compila o **bootloader** (U-Boot) e o **kernel** com o device tree da placa.
+3. Baixa, compila e instala cada **pacote** escolhido num sistema de arquivos em construção.
+4. Gera as **imagens**: `Image`, o `.dtb`, o `rootfs.ext4` e, com um script, um `sdcard.img` pronto para gravar.
+
+Tudo fica em `output/images/`. A toolchain e a sysroot ficam em `output/host/`, e é com elas que você compila os seus programas, como na aula <LinkAula id="m47-linux-embarcado/03-compilacao-cruzada" />.
+
+## O primeiro build
+
+Há configurações prontas para centenas de placas em `configs/`. O caminho para começar é esse:
+
+```text
+$ git clone https://gitlab.com/buildroot.org/buildroot.git
+$ cd buildroot
+$ make list-defconfigs          # lista as placas com configuração pronta
+$ make raspberrypi4_64_defconfig
+$ make menuconfig               # ajuste o que quiser
+$ make                          # a primeira vez leva de 20 min a mais de 1 h
+$ ls output/images/
+Image  bcm2711-rpi-4-b.dtb  rootfs.ext4  sdcard.img  u-boot.bin
+```
+
+Use uma máquina Linux (ou WSL2) com uns 20 GB livres. O Buildroot não pede root para compilar, e não deve rodar como root.
+
+## O menu
+
+O `make menuconfig` usa o mesmo sistema de configuração do kernel (Kconfig). Os menus que importam:
+
+- **Target options**: a arquitetura e o processador (`aarch64`, `cortex-a53`).
+- **Toolchain**: gerada pelo Buildroot ou externa, e a **biblioteca C** (musl, uClibc-ng ou glibc).
+- **System configuration**: nome da máquina, senha do root, **sistema de init** (BusyBox, systemd, OpenRC) e o *root filesystem overlay*.
+- **Kernel**: versão, configuração (`defconfig` da placa) e nome do device tree.
+- **Target packages**: os programas. Milhares, organizados por tema.
+- **Filesystem images**: ext4, squashfs, tamanho.
+- **Bootloaders**: U-Boot e a configuração da placa.
+
+Cada opção vira uma variável que começa com `BR2_`. O menu resolve as dependências: se você marcar o Mosquitto com TLS, ele marca o OpenSSL sozinho; se uma opção exige glibc, ela simplesmente não aparece enquanto a toolchain for musl.
+
+## Explore: o tamanho da imagem
+
+<ConfiguradorBuildroot client:visible />
+
+O gateway do módulo precisa de SSH, i2c-tools, libgpiod e Mosquitto, numa SPI NOR de 32 MB, com espaço para **duas** cópias do sistema (a atualização A/B da aula 47.9).
+
+<Steps>
+  <Step title="O mínimo">
+    Desmarque tudo. Quanto ocupam o boot e o sistema de arquivos? Repare que o kernel é a maior parte.
+  </Step>
+  <Step title="O gateway">
+    Marque os quatro pacotes do gateway. Que pacote entrou sozinho, e por quê? Cabe duas vezes?
+  </Step>
+  <Step title="Trocar a biblioteca">
+    Passe para glibc e depois para systemd. O que mudou no tamanho e no A/B? O que o configurador não deixa fazer?
+  </Step>
+  <Step title="Python">
+    Volte para musl e marque o Python 3. O que seria preciso mudar no hardware para ter Python neste produto?
+  </Step>
+</Steps>
+
+Os tamanhos são típicos, para ARM de 64 bits, e variam com a versão e as opções de cada pacote. No Buildroot de verdade, `make graph-size` gera um gráfico com o espaço de cada pacote.
+
+## BusyBox, musl e as escolhas que pesam
+
+O <strong>BusyBox</strong> é um único executável que faz o papel de centenas de comandos (`ls`, `cp`, `sh`, `mount`, `init`, `vi`...), cada um num link simbólico para ele. Em menos de 1 MB você tem um sistema Unix usável. As versões dele são mais simples que as dos computadores: algumas opções de comandos não existem.
+
+As duas escolhas que mais mudam uma imagem:
+
+| Escolha | Pequeno | Completo |
+| --- | --- | --- |
+| Biblioteca C | musl ou uClibc-ng (menos de 1 MB) | glibc (vários MB), compatível com quase tudo |
+| Init | BusyBox init, com scripts em `/etc/init.d` | systemd: dependências, vigilância dos serviços, journal; no Buildroot, pede uma toolchain com glibc |
+
+Não existe a escolha certa para todo produto. Um sensor com flash de 32 MB vai de musl e BusyBox. Um gateway com eMMC de 8 GB, vários serviços e requisitos de log vai bem de glibc e systemd.
+
+## Guardar e versionar a configuração
+
+A configuração inteira fica no `.config`. Para versionar, guarde só o que difere do padrão:
+
+```text
+$ make savedefconfig BR2_DEFCONFIG=../gateway/configs/gateway_defconfig
+```
+
+O arquivo resultante tem poucas dezenas de linhas, como o que o configurador mostra. Com ele e a versão do Buildroot, qualquer pessoa da equipe gera a mesma imagem.
+
+Para colocar os seus arquivos na imagem sem editar o Buildroot:
+
+- **Overlay** (`BR2_ROOTFS_OVERLAY`): uma pasta que é copiada por cima do sistema no fim. É onde ficam `/etc/gateway.toml`, as unidades do systemd e os scripts.
+- **Post-build e post-image** (`BR2_ROOTFS_POST_BUILD_SCRIPT`): scripts que rodam no fim, por exemplo para gerar o `sdcard.img` com as partições.
+- **External tree** (`BR2_EXTERNAL`): uma pasta sua, fora do Buildroot, com `configs/`, `board/` e `package/`, onde você cria pacotes próprios (a sua aplicação) com o mesmo formato dos oficiais.
+
+```text
+gateway/                 # o repositório do produto
+├── buildroot/           # submódulo, numa versão fixa (ex.: 2024.02.x, LTS)
+├── configs/gateway_defconfig
+├── board/gateway/
+│   ├── overlay/etc/gateway.toml
+│   ├── genimage.cfg     # partições do cartão ou da eMMC
+│   └── post-image.sh
+└── package/gateway-app/ # a sua aplicação como pacote
+```
+
+## Exemplo resolvido: cabe na flash?
+
+Um gateway usa SPI NOR de 32 MB (32.768 KB) e precisa de duas partições de sistema. Com musl, BusyBox, Dropbear, i2c-tools, libgpiod e Mosquitto, os tamanhos típicos são:
+
+- Boot: U-Boot 800 KB + kernel 9.200 KB + dtb 40 KB = **10.040 KB**.
+- Sistema: BusyBox 950 + esqueleto 300 + musl 750 + Dropbear 350 + i2c-tools 110 + libgpiod 160 + Mosquitto 650 + OpenSSL 4.600 = **7.870 KB**.
+
+Com A/B: $10.040 + 2 \times 7.870 = 25.780$ KB. Sobram $32.768 - 25.780 = 6.988$ KB, uns 6,8 MB, para configuração e dados.
+
+Com glibc (7.200 KB no lugar de 750), o sistema passa para 14.320 KB, e duas cópias mais o boot dão 38.680 KB: não cabe. Nesse produto, a escolha da biblioteca C decide se existe atualização segura.
+
+<RealCase title="A imagem que ninguém sabia refazer">
+  Uma empresa tinha um produto com Linux feito por um estagiário que instalou pacotes à mão num cartão e depois copiou o
+  cartão para a linha de produção. Três anos depois, uma falha de segurança no servidor SSH exigiu atualização. Ninguém
+  sabia o que havia naquele cartão nem como refazer. A migração para Buildroot, com o defconfig e o overlay no Git, levou
+  dois meses. Depois disso, cada correção virou um commit e um `make`. É por isso que as vagas pedem Buildroot ou Yocto:
+  reprodutibilidade é requisito de produto.
+</RealCase>
+
+## Erros comuns
+
+- **Mudar a toolchain ou a arquitetura e rodar só `make`.** O Buildroot não recompila tudo sozinho quando mudam opções globais. Depois de trocar a biblioteca C ou a arquitetura, faça `make clean all`.
+- **Editar arquivos dentro de `output/target`.** Eles são apagados no próximo build. O lugar certo é o overlay ou um pacote.
+- **Não fixar a versão do Buildroot.** O `master` muda toda semana. Use uma versão LTS (as de fevereiro, como 2024.02, têm um ano de correções) num submódulo.
+- **Deixar a senha do root vazia e o SSH aberto.** Bom para a bancada, inaceitável em produto. O M51 trata disso.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que o Buildroot gera a partir de um defconfig?', options: [
+      { text: 'Toolchain cruzada, bootloader, kernel, device tree e sistema de arquivos com os pacotes', correct: true, feedback: 'Tudo a partir de um arquivo de configuração, de forma reproduzível.' },
+      { text: 'Só o sistema de arquivos; o kernel vem da distribuição', feedback: 'O Buildroot também compila o kernel e o bootloader.' },
+      { text: 'Um instalador que baixa pacotes na placa', feedback: 'Não há gerenciador de pacotes na placa: a imagem vem pronta.' },
+    ] },
+    { type: 'multipla', prompt: 'Você quer que /etc/gateway.toml esteja na imagem. Onde ele deve ficar?', options: [
+      { text: 'Numa pasta de overlay (BR2_ROOTFS_OVERLAY) versionada com o projeto', correct: true, feedback: 'O overlay é copiado por cima do sistema a cada build.' },
+      { text: 'Direto em output/target/etc/', feedback: 'Funciona até o próximo build limpo, e ninguém mais sabe que existe.' },
+      { text: 'Copiado para a placa por scp depois de gravar', feedback: 'Cada placa da produção precisaria do passo manual.' },
+    ] },
+    { type: 'vf', prompt: 'O BusyBox é um único programa que faz o papel de centenas de comandos, ligados a ele por links simbólicos.', answer: true, explanation: 'ls, cp, sh, mount e init podem ser todos o mesmo executável, que olha com que nome foi chamado.' },
+    { type: 'numerica', prompt: 'Boot de 10.040 KB e sistema de arquivos de 9.200 KB, com atualização A/B (duas cópias do sistema). Quantos KB sobram numa flash de 32.768 KB?', answer: 4328, tolerance: 0.001, unit: 'KB', explanation: '10.040 + 2 × 9.200 = 28.440 KB. Sobram 32.768 − 28.440 = 4.328 KB.' },
+    { type: 'multipla', prompt: 'Você trocou a biblioteca C de musl para glibc no menuconfig. O que fazer antes de compilar?', options: [
+      { text: 'make clean e depois make, porque tudo precisa ser recompilado com a nova biblioteca', correct: true, feedback: 'Mudanças globais (arquitetura, toolchain, biblioteca C) exigem um build limpo.' },
+      { text: 'Só make: o Buildroot recompila o que mudou', feedback: 'O Buildroot não rastreia esse tipo de mudança; o resultado mistura binários das duas bibliotecas.' },
+      { text: 'Apagar só o pacote busybox', feedback: 'Todos os programas dependem da biblioteca C.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada peça do projeto à sua função.', pairs: [
+      ['defconfig', 'A configuração versionada, só com o que difere do padrão'],
+      ['overlay', 'Arquivos copiados por cima do sistema no fim do build'],
+      ['BR2_EXTERNAL', 'Pasta própria com pacotes e placas fora do Buildroot'],
+      ['post-image.sh', 'Script que monta a imagem final com as partições'],
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O Buildroot gera, a partir de um defconfig, toolchain, U-Boot, kernel, device tree e sistema de arquivos com só o que o produto precisa.
+- `make menuconfig` escolhe arquitetura, biblioteca C, init, kernel e pacotes; as dependências são resolvidas no menu.
+- musl e BusyBox fazem imagens de poucos MB; glibc e systemd trazem mais recursos e mais tamanho.
+- Versione o defconfig, o overlay e os pacotes próprios (BR2_EXTERNAL), com a versão do Buildroot fixa.
+- Confira se a imagem cabe duas vezes na memória, para a atualização A/B.
+
+O Buildroot é simples e direto. Quando a empresa tem várias placas, vários produtos e um BSP do fabricante, aparece o outro grande sistema de build: <LinkAula id="m47-linux-embarcado/05-yocto" />.

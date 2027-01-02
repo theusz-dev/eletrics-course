@@ -1,0 +1,243 @@
+---
+titulo: Modbus mestre e Modbus TCP
+modulo: m50-redes-industriais-no-firmware
+ordem: 4
+nivel: I
+duracaoMin: 70
+objetivos:
+  - Escrever o mestre Modbus RTU como máquina de estados, com tempo limite, repetições e validação da resposta
+  - Calcular o tempo de um ciclo de varredura e o efeito de um aparelho que não responde
+  - Tratar aparelhos sem comunicação sem travar a linha para os outros
+  - Montar e ler quadros Modbus TCP, com o cabeçalho MBAP
+  - Projetar um gateway RTU para TCP, escolhendo entre repassar e responder de uma tabela
+prerequisitos:
+  - m50-redes-industriais-no-firmware/03-modbus-rtu-escravo
+tags: [Modbus, Modbus mestre, Modbus TCP, MBAP, gateway, varredura, tempo limite, timeout, repetição, exceção 0B, lwIP, porta 502]
+seguranca: nenhum
+---
+
+import GatewayModbus from '../../../lessons/m50/GatewayModbus.tsx';
+
+Um gateway lia quatro aparelhos numa linha RS-485 e mostrava tudo num supervisório pela rede Ethernet. Funcionou por meses, até que o inversor da bomba foi desligado para manutenção. Os valores dos outros três aparelhos, que continuavam ligados, passaram a atualizar a cada segundo e meio, e o supervisório começou a acusar "falha de comunicação" em todos. O problema não estava em nenhum dos aparelhos: estava no firmware do mestre, que tratava um aparelho desligado do mesmo jeito que tratava um ligado. Nesta aula você escreve o lado que pergunta.
+
+## O mestre é uma máquina de estados
+
+O mestre Modbus RTU faz sempre a mesma coisa: escolhe o próximo pedido, envia, espera a resposta ou o tempo limite, e decide o que fazer. Isso é uma <Term id="maquina-de-estados">máquina de estados</Term> (aula 37.9), e **não** um laço que trava esperando:
+
+```c
+typedef enum { OCIOSO, ENVIANDO, ESPERANDO, PAUSA } mestre_estado_t;
+
+void mestre_passo(void) {                      /* chamada no laço ou numa tarefa */
+    switch (estado) {
+    case OCIOSO:
+        item = proximo_da_lista();             /* pula quem está sem comunicação */
+        montar_pedido(item, tx, &n_tx);
+        rx_limpar();                           /* descarta restos de respostas atrasadas */
+        rs485_enviar_async(tx, n_tx);
+        estado = ENVIANDO;
+        break;
+    case ENVIANDO:
+        if (rs485_envio_terminou()) {          /* DE já desligado, pelo TC */
+            prazo = agora_ms() + item->timeout_ms;
+            estado = ESPERANDO;
+        }
+        break;
+    case ESPERANDO:
+        if (quadro_pronto) {                   /* o mesmo t3,5 do escravo */
+            tratar_resposta(item, rx, n_rx);   /* confere tudo antes de usar */
+            estado = PAUSA;
+        } else if ((int32_t)(agora_ms() - prazo) >= 0) {
+            registrar_falha(item);             /* repete ou marca sem comunicação */
+            estado = PAUSA;
+        }
+        break;
+    case PAUSA:
+        if (silencio_t35_passou()) {           /* a linha precisa de t3,5 entre quadros */
+            estado = OCIOSO;
+        }
+        break;
+    }
+}
+```
+
+Repare na comparação do prazo: `(int32_t)(agora_ms() - prazo) >= 0` continua certa quando o contador de milissegundos dá a volta, a mesma conta sem sinal da aula 37.2.
+
+### Conferir a resposta antes de acreditar
+
+O escravo confere o pedido; o mestre confere a resposta. Antes de usar qualquer valor:
+
+1. **CRC** confere.
+2. **Endereço** é o do aparelho perguntado.
+3. **Função** é a pedida, ou a mesma com o bit 7 ligado (exceção).
+4. **Contagem de bytes** é a esperada: 2 × a quantidade de registradores.
+5. **Tamanho total** bate com a contagem.
+
+Uma resposta que falha em qualquer item é tratada como falha, não como dado. Um valor errado que entra no CLP é muito pior que uma leitura que faltou.
+
+## O orçamento de um ciclo
+
+Uma transação boa leva o pedido, a espera pelo escravo, a resposta e a pausa de t3,5:
+
+$$
+t_{trans} = t_{pedido} + t_{escravo} + t_{resposta} + t_{3,5}
+$$
+
+Um aparelho que **não responde** leva, a cada tentativa, o pedido, o tempo limite inteiro e a pausa:
+
+$$
+t_{falha} = (1 + n_{rep}) \cdot (t_{pedido} + t_{limite} + t_{3,5})
+$$
+
+- $n_{rep}$ é o número de repetições depois da primeira falha.
+- $t_{limite}$ é o tempo limite configurado.
+
+O tempo limite precisa ser maior que o pior tempo de resposta do escravo mais lento, somado ao tempo da resposta na linha. Pequeno demais, e um escravo lento vira "sem resposta". Grande demais, e um escravo desligado custa caro em todo ciclo.
+
+### Exemplo resolvido: um aparelho desligado
+
+**Dados.** Quatro aparelhos a 19.200 bit/s: transmissor (2 registradores), medidor de energia (10), inversor (4) e remota (1). Cada escravo bom leva 3 ms para começar a responder. Tempo limite de 200 ms e 2 repetições.
+
+1. **Tempos da linha.** Um caractere leva 0,573 ms; o pedido (8 bytes), 4,58 ms; t3,5, 2,0 ms.
+2. **Transações boas.** A resposta com $N$ registradores tem $5 + 2N$ bytes. Transmissor: $4{,}58 + 3 + 9 \times 0{,}573 + 2{,}0 = 14{,}7$ ms. Medidor: 23,9 ms. Inversor: 17,0 ms. Remota: 13,6 ms.
+3. **Ciclo normal:** $14{,}7 + 23{,}9 + 17{,}0 + 13{,}6 = 69{,}3$ ms. Cada valor é atualizado 14 vezes por segundo.
+4. **Inversor desligado:** $3 \times (4{,}58 + 200 + 2{,}0) = 619{,}8$ ms no lugar dos 17,0 ms.
+5. **Ciclo com o inversor desligado:** $69{,}3 - 17{,}0 + 619{,}8 \approx 672$ ms. Os três aparelhos que funcionam passam a ser lidos **10 vezes mais devagar** por causa do que não funciona.
+
+Se o supervisório considera "velho" um dado com mais de 500 ms, todos os aparelhos caem junto. Foi o que aconteceu na história do gancho.
+
+### A saída: marcar sem comunicação e tentar de vez em quando
+
+Depois de algumas falhas seguidas (3, no simulador), o mestre marca o aparelho como **sem comunicação** e para de perguntar a ele em todo ciclo. Tenta de novo só a cada tanto (a cada 10 ciclos, no simulador), com uma tentativa só. Os outros voltam ao ritmo normal, e o aparelho que voltar a ser ligado é encontrado na próxima revisita.
+
+E o mestre **avisa**: um registrador ou um bit por aparelho com o estado da comunicação, um contador de falhas, a idade do último dado bom. Esconder a falha atrás do último valor lido é o pior que um gateway pode fazer.
+
+## Modbus TCP
+
+No Modbus TCP, as mesmas funções e os mesmos registradores viajam por Ethernet, dentro de uma conexão TCP, normalmente na **porta 502**. O CRC sai (o TCP já confere os dados), o endereço do escravo sai da frente do quadro, e entra o cabeçalho **MBAP**, de 7 bytes:
+
+| Campo | Bytes | O que é |
+| --- | --- | --- |
+| Identificador da transação | 2 | Número que o cliente escolhe; a resposta repete |
+| Identificador do protocolo | 2 | Sempre `00 00` |
+| Comprimento | 2 | Quantos bytes vêm depois deste campo |
+| Identificador da unidade | 1 | O endereço do escravo atrás de um gateway (ou `FF`) |
+
+Depois do MBAP vem a parte comum a todo Modbus, a PDU: função e dados. Ler 2 registradores de retenção, a partir do 0, da unidade 3:
+
+```text
+00 01   00 00   00 06   03   03 00 00 00 02
+trans.  prot.   compr.  un.  função e dados (PDU)
+```
+
+O comprimento é 6: o identificador da unidade (1) mais a PDU (5). A resposta repete a transação, o protocolo e a unidade, com o comprimento novo: `00 01 00 00 00 07 03 03 04 …` e os 4 bytes dos valores.
+
+### O que muda no firmware
+
+- **Pilha TCP/IP.** No microcontrolador, normalmente a lwIP, com sockets ou com a interface própria dela. O seu código recebe bytes de uma conexão e devolve bytes.
+- **O TCP é um fluxo, não mensagens.** Uma leitura do socket pode trazer meio quadro ou dois quadros. Use o campo de comprimento do MBAP para montar cada quadro, do mesmo jeito que o RTU usa o silêncio.
+- **Várias conexões.** Um SCADA, uma IHM e o notebook do técnico podem se conectar ao mesmo tempo. Limite o número (memória é finita, aula 37.5), feche conexões paradas há muito tempo e nunca deixe uma conexão travar as outras.
+- **Identificador de transação.** Um cliente pode mandar vários pedidos sem esperar as respostas. Responda cada um com o identificador dele.
+- **Segurança.** O Modbus TCP não tem senha nem criptografia: quem alcança a porta 502 lê e escreve tudo. Ele fica numa rede industrial separada, nunca exposto à internet. O M51 trata de como proteger um aparelho conectado.
+
+## O gateway RTU para TCP
+
+Um <Term id="gateway-de-protocolo">gateway de protocolo</Term> é servidor Modbus TCP de um lado e mestre Modbus RTU do outro. O identificador da unidade diz para qual escravo da linha vai cada pedido. Há dois jeitos de fazer:
+
+- **Repassar.** Cada pedido TCP vira, na hora, um pedido na linha RS-485, e a resposta volta pelo TCP. Simples e sempre atual, mas o cliente TCP espera o tempo da linha, e dois clientes perguntando ao mesmo tempo entram numa fila.
+- **Responder de uma tabela.** O gateway varre os escravos sozinho, num ciclo, e guarda os valores. Cada pedido TCP é respondido na hora, da tabela. Rápido e previsível para o cliente, mas o dado tem uma idade, que o gateway deve expor.
+
+Em qualquer dos dois, quando o escravo não pode ser alcançado, o gateway responde com uma das duas exceções feitas para isso:
+
+| Código | Nome | Quando |
+| --- | --- | --- |
+| `0A` | Caminho indisponível | Nenhum escravo configurado para aquele identificador de unidade |
+| `0B` | O aparelho não respondeu | O escravo existe, mas não respondeu (ou está marcado sem comunicação) |
+
+Um gateway que responde `0B` **na hora** para um escravo marcado sem comunicação, em vez de fazer o cliente esperar todas as repetições, é um gateway bem feito.
+
+## Explore: o gateway e os aparelhos que não respondem
+
+<GatewayModbus client:visible />
+
+<Steps>
+  <Step title="Confira o exemplo resolvido">
+    O simulador começa com o inversor desligado, 200 ms de tempo limite e 2 repetições. Qual é o ciclo médio? Agora ponha o inversor como normal e compare com os 69 ms da conta.
+  </Step>
+  <Step title="Marque sem comunicação">
+    Desligue o inversor de novo e ligue a opção de marcar sem comunicação. O que acontece com o ciclo médio e com o pior ciclo?
+  </Step>
+  <Step title="Pergunte pelo TCP">
+    Com o inversor desligado, pergunte pela unidade 3 repassando para a linha, e depois respondendo da tabela. Quanto o supervisório esperou em cada caso? E a unidade 9?
+  </Step>
+  <Step title="Deixe um aparelho lento">
+    Volte o inversor para normal e deixe o medidor de energia lento, com tempo limite de 200 ms. Depois baixe o tempo limite para 50 ms. O que aparece na linha do tempo?
+  </Step>
+</Steps>
+
+**O que você deve ter visto.** Com o inversor desligado, o ciclo vai de 69 ms para 672 ms, como na conta. Marcando sem comunicação, o ciclo médio cai para uns 114 ms: quase todos os ciclos voltam ao normal e, a cada 10, um fica longo por causa da revisita. Repassando, o supervisório espera mais de 600 ms para receber a exceção `0B`; da tabela, recebe a mesma exceção em meio milissegundo. A unidade 9 não existe e volta `0A` na hora. Com o medidor lento e 200 ms, tudo funciona, só que o ciclo cresce; com 50 ms, a resposta do medidor chega depois do tempo limite, **em cima** da repetição seguinte, e o mestre vê colisões: o tempo limite curto demais criou uma falha que não existia.
+
+<Callout type="atencao" title="Limpe a recepção antes de perguntar">
+  Uma resposta que chega depois do tempo limite continua chegando. Se o mestre não descartar esses
+  bytes antes do próximo pedido, pode casar a resposta atrasada de um aparelho com a pergunta feita
+  a outro. A linha `rx_limpar()` da máquina de estados e a conferência do endereço na resposta
+  existem por isso.
+</Callout>
+
+<RealCase title="O gateway que escondia a falha">
+  Numa indústria de alimentos, um gateway barato respondia o supervisório de uma tabela e, quando um
+  escravo parava de responder, simplesmente continuava devolvendo o último valor lido. Um transmissor
+  de temperatura de uma câmara fria queimou numa sexta-feira; a tela mostrou 2,1 °C, estável, o fim
+  de semana inteiro, enquanto a câmara esquentava. A troca por um gateway que respondia `0B` para
+  escravos sem comunicação, e que publicava a idade de cada dado, transformou a mesma falha num alarme
+  em poucos segundos.
+</RealCase>
+
+## Erros comuns
+
+- **Mestre que trava esperando resposta** num laço, em vez de uma máquina de estados com prazo.
+- **Tempo limite menor que o pior tempo de resposta** do escravo mais lento: cria falhas e colisões.
+- **Repetir para sempre o aparelho desligado**, atrasando todos os outros.
+- **Usar a resposta sem conferir** endereço, função e contagem de bytes.
+- **Esquecer o t3,5 entre um quadro e o próximo** no mestre.
+- **Tratar o TCP como mensagens**: montar o quadro pelo comprimento do MBAP, não por leitura do socket.
+- **Esconder a falha** atrás do último valor lido.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'A 19.200 bit/s, um aparelho desligado, com tempo limite de 100 ms e 1 repetição, custa quanto tempo por ciclo? Use 4,58 ms para o pedido e 2,0 ms para t3,5.', answer: 213.2, tolerance: 0.01, unit: 'ms', explanation: '2 × (4,58 + 100 + 2,0) = 213,16 ms.' },
+    { type: 'multipla', prompt: 'Qual é o campo de comprimento do MBAP para um pedido de leitura com a função 03 (PDU de 5 bytes)?', options: [
+      { text: '6: identificador da unidade mais a PDU', correct: true, feedback: 'O comprimento conta o que vem depois dele.' },
+      { text: '5: só a PDU', feedback: 'Falta o identificador da unidade.' },
+      { text: '12: o quadro inteiro', feedback: 'Os 6 primeiros bytes do MBAP não entram.' },
+    ] },
+    { type: 'multipla', prompt: 'O supervisório pergunta ao gateway pela unidade 7, e não há nenhum escravo 7 configurado. Qual exceção é a certa?', options: [
+      { text: '0A, caminho indisponível', correct: true, feedback: 'Não há para onde repassar o pedido.' },
+      { text: '0B, o aparelho não respondeu', feedback: '0B é para um escravo que existe e não respondeu.' },
+      { text: '02, endereço de registrador inválido', feedback: 'O problema é a unidade, não o registrador.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que o Modbus TCP não tem CRC?', options: [
+      { text: 'Porque o TCP e a Ethernet já conferem os dados', correct: true, feedback: 'Os quadros Ethernet têm a própria verificação, e o TCP retransmite o que se perde.' },
+      { text: 'Porque a Ethernet nunca erra', feedback: 'Erra, mas detecta e retransmite por conta própria.' },
+      { text: 'Porque o CRC vai no identificador de transação', feedback: 'O identificador só casa pedido e resposta.' },
+    ] },
+    { type: 'multipla', prompt: 'Um escravo leva até 80 ms para responder. O que acontece com tempo limite de 50 ms?', options: [
+      { text: 'O mestre desiste antes, repete, e a resposta atrasada colide com a repetição', correct: true, feedback: 'O tempo limite precisa cobrir o pior tempo de resposta mais a resposta na linha.' },
+      { text: 'O escravo percebe e responde mais rápido', feedback: 'O escravo não sabe do tempo limite do mestre.' },
+      { text: 'Nada, porque o mestre espera o t3,5', feedback: 't3,5 só delimita o quadro.' },
+    ] },
+    { type: 'vf', prompt: 'Num gateway que responde de uma tabela, devolver o último valor lido de um escravo que parou de responder é a forma mais segura de manter o supervisório funcionando.', answer: false, explanation: 'Esconde a falha. O certo é responder 0B (ou marcar a qualidade do dado) para quem está sem comunicação.' },
+  ]}
+/>
+
+## Resumo
+
+- O mestre é uma **máquina de estados** com prazo, nunca um laço que trava.
+- **Confira a resposta** (CRC, endereço, função, contagem) antes de usar qualquer valor, e limpe a recepção antes de perguntar.
+- Ciclo = soma das transações; um aparelho que não responde custa $(1 + n_{rep})$ tempos limite por ciclo. **Marque sem comunicação** e revisite de vez em quando.
+- O tempo limite cobre o pior tempo de resposta do escravo mais lento, e não muito mais.
+- **Modbus TCP**: MBAP de 7 bytes, porta 502, sem CRC, quadros montados pelo comprimento, várias conexões, rede separada.
+- O **gateway** repassa ou responde de uma tabela; para quem não responde, exceção `0B`, e para quem não existe, `0A`.
+
+O Modbus é pergunta e resposta. As próximas redes trocam dados de outro jeito: <LinkAula id="m50-redes-industriais-no-firmware/05-canopen-e-j1939" />.

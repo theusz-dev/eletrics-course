@@ -1,0 +1,155 @@
+---
+titulo: Tempo real de verdade
+modulo: m42-rtos
+ordem: 3
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Diferenciar prazo rígido de flexível e explicar por que tempo real é sobre o pior caso
+  - Calcular a utilização de um conjunto de tarefas periódicas e compará-la com o limite da taxa monotônica
+  - Atribuir prioridades pela taxa monotônica e prever quando prazos serão perdidos
+  - Medir o tempo de pior caso e o jitter de uma tarefa na placa
+prerequisitos:
+  - m42-rtos/02-tarefas-e-escalonador
+tags: [tempo real, prazo, jitter, pior caso, utilização, taxa monotônica, WCET, vTaskDelayUntil]
+seguranca: nenhum
+---
+
+import PrazosEUtilizacao from '../../../lessons/m42/PrazosEUtilizacao.tsx';
+
+"Tempo real" não quer dizer "rápido". Quer dizer **previsível**: o sistema garante que cada atividade termina dentro do seu **<Term id="prazo">prazo</Term>**, sempre, inclusive no pior caso. Um sistema que responde em 1 µs 99,9 % das vezes e em 200 ms no resto não é de tempo real. Um que responde sempre em até 5 ms, é.
+
+## Rígido e flexível
+
+- **Prazo rígido** (*hard*): perder é falha. O controle de corrente de um inversor, o disparo de um airbag, o fechamento de uma válvula.
+- **Prazo flexível** (*soft*): perder piora a qualidade, mas o sistema continua servindo. Um quadro de vídeo atrasado, um ponto a menos no gráfico.
+
+Quase todo produto tem os dois. O trabalho da arquitetura é garantir os rígidos e acomodar os flexíveis no tempo que sobra.
+
+## Tarefas periódicas
+
+A maior parte do trabalho de tempo real é **periódico**: ler o sensor a cada 10 ms, rodar o controle a cada 1 ms. Cada tarefa periódica tem:
+
+- **T**, o período.
+- **C**, o tempo de CPU no **pior caso** (WCET, *worst-case execution time*).
+- **D**, o prazo. Quase sempre, D = T: terminar antes da próxima ativação.
+
+No FreeRTOS, a forma certa de escrever uma tarefa periódica é com `vTaskDelayUntil`, que acorda em instantes fixos, não "T depois de terminar":
+
+```c
+void tarefa_controle(void *arg) {
+    TickType_t proxima = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&proxima, pdMS_TO_TICKS(5));   /* acorda em 5, 10, 15... */
+        controle_passo();
+    }
+}
+```
+
+Com `vTaskDelay(5)`, o período real seria 5 ms **mais** o tempo do `controle_passo`, e escorregaria a cada volta.
+
+## Utilização
+
+A **utilização** de uma tarefa é C ÷ T: a fração da CPU que ela usa. A utilização total é a soma:
+
+**U = C₁/T₁ + C₂/T₂ + … + Cₙ/Tₙ**
+
+Com U acima de 100 %, nenhum escalonador dá conta. Abaixo de 100 %, **depende de como as prioridades foram dadas**.
+
+## A taxa monotônica
+
+Existe uma regra simples e comprovada para dar prioridades a tarefas periódicas: a **<Term id="taxa-monotonica">taxa monotônica</Term>** (*rate monotonic*). **Quanto menor o período, maior a prioridade.** É o que você intuiu na aula anterior, com nome e teorema.
+
+O teorema, de 1973, diz que, com a taxa monotônica, n tarefas **sempre** cumprem seus prazos se:
+
+**U ≤ n × (2^(1/n) − 1)**
+
+| Tarefas | Limite |
+| --- | --- |
+| 1 | 100 % |
+| 2 | 82,8 % |
+| 3 | 78,0 % |
+| 4 | 75,7 % |
+| muitas | 69,3 % |
+
+Acima do limite, os prazos **podem** ser cumpridos ou não; é preciso analisar caso a caso (ou simular, como o widget faz). Um caso especial importante: se os períodos são **harmônicos** (cada um divide o seguinte, como 5, 10 e 20 ms), a taxa monotônica funciona até 100 %.
+
+## Explore: prazos perdidos
+
+<PrazosEUtilizacao client:visible />
+
+<Steps>
+  <Step title="O padrão">Motor a cada 5 ms (1 ms), sensor a cada 10 (3 ms), rede a cada 20 (5 ms). U = 75 %, abaixo dos 78 %. Nenhum prazo perdido.</Step>
+  <Step title="Inverta as prioridades">Desligue a taxa monotônica: a rede fica no topo. Com a mesma utilização, o motor perde prazos. A utilização sozinha não garante nada.</Step>
+  <Step title="Períodos harmônicos">Volte a taxa monotônica e suba a rede para 9 ms. U = 95 %, acima do limite, e mesmo assim nenhum prazo é perdido: 5, 10 e 20 são harmônicos.</Step>
+  <Step title="Quebre a harmonia">Mude o sensor para 8 ms e a rede para 25 ms, e vá subindo o tempo da rede. Os períodos não são mais harmônicos, e a utilização passa do limite de 78 % já com 6 ms. Mesmo assim, nenhum prazo cai até a rede chegar a 11 ms, quando a utilização passa de 100 %. O limite do teorema é uma garantia: abaixo dele, sempre funciona; acima, pode funcionar ou não, e só a análise ou a simulação dizem.</Step>
+</Steps>
+
+## O pior caso, medido
+
+O C de cada tarefa é o tempo do **pior caso**, não da média. Medir na placa:
+
+- **Pino de depuração**: sobe no começo da tarefa, desce no fim; o analisador lógico (aula <LinkAula id="m40-protocolos-e-drivers/07-analisador-logico" />) mostra a largura máxima em milhares de ativações.
+- **Contador de ciclos do núcleo** (o DWT, no Cortex-M3 e acima): lê o contador no começo e no fim, guarda o maior.
+- **Rastreadores de RTOS**: ferramentas que registram cada troca de tarefa e desenham a linha do tempo, com estatísticas de cada tarefa.
+
+E provoque o pior caso: a entrada que faz o laço dar mais voltas, a interrupção chegando no pior momento, o cache frio, a flash com estados de espera. Some uma margem, de 20 % a 50 %, porque o pior caso medido raramente é o pior caso real.
+
+## Jitter
+
+Mesmo cumprindo o prazo, uma tarefa pode rodar em instantes ligeiramente diferentes a cada ativação, porque tarefas de prioridade maior ou interrupções às vezes chegam antes. Essa variação é o **<Term id="jitter">jitter</Term>**. Para um controle de motor ou um filtro digital, jitter é ruído: o controle foi projetado para amostras a cada 1 ms exatos. Duas formas de reduzir:
+
+- Dar à tarefa a **prioridade mais alta**, acima de todo o resto.
+- **Amostrar no hardware**: o timer dispara o ADC (módulo 38), e a tarefa só processa. O instante da amostra fica exato, e o jitter da tarefa deixa de importar.
+
+<DeepDive title="Análise de tempo de resposta">
+  Acima do limite da taxa monotônica, existe um teste exato: o tempo de resposta de pior caso Rᵢ de
+  cada tarefa é a solução de Rᵢ = Cᵢ + Σ ⌈Rᵢ / Tⱼ⌉ × Cⱼ, somando sobre as tarefas de prioridade
+  maior. Resolve-se por iteração, começando de Rᵢ = Cᵢ. Se Rᵢ ≤ Dᵢ para todas, o conjunto é
+  escalonável. É o que ferramentas de análise de sistemas críticos fazem, e o módulo 53 volta ao
+  assunto.
+</DeepDive>
+
+<RealCase title="O freio que chiava">
+  Numa bancada de testes de freios, o controle de pressão, a cada 2 ms, tinha a mesma prioridade da
+  tarefa que mandava dados para o computador. Na maior parte do tempo, nenhum problema. Quando o
+  computador pedia um lote grande de dados, a tarefa de comunicação segurava a CPU por alguns
+  milissegundos, o controle atrasava, e a pressão oscilava com um chiado audível. Subir o controle
+  para o topo, pela taxa monotônica, resolveu sem mudar uma linha do controle.
+</RealCase>
+
+## Erros comuns
+
+- **Confundir rápido com tempo real.** O que importa é o pior caso.
+- **Medir a média e chamar de C.** Meça o pior caso e some margem.
+- **vTaskDelay para tarefas periódicas.** O período escorrega; use vTaskDelayUntil.
+- **Prioridade por importância "de negócio".** Use o prazo: período menor, prioridade maior.
+- **Esquecer as interrupções na conta.** Elas roubam tempo de todas as tarefas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Tarefas com (C, T) de (1 ms, 4 ms), (2 ms, 10 ms) e (4 ms, 20 ms). Qual a utilização total, em %?', answer: 65, tolerance: 0, unit: '%', explanation: '25 % + 20 % + 20 % = 65 %.' },
+    { type: 'multipla', prompt: 'Pela taxa monotônica, qual destas tarefas recebe a maior prioridade?', options: [
+      { text: 'A de período 4 ms', correct: true, feedback: 'Período menor, prioridade maior.' },
+      { text: 'A de período 20 ms, porque trabalha mais', feedback: 'A regra olha o período, não o tempo de CPU.' },
+      { text: 'A mais importante para o cliente', feedback: 'Importância não entra na conta; prazo entra.' },
+    ] },
+    { type: 'vf', prompt: 'Com utilização de 90 % e períodos 5, 10 e 20 ms, a taxa monotônica cumpre todos os prazos.', answer: true, explanation: 'Períodos harmônicos: a taxa monotônica funciona até 100 %.' },
+    { type: 'numerica', prompt: 'Qual o limite de utilização garantido pela taxa monotônica para 2 tarefas, em %, com uma casa?', answer: 82.8, tolerance: 0.005, unit: '%', explanation: '2 × (√2 − 1) = 0,828.' },
+    { type: 'multipla', prompt: 'Por que usar vTaskDelayUntil em vez de vTaskDelay numa tarefa periódica?', options: [
+      { text: 'Porque ele acorda em instantes fixos, sem somar o tempo de execução ao período', correct: true, feedback: 'Com vTaskDelay, o período escorrega a cada volta.' },
+      { text: 'Porque ele consome menos CPU', feedback: 'Os dois bloqueiam da mesma forma.' },
+      { text: 'Porque vTaskDelay não funciona em tarefas periódicas', feedback: 'Funciona, mas o período fica errado.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Tempo real é garantir o prazo no pior caso, não ser rápido.
+- Tarefas periódicas: período T, pior caso C, prazo D. Use vTaskDelayUntil.
+- Utilização U = Σ C/T. Com a taxa monotônica, U ≤ n(2^(1/n) − 1) garante os prazos; com períodos harmônicos, até 100 %.
+- Prioridade pelo período, não pela importância.
+- Meça o pior caso na placa, com margem. Reduza o jitter com prioridade alta ou amostrando no hardware.

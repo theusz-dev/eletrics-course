@@ -1,0 +1,270 @@
+/* Module 50: industrial networks in firmware. Built on m00/widget.css and embarcados.css. */
+
+.m50__tela {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 0.5rem;
+  background: #0b0d0e;
+  font-family: var(--font-sans);
+}
+
+.m50__tela text {
+  fill: #9aa5ad;
+  font-size: 11px;
+}
+
+.m50__tela .m50__grade {
+  stroke: #2a3034;
+  stroke-width: 1;
+}
+
+.m50__tela .m50__limiar {
+  stroke: #6b7780;
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.m50__tela .m50__curva {
+  fill: none;
+  stroke: #48d17a;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+
+.m50__tela .m50__amostra {
+  stroke: #ffb84a;
+  stroke-width: 1.5;
+}
+
+.m50__tela .m50__amostra-ponto {
+  fill: #ffb84a;
+}
+
+.m50__tela .m50__amostra-ponto--erro {
+  fill: #ff6b5e;
+}
+
+/* --- Automation pyramid --- */
+
+.m50__piramide {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+}
+
+.m50__nivel {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+.m50__nivel small {
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+}
+
+.m50__nivel--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+/* --- Histogram --- */
+
+.m50__hist {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  align-items: end;
+  gap: 0.2rem;
+  height: 8rem;
+  padding: 0.5rem 0.25rem 0;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.m50__hist > span {
+  min-height: 1px;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: #4f86e8;
+}
+
+.m50__hist > span.m50__hist--tarde {
+  background: #d9483b;
+}
+
+.m50__hist-eixo {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 0.2rem;
+  color: var(--fg-muted);
+  font-size: 0.6875rem;
+  text-align: center;
+}
+
+/* --- Lists of steps and byte rows --- */
+
+.m50__etapas {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.m50__etapas li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+}
+
+.m50__etapas li::before {
+  flex: none;
+  width: 1.1rem;
+  font-weight: 700;
+  content: '✓';
+  color: var(--success);
+}
+
+.m50__etapas li.m50__etapa--falha::before {
+  content: '✗';
+  color: var(--danger);
+}
+
+.m50__bytes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.m50__byte {
+  display: grid;
+  min-width: 2.4rem;
+  padding: 0.2rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--surface);
+  text-align: center;
+}
+
+.m50__byte strong {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+.m50__byte small {
+  color: var(--fg-muted);
+  font-size: 0.625rem;
+}
+
+.m50__byte--crc {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+
+.m50__byte--mudou {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.m50__pausa {
+  align-self: center;
+  color: var(--danger);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* --- Timeline of the polling cycle --- */
+
+.m50__linha {
+  display: flex;
+  height: 1.75rem;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+  background: var(--surface);
+}
+
+.m50__linha > span {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  overflow: hidden;
+  border-right: 1px solid var(--bg);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.m50__t-ok {
+  background: #2f8a5f;
+}
+
+.m50__t-timeout {
+  background: #c2413a;
+}
+
+.m50__t-colisao {
+  background: #9a4fc0;
+}
+
+.m50__t-pulado {
+  background: #6b7780;
+}
+
+/* --- Nodes in a row (EtherCAT, CANopen) --- */
+
+.m50__nos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: stretch;
+}
+
+.m50__no {
+  display: grid;
+  min-width: 4.5rem;
+  flex: 1 1 4.5rem;
+  gap: 0.1rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.m50__no strong {
+  font-size: 0.8125rem;
+}
+
+.m50__no--feito {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
+.m50__no--aqui {
+  outline: 2px solid var(--copper);
+  outline-offset: 1px;
+}
+
+.m50__no--morto {
+  border-style: dashed;
+  opacity: 0.55;
+}
+
+.m50__estado {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}

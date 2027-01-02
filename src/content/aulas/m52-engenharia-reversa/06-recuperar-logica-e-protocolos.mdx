@@ -1,0 +1,203 @@
+---
+titulo: Recuperar a lógica e os protocolos
+modulo: m52-engenharia-reversa
+ordem: 6
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Partir das strings e das referências cruzadas para achar as funções que importam
+  - Reconhecer uma tabela de comandos e aplicar uma struct a ela no Ghidra
+  - Reconstruir uma struct a partir dos deslocamentos que o código acessa
+  - Reconhecer uma máquina de estados no código descompilado
+  - Escrever e testar a especificação de um protocolo serial sem o código-fonte
+prerequisitos:
+  - m52-engenharia-reversa/05-ghidra
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [Ghidra, protocolo, tabela de comandos, ponteiro para função, struct, referências cruzadas, máquina de estados, switch, especificação, interoperabilidade]
+seguranca: nenhum
+---
+
+import ProtocoloSemCodigo from '../../../lessons/m52/ProtocoloSemCodigo.tsx';
+
+O cliente não quer saber em que endereço fica a `uart1_init`. Ele quer um documento que diga: "para ligar a saída 2, mande `LIGA 2`; a placa responde `OK`". É isso que permite o sistema novo conversar com as placas antigas. Nesta aula você vai reconstruir o protocolo serial da placa do módulo só com o binário e o terminal. Há um detalhe: a placa roda o mesmo parser que você escreveu na oficina da aula 37.11, compilado sem símbolos e sem o comando `AJUDA`. Você vai ver o seu próprio código pelo lado de quem não tem o fonte.
+
+## Começar pelas pontas
+
+Na aula anterior, você achou a `uart1_init`. Agora, três pontas levam ao protocolo:
+
+1. **As strings.** Mensagens de erro são ótimas: "ERRO canal invalido" diz que existe um canal, que ele tem limite e que alguma função confere. As referências cruzadas da string levam direto a essa função.
+2. **O vetor da USART1.** A função da interrupção lê o registrador de dados (USART1 + `0x04`) e entrega cada byte a alguém. Esse alguém monta a linha: é o `parser_receber_byte` da oficina.
+3. **O registrador de saída.** A função que escreve no ODR do GPIO (ou no registrador do PWM) é a que executa um comando. Subindo pelas chamadas, você chega ao despacho.
+
+### Uma tabela de ponteiros
+
+No meio das strings, o Ghidra mostra uma região de palavras de 32 bits que parece sem sentido:
+
+```
+080004c0  08001a00 00000001 08000369
+080004cc  08001a08 00000001 08000391
+080004d8  08001a10 00000002 080003b9
+080004e4  08001a14 00000000 08000411
+```
+
+Olhe o padrão: a cada 12 bytes, um endereço que cai na área das strings, um número pequeno, e um endereço ímpar na área do código (uma função Thumb). É uma tabela de despacho, a mesma da aula 37.9: `{ nome, argumentos, função }`. No Ghidra, crie essa struct no **Data Type Manager** e aplique sobre o endereço: as strings e as funções aparecem com nome. Quatro comandos de uma vez.
+
+## Reconstruir uma struct pelos acessos
+
+As funções dos comandos escrevem em endereços próximos da RAM. O descompilador mostra algo assim no `cmd_liga`:
+
+```c
+*(undefined1 *)(canal + 0x2000005f) = 1;
+```
+
+E no `cmd_pwm`:
+
+```c
+*(undefined1 *)(canal + 0x20000063) = (char)valor;
+```
+
+O canal vai de 1 a 4. Então o `LIGA` escreve de `0x20000060` a `0x20000063`, e o `PWM` de `0x20000064` a `0x20000067`. São dois vetores de 4 bytes, colados: uma struct de 8 bytes em `0x20000060`. Crie o tipo no Ghidra, aplique no endereço, e o código fica legível:
+
+```c
+canais.ligado[canal - 1] = 1;
+canais.pwm[canal - 1] = (uint8_t)valor;
+```
+
+O método vale para qualquer firmware: anote todos os deslocamentos usados a partir do mesmo endereço, veja o tamanho de cada acesso (1, 2 ou 4 bytes), e monte a struct.
+
+## Reconhecer uma máquina de estados
+
+Muitos protocolos não são de texto e não têm tabela: o firmware recebe bytes e muda de estado. No descompilado, uma máquina de estados tem três marcas:
+
+- **Uma variável global** comparada com constantes pequenas (`if (DAT_20000050 == 2)`) ou num `switch`.
+- **Atribuições de constantes à mesma variável** em vários lugares (`DAT_20000050 = 3;`).
+- **Uma tabela de saltos** no assembly: as instruções `TBB` e `TBH` do Thumb-2 pulam para um de vários destinos conforme um índice. O Ghidra reconstrói isso como `switch`.
+
+Renomeie a variável para `estado` e desenhe o diagrama à mão: um círculo para cada valor, uma seta para cada atribuição, com a condição escrita nela. Foi o que você fez ao contrário na aula 12.2.
+
+## Explore: reconstrua o protocolo
+
+<ProtocoloSemCodigo client:visible />
+
+<Steps>
+  <Step title="Leia a tabela">
+    Primeiro com os valores crus, depois aplicando a struct. Quantos comandos há? Quantos argumentos cada um exige?
+  </Step>
+  <Step title="Teste as hipóteses no terminal">
+    Comece com STATUS. Depois, LIGA com canais de 1 até o primeiro que der erro; PWM com valores até o primeiro que der erro; uma linha de 32 letras e outra de 33. Tente AJUDA também. Por fim, uma linha de 40 letras: anote o que acontece, porque a aula 52.7 explica.
+  </Step>
+  <Step title="Preencha o documento">
+    Cada número precisa ter duas evidências: o que o código sugere e o que a placa respondeu.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: os limites do PWM
+
+O `cmd_pwm`, em `0x080003B8`, descompilado e já com nomes:
+
+```c
+void cmd_pwm(char *arg1, char *arg2)
+{
+  uint canal, valor;
+  if (!ler_numero(arg1, &canal) || canal - 1 > 3) {
+    responder("ERRO canal invalido");
+    return;
+  }
+  if (!ler_numero(arg2, &valor) || valor > 100) {
+    responder("ERRO valor invalido");
+    return;
+  }
+  canais.pwm[canal - 1] = (uint8_t)valor;
+  responder("OK");
+}
+```
+
+Dois detalhes que o descompilador faz e você precisa saber ler:
+
+- `canal - 1 > 3`, com `canal` sem sinal, é o jeito compacto que o compilador usa para "canal < 1 ou canal > 4": se `canal` for 0, `canal - 1` dá a volta para 4.294.967.295 (aula 37.2), que é maior que 3. Um teste só cobre os dois limites.
+- O valor é conferido **antes** de virar `uint8_t`. É a correção da placa 6 da oficina 37.11.
+
+No terminal, a confirmação:
+
+```
+> PWM 1 100
+OK
+> PWM 1 101
+ERRO valor invalido
+> PWM 5 50
+ERRO canal invalido
+```
+
+No documento, fica: `PWM n p`, n de 1 a 4, p de 0 a 100, resposta `OK` ou uma das duas mensagens de erro.
+
+## Como escrever a especificação
+
+O produto desta aula é um documento que outro programador use sem perguntar nada. Um modelo:
+
+| Seção | O que escrever |
+| --- | --- |
+| Camada física | UART de 3,3 V no J3, 115.200 bit/s, 8N1; pinos do conector |
+| Enquadramento | Uma linha por comando, terminada em `\n`; `\r` ignorado; até 32 caracteres |
+| Comandos | Tabela com nome, argumentos, faixas e exemplo |
+| Respostas | `OK`, o formato do `STATUS`, cada mensagem de erro e quando aparece |
+| Limites e tempos | O que acontece com linhas longas, quanto tempo a placa leva para responder |
+| Como foi verificado | Versão do firmware (1.3), data, placa, e o teste de cada linha da tabela |
+
+A última linha é a que separa um documento profissional de um palpite. Descreva o que você **testou**, não o que você **acha**.
+
+<RealCase title="Os inversores que aprenderam a conversar">
+  Boa parte dos projetos abertos que leem inversores solares, medidores de energia e baterias em
+  sistemas como o Home Assistant (aula 21.3) começou assim: alguém, no próprio aparelho, capturou a
+  comunicação entre o equipamento e o aplicativo do fabricante, descobriu o significado de cada
+  campo e publicou uma descrição do protocolo, sem copiar código. Outras pessoas testaram em outros
+  modelos e completaram o documento. É interoperabilidade feita pela comunidade, e é por isso que
+  tanta gente consegue ver a produção solar no painel de casa.
+</RealCase>
+
+## Erros comuns
+
+- **Ler o firmware em ordem.** Comece pelas strings, pelos vetores e pelos periféricos.
+- **Não aplicar tipos.** Sem structs, o código fica cheio de `+ 0x2000005f`. Um tipo certo esclarece dezenas de funções.
+- **Documentar só o que o código sugere.** Cada limite precisa ser testado na placa.
+- **Esquecer a versão.** O protocolo da 1.3 pode não ser o da 1.4 (aula 52.7).
+- **Testar comandos destrutivos.** Num equipamento real, um comando de fábrica pode apagar a calibração. Se não souber o que faz, não mande; pergunte ao dono.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Uma região tem, a cada 12 bytes: um endereço na área das strings, um número pequeno e um endereço ímpar na área do código. O que é?', options: [
+      { text: 'Uma tabela de comandos com nome, número de argumentos e função', correct: true, feedback: 'O endereço ímpar é uma função Thumb. Aplique uma struct e tudo ganha nome.' },
+      { text: 'A tabela de vetores', feedback: 'A tabela de vetores fica no começo da flash e só tem endereços.' },
+      { text: 'Texto cifrado', feedback: 'Os valores têm padrão e apontam para áreas do próprio firmware.' },
+    ] },
+    { type: 'multipla', prompt: 'Com canal sem sinal (uint32_t), o que o teste canal - 1 > 3 rejeita?', options: [
+      { text: 'Canal 0 e canais acima de 4', correct: true, feedback: 'Canal 0 faz canal − 1 dar a volta para 4.294.967.295.' },
+      { text: 'Só canais acima de 4', feedback: 'Repare no que acontece com 0 − 1 em aritmética sem sinal.' },
+      { text: 'Só o canal 0', feedback: 'Canal 5 dá 5 − 1 = 4, que também é maior que 3.' },
+    ] },
+    { type: 'numerica', prompt: 'LIGA escreve em canal + 0x2000005F e PWM em canal + 0x20000063, com canal de 1 a 4. Quantos bytes a struct ocupa?', answer: 8, tolerance: 0, unit: 'B', explanation: 'De 0x20000060 a 0x20000067: dois vetores de 4 bytes.' },
+    { type: 'multipla', prompt: 'Qual destas é uma marca de máquina de estados no código descompilado?', options: [
+      { text: 'Uma variável global comparada com constantes pequenas e recebendo constantes em vários lugares', correct: true, feedback: 'É a variável de estado. Renomeie e desenhe o diagrama.' },
+      { text: 'Muitas strings seguidas', feedback: 'Strings aparecem em qualquer firmware com mensagens.' },
+      { text: 'Um laço for que soma um vetor', feedback: 'É um cálculo comum, não uma máquina de estados.' },
+    ] },
+    { type: 'vf', prompt: 'Num documento de protocolo profissional, um limite só deve entrar depois de testado na placa.', answer: true, explanation: 'O código sugere; a placa confirma. A seção "como foi verificado" registra isso.' },
+    { type: 'multipla', prompt: 'A placa responde ERRO comando desconhecido ao AJUDA, mas o parser da aula 37.11 tinha esse comando. O que isso indica?', options: [
+      { text: 'O firmware de produção foi compilado sem o AJUDA; a tabela do binário só tem quatro comandos', correct: true, feedback: 'Fabricantes costumam tirar comandos de ajuda e de fábrica da versão final.' },
+      { text: 'A serial está na velocidade errada', feedback: 'Com velocidade errada, a resposta viria ilegível.' },
+      { text: 'O comando precisa de argumento', feedback: 'A resposta seria outra, e a tabela não tem entrada para AJUDA.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Comece pelas pontas conhecidas: strings e referências cruzadas, vetores e registradores de periféricos.
+- Tabelas de despacho têm um padrão: ponteiro para texto, número, ponteiro ímpar para função. Aplique uma struct.
+- Structs se reconstroem pelos deslocamentos e pelos tamanhos dos acessos.
+- Máquinas de estados aparecem como uma variável global comparada e atribuída com constantes, e tabelas de saltos viram `switch`.
+- A especificação do protocolo descreve camada física, enquadramento, comandos, respostas, limites e como cada coisa foi testada, com a versão do firmware.
+
+A área de atualização da flash guarda a versão 1.4. O que mudou? <LinkAula id="m52-engenharia-reversa/07-comparar-versoes" />.

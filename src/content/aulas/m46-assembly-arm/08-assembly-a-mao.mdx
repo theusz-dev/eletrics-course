@@ -1,0 +1,127 @@
+---
+titulo: Assembly escrito à mão
+modulo: m46-assembly-arm
+ordem: 8
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Ler linha a linha uma rotina de reset em assembly e relacioná-la ao linker script
+  - Escrever funções em assembly que seguem o AAPCS e chamá-las do C
+  - Usar assembly embutido com restrições de operandos e clobbers corretos
+  - Decidir quando vale a pena escrever assembly e quando não
+prerequisitos:
+  - m46-assembly-arm/04-chamadas-e-a-pilha
+  - m38-firmware-cortex-m/03-do-reset-ao-main
+tags: [assembly, startup, Reset_Handler, linker script, .data, .bss, assembly embutido, inline asm, naked, intrínsecos, CMSIS]
+seguranca: nenhum
+---
+
+import StartupLinhaALinha from '../../../lessons/m46/StartupLinhaALinha.tsx';
+
+Na indústria, assembly escrito à mão aparece em poucos lugares, mas lugares que todo firmware tem: a **rotina de reset**, que roda antes de existir um ambiente C; a **troca de contexto** de um RTOS; o tratador de **HardFault** que precisa olhar a pilha certa; e, raramente, um laço crítico em que a medição provou que o compilador não chega lá. Esta aula mostra os três modos de escrever assembly e quando cada um se justifica.
+
+## Antes do main
+
+Quando o Cortex-M sai do reset, ele lê a pilha inicial e o endereço do `Reset_Handler` na <Term id="tabela-de-vetores">tabela de vetores</Term> e começa a executar. Não há variáveis inicializadas nem zeradas: a RAM tem o lixo do momento em que a energia subiu. O C promete que `int contador = 100;` começa valendo 100 e que `static int total;` começa valendo zero. Quem cumpre essa promessa é a rotina de reset:
+
+1. Copia a seção **.data** (variáveis com valor inicial) da flash para a RAM.
+2. Zera a seção **.bss** (variáveis sem valor inicial).
+3. Chama `SystemInit` (clock, às vezes) e `main`.
+
+Os endereços vêm do **<Term id="linker-script">linker script</Term>**, que define símbolos como `_sidata` (onde os valores iniciais estão na flash), `_sdata` e `_edata` (onde a .data fica na RAM), `_sbss` e `_ebss`.
+
+## Explore: do reset ao main
+
+<StartupLinhaALinha client:visible />
+
+<Steps>
+  <Step title="A RAM ao ligar">Veja os endereços da .data e da .bss com valores como 0xDEADBEEF: é o lixo do power-up.</Step>
+  <Step title="Copiar a .data">Passo a passo, o laço copia três palavras da flash: 100, 0x12345678 e 0x3F800000 (o float 1,0).</Step>
+  <Step title="Zerar a .bss">O segundo laço escreve zero em três palavras. Repare no bhs: a comparação é sem sinal, porque endereços não têm sinal.</Step>
+  <Step title="Até o main">"Executar até o main" chega lá depois de 38 instruções e 71 ciclos. Com .data e .bss de dezenas de kB, esse tempo passa a importar: é um dos motivos para um firmware demorar a responder depois do reset.</Step>
+</Steps>
+
+## Três formas de escrever assembly
+
+**1. Um arquivo .s** (ou .S, que passa pelo pré-processador do C). É como a rotina de reset costuma vir dos fabricantes:
+
+```text
+    .syntax unified
+    .thumb
+    .global soma_sat
+    .type   soma_sat, %function
+soma_sat:                  @ int32_t soma_sat(int32_t a, int32_t b)
+    qadd  r0, r0, r1       @ soma com saturação: r0 = a + b, limitado a int32
+    bx    lr
+```
+
+Siga o AAPCS (aula 4) e a função pode ser chamada do C como qualquer outra, com um protótipo num .h.
+
+**2. Intrínsecos do CMSIS**: funções que o compilador transforma em uma instrução. `__SMLAD`, `__QADD`, `__REV` (inverte a ordem dos bytes), `__CLZ` (conta zeros à esquerda), `__DSB`, `__WFI`, `__disable_irq`. É o jeito preferido: o compilador continua escolhendo os registradores e otimizando ao redor.
+
+**3. Assembly embutido** no C:
+
+```c
+static inline uint32_t bits_invertidos(uint32_t x) {
+    uint32_t r;
+    __asm volatile ("rbit %0, %1" : "=r"(r) : "r"(x));
+    return r;
+}
+```
+
+Depois do texto vêm as **saídas**, as **entradas** e a lista de **clobbers** (o que a instrução destrói: registradores, `"cc"` para as flags, `"memory"` se ela lê ou escreve memória que o compilador não vê). Um clobber esquecido é um defeito que aparece só com certas otimizações, semanas depois. Por isso, prefira intrínsecos sempre que existirem.
+
+## Funções naked
+
+O atributo `naked` pede ao compilador uma função sem prólogo nem epílogo: nada de push, nada de pop. Dentro dela, só assembly. É o que o tratador de HardFault da aula 5 usa, para ler o lr e a pilha exatamente como o hardware deixou, antes que qualquer código C mexa neles. A troca de contexto do FreeRTOS (o PendSV_Handler do port para Cortex-M) também é naked.
+
+<DeepDive title="Quando assembly à mão vale a pena">
+  Quase nunca por desempenho: os compiladores modernos, com intrínsecos e a CMSIS-DSP, chegam a
+  poucos por cento do melhor assembly, e o código continua legível e portátil. As exceções reais
+  são código que roda antes do C existir (reset, bootloader), que precisa controlar exatamente os
+  registradores e a pilha (troca de contexto, HardFault, entrada em baixo consumo) ou que depende
+  de tempo exato em ciclos (gerar um protocolo por bit-banging, como o dos LEDs endereçáveis,
+  num microcontrolador sem periférico adequado). Se o motivo não for um desses, meça antes.
+</DeepDive>
+
+<RealCase title="O clobber que faltava">
+  Numa biblioteca de criptografia, uma rotina com assembly embutido usava o r12 como rascunho sem
+  declará-lo na lista de clobbers. Em -O0, o compilador nunca deixava nada importante no r12, e os
+  testes passavam. Numa versão nova do compilador, com -O2, ele passou a guardar um ponteiro no r12
+  logo antes do trecho. A chave de sessão passou a ser calculada sobre a memória errada, de forma
+  intermitente. A correção foi uma palavra na lista de clobbers; encontrar o defeito levou um mês.
+</RealCase>
+
+## Erros comuns
+
+- **Escrever assembly por desempenho** sem medir e sem tentar intrínsecos e CMSIS-DSP.
+- **Esquecer clobbers** no assembly embutido, inclusive "cc" e "memory".
+- **Não seguir o AAPCS** numa função .s: destruir r4 a r11 ou desalinhar a pilha.
+- **Usar C antes de a .data e a .bss estarem prontas**, por exemplo num SystemInit que lê uma variável global.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Ordene o que a rotina de reset faz.', items: ['Copiar a .data da flash para a RAM', 'Zerar a .bss', 'Chamar SystemInit', 'Chamar main'] },
+    { type: 'multipla', prompt: 'Uma variável static int total; sem valor inicial fica em qual seção?', options: [
+      { text: '.bss, zerada pela rotina de reset', correct: true, feedback: 'O C garante que ela começa em zero.' },
+      { text: '.data, copiada da flash', feedback: '.data é para variáveis com valor inicial diferente de zero.' },
+      { text: '.text, na flash', feedback: '.text é o código.' },
+    ] },
+    { type: 'associar', prompt: 'Associe a necessidade à forma de escrever.', pairs: [
+      ['Uma instrução SIMD num laço em C', 'Intrínseco do CMSIS'],
+      ['A rotina de reset', 'Arquivo .s'],
+      ['Tratador de HardFault que lê a pilha do hardware', 'Função naked'],
+    ] },
+    { type: 'vf', prompt: 'Num assembly embutido que altera as flags, é preciso declarar "cc" nos clobbers.', answer: true, explanation: 'Senão o compilador pode supor que as flags de uma comparação anterior continuam valendo.' },
+  ]}
+/>
+
+## Resumo
+
+- A rotina de reset copia a .data, zera a .bss e chama o main, com endereços vindos do linker script.
+- Arquivo .s para código antes do C; intrínsecos do CMSIS para instruções especiais dentro do C.
+- Assembly embutido exige saídas, entradas e clobbers corretos; prefira intrínsecos.
+- naked remove prólogo e epílogo, para HardFault e troca de contexto.
+- Assembly à mão se justifica por controle, não por desempenho, salvo medição que prove.

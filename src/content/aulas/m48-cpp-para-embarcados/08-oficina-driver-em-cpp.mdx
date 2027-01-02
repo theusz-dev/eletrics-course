@@ -1,0 +1,230 @@
+---
+titulo: 'Oficina: driver do sensor em C++'
+modulo: m48-cpp-para-embarcados
+ordem: 8
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Reescrever um driver de sensor I2C em C++ moderno, com template, std::expected e sem heap
+  - Testar o driver no computador com um dublê do barramento, incluindo temperaturas negativas e falhas
+  - Medir flash e RAM com arm-none-eabi-size e achar no .map de onde vem cada byte
+  - Provar, num projeto de portfólio, que o C++ não ficou maior que o C
+prerequisitos:
+  - m48-cpp-para-embarcados/05-sem-heap-e-sem-excecoes
+  - m48-cpp-para-embarcados/06-polimorfismo-estatico
+  - m40-protocolos-e-drivers/09-oficina-sensor-e-memoria
+tags: [oficina, portfólio, C++, driver, I2C, sensor de temperatura, std::expected, testes, dublê, arm-none-eabi-size, arquivo map]
+seguranca: baixa-tensao
+---
+
+import MedidorDeTamanho from '../../../lessons/m48/MedidorDeTamanho.tsx';
+
+Numa entrevista, dizer "sei C++ para embarcados" vale pouco. Mostrar um repositório com o mesmo driver em C e em C++, os testes rodando no CI e uma tabela provando que a versão em C++ ocupa 16 bytes **a menos** de flash vale muito. É esse repositório que você vai construir nesta oficina, com um sensor de temperatura I2C, uma placa com Cortex-M e as ferramentas gratuitas da Arm.
+
+## O projeto
+
+O driver é o do sensor de temperatura da aula <LinkAula id="m40-protocolos-e-drivers/09-oficina-sensor-e-memoria" /> (se você ainda não fez o M40, a aula 48.6 tem tudo o que ele precisa). Ele faz quatro coisas:
+
+1. Lê dois bytes do registrador 0x00 do sensor no endereço 0x48 pelo I2C.
+2. Converte para centésimos de grau: 12 bits em complemento de dois, 0,0625 °C por passo.
+3. Guarda as últimas 16 leituras e calcula a média, para ligar uma saída acima de 30 °C.
+4. Manda cada leitura pela serial, no formato `T=2500`.
+
+A versão em C é a referência de tamanho. A versão em C++ tem de ser pelo menos tão pequena e, além disso, **mais difícil de usar errado**: barramento como parâmetro de template, erros com tipo, nenhuma alocação.
+
+## As decisões de projeto, medidas
+
+Antes de escrever, vale ver o que cada decisão custa. O firmware desta oficina foi compilado nas 24 combinações possíveis das quatro escolhas abaixo, com o mesmo GCC para ARM das outras aulas.
+
+<MedidorDeTamanho client:visible />
+
+<Steps>
+  <Step title="O ponto de partida">
+    A simulação começa com as escolhas "óbvias" de quem vem do C++ de computador. Quanto acima da meta ela está?
+  </Step>
+  <Step title="O maior custo primeiro">
+    Siga a dica em vermelho e troque uma escolha de cada vez. Qual troca tirou mais bytes? Qual tirou RAM?
+  </Step>
+  <Step title="A meta">
+    Ache a combinação que fica dentro da meta com log por snprintf. Sobra alguma folga?
+  </Step>
+</Steps>
+
+O caminho que a simulação mostra é o que costuma acontecer num projeto de verdade:
+
+| Troca | Flash | RAM |
+| --- | --- | --- |
+| Exceções → `std::expected` e `-fno-exceptions` | cerca de −10,7 kB | −48 bytes |
+| `std::vector` → `std::array` | cerca de −1,1 kB | −216 bytes |
+| Interface virtual → template | −84 bytes | −12 bytes |
+| `std::cout` → `snprintf` | cerca de −280 kB | cerca de −8 kB |
+
+Com as quatro trocas, o driver em C++ ficou com **5.137 bytes de flash e 664 de RAM**, contra 5.153 e 664 do C. Dezesseis bytes a menos de flash e a mesma RAM.
+
+<Workshop id="driver-em-cpp" />
+
+## O driver de referência em C++
+
+Use o código abaixo como ponto de partida, e entenda cada linha antes de copiar.
+
+```cpp
+// termometro.hpp
+#pragma once
+#include <array>
+#include <concepts>
+#include <cstdint>
+#include <expected>
+#include <span>
+
+namespace sensor {
+
+enum class Erro : uint8_t { Nack, Tempo };
+
+template <typename B>
+concept BarramentoI2C = requires(B b, uint8_t end, uint8_t reg, std::span<uint8_t> dest) {
+    { b.ler(end, reg, dest) } -> std::same_as<bool>;
+};
+
+template <BarramentoI2C Barramento>
+class Termometro {
+public:
+    static constexpr uint8_t ENDERECO = 0x48;
+    static constexpr uint8_t REG_TEMPERATURA = 0x00;
+
+    [[nodiscard]] std::expected<int32_t, Erro> centesimos() {
+        std::array<uint8_t, 2> b{};
+        if (!bus_.ler(ENDERECO, REG_TEMPERATURA, b)) return std::unexpected(Erro::Nack);
+        const int16_t bruto = int16_t((b[0] << 8) | b[1]);   // com sinal
+        return (bruto >> 4) * 625 / 100;                      // 0,0625 °C = 6,25 centésimos
+    }
+
+    Barramento &barramento() { return bus_; }
+
+private:
+    [[no_unique_address]] Barramento bus_;
+};
+
+}  // namespace sensor
+```
+
+E o histórico, sem heap, reaproveitando a ideia da fila da aula 48.3:
+
+```cpp
+template <std::size_t N>
+class Media {
+public:
+    void guardar(int32_t v) {
+        dados_[pos_] = v;
+        pos_ = (pos_ + 1) % N;
+    }
+    int32_t valor() const {
+        int32_t soma = 0;
+        for (auto v : dados_) soma += v;
+        return soma / int32_t(N);
+    }
+private:
+    std::array<int32_t, N> dados_{};
+    std::size_t pos_ = 0;
+};
+```
+
+No `main.cpp` da placa, o barramento de verdade e o laço:
+
+```cpp
+namespace {                                   // o "static" do C++ para o arquivo
+struct I2cDoChip {
+    bool ler(uint8_t end, uint8_t reg, std::span<uint8_t> dest);   // por registradores, 40.3
+};
+
+sensor::Termometro<I2cDoChip> termo;
+Media<16> media;
+
+void log_temp(int32_t c) {
+    std::array<char, 24> buf;
+    const int n = std::snprintf(buf.data(), buf.size(), "T=%ld\r\n", long(c));
+    uart_enviar(std::span(buf).first(std::size_t(n)));
+}
+}  // namespace
+
+int main() {
+    placa_iniciar();                          // clock, I2C, UART: nunca em construtores globais
+    for (;;) {
+        if (auto t = termo.centesimos()) {
+            media.guardar(*t);
+            log_temp(*t);
+        } else {
+            led_erro_ligar();
+        }
+        saida_aquecimento(media.valor() > 3000);
+        esperar(1s);
+    }
+}
+```
+
+## Exemplo resolvido: os 32 bytes que sobravam
+
+Na primeira medição desta oficina, o C++ com todas as escolhas certas deu **32 bytes a mais** de flash que o C. Pequeno, mas a meta é não crescer. Para descobrir de onde vinham, a ferramenta é o `nm` com o tamanho de cada símbolo:
+
+```bash
+arm-none-eabi-nm -S --size-sort -C termometro_cpp.elf | tail
+arm-none-eabi-nm -S --size-sort -C termometro_c.elf   | tail
+```
+
+A lista do C++ tinha três funções que **não existiam** na lista do C: `guardar(long)`, `log_temp(long)` e `media()`. Na versão em C elas eram `static`, e o compilador, sabendo que ninguém fora do arquivo as chamava, encaixou as três dentro do `main` e apagou as originais. Na versão em C++, as três estavam fora de qualquer classe e sem `static`: tinham ligação externa (outro arquivo poderia chamá-las), e o compilador era obrigado a mantê-las inteiras.
+
+A correção foi pôr as três num `namespace` anônimo, como no código acima. Resultado: de 32 bytes a mais para **16 bytes a menos** que o C. A lição vale para qualquer linguagem: o que não é público deve ser declarado como interno, e a medição mostra na hora quando você esquece.
+
+<RealCase title="A tabela que convence">
+  Times de firmware que migram de C para C++ costumam enfrentar a mesma objeção: "vai ficar maior".
+  A resposta que funciona não é um artigo, é uma tabela do próprio projeto: as mesmas funções, as
+  mesmas opções de compilação, as três colunas do `arm-none-eabi-size` e o CI falhando se a versão
+  nova crescer. Com esse hábito, a discussão muda de opinião para medição, e é esse hábito, mais do
+  que qualquer recurso da linguagem, que um entrevistador quer ver no seu repositório.
+</RealCase>
+
+## Como apresentar no portfólio
+
+- **A tabela de tamanho no topo do README**, com as opções de compilação exatas e o comando para reproduzir.
+- **Uma seção "o que eu desliguei e por quê"**: exceções (cerca de 10 kB e tempo imprevisível), RTTI, heap, iostream, cada um com o número que você mediu.
+- **Os testes com nome que explica**: `le_temperatura_negativa`, `nack_vira_erro`. Quem lê entende o que está protegido sem abrir o código.
+- **A comparação com o C no mesmo repositório**, para quem avalia ver que você sabe as duas linguagens.
+- **Honestidade**: se em alguma combinação o C++ ficou maior, diga qual e por quê.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual troca tirou mais flash do firmware da oficina, fora o std::cout?', options: [
+      { text: 'Trocar exceções por std::expected com -fno-exceptions', correct: true, feedback: 'Cerca de 10,7 kB: todo o mecanismo de desenrolar a pilha saiu.' },
+      { text: 'Trocar a interface virtual por template', feedback: 'Economizou 84 bytes; bom, mas pequeno perto das exceções.' },
+      { text: 'Trocar std::vector por std::array', feedback: 'Cerca de 1,1 kB; a segunda maior.' },
+    ] },
+    { type: 'numerica', prompt: 'O C++ deu text = 5049 e data = 88. Quantos bytes de flash ele ocupa?', answer: 5137, tolerance: 0, unit: 'B', explanation: 'Flash = text + data = 5.049 + 88 = 5.137 bytes.' },
+    { type: 'multipla', prompt: 'Funções auxiliares fora de classe, sem static e sem namespace anônimo, deixaram o C++ maior. Por quê?', options: [
+      { text: 'Com ligação externa, outro arquivo poderia chamá-las, e o compilador precisa mantê-las inteiras', correct: true, feedback: 'Declaradas como internas, foram encaixadas no main e apagadas.' },
+      { text: 'Porque funções C++ têm nomes maiores', feedback: 'O nome não vai para a flash no firmware final.' },
+      { text: 'Porque o C++ acrescenta verificações nelas', feedback: 'Nada foi acrescentado; só deixou de ser removido.' },
+    ] },
+    { type: 'multipla', prompt: 'Que teste pega o defeito de guardar a leitura em uint16_t?', options: [
+      { text: 'Bytes 0xFF 0xF0, esperando −6 centésimos (−0,0625 °C)', correct: true, feedback: 'Qualquer temperatura negativa expõe o sinal perdido.' },
+      { text: 'Bytes 0x19 0x00, esperando 2.500', feedback: 'Acima de zero, os dois tipos concordam.' },
+      { text: 'Um teste de NACK', feedback: 'Testa o caminho de erro, não a conversão.' },
+    ] },
+    { type: 'vf', prompt: 'Comparar o firmware em C com -O0 e o em C++ com -Os é uma forma justa de medir o custo do C++.', answer: false, explanation: 'As opções precisam ser as mesmas; só assim a diferença vem da linguagem.' },
+    { type: 'multipla', prompt: 'Onde configurar o clock e o I2C no firmware em C++?', options: [
+      { text: 'Numa função chamada no começo do main', correct: true, feedback: 'Construtores globais rodam antes do main, quando o clock ainda está no valor do reset.' },
+      { text: 'No construtor do objeto global termo', feedback: 'Roda antes do main e sem ordem garantida entre arquivos.' },
+      { text: 'Tanto faz', feedback: 'A aula 48.1 mostra por que não.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Meça a referência em C antes de começar, com as mesmas opções que vai usar no C++.
+- Barramento como parâmetro de template, erros com `std::expected`, histórico em `std::array`, log com `snprintf`, nada de heap nem exceções.
+- Teste no computador com um dublê, incluindo temperaturas negativas e cada erro do barramento.
+- Use `arm-none-eabi-size`, `nm -S --size-sort` e o `.map` para achar de onde vem cada byte; declare como interno o que não é público.
+- Publique a tabela de tamanho e os testes no CI: é a prova de que você sabe usar C++ sem pagar caro.
+
+Este driver vai reaparecer: o <LinkAula id="m49-zephyr-e-lorawan" /> usa C++ nas aplicações do Zephyr, e o <LinkAula id="m45-carreira-em-embarcados" /> junta este projeto aos outros no seu portfólio.

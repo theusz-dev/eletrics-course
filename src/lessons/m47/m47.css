@@ -1,0 +1,116 @@
+/* Module 47 extras on top of widget.css and embarcados.css. */
+
+.m47__console {
+  max-height: 18rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.m47__stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m47__stages li {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m47__stages li[data-estado='feito'] {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+  color: var(--fg);
+}
+
+.m47__stages li[data-estado='atual'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.m47__stages li[data-estado='parou'] {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.m47__stack {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.m47__stack li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+.m47__stack li[data-off] {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.m47__stack li[data-vence] {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
+.m47__stack code {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.m47__slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.6rem;
+}
+
+.m47__slot {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.m47__slot[data-ativo] {
+  border-color: var(--accent);
+}
+
+.m47__slot strong {
+  font-family: var(--font-mono);
+}
+
+.m47__led {
+  display: inline-block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin-right: 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 50%;
+  background: #4a4f55;
+  vertical-align: -0.15rem;
+}
+
+.m47__led[data-aceso] {
+  background: #3fd07a;
+  box-shadow: 0 0 0.6rem #3fd07a;
+}

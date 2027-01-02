@@ -1,0 +1,163 @@
+---
+titulo: Firmware orientado a eventos
+modulo: m41-arquitetura-de-firmware
+ordem: 4
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Explicar como um laço de eventos com publicar e assinar desacopla os módulos de um firmware
+  - Aplicar a regra de rodar até o fim e calcular a latência que um tratador lento causa
+  - Passar eventos de uma interrupção para o laço com uma fila segura
+  - Escolher entre superloop, eventos e RTOS para um produto
+prerequisitos:
+  - m41-arquitetura-de-firmware/03-maquinas-de-estado-hierarquicas
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+tags: [eventos, laço de eventos, publicar e assinar, fila, objetos ativos, run to completion, latência, superloop]
+seguranca: nenhum
+---
+
+import FilaDeEventos from '../../../lessons/m41/FilaDeEventos.tsx';
+
+Na aula anterior, a máquina de café reagia a eventos: "água quente", "botão apertado", "moagem terminou". De onde vêm esses eventos, e como chegam à máquina? Nesta aula, o firmware inteiro passa a ser organizado em torno deles. É o estilo de muitos produtos comerciais, de controles remotos a equipamentos médicos, e a base de frameworks profissionais de firmware.
+
+## Do superloop aos eventos
+
+O firmware mais simples é o **superloop**:
+
+```c
+for (;;) {
+    ler_botao();
+    ler_sensor();
+    controlar();
+    atualizar_display();
+    atender_serial();
+}
+```
+
+Cada função roda uma vez por volta. Funciona bem até que uma delas demore: se `atualizar_display` leva 45 ms, o botão só é lido a cada 45 ms. E cada função precisa saber de que outras depende: `controlar` lê as variáveis que `ler_sensor` escreveu.
+
+Num firmware **orientado a eventos**, nada roda "porque é a vez". Roda **porque algo aconteceu**:
+
+- Uma interrupção, um timer ou outro módulo **publica** um evento: BOTAO, TICK_100MS, MEDIDA.
+- O evento entra numa **fila**.
+- O **<Term id="laco-de-eventos">laço de eventos</Term>** tira o próximo evento da fila e entrega a todos os módulos que **assinam** aquele tipo.
+- Se não há eventos, o núcleo dorme (`__WFI()`) até a próxima interrupção.
+
+```c
+for (;;) {
+    evento_t e;
+    if (fila_tirar(&fila, &e)) entregar(&e);   /* a cada assinante, um de cada vez */
+    else __WFI();                              /* dorme até uma interrupção */
+}
+```
+
+## Por que isso desacopla
+
+O termostato assina MEDIDA. Ele não sabe quem publica: hoje é o driver do sensor, amanhã pode ser um sensor remoto pela rede, num teste pode ser um script. Quem publica também não sabe quem assina: o log, o display e o termostato recebem a mesma MEDIDA, e um novo serviço (o publicador de rede da aula 1) pode assinar sem ninguém mudar nada.
+
+É o pedido "mandar os dados pela rede" ficando barato: um módulo novo assina MEDIDA, e pronto.
+
+## Rodar até o fim
+
+A regra central de um laço de eventos: **cada tratador roda até o fim antes do próximo começar** (*run to completion*). Ninguém é interrompido no meio por outro tratador. Isso elimina uma classe inteira de problemas: dois tratadores nunca mexem na mesma variável ao mesmo tempo, e não é preciso seção crítica entre eles.
+
+O preço: **um tratador lento atrasa todos os outros**. Se o display leva 45 ms desenhando a tela, todos os eventos que chegarem nesse tempo esperam na fila.
+
+## Explore: o tratador lento
+
+<FilaDeEventos client:visible />
+
+<Steps>
+  <Step title="Tudo curto">Com o display rápido, cada evento começa poucos milissegundos depois de publicado. A fila nunca passa de 2.</Step>
+  <Step title="O display lento">Marque a opção. O primeiro BOTAO, publicado em 10 ms, só começa em 50 ms. A fila cresce, e o tique de 100 ms atrasa quase 50 ms.</Step>
+  <Step title="A solução">Com o display rápido, ele não desenha: só marca "a tela está suja". O desenho acontece por DMA, ou em pedaços de 1 ms, um por evento.</Step>
+</Steps>
+
+A latência de um evento é, no pior caso, a soma dos tratadores que estão na frente dele. Para o botão responder em 20 ms, **nenhum tratador** pode levar perto de 20 ms. A regra prática: tratadores de **no máximo alguns milissegundos**. Trabalho longo se divide em etapas (cada etapa publica o evento da próxima) ou vai para o hardware (DMA) ou para uma tarefa de RTOS.
+
+## Da interrupção para a fila
+
+Eventos externos nascem em interrupções. A interrupção **não trata** o evento: só o coloca na fila e sai.
+
+```c
+void EXTI15_10_IRQHandler(void) {
+    EXTI->PR = 1u << 13;                           /* limpa a flag */
+    publicar_de_isr(&(evento_t){ .tipo = EV_BOTAO });
+}
+```
+
+A fila é compartilhada entre a interrupção (que põe) e o laço (que tira). Ela precisa ser segura para isso: um buffer circular com um só produtor e um só consumidor, com índices `volatile`, funciona sem desligar interrupções (aula <LinkAula id="m37-c-para-embarcados/08-arrays-strings-e-buffer-circular" />). Com vários produtores, é preciso uma seção crítica curta em volta da inserção.
+
+E se a fila encher? Decida antes: descartar o evento mais novo, o mais antigo, ou juntar eventos repetidos (dois TICK seguidos viram um). **Conte** os descartes e mostre no log: uma fila que enche é um aviso de que algum tratador está lento demais.
+
+## Objetos ativos
+
+Um passo além: cada módulo importante (o termostato, o display, o modem) vira um **objeto ativo**, com a **própria fila** e a **própria máquina de estados**. Um objeto ativo só se comunica com os outros por eventos; nunca lê as variáveis de outro. Os objetos ativos podem rodar todos num laço só, com prioridades, ou cada um numa tarefa de um RTOS.
+
+Esse modelo é usado em frameworks profissionais para sistemas embarcados e é a ponte natural para o próximo módulo: um RTOS, no fundo, é uma forma de dar a cada objeto ativo sua própria linha de execução.
+
+## Qual estilo, quando
+
+| Estilo | Bom para | Cuidado com |
+| --- | --- | --- |
+| **Superloop** | Produtos pequenos, poucas entradas, tudo rápido | Uma função lenta atrasa todas; dependências escondidas em globais |
+| **Eventos** | Produtos reativos, interface com o usuário, baixo consumo | Tratadores longos; fila cheia; seguir o fluxo ao depurar |
+| **RTOS** | Várias atividades com prazos diferentes, pilhas de rede, trabalho longo que não pode ser dividido | Memória, condições de corrida entre tarefas, inversão de prioridade |
+
+Os estilos se combinam. É comum um RTOS com poucas tarefas, cada uma rodando um laço de eventos. Ou um laço de eventos em que a rede roda numa tarefa separada.
+
+<DeepDive title="Depurar um sistema de eventos">
+  O fluxo de um firmware orientado a eventos não aparece lendo o código de cima para baixo: um evento
+  publicado aqui é tratado lá. A ferramenta que resolve é um **rastreio de eventos**: cada evento
+  publicado e entregue é registrado (num buffer em RAM, ou por um pino de depuração e um canal de
+  rastreio) com a hora. Com isso, dá para reconstruir a sequência exata que levou a um defeito,
+  e medir a latência real de cada evento em campo.
+</DeepDive>
+
+<RealCase title="O controle remoto que perdia o botão">
+  Um fabricante de equipamentos de áudio recebia reclamações de que o controle remoto "às vezes não
+  obedecia". O firmware era orientado a eventos, e o rastreio mostrou o motivo: ao mudar de entrada,
+  o tratador atualizava a tela do painel, esperando o SPI byte a byte, por 60 ms. Um segundo aperto
+  nesse intervalo enchia a fila de 4 posições, que descartava o mais novo. Passar o desenho para o
+  DMA resolveu, e a fila passou a contar descartes no log de diagnóstico.
+</RealCase>
+
+## Erros comuns
+
+- **Tratar o evento dentro da interrupção.** A interrupção só publica.
+- **Tratadores longos.** Divida em etapas ou passe para DMA ou para uma tarefa.
+- **Fila sem política para quando enche.** Decida e conte os descartes.
+- **Módulos lendo as variáveis uns dos outros.** Com eventos, a comunicação é só por eventos.
+- **Esperar dentro de um tratador** (`espera_ms(16)`). Agende um timer que publica o evento de "tempo esgotado".
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Na fila, à frente de um BOTAO, estão três eventos cujos tratadores levam 2 ms, 30 ms e 1 ms. Quanto tempo, em ms, o BOTAO espera?', answer: 33, tolerance: 0, unit: 'ms', explanation: 'Rodam até o fim, um de cada vez: 2 + 30 + 1 = 33 ms.' },
+    { type: 'multipla', prompt: 'O sensor precisa de 16 ms entre o comando e a leitura. Como fazer isso num laço de eventos?', options: [
+      { text: 'Mandar o comando, armar um timer de 16 ms e ler quando chegar o evento do timer', correct: true, feedback: 'O laço continua atendendo outros eventos enquanto isso.' },
+      { text: 'Chamar espera_ms(16) dentro do tratador', feedback: 'Isso segura o laço inteiro por 16 ms.' },
+      { text: 'Ler o sensor na interrupção do timer', feedback: 'Uma leitura I2C longa dentro de interrupção é pior.' },
+    ] },
+    { type: 'vf', prompt: 'Num laço de eventos com run to completion, dois tratadores nunca acessam a mesma variável ao mesmo tempo.', answer: true, explanation: 'Um só começa quando o outro termina. As interrupções continuam sendo uma exceção.' },
+    { type: 'multipla', prompt: 'Qual vantagem de publicar e assinar aparece quando o cliente pede para mandar as medidas pela rede?', options: [
+      { text: 'Um módulo novo assina MEDIDA, sem mudar quem publica', correct: true, feedback: 'Quem publica não sabe quem assina.' },
+      { text: 'A rede fica mais rápida', feedback: 'A velocidade da rede não muda.' },
+      { text: 'Não é preciso escrever código novo', feedback: 'O publicador de rede ainda precisa ser escrito.' },
+    ] },
+    { type: 'multipla', prompt: 'A fila de eventos às vezes enche. O que isso indica primeiro?', options: [
+      { text: 'Algum tratador está lento demais para a taxa de eventos', correct: true, feedback: 'Aumentar a fila só adia o problema.' },
+      { text: 'A fila é pequena demais e precisa crescer', feedback: 'Às vezes, mas primeiro meça os tratadores.' },
+      { text: 'A interrupção está com prioridade errada', feedback: 'A prioridade não muda quanto tempo os tratadores levam.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Em vez de rodar "porque é a vez", o código roda porque algo aconteceu.
+- Publicar e assinar: quem publica não sabe quem assina, e módulos novos entram sem mudar os antigos.
+- Cada tratador roda até o fim. A latência de um evento é a soma dos tratadores à frente dele: mantenha todos curtos.
+- Interrupções só publicam. A fila é segura para uso entre interrupção e laço, e tem uma política para quando enche.
+- Objetos ativos: cada módulo com sua fila e sua máquina de estados, falando só por eventos.

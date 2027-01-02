@@ -1,0 +1,240 @@
+---
+titulo: Templates e constexpr
+modulo: m48-cpp-para-embarcados
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Escrever templates de função e de classe e entender o que o compilador gera com eles
+  - Fazer um buffer circular de tamanho fixo como template, sem heap
+  - Usar constexpr e consteval para calcular valores e tabelas durante a compilação
+  - Conferir configurações com static_assert antes de gravar
+prerequisitos:
+  - m48-cpp-para-embarcados/02-classes-e-raii
+  - m37-c-para-embarcados/08-arrays-strings-e-buffer-circular
+tags: [C++, template, constexpr, consteval, static_assert, tabela de seno, DAC, buffer circular, baud rate]
+seguranca: nenhum
+---
+
+import TabelaSeno from '../../../lessons/m48/TabelaSeno.tsx';
+
+Um gerador de sinais feito com um microcontrolador precisa de uma tabela com os valores de um seno para mandar ao conversor digital-analógico (DAC). Em C, a solução comum é abrir uma planilha, calcular 64 valores, copiar e colar no código. Funciona até o dia em que alguém muda o DAC de 12 para 10 bits, ou a tabela de 64 para 128 pontos, e esquece de refazer a planilha. Em C++, a tabela pode ser calculada pelo próprio compilador, a partir da fórmula, e gravada pronta na flash. Nesta aula você aprende as duas ferramentas que fazem isso: templates e `constexpr`.
+
+## Templates: um molde de código
+
+Em C, se você quer uma função `maior()` para `int16_t` e outra para `uint32_t`, escreve duas, ou usa uma macro. Um <Term id="template">template</Term> é um molde que o compilador preenche com o tipo que você usar:
+
+```cpp
+template <typename T>
+T maior(T a, T b) {
+    return a > b ? a : b;
+}
+
+int16_t  x = maior<int16_t>(-3, 7);    // gera maior para int16_t
+uint32_t y = maior(10u, 20u);          // deduz T = unsigned int sozinho
+```
+
+O compilador gera **uma versão para cada tipo usado**, com o tipo escrito dentro, como se você tivesse escrito cada uma à mão. Por isso o template não tem custo nenhum ao rodar: não existe "tipo genérico" na placa, só funções comuns.
+
+O parâmetro de um template também pode ser um **valor** conhecido na compilação, como um tamanho:
+
+```cpp
+template <typename T, std::size_t N>
+class FilaCircular {
+    static_assert((N & (N - 1)) == 0, "N precisa ser potência de dois");
+public:
+    bool colocar(T v) {
+        if (cheia()) return false;
+        dados_[escrita_++ & (N - 1)] = v;
+        return true;
+    }
+    bool pegar(T &v) {
+        if (vazia()) return false;
+        v = dados_[leitura_++ & (N - 1)];
+        return true;
+    }
+    bool vazia() const { return escrita_ == leitura_; }
+    bool cheia() const { return escrita_ - leitura_ == N; }
+private:
+    std::array<T, N> dados_{};
+    std::size_t escrita_ = 0, leitura_ = 0;   // ver o aviso abaixo
+};
+
+FilaCircular<uint8_t, 64>   rx_serial;   // 64 bytes, sem heap
+FilaCircular<Evento, 16>    eventos;     // outra fila, outro tipo
+```
+
+É o buffer circular da aula <LinkAula id="m37-c-para-embarcados/08-arrays-strings-e-buffer-circular" />, escrito **uma vez** para qualquer tipo e tamanho. O tamanho é parte do tipo: `FilaCircular<uint8_t, 64>` e `FilaCircular<uint8_t, 32>` são tipos diferentes, e o compilador sabe o tamanho de cada uma sem você passar nada.
+
+Se uma interrupção coloca e o laço principal pega, os dois índices são compartilhados e precisam do mesmo cuidado da aula <LinkAula id="m37-c-para-embarcados/06-volatile-const-e-static" />: em C++, o jeito certo é `std::atomic<std::size_t>`, que o M42 explica. Aqui eles ficaram simples para a ideia do template aparecer.
+
+<Callout type="atencao" title="Cada combinação gera uma cópia">
+  Dez filas de tipos ou tamanhos diferentes viram dez cópias do código de `colocar` e `pegar`. Para
+  funções pequenas como estas, o compilador as encaixa no lugar da chamada e não faz diferença. Para
+  funções grandes usadas com muitos tipos, confira o `.map`: é o único jeito de um template engordar
+  o firmware (o nome em inglês é *code bloat*).
+</Callout>
+
+## `static_assert`: conferir antes de gravar
+
+Repare na linha `static_assert((N & (N - 1)) == 0, ...)` dentro da fila. Ela é uma conferência feita **pelo compilador**: se alguém escrever `FilaCircular<uint8_t, 50>`, o programa não compila, e a mensagem diz o motivo. Em C, o máximo que dava para fazer era um comentário "N precisa ser potência de dois" e torcer.
+
+`static_assert` aceita qualquer expressão que o compilador consiga calcular. Com `constexpr`, isso inclui contas bem elaboradas.
+
+## `constexpr`: cálculo durante a compilação
+
+Uma função <Term id="constexpr">constexpr</Term> é uma função comum que **pode** ser calculada pelo compilador quando os argumentos são conhecidos na compilação:
+
+```cpp
+constexpr uint32_t divisor_uart(uint32_t clock_hz, uint32_t baud) {
+    return (clock_hz + baud / 2) / baud;          // arredonda
+}
+
+constexpr uint32_t CLOCK = 16'000'000;
+constexpr uint32_t BRR = divisor_uart(CLOCK, 115'200);   // 139, calculado ao compilar
+
+USART1->BRR = BRR;                                 // grava a constante 139
+```
+
+O `'` no meio dos números é só um separador de milhar para facilitar a leitura, aceito desde o C++14.
+
+Agora dá para conferir a configuração antes de gravar. Uma serial tolera um erro pequeno de baud rate (a aula 40.2 mostra por quê). A conta do erro também pode ser `constexpr`:
+
+```cpp
+constexpr double erro_baud(uint32_t clock_hz, uint32_t baud) {
+    const double real = double(clock_hz) / divisor_uart(clock_hz, baud);
+    return (real - baud) / baud;
+}
+
+static_assert(erro_baud(CLOCK, 115'200) < 0.02 && erro_baud(CLOCK, 115'200) > -0.02,
+              "baud rate com erro acima de 2 %: troque o clock ou o baud");
+```
+
+Se amanhã alguém mudar o `CLOCK` para um valor em que o erro passe de 2 %, o firmware não compila. O `double` aqui não custa nada na placa: a conta toda acontece no computador, durante a compilação, e na flash só fica o número 139.
+
+Existem duas variações:
+
+- **`consteval`** (C++20): a função **só** pode ser calculada na compilação. Se alguém chamar com um valor que só se sabe ao rodar, dá erro. Use quando calcular ao rodar seria um engano.
+- **`constinit`** (C++20): numa variável global, garante que ela é inicializada na compilação, sem construtor rodando antes do `main` (aula 48.1).
+
+## Explore: a tabela de seno feita pelo compilador
+
+A tabela abaixo é calculada por uma função `constexpr` que soma a série de Taylor do seno. Não dá para usar `std::sin`, porque ele só vira `constexpr` no C++26; então a própria aula escreve um seno com doze termos da série, precisão de sobra para um DAC.
+
+<TabelaSeno client:visible />
+
+<Steps>
+  <Step title="Ache a frequência">
+    Com 64.000 amostras por segundo, quantos pontos por ciclo dão uma senoide de 1 kHz na saída?
+  </Step>
+  <Step title="Troque o DAC">
+    Passe de 12 para 8 bits. O que acontece com os bytes da tabela? Por quê?
+  </Step>
+  <Step title="Leia a flash">
+    Com 12 bits, os dois primeiros bytes da .rodata são 00 08. Que número é esse? (Lembre da aula 37.7.)
+  </Step>
+</Steps>
+
+Os valores da simulação são os mesmos que o GCC gravou na flash ao compilar o programa da aula, byte por byte. O primeiro, `00 08`, é `0x0800` = 2.048 em little endian: o meio da escala de 12 bits, que é onde o seno começa.
+
+## Exemplo resolvido: a tabela que custa zero ao rodar
+
+O programa completo fica assim:
+
+```cpp
+template <std::size_t N>
+constexpr std::array<uint16_t, N> tabela_seno() {
+    std::array<uint16_t, N> t{};
+    for (std::size_t i = 0; i < N; ++i)
+        t[i] = static_cast<uint16_t>(2048 + 2047 * seno(2 * PI * i / N) + 0.5);
+    return t;
+}
+
+constexpr auto SENO = tabela_seno<64>();
+static_assert(SENO[0] == 2048 && SENO[16] == 4095);   // começo e pico
+
+void TIM6_IRQHandler() {                  // 64.000 vezes por segundo
+    static std::size_t i = 0;
+    DAC->DHR12R1 = SENO[i];
+    i = (i + 1) % SENO.size();
+    TIM6->SR = 0;
+}
+```
+
+Três medições com o GCC para Cortex-M4F, comparadas com um programa vazio:
+
+| Versão | Flash a mais |
+| --- | --- |
+| Tabela `constexpr` de 64 valores | 156 bytes (128 da tabela e o laço) |
+| `sinf()` a cada amostra, em `float` | 4.192 bytes |
+| `std::sin()` a cada amostra, em `double` | 7.380 bytes |
+
+A frequência na saída é
+
+$$
+f = \frac{f_{\text{amostragem}}}{N} = \frac{64\,000\ \text{amostras/s}}{64\ \text{amostras/ciclo}} = 1\,000\ \text{Hz}
+$$
+
+em que $f_{\text{amostragem}}$ é a taxa do timer e $N$ é o número de pontos da tabela.
+
+Além de caber em 156 bytes, a versão `constexpr` faz na interrupção só uma leitura da flash por amostra. Calcular `sinf()` dentro de uma interrupção que roda 64.000 vezes por segundo gastaria, num Cortex-M4 a 80 MHz, uma boa parte do processador só com isso.
+
+<DeepDive title="Por que não usar a tabela da planilha?">
+  A tabela colada funciona, e gera o mesmo binário. A diferença aparece com o tempo: a fórmula no
+  código documenta de onde os números vieram, muda sozinha quando o tamanho ou a resolução mudam, e o
+  `static_assert` confere os pontos que importam. Com a planilha, a fórmula fica num arquivo que
+  ninguém acha daqui a dois anos. O mesmo vale para tabelas de CRC (40.2), curvas de termistor
+  (12.3), tabelas de correção gama de LED e divisores de clock.
+</DeepDive>
+
+<RealCase title="Tabelas de CRC e de calibração geradas na compilação">
+  Bibliotecas de protocolo que calculam CRC (Modbus, CAN, armazenamento) costumam usar uma tabela de
+  256 valores para ir mais rápido. Em C, essa tabela vem de um script externo; em C++, um
+  `constexpr` gera a mesma tabela a partir do polinômio, e trocar o polinômio é mudar um número. O
+  mesmo acontece com a linearização de sensores: a curva de um termistor NTC, que em C vira uma
+  tabela colada, vira uma função `constexpr` com os coeficientes do fabricante, e o
+  `static_assert` confere um ponto conhecido, como 10 kΩ a 25 °C.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que `constexpr` sempre calcula na compilação.** Numa função, `constexpr` é uma permissão; só acontece se o resultado for pedido num contexto constante (uma variável `constexpr`, um `static_assert`, um tamanho de vetor). Use `consteval` quando precisa da garantia.
+- **Esquecer o `constexpr` na variável**: `auto t = tabela_seno<64>();` dentro de uma função pode ser calculado ao rodar e ir para a pilha.
+- **Templates grandes com muitos tipos**, engordando a flash sem ninguém notar.
+- **Usar `std::sin` em `constexpr`.** Só é permitido a partir do C++26; até lá, escreva a série ou use uma biblioteca `constexpr`.
+- **Mensagens de erro de template gigantes.** Leia a primeira linha com `error:` e a última com `required from here`: elas dizem o que falhou e onde você chamou. Os concepts da aula 48.7 deixam essas mensagens curtas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que o compilador faz com um template de função usado com int16_t e com uint32_t?', options: [
+      { text: 'Gera duas funções comuns, uma para cada tipo', correct: true, feedback: 'Como se você tivesse escrito as duas à mão. Não há tipo genérico na placa.' },
+      { text: 'Gera uma função que descobre o tipo ao rodar', feedback: 'Isso seria caro; o template resolve tudo na compilação.' },
+      { text: 'Guarda o template na flash e o interpreta', feedback: 'Templates não existem no binário; só as versões geradas.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma tabela de seno com N pontos é tocada por um timer de 48.000 amostras por segundo. Quantos pontos dão 750 Hz na saída?', answer: 64, tolerance: 0, unit: 'pontos', explanation: 'N = 48.000 / 750 = 64.' },
+    { type: 'multipla', prompt: 'Para que serve o static_assert((N & (N - 1)) == 0) dentro da FilaCircular?', options: [
+      { text: 'Recusar na compilação um tamanho que não é potência de dois, para a máscara & (N - 1) funcionar', correct: true, feedback: 'Com N = 50 a máscara daria índices errados; o static_assert impede de compilar.' },
+      { text: 'Conferir, ao rodar, que a fila não está cheia', feedback: 'static_assert só roda na compilação.' },
+      { text: 'Economizar flash', feedback: 'Ele não gera código nenhum.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma função constexpr usa double. O que vai para a flash de um Cortex-M0, que não tem unidade de ponto flutuante, quando o resultado é pedido numa variável constexpr?', options: [
+      { text: 'Só o resultado, como constante', correct: true, feedback: 'A conta em double acontece no computador, durante a compilação.' },
+      { text: 'A biblioteca de ponto flutuante em software', feedback: 'Só se a função fosse chamada ao rodar.' },
+      { text: 'Nada compila, porque o M0 não tem double', feedback: 'O compilador faz a conta no computador; o chip nem vê.' },
+    ] },
+    { type: 'vf', prompt: 'A diferença entre consteval e constexpr numa função é que consteval só pode ser calculada na compilação.', answer: true, explanation: 'constexpr permite; consteval obriga.' },
+    { type: 'numerica', prompt: 'Com clock de 16 MHz e baud de 115.200, o divisor arredondado é 139. Qual o erro de baud, em porcentagem (use o sinal)?', answer: -0.08, tolerance: 0.05, unit: '%', explanation: 'Baud real = 16.000.000 / 139 ≈ 115.108; erro = (115.108 − 115.200) / 115.200 ≈ −0,08 %, bem abaixo do limite de 2 %.' },
+  ]}
+/>
+
+## Resumo
+
+- Um template é um molde: o compilador gera uma versão comum para cada tipo ou valor usado, sem custo ao rodar.
+- Parâmetros de valor, como o tamanho de uma fila, viram parte do tipo e dispensam passar o tamanho.
+- `static_assert` confere regras na compilação e impede de gravar uma configuração errada.
+- `constexpr` deixa o compilador calcular valores e tabelas inteiras; `consteval` obriga, `constinit` garante a inicialização sem construtor.
+- Tabelas de seno, CRC e calibração saem da fórmula, ficam na flash e custam zero ao rodar.
+
+Os tipos que o compilador confere podem ir muito além de tamanhos: podem dizer qual pino, qual campo e qual unidade. <LinkAula id="m48-cpp-para-embarcados/04-registradores-com-tipos" />.

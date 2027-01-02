@@ -1,0 +1,230 @@
+/*
+ * M39 (hardware for firmware): oscilloscope screen, schematic and board
+ * views, and the bench of the workshop. Built on the lesson card
+ * (m00/widget.css) and the track pieces (embarcados/embarcados.css).
+ */
+
+/* --- Oscilloscope screen --- */
+.m39-scope {
+  margin: 0;
+}
+
+.m39-scope svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.m39-scope__bg {
+  fill: #0b1220;
+}
+
+.m39-scope__grid {
+  stroke: #2a3750;
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.m39-scope__axis {
+  stroke: #3d4d6b;
+  stroke-width: 1;
+}
+
+.m39-scope__limit {
+  stroke: #ff7b72;
+  stroke-width: 1;
+  stroke-dasharray: 6 4;
+}
+
+.m39-scope__cursor {
+  stroke: #d2a8ff;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+
+.m39-scope__text {
+  fill: #c9d4e3;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.m39-scope__marker {
+  font-size: 12px;
+}
+
+/* --- Schematic and board side by side --- */
+.m39-views {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 48rem) {
+  .m39-views {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.m39-view {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
+.m39-view figcaption {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.m39-view svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+}
+
+.m39-sheet {
+  fill: var(--surface);
+}
+
+.m39-sheet__box {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+  stroke-width: 1.2;
+}
+
+.m39-sheet__text {
+  fill: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.m39-sheet__muted {
+  fill: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.m39-sheet__wire {
+  stroke: var(--fg-muted);
+  stroke-width: 1;
+  fill: none;
+}
+
+.m39-block {
+  cursor: pointer;
+}
+
+.m39-block rect.m39-block__hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 2.5;
+}
+
+.m39-block:hover rect.m39-block__hit {
+  stroke: var(--accent);
+}
+
+.m39-block[data-ativo='true'] rect.m39-block__hit {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: var(--accent);
+}
+
+.m39-pcb {
+  fill: #1f5c3a;
+}
+
+.m39-pcb__part {
+  fill: #20262e;
+  stroke: #0d1117;
+}
+
+.m39-pcb__pad {
+  fill: #c9b27c;
+}
+
+.m39-pcb__silk {
+  fill: #f0f3f6;
+  font-family: var(--font-mono);
+  font-size: 7px;
+}
+
+/* --- Block buttons list (keyboard and touch alternative) --- */
+.m39-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+/* --- Current profile chart --- */
+.m39-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m39-chart__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.m39-chart__text {
+  fill: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.m39-chart__area {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+/* --- Step list of the bring-up --- */
+.m39-steps {
+  display: grid;
+  gap: 0.35rem;
+  counter-reset: m39step;
+}
+
+.m39-steps li {
+  display: grid;
+  grid-template-columns: 1.6rem 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.9rem;
+}
+
+.m39-steps li[data-estado='ok'] {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
+.m39-steps li[data-estado='falha'] {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.m39-steps li[data-estado='atual'] {
+  border-color: var(--accent);
+}
+
+.m39-steps__icon {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  text-align: center;
+}
+
+.m39-steps li small {
+  display: block;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}

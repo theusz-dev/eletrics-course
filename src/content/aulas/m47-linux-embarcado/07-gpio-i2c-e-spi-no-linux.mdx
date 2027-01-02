@@ -1,0 +1,253 @@
+---
+titulo: 'GPIO, I2C e SPI pelo Linux'
+modulo: m47-linux-embarcado
+ordem: 7
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Acessar GPIO pelo character device com libgpiod, em vez da interface antiga do sysfs
+  - Ler e escrever num dispositivo I2C pelo /dev/i2c-N com i2c-tools e em C
+  - Usar o spidev para conversar com um dispositivo SPI a partir do espaço do usuário
+  - Configurar permissões com grupos e regras do udev, sem rodar a aplicação como root
+  - Decidir entre acessar o periférico pelo espaço do usuário ou escrever um driver do kernel
+prerequisitos:
+  - m47-linux-embarcado/06-device-tree
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [GPIO, libgpiod, gpioset, gpioget, I2C, i2c-tools, i2cdetect, i2cget, SMBus, SPI, spidev, udev, permissões]
+seguranca: baixa-tensao
+---
+
+import TerminalPerifericos from '../../../lessons/m47/TerminalPerifericos.tsx';
+
+No microcontrolador, acender um LED era escrever um bit num registrador. No Linux, o seu programa não pode tocar nos registradores: a MMU impede, e é bom que impeça. Quem fala com o hardware é o kernel, e ele oferece a cada periférico uma porta de entrada na forma de um arquivo em `/dev`. Nesta aula você acende o LED, lê o botão e lê o sensor de temperatura pelo terminal e em C, como a aplicação do gateway vai fazer.
+
+## Tudo é arquivo
+
+O kernel expõe os periféricos como **arquivos especiais de caractere** (*character devices*). O programa abre o arquivo e conversa com o driver por `read`, `write` e `ioctl`:
+
+| Periférico | Arquivo | Ferramentas |
+| --- | --- | --- |
+| GPIO | `/dev/gpiochip0`, `/dev/gpiochip1`... | libgpiod: `gpiodetect`, `gpioinfo`, `gpioset`, `gpioget`, `gpiomon` |
+| I2C | `/dev/i2c-0`, `/dev/i2c-1`... | i2c-tools: `i2cdetect`, `i2cget`, `i2cset`, `i2ctransfer` |
+| SPI | `/dev/spidev0.0` (barramento 0, CS 0) | `spidev_test`, ou `ioctl` em C |
+| UART | `/dev/ttyS2`, `/dev/ttyUSB0` | `stty`, `picocom`, termios em C |
+
+Cada um só existe se o device tree ligou o controlador (aula <LinkAula id="m47-linux-embarcado/06-device-tree" />).
+
+## GPIO com libgpiod
+
+Você vai achar na internet tutoriais com `echo 17 > /sys/class/gpio/export`. Essa interface do sysfs é **obsoleta**: a numeração muda entre versões do kernel, nada é liberado se o programa morrer, e dois programas brigam pela mesma linha sem saber. O jeito atual é o character device `/dev/gpiochipN`, com a biblioteca **libgpiod**:
+
+```text
+$ gpiodetect
+gpiochip0 [gpio-placa] (64 lines)
+$ gpioinfo
+    line  17:   "LED_STATUS"   output
+    line  27:   "BOTAO"        input active-low
+$ gpioset -c gpiochip0 17=1          # acende; segura a linha até Ctrl+C
+$ gpioget -c gpiochip0 27
+"27"=inactive
+$ gpiomon -c gpiochip0 -e falling 27 # espera bordas de descida (o botão)
+```
+
+Os nomes `LED_STATUS` e `BOTAO` vêm da propriedade `gpio-line-names` do device tree, e as ferramentas aceitam o nome no lugar do número: `gpioset LED_STATUS=1`. Esses exemplos são da libgpiod 2; a versão 1, ainda comum em distribuições antigas, usa `gpioset gpiochip0 17=1` e termina logo depois de ajustar.
+
+Em C, com a libgpiod 2:
+
+```c
+#include <gpiod.h>
+
+int main(void)
+{
+    struct gpiod_chip *chip = gpiod_chip_open("/dev/gpiochip0");
+    struct gpiod_line_settings *s = gpiod_line_settings_new();
+    gpiod_line_settings_set_direction(s, GPIOD_LINE_DIRECTION_OUTPUT);
+
+    struct gpiod_line_config *lc = gpiod_line_config_new();
+    unsigned int led = 17;
+    gpiod_line_config_add_line_settings(lc, &led, 1, s);
+
+    struct gpiod_request_config *rc = gpiod_request_config_new();
+    gpiod_request_config_set_consumer(rc, "gateway");
+
+    struct gpiod_line_request *req = gpiod_chip_request_lines(chip, rc, lc);
+    gpiod_line_request_set_value(req, led, GPIOD_LINE_VALUE_ACTIVE);
+    /* ... o programa segue; ao terminar, gpiod_line_request_release(req) */
+    return 0;
+}
+```
+
+Compile com a toolchain da placa: `aarch64-linux-gnu-gcc led.c -o led -lgpiod`. Repare no `consumer`: o `gpioinfo` passa a mostrar que a linha 17 pertence ao "gateway". Se o programa morrer, o kernel libera a linha.
+
+<Callout type="atencao">
+  O GPIO do Linux é lento e sem garantia de tempo: um `gpioset` leva microssegundos, e o seu programa pode ser
+  interrompido por milissegundos. Para ligar um relé ou ler um botão, ótimo. Para gerar um PWM ou ler um sinal rápido,
+  use o periférico certo (PWM por hardware, `/sys/class/pwm`) ou um microcontrolador. E os pinos são de 3,3 V: nada de 5
+  V neles.
+</Callout>
+
+## I2C pelo /dev/i2c-N
+
+O i2c-tools conversa com qualquer dispositivo I2C, mesmo sem driver no kernel:
+
+```text
+$ i2cdetect -y 1          # quem responde no barramento 1
+$ i2cget -y 1 0x48 0x00 w # lê 16 bits do registrador 0x00 do chip 0x48
+0x1019
+```
+
+No `i2cdetect`, `--` é ninguém; um número é um chip que respondeu; **`UU`** é um endereço **que já tem um driver do kernel** usando. O i2c-tools se recusa a mexer nele (`Device or resource busy`), para não atrapalhar o driver.
+
+### O byte trocado
+
+O sensor de temperatura guarda 25,0625 °C no registrador 0x00 como `0x1910`: 12 bits, alinhados à esquerda, cada unidade valendo 0,0625 °C. Ele manda o **byte mais significativo primeiro** (`0x19`, depois `0x10`). Mas o `i2cget ... w` mostrou `0x1019`. Por quê?
+
+O modo `w` usa a leitura de palavra do **SMBus**, um padrão derivado do I2C que define a palavra com o **byte menos significativo primeiro**. O chip manda MSB primeiro; o SMBus interpreta como LSB primeiro; os bytes saem trocados. É a <Term id="endianness">endianness</Term> da aula <LinkAula id="m37-c-para-embarcados/07-structs-unions-e-alinhamento" /> aparecendo na prática:
+
+$$
+\begin{aligned}
+\text{palavra} &= \texttt{0x1019} \;\Rightarrow\; \text{trocar os bytes} = \texttt{0x1910} \\
+\text{bruto} &= \texttt{0x1910} \gg 4 = \texttt{0x191} = 401 \\
+T &= 401 \times 0{,}0625 = 25{,}0625\ ^{\circ}\text{C}
+\end{aligned}
+$$
+
+Em C, pelo `/dev/i2c-1`, você lê os dois bytes na ordem em que chegam e monta o número do jeito certo:
+
+```c
+#include <fcntl.h>
+#include <linux/i2c-dev.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
+int main(void)
+{
+    int fd = open("/dev/i2c-1", O_RDWR);
+    if (fd < 0 || ioctl(fd, I2C_SLAVE, 0x48) < 0) { perror("i2c"); return 1; }
+
+    uint8_t reg = 0x00, b[2];
+    if (write(fd, &reg, 1) != 1 || read(fd, b, 2) != 2) { perror("leitura"); return 1; }
+
+    int16_t bruto = (int16_t)((b[0] << 8) | b[1]) >> 4;   /* MSB primeiro, com sinal */
+    printf("%.4f C\n", bruto * 0.0625);
+    close(fd);
+    return 0;
+}
+```
+
+## SPI com spidev
+
+O SPI funciona parecido: um nó no device tree com `compatible` de um dispositivo genérico cria o `/dev/spidev0.0`, e o programa faz transferências com `ioctl(fd, SPI_IOC_MESSAGE(1), &xfer)`, informando os bytes a mandar, a velocidade e o modo (0 a 3, aula <LinkAula id="m40-protocolos-e-drivers/04-spi-a-fundo" />). Para testar, o `spidev_test -D /dev/spidev0.0 -v` manda bytes e mostra o que voltou; com MOSI ligado ao MISO por um fio, tem de voltar o mesmo que foi.
+
+## Permissões: sem root
+
+Os arquivos de `/dev` pertencem ao root e a um grupo:
+
+```text
+$ ls -l /dev/i2c-1 /dev/gpiochip0
+crw-rw---- 1 root i2c  89, 1 Jan  1 00:00 /dev/i2c-1
+crw-rw---- 1 root gpio 254, 0 Jan  1 00:00 /dev/gpiochip0
+```
+
+A aplicação do produto **não deve rodar como root**: qualquer falha nela vira controle total da placa. Crie um usuário para ela e coloque-o nos grupos certos. Em imagens em que os grupos não vêm prontos, uma regra do **udev** define o dono na hora em que o arquivo aparece:
+
+```text
+# /etc/udev/rules.d/60-perifericos.rules
+SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"
+SUBSYSTEM=="gpio", KERNEL=="gpiochip*", GROUP="gpio", MODE="0660"
+SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"
+```
+
+## Explore: o terminal do gateway
+
+<TerminalPerifericos client:visible />
+
+<Steps>
+  <Step title="Permissão negada">
+    Rode `i2cdetect -y 1`. Use `id` e `ls -l /dev/i2c-1` para entender por quê.
+  </Step>
+  <Step title="Os grupos">
+    Rode `sudo usermod -aG i2c,gpio sensor` e tente de novo. Por que ainda não funciona? O que falta?
+  </Step>
+  <Step title="O sensor">
+    Depois de `su - sensor`, rode `i2cdetect -y 1` e `i2cget -y 1 0x48 0x00 w`. Converta o valor para graus, como no texto. E o que acontece com o endereço 0x68?
+  </Step>
+  <Step title="LED e botão">
+    Acenda o LED com `gpioset -c gpiochip0 17=1`. Marque "Segurar o botão" e leia com `gpioget -c gpiochip0 27`.
+  </Step>
+</Steps>
+
+## Espaço do usuário ou driver do kernel?
+
+Tudo o que você fez aqui roda no **espaço do usuário**: se o programa travar, o kernel continua de pé; dá para depurar com `gdb`; a licença do seu código é a que você quiser. Para a maioria dos produtos, isso basta.
+
+Escreva um driver do kernel (próxima aula) quando: a temporização for apertada demais para um processo comum; vários programas precisarem compartilhar o dispositivo com segurança; o dispositivo precisar aparecer numa interface padrão do Linux (`hwmon`, `input`, `iio`, uma interface de rede), para que programas prontos o usem; ou quando já existir um driver no kernel, e aí basta o device tree.
+
+## Exemplo resolvido: temperatura negativa
+
+O `i2cget -y 1 0x48 0x00 w` devolve `0x70ff`. Que temperatura é essa?
+
+- Trocando os bytes: `0xff70`.
+- Deslocando 4 bits: `0xff7`, que em 12 bits tem o bit mais alto ligado, então é negativo.
+- Em complemento de dois de 12 bits: $0\text{xff7} - 0\text{x}1000 = 4087 - 4096 = -9$.
+- $T = -9 \times 0{,}0625 = -0{,}5625\ ^{\circ}\text{C}$.
+
+É o tipo de conta que o código em C faz sozinho com o `int16_t` e o deslocamento com sinal: por isso o cast vem antes do `>> 4`.
+
+<RealCase title="O LED que acendia sozinho depois da atualização">
+  Um produto usava a interface antiga do sysfs, com `echo 203 > /sys/class/gpio/export`. Uma atualização do kernel
+  mudou a numeração global dos GPIOs, e o 203 passou a ser o pino do relé da bomba, não o do LED. Na primeira noite,
+  o LED de status "piscando" ligou e desligou a bomba de um cliente a cada segundo. Com a libgpiod e os nomes de linha
+  vindos do device tree (`LED_STATUS`), o programa pede a linha pelo nome, e uma mudança de numeração não muda o
+  significado.
+</RealCase>
+
+## Erros comuns
+
+- **Usar `/sys/class/gpio`.** É a interface antiga e pode nem existir em kernels novos. Use libgpiod.
+- **Rodar a aplicação como root para "resolver" a permissão.** Resolva com grupos e udev.
+- **Esquecer que o grupo só vale no próximo login.** Depois do `usermod`, saia e entre de novo (ou reinicie o serviço).
+- **Confundir a ordem dos bytes do SMBus com a do chip.** Leia a folha de dados: quem manda MSB primeiro sai trocado no `i2cget ... w`.
+- **Disputar o dispositivo com o driver do kernel** (`UU`). Se o kernel já tem driver, use a interface dele (`/sys/class/hwmon`) em vez do `/dev/i2c-1`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'No i2cdetect, o endereço 0x68 aparece como UU. O que isso significa?', options: [
+      { text: 'Um driver do kernel está usando esse endereço', correct: true, feedback: 'O i2c-tools se recusa a acessá-lo para não atrapalhar o driver. Use a interface do driver.' },
+      { text: 'O chip está com defeito', feedback: 'Um chip com defeito não responderia (apareceria --).' },
+      { text: 'Dois chips responderam no mesmo endereço', feedback: 'O i2cdetect não consegue distinguir isso; UU tem outro significado.' },
+    ] },
+    { type: 'numerica', prompt: 'O i2cget -y 1 0x48 0x00 w devolve 0x801a. Qual é a temperatura, em °C (registrador de 12 bits alinhado à esquerda, 0,0625 °C por unidade)?', answer: 26.5, tolerance: 0.001, unit: '°C', explanation: 'Trocando os bytes: 0x1a80. Deslocando 4 bits: 0x1a8 = 1 × 256 + 10 × 16 + 8 = 424. T = 424 × 0,0625 = 26,5 °C.' },
+    { type: 'multipla', prompt: 'Por que não rodar a aplicação do produto como root, se é o jeito mais rápido de ter acesso ao /dev/i2c-1?', options: [
+      { text: 'Porque qualquer falha na aplicação vira controle total da placa', correct: true, feedback: 'Um usuário próprio, nos grupos i2c e gpio, tem acesso só ao que precisa.' },
+      { text: 'Porque o root não tem acesso ao I2C', feedback: 'O root tem acesso a tudo; esse é o problema.' },
+      { text: 'Porque o Linux não deixa programas do root usarem a rede', feedback: 'Deixa.' },
+    ] },
+    { type: 'vf', prompt: 'A interface /sys/class/gpio é a forma recomendada de acessar GPIO em kernels atuais.', answer: false, explanation: 'Ela é obsoleta. O character device /dev/gpiochipN com a libgpiod é o jeito atual: libera as linhas se o programa morrer e aceita nomes vindos do device tree.' },
+    { type: 'associar', prompt: 'Associe cada periférico ao arquivo em /dev.', pairs: [
+      ['GPIO', '/dev/gpiochip0'],
+      ['I2C', '/dev/i2c-1'],
+      ['SPI', '/dev/spidev0.0'],
+      ['UART', '/dev/ttyS2'],
+    ] },
+    { type: 'multipla', prompt: 'Você precisa gerar um PWM de 20 kHz para uma ventoinha. Qual é o melhor caminho na placa Linux?', options: [
+      { text: 'Usar um periférico de PWM por hardware, pelo /sys/class/pwm ou por um driver', correct: true, feedback: 'O hardware gera o sinal; o Linux só ajusta período e ciclo de trabalho.' },
+      { text: 'Um laço com gpioset ligando e desligando o pino', feedback: 'O Linux não garante o tempo de cada volta do laço: o PWM sairia irregular.' },
+      { text: 'Um script em Python com sleep', feedback: 'sleep não tem resolução nem garantia de microssegundos.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O programa não toca nos registradores: o kernel expõe os periféricos como arquivos em `/dev`.
+- GPIO: `/dev/gpiochipN` com libgpiod (`gpioset`, `gpioget`, `gpiomon`); a interface do sysfs é obsoleta.
+- I2C: `/dev/i2c-N` com i2c-tools ou `ioctl(I2C_SLAVE)`; `UU` é um endereço com driver; a palavra do SMBus vem com o byte baixo primeiro.
+- SPI: `/dev/spidev` com `ioctl(SPI_IOC_MESSAGE)`.
+- A aplicação roda com usuário próprio, nos grupos certos, com regras do udev.
+
+Às vezes o espaço do usuário não basta. Na próxima aula você escreve código que roda dentro do kernel: <LinkAula id="m47-linux-embarcado/08-driver-do-kernel" />.

@@ -1,0 +1,150 @@
+---
+titulo: Ruído e problemas que parecem bug de firmware
+modulo: m39-hardware-para-firmware
+ordem: 8
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Reconhecer os sinais de que um "bug de firmware" é um problema de hardware
+  - Explicar entrada flutuante, terra compartilhado com carga de potência e interferência em cabos longos
+  - Usar o osciloscópio para provar a causa antes de mudar o código
+  - Separar o que o firmware pode fazer (filtros, CRC, causa do reset) do que só o hardware resolve
+prerequisitos:
+  - m39-hardware-para-firmware/05-osciloscopio-para-firmware
+  - m11-digital/03-pull-up-pull-down-e-debounce
+tags: [ruído, EMI, interferência, terra, entrada flutuante, reset espúrio, cabo longo, inversor, motor, RS-485, CRC, diagnóstico]
+seguranca: baixa-tensao
+---
+
+import TresBugsDeHardware from '../../../lessons/m39/TresBugsDeHardware.tsx';
+
+O chamado chega como "bug no firmware, urgente": o equipamento reinicia sozinho, aceita comandos que ninguém deu, ou manda leituras absurdas, e só na instalação do cliente. Na bancada, nunca acontece. Três dias de revisão de código depois, alguém percebe que os reinícios coincidem com a partida de um compressor no mesmo quadro. O código nunca esteve errado.
+
+Saber reconhecer esses casos é uma das habilidades mais valiosas de quem trabalha com firmware, porque poupa semanas e porque, muitas vezes, só você tem a visão do código e da placa ao mesmo tempo.
+
+## Os sinais de que é hardware
+
+Nenhum deles prova sozinho, mas juntos apontam com força:
+
+- **Só acontece no lugar de instalação**, nunca na bancada.
+- **Coincide com algo externo:** um motor partindo, uma luz acendendo, alguém se aproximando, a hora do dia, a chuva.
+- **Muda com coisas que o código não vê:** o tamanho do cabo, a posição do fio, a mão perto da placa, a fonte usada.
+- **A causa do reset é brown-out** (aula 39.3), ou é pino de reset sem ninguém ter apertado nada.
+- **Os dados chegam com bits trocados**, mas não faltam nem sobram bytes.
+- **Um capacitor, um resistor ou uma volta de fita resolve**, e tirar volta o defeito.
+
+O método é o de sempre, com uma diferença: **a prova vem do osciloscópio**, não do log. O log mostra o que o firmware viu; o osciloscópio mostra o que chegou ao pino.
+
+## Três causas que aparecem o tempo todo
+
+**Entrada flutuante.** Um pino de entrada sem pull-up nem pull-down não está em 0 nem em 1: está à mercê do que estiver por perto (aula 11.3). Com um fio de um metro ligado, a <Term id="entrada-flutuante">entrada flutuante</Term> vira antena, e o campo dos fios de 127 V das paredes induz uma senoide de 60 Hz que cruza os limiares lógicos 120 vezes por segundo. O firmware vê eventos que ninguém gerou.
+
+**Terra compartilhado com a potência.** Todo fio tem resistência. Se a corrente de partida de um motor (vários ampères) volta para a fonte pelo mesmo fio de terra que a placa usa, a "queda no fio" aparece entre o terra da placa e o da fonte. Para o chip, parece que a alimentação caiu: brown-out. Para as entradas, parece que o nível mudou. É o problema do <Term id="laco-de-terra">terra compartilhado</Term>, e nenhuma linha de código muda a lei de Ohm.
+
+**<Term id="interferencia-eletromagnetica">Interferência eletromagnética</Term> em cabos longos.** Inversores de frequência, contatores, fontes chaveadas e motores com escova geram pulsos rápidos de alta energia. Um cabo longo de sinal, sem blindagem e correndo junto dos cabos de potência, recebe esses pulsos por acoplamento capacitivo e indutivo. Um sinal de 3,3 V referido ao terra, como a serial TTL, não tem como distinguir o pulso do dado.
+
+## Explore: três bugs que não estão no código
+
+<TresBugsDeHardware client:visible />
+
+<Steps>
+  <Step title="O botão">
+    Leia o log: três apertos em 34 ms. Meça no pino e depois no 3,3 V. Onde está o problema? Escolha o diagnóstico e aplique o conserto.
+  </Step>
+  <Step title="A bomba">
+    A causa do reset está no log. Meça o 3,3 V contra o terra da fonte e depois a diferença entre os dois terras. O que a segunda medida conta que a primeira não conta?
+  </Step>
+  <Step title="A serial">
+    Veja os espigões no meio dos bits. Por que só uma linha a cada poucos minutos sai errada, e não todas?
+  </Step>
+</Steps>
+
+## O que o firmware pode fazer, e o que não pode
+
+O firmware não conserta um problema de hardware, mas pode torná-lo **visível** e **inofensivo**:
+
+| O firmware pode | Para quê |
+| --- | --- |
+| Registrar a causa de cada reset | Ver brown-out e reset por pino nos logs de campo |
+| Exigir que uma entrada fique estável por alguns milissegundos antes de aceitar | Descartar pulsos curtos de ruído (debounce também serve para isso) |
+| Conferir um CRC em cada mensagem | Descartar o que chegar corrompido, em vez de agir com dado errado |
+| Conferir se o valor faz sentido (faixa, taxa de variação) | Uma temperatura que pula de 25 °C para 180 °C em 1 s é erro de leitura |
+| Usar o watchdog | Voltar de um travamento causado por ruído |
+| Configurar pinos não usados como analógicos ou com pull | Não deixar entradas flutuando |
+
+E o que **não** pode, por mais que tente: devolver a energia de um brown-out, tirar o ruído de um terra compartilhado, ou fazer um sinal TTL sobreviver a 10 m de cabo ao lado de um inversor. Filtrar no firmware o que deveria ser corrigido no hardware esconde o problema até ele aparecer de um jeito pior.
+
+<DeepDive title="Por que o sinal diferencial resiste">
+  O RS-485 manda cada bit como a diferença entre dois fios trançados, A e B. Um pulso de
+  interferência chega aos dois fios quase igual, porque eles correm juntos: é ruído de modo comum.
+  O receptor olha só a diferença entre eles, que quase não muda. Por isso uma serial RS-485 anda
+  centenas de metros em ambiente industrial, enquanto a TTL referida ao terra sofre com alguns
+  metros. O M40 e o M50 tratam do firmware do RS-485.
+</DeepDive>
+
+## Exemplo resolvido: o reset da bomba
+
+**Queixa:** a placa reinicia às vezes quando a bomba de 12 V liga.
+
+**1. Ler o log.** Causa do reset: BROWNOUT. Não é watchdog nem falha de processador: a tensão que o chip viu caiu abaixo do limiar.
+
+**2. Medir o 3,3 V.** Com a ponta de terra do osciloscópio no terra da fonte, o 3,3 V cai 1 V na partida da bomba. Com a ponta de terra no terra da placa, o 3,3 V cai bem menos. A diferença entre as duas medidas é a pista: **o terra da placa está se mexendo**.
+
+**3. Medir os terras.** Ponta no terra da placa, referência no terra da fonte: quase 1 V na partida, 0,15 V com a bomba rodando. A bomba puxa uns 8 A na partida, e o fio de terra comum tem uns 0,1 Ω: $8 \cdot 0{,}1 = 0{,}8\,\text{V}$.
+
+**4. Corrigir no hardware.** Terra em estrela: a volta da bomba vai direto à fonte por um fio próprio, e a placa liga ao terra num ponto só. Capacitor grande na alimentação da bomba, diodo de roda livre no motor.
+
+**5. Reforçar no firmware.** Nenhuma mudança é necessária para o defeito, mas duas ajudam: registrar a causa do reset (já estava lá, e foi o que abriu o caso) e ligar a bomba só depois de confirmar que a alimentação está estável.
+
+<RealCase title="O portão que abria sozinho">
+  Uma central de portão eletrônico abria sem comando em algumas casas de um condomínio, quase sempre
+  à noite. O fabricante trocou o firmware duas vezes, acrescentando filtros no receptor do
+  controle remoto. O defeito continuou. Um técnico com um osciloscópio descobriu que a entrada da
+  botoeira, ligada por um cabo de 20 m que corria junto da iluminação do jardim, recebia pulsos de
+  vários volts quando os reatores das lâmpadas ligavam, e a entrada não tinha filtro nem pull-up
+  forte. Um resistor série, um capacitor e um pull-up de 4,7 kΩ na placa resolveram. Os filtros do
+  firmware ficaram, como segunda linha de defesa.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Mudar o código antes de medir.** Se o defeito some, você não sabe se consertou ou se foi sorte.
+- **Desligar o brown-out, o watchdog ou a verificação de CRC** para "parar os erros".
+- **Medir com a referência do osciloscópio no lugar errado** e não ver a diferença entre os terras.
+- **Aumentar o debounce até o botão ficar lento** em vez de pôr o pull-up que faltava.
+- **Passar cabo de sinal junto de cabo de potência** no mesmo eletroduto ou na mesma canaleta.
+- **Segurança:** os casos desta aula envolvem equipamentos ligados à rede (bombas, inversores, iluminação). A investigação do lado da placa é de baixa tensão; qualquer mudança na instalação elétrica é trabalho de eletricista habilitado, com o circuito desligado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um botão ligado por um fio de 2 m gera eventos sozinho, principalmente quando alguém acende a luz. O 3,3 V está limpo. Qual a causa mais provável?', options: [
+      { text: 'Entrada flutuante captando 60 Hz e pulsos da fiação', correct: true, feedback: 'Sem pull-up, o fio longo vira antena.' },
+      { text: 'Falta de debounce', feedback: 'Debounce trata repiques logo depois de um aperto real. Aqui não houve aperto.' },
+      { text: 'Estouro de pilha', feedback: 'Estouro de pilha não cria eventos no pino.' },
+    ] },
+    { type: 'numerica', prompt: 'A partida de um motor puxa 6 A por um fio de terra comum de 0,05 Ω. Quantos volts o terra da placa sobe em relação ao da fonte?', answer: 0.3, tolerance: 0.02, unit: 'V', explanation: 'V = I · R = 6 · 0,05 = 0,3 V.' },
+    { type: 'multipla', prompt: 'Qual destes sinais aponta mais para hardware do que para firmware?', options: [
+      { text: 'O defeito some quando se muda a posição do cabo do sensor', correct: true, feedback: 'O código não sabe onde o cabo está: é acoplamento.' },
+      { text: 'O defeito acontece sempre com o mesmo comando', feedback: 'Repetível com a mesma entrada é a cara de um bug de código.' },
+      { text: 'O defeito aparece depois de uma atualização de firmware', feedback: 'Aí o primeiro suspeito é a mudança no código.' },
+    ] },
+    { type: 'vf', prompt: 'Um CRC nas mensagens da serial elimina a interferência no cabo.', answer: false, explanation: 'O CRC não impede a interferência: ele detecta a mensagem corrompida para o firmware descartá-la em vez de usar o dado errado.' },
+    { type: 'multipla', prompt: 'Uma serial TTL de 3,3 V num cabo de 15 m, ao lado de um inversor, recebe caracteres errados. Qual a solução de projeto?', options: [
+      { text: 'Trocar para RS-485 diferencial em par trançado blindado, longe dos cabos de potência', correct: true, feedback: 'O sinal diferencial rejeita o ruído de modo comum.' },
+      { text: 'Baixar o baud rate', feedback: 'Ajuda um pouco com bits mais longos, mas não resolve pulsos de alguns volts.' },
+      { text: 'Repetir cada mensagem três vezes', feedback: 'Aumenta a chance de uma chegar inteira, mas o cabo continua inadequado.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- "Só no cliente", "coincide com algo externo" e "muda com o cabo" apontam para hardware.
+- Entrada flutuante, terra compartilhado com a potência e interferência em cabos longos são as causas mais comuns.
+- O osciloscópio prova a causa: meça o pino, a alimentação e a diferença entre os terras.
+- O firmware torna o defeito visível e inofensivo (causa do reset, filtros, CRC, conferência de faixa), mas não o conserta.
+- Nunca desligue uma proteção para esconder um problema de hardware.
+
+Agora é a sua vez: seis placas novas, seis defeitos, e um projeto de portfólio: <LinkAula id="m39-hardware-para-firmware/09-oficina-bring-up" />.

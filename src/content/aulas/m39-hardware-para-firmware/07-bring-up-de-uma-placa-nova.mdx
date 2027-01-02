@@ -1,0 +1,173 @@
+---
+titulo: Bring-up de uma placa nova
+modulo: m39-hardware-para-firmware
+ordem: 7
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Fazer o bring-up de uma placa nova numa ordem que protege a placa e isola cada defeito
+  - Usar a fonte com limite de corrente e a medida de resistência antes da primeira energização
+  - Escrever o firmware de bring-up, pequeno e falador, que testa um bloco de cada vez
+  - Registrar o bring-up de um jeito que ajude a próxima revisão da placa
+prerequisitos:
+  - m39-hardware-para-firmware/03-clock-reset-e-boot
+  - m24-projeto-de-placas/07-primeira-energizacao
+tags: [bring-up, primeira energização, fonte de bancada, limite de corrente, SWD, IDCODE, MCO, lista de verificação, registro, protótipo]
+seguranca: baixa-tensao
+---
+
+import BringUpPassoAPasso from '../../../lessons/m39/BringUpPassoAPasso.tsx';
+
+Cinco placas chegaram da montadora numa caixa antiestática. Elas custaram semanas de projeto e alguns milhares de reais, e ninguém sabe ainda se funcionam. O impulso é ligar o cabo USB, gravar o firmware completo e ver o que acontece. Se algo der errado (e no primeiro lote quase sempre dá), você não vai saber se o problema é a solda, o esquema, o cristal, o firmware ou tudo junto. E se houver um curto, pode perder uma das cinco placas no primeiro segundo.
+
+O <Term id="bring-up">bring-up</Term> é o procedimento para levar uma placa nova de "nunca ligada" a "rodando o firmware", um bloco de cada vez. Em muitas empresas, é a pessoa do firmware que faz, com o esquema aberto ao lado.
+
+## O princípio: um passo só muda uma coisa
+
+A ordem do bring-up segue duas regras:
+
+1. **Do que pode destruir para o que só pode falhar.** Primeiro se procura curto, depois se energiza, e só então se grava programa. Um curto energizado sem limite queima trilhas; um firmware errado, no máximo, não roda.
+2. **Cada passo depende só dos anteriores.** Se o LED não pisca, você já sabe que a alimentação, o reset, a sonda e o clock estão bons. Sobram o pino, o LED e o seu código. Cada passo corta o espaço de busca.
+
+## Antes de ligar
+
+- **O esquema e a lista de materiais impressos ou abertos**, com a tabela de pinos da aula 39.1.
+- **Uma lista de verificação**, a mesma para todas as placas do lote, com o valor esperado de cada medida.
+- **Um registro por placa**, identificado pelo número de série: cada medida, cada defeito, cada correção. É a matéria-prima da próxima revisão do projeto.
+- **O firmware de bring-up**, pronto e testado na placa de desenvolvimento.
+
+## Os passos
+
+**1. Inspeção visual.** Com lupa ou microscópio: componentes faltando ou a mais, polaridade de diodos, LEDs e capacitores eletrolíticos, o ponto de marcação do pino 1 do chip, pontes de solda entre pinos finos. Metade dos defeitos de montagem aparece aqui.
+
+**2. Resistência entre cada alimentação e o terra, sem energia.** Com o multímetro, do 3V3 ao GND, do VBUS ao GND. Um valor que começa baixo e sobe devagar é normal: são os capacitores carregando com a corrente do instrumento. Menos de uns 10 Ω e parado é curto. **Não energize uma placa em curto.**
+
+**3. Energizar com a fonte limitada.** Em vez do USB, use a <Term id="fonte-de-bancada">fonte de bancada</Term> na tensão de entrada, com o limite de corrente baixo: 50 a 100 mA para uma placa assim. Se houver um curto que escapou, a fonte entra em limite (a tensão cai e o visor mostra a corrente no máximo) e nada esquenta. Anote a corrente com o chip vazio: ela vira referência.
+
+<Model3D part="bench-power-supply" props={{ voltage: 5, current: 0.1, on: true, mode: 'CC' }} caption="Fonte de bancada em limite de corrente (CC aceso): a placa tenta puxar mais de 100 mA e a fonte baixa a tensão para segurar a corrente. É o sinal de um curto." />
+
+**4. Medir as tensões.** Cada regulador na sua saída, o VDDA, a referência do ADC. Com a ponta preta no terra **da placa**, perto do ponto medido. Tensão certa com corrente certa é alimentação boa.
+
+**5. Conectar a sonda SWD.** A ferramenta de depuração (OpenOCD, STM32CubeProgrammer, pyOCD, J-Link) lê o identificador da porta de depuração (o IDCODE, `0x2BA01477` nos Cortex-M3 e M4) e o identificador do chip. Isso prova, de uma vez, que o chip está vivo, alimentado, com o reset solto e com os pinos SWD soldados. Se não conectar, olhe NRST, BOOT0, as tensões e o conector, nessa ordem.
+
+**6. Conferir o clock.** O firmware de bring-up liga o cristal e o coloca num pino de saída de clock (o MCO, nos STM32). No osciloscópio, a frequência tem de bater com a do board.h. Se o cristal não partir, o firmware avisa em vez de travar (aula 39.3).
+
+**7. O primeiro LED.** Um pisca-pisca gravado pela sonda. Parece bobo e é o passo que prova a cadeia inteira: compilação, gravação, startup, clock, GPIO e o board.h.
+
+**8. Olá pela serial.** Com a serial funcionando, a placa passa a falar, e cada teste seguinte pode escrever o resultado.
+
+**9. Periféricos, um de cada vez.** Varrer o barramento I2C e ler o registrador de identificação de cada chip, ler a flash SPI, acender cada saída, ler cada entrada, medir o consumo dormindo. Um de cada vez, anotando.
+
+## O firmware de bring-up
+
+Ele é diferente do firmware do produto: pequeno, sem RTOS, sem otimização agressiva, e **falador**. Cada teste escreve o que fez e o que achou. Uma forma que funciona muito bem é juntar o parser de comandos da aula 37.11 com uma tabela de testes:
+
+```text
+> CLOCK
+HSE 8000000 Hz ok, PLL 64 MHz
+> I2C SCAN
+0x44
+> SENSOR ID
+0x44: id 0x3A ok
+> ADC 0
+canal 0: 2048 (1,650 V)
+> SONO
+dormindo; meça a corrente agora
+```
+
+Com isso, qualquer pessoa da equipe (inclusive o técnico da linha de produção, mais tarde) testa uma placa sem abrir o código.
+
+## Explore: quatro placas do mesmo lote
+
+<BringUpPassoAPasso client:visible />
+
+<Steps>
+  <Step title="Comece pela placa boa">
+    Faça o bring-up completo da placa 1 e leia o registro no fim. É o valor de referência das outras.
+  </Step>
+  <Step title="A placa 2">
+    Siga os passos. Quando um falhar, leia o que ele indica antes de corrigir.
+  </Step>
+  <Step title="A placa 2 do jeito errado">
+    Escolha a placa 2 de novo, desligue o limite de corrente e siga mesmo assim quando a medida de resistência acusar o curto.
+  </Step>
+  <Step title="As placas 3 e 4">
+    Em que passo cada uma falha? Repare que os dois defeitos deixam a placa "quase funcionando".
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o registro de uma placa
+
+Um bom registro é curto, objetivo e comparável entre placas. O da placa 2 do lote:
+
+```text
+Placa SENS-01 rev A, série 0002, 02/01/2027
+[OK]    Inspeção: nada visível
+[FALHA] 3V3-GND: 0,4 Ω (esperado: acima de 1 kΩ)
+        Achado: ponte de solda entre a saída de U2 e o GND, vista no microscópio
+        Correção: retirada com malha; 3V3-GND = 1,8 kΩ
+[OK]    Energização 5 V, limite 100 mA: 12 mA (igual à série 0001)
+[OK]    3V3 = 3,30 V; VDDA = 3,29 V
+[OK]    SWD: IDCODE 0x2BA01477
+[OK]    MCO: 8,000 MHz
+[OK]    LED, serial, I2C (0x44), consumo dormindo 5,6 µA
+Ação para a rev B: aumentar a distância entre o pino de saída de U2 e o plano de terra
+```
+
+A última linha é a razão de existir do registro. Um defeito que se repete em duas placas deixa de ser azar de montagem e vira correção de projeto.
+
+<RealCase title="A placa que só funcionava com o dedo em cima">
+  Um time de uma startup de medidores passou dois dias depurando um firmware que travava logo
+  depois de gravar, em duas placas do primeiro lote de cinco. Com o dedo encostado perto do chip,
+  funcionava. Quando alguém finalmente refez o bring-up do zero, na ordem, o passo das tensões
+  mostrou o VDDA em 1,1 V: a ferrite do filtro tinha sido montada com uma solda fria. O firmware
+  nunca teve defeito. O time adotou a regra de não gravar o firmware do produto em nenhuma placa
+  sem o registro de bring-up completo.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar direto no USB** sem medir a resistência e sem limite de corrente.
+- **Gravar o firmware completo primeiro.** Se não funcionar, você não sabe por onde começar.
+- **Pular passos quando a primeira placa funciona.** Cada placa do lote tem a sua própria montagem.
+- **Não anotar.** Sem registro, o mesmo defeito vai estar na revisão B.
+- **Mexer na placa energizada com ferramentas de metal.** Uma chave de fenda escorregando faz o curto que a inspeção procurou.
+- **Segurança:** o limite de corrente protege a placa e você. Um curto numa bateria de lítio ou numa fonte sem limite aquece trilhas e componentes até queimar a pele. Use óculos ao energizar uma placa pela primeira vez: capacitores eletrolíticos invertidos podem estourar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual é o primeiro passo depois da inspeção visual?', options: [
+      { text: 'Medir a resistência entre a alimentação e o terra, sem energia', correct: true, feedback: 'É o passo que acha o curto antes que ele queime alguma coisa.' },
+      { text: 'Gravar o pisca-pisca', feedback: 'Gravar exige a placa energizada; primeiro confirme que ela pode ser energizada.' },
+      { text: 'Conectar o USB e ver se o LED de alimentação acende', feedback: 'Sem limite de corrente, um curto no USB pode queimar trilhas e o regulador.' },
+    ] },
+    { type: 'multipla', prompt: 'A fonte com limite de 100 mA mostra 100 mA e 0,3 V ao ligar uma placa que deveria puxar 15 mA em 5 V. O que isso indica?', options: [
+      { text: 'A fonte entrou em limite: há um curto ou um componente invertido', correct: true, feedback: 'Desligue e procure. O limite impediu o estrago.' },
+      { text: 'A placa está funcionando e consome 100 mA', feedback: 'Com 0,3 V, a placa nem está ligada. A fonte baixou a tensão para segurar a corrente.' },
+      { text: 'O limite está alto demais', feedback: 'O limite fez exatamente o que devia.' },
+    ] },
+    { type: 'vf', prompt: 'Se a sonda SWD lê o IDCODE do processador, o chip está alimentado, com o reset solto e com os pinos de depuração soldados.', answer: true, explanation: 'Por isso o passo da sonda vem logo depois das tensões: ele confirma vários blocos de uma vez.' },
+    { type: 'multipla', prompt: 'O LED não pisca, mas a sonda conecta, grava e o clock no MCO está certo. O que sobra para investigar?', options: [
+      { text: 'O pino do LED, o LED e o resistor, e a configuração do pino no firmware', correct: true, feedback: 'Os passos anteriores já provaram a alimentação, o reset, a sonda e o clock.' },
+      { text: 'A alimentação', feedback: 'A sonda e o clock só funcionam com a alimentação boa.' },
+      { text: 'O cristal', feedback: 'O MCO mostrou o cristal funcionando.' },
+    ] },
+    { type: 'multipla', prompt: 'Como deve ser o firmware de bring-up?', options: [
+      { text: 'Pequeno, sem RTOS, testando um bloco por vez e escrevendo o resultado de cada teste', correct: true, feedback: 'Fácil de confiar e de ler. O firmware do produto vem depois.' },
+      { text: 'O firmware completo do produto, para testar tudo de uma vez', feedback: 'Se falhar, tudo é suspeito ao mesmo tempo.' },
+      { text: 'Um firmware que não escreve nada, para não atrapalhar', feedback: 'Um bring-up silencioso esconde o que achou.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Bring-up é ligar uma placa nova um bloco de cada vez, do que pode destruir ao que só pode falhar.
+- Inspeção, resistência sem energia, fonte com limite, tensões, sonda SWD, clock, LED, serial, periféricos.
+- Cada passo que passa elimina suspeitos para os seguintes.
+- O firmware de bring-up é pequeno e falador; o parser de comandos serve de base.
+- Registre cada placa: um defeito que se repete vira correção na próxima revisão.
+
+Às vezes a placa passa em todos os passos e mesmo assim falha em campo, de um jeito que parece bug de software: <LinkAula id="m39-hardware-para-firmware/08-ruido-que-parece-bug" />.

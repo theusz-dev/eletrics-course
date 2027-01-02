@@ -1,0 +1,139 @@
+---
+titulo: Como dois chips conversam
+modulo: m40-protocolos-e-drivers
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Distinguir comunicação serial e paralela, síncrona e assíncrona
+  - Comparar UART, RS-485, I2C, SPI e CAN em fios, distância, velocidade e número de dispositivos
+  - Ligar chips de 3,3 V e 5 V sem danificar nenhum
+  - Escolher o protocolo certo para uma situação de projeto
+prerequisitos:
+  - m38-firmware-cortex-m/05-gpio-por-registradores
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+tags: [protocolos, comunicação serial, síncrono, assíncrono, UART, I2C, SPI, CAN, RS-485, níveis lógicos]
+seguranca: baixa-tensao
+---
+
+import EscolhaDoProtocolo from '../../../lessons/m40/EscolhaDoProtocolo.tsx';
+
+Um microcontrolador sozinho não faz quase nada. Ele lê sensores, grava em memórias, desenha em telas, conversa com modems e com outros microcontroladores. Cada uma dessas conversas segue um **protocolo**: regras de quem fala quando, em que ritmo e como cada bit é representado no fio. Nas vagas de firmware, "UART, I2C, SPI e CAN" aparece quase sempre como requisito, e a entrevista costuma ir além do nome: por que a borda do I2C ficou lenta, por que a serial perde bytes, qual modo SPI usar. Este módulo vai até esse nível.
+
+Nesta primeira aula, você monta o mapa: o que diferencia os protocolos e quando usar cada um.
+
+## Serial ou paralelo
+
+Numa ligação **paralela**, cada bit de um byte vai num fio, todos ao mesmo tempo. Oito fios de dados, mais os de controle. Era o padrão das impressoras antigas e ainda é usado dentro de placas, em memórias externas e em algumas telas.
+
+Numa ligação **serial**, os bits vão um depois do outro, no mesmo fio. Parece mais lento, mas é o contrário na prática: com poucos fios, dá para aumentar muito a frequência sem que um fio chegue antes do outro (o problema do *skew* nas paralelas). USB, PCI Express, SATA e Ethernet são todos seriais. Em microcontroladores, quase tudo é serial.
+
+## Síncrono ou assíncrono
+
+A pergunta central de qualquer protocolo serial é: **como o receptor sabe quando ler cada bit?**
+
+- **Síncrono**: um fio de **clock** diz quando ler. A cada borda do clock, o receptor lê o fio de dados. I2C e SPI são assim. Vantagem: nenhum dos lados precisa de um relógio preciso; quem manda o clock define o ritmo, e ele pode até variar.
+- **Assíncrono**: não há clock. Os dois lados combinam a taxa antes (o <Term id="baud-rate">baud rate</Term>), e o receptor usa o próprio relógio para saber onde cada bit começa. A UART é assim. Vantagem: um fio a menos. Preço: os dois relógios precisam concordar a poucos por cento.
+
+O CAN é assíncrono, mas o receptor se ressincroniza a cada borda do sinal, o que permite cabos longos e relógios menos precisos.
+
+## Os cinco protocolos deste módulo
+
+| | UART | RS-485 | I2C | SPI | CAN |
+| --- | --- | --- | --- | --- | --- |
+| Fios (além do GND) | 2 (TX e RX) | 2 (par diferencial) | 2 (SDA e SCL) | 3 + 1 por dispositivo | 2 (par diferencial) |
+| Clock | Não | Não | Sim | Sim | Não (ressincroniza) |
+| Dispositivos | 2 | até 32 ou mais | dezenas, por endereço | vários, um CS cada | dezenas |
+| Velocidade típica | 9,6 a 921 kbit/s | até 10 Mbit/s | 100 kHz a 1 MHz | 1 a 50 MHz | 125 kbit/s a 1 Mbit/s (FD: até 8) |
+| Distância | poucos metros (TTL) | até 1.200 m | dentro da placa | dentro da placa | até centenas de metros |
+| Quem fala | cada lado quando quer | um por vez, combinado | só o mestre inicia | só o mestre inicia | qualquer um, com prioridade |
+| Onde aparece | GPS, modems, depuração | Modbus, medidores, automação | sensores, EEPROM, relógios | flash, telas, cartão SD, ADC rápidos | veículos, máquinas, elevadores |
+
+Três padrões que valem a pena guardar:
+
+- **Dentro da placa, I2C para coisas lentas e numerosas, SPI para coisas rápidas.** Dez sensores lidos uma vez por segundo: I2C. Uma tela ou uma memória de 8 MB: SPI.
+- **Fora da placa, diferencial.** <Term id="rs-485">RS-485</Term> e <Term id="barramento-can">CAN</Term> mandam o sinal como a diferença entre dois fios. O ruído de um motor chega quase igual nos dois e some na subtração. É por isso que aguentam centenas de metros em ambiente industrial.
+- **A UART é a mais simples e a mais usada para depuração.** Quase toda placa tem uma serial para o `printf` do desenvolvedor, e quase todo módulo (GPS, Wi-Fi, celular) fala UART.
+
+## Explore: escolha o protocolo
+
+<EscolhaDoProtocolo client:visible />
+
+<Steps>
+  <Step title="Pense antes de clicar">Para cada situação, pergunte: quantos dispositivos, a que distância, quantos bytes por segundo, e quem inicia a conversa.</Step>
+  <Step title="Leia as respostas erradas">As explicações dos protocolos errados ensinam tanto quanto a do certo. Tente pelo menos um errado por situação.</Step>
+  <Step title="Conte os pinos">Na situação dos sensores, conte quantos pinos o SPI gastaria. Pino livre é recurso escasso num microcontrolador pequeno.</Step>
+</Steps>
+
+## Níveis lógicos: 3,3 V e 5 V
+
+Quase todo microcontrolador moderno trabalha a 3,3 V. Muitos sensores, módulos e placas antigas trabalham a 5 V. Ligar um no outro sem pensar pode queimar um pino.
+
+- **Sinal de 3,3 V para uma entrada de 5 V**: às vezes funciona, às vezes não. Um chip de 5 V com entradas TTL considera nível alto a partir de 2 V, e 3,3 V passa. Um chip CMOS de 5 V pode exigir 3,5 V, e 3,3 V fica na zona indefinida. Confira o V<sub>IH</sub> no datasheet.
+- **Sinal de 5 V para uma entrada de 3,3 V**: perigoso. A não ser que o pino seja marcado como tolerante a 5 V (FT), a corrente passa pelos diodos de proteção e pode danificar o chip. Use um divisor resistivo (para sinais lentos e de uma direção), um conversor de nível ou um buffer.
+- **I2C entre 3,3 V e 5 V**: como as saídas são open-drain, basta um conversor de nível com dois transistores MOSFET, um por linha, com pull-ups para cada tensão. Os módulos baratos de "conversor de nível bidirecional" fazem isso.
+
+## Mestre, escravo e os nomes novos
+
+Em I2C e SPI, um dispositivo comanda a conversa e gera o clock; os outros respondem. Os nomes tradicionais são mestre e escravo (*master* e *slave*). Documentos mais novos usam **controlador** e **alvo** (*controller* e *target*) no I2C, e **controlador** e **periférico** no SPI, com os pinos renomeados de MOSI e MISO para COPI e CIPO (ou SDO e SDI). Você vai encontrar as duas formas nos datasheets, às vezes no mesmo documento. Neste módulo, usamos controlador e dispositivo, e os nomes de pinos mais comuns nos datasheets atuais.
+
+## Exemplo resolvido: a placa do medidor
+
+Um medidor de energia tem: um chip de medição que entrega 4.000 amostras de tensão e corrente por segundo, uma memória para guardar 30 dias de consumo, um relógio de tempo real, uma tela pequena de segmentos, e precisa conversar com um concentrador a 300 m.
+
+1. **Chip de medição**: 4.000 amostras × 2 grandezas × 3 bytes = 24 kB/s. Rápido para I2C a 100 kHz (cerca de 10 kB/s úteis), folgado para SPI. **SPI.**
+2. **Memória**: flash SPI, a mesma linha de SCK e dados do chip de medição, com outro CS. **SPI.**
+3. **Relógio e tela**: lentos, poucos bytes. **I2C**, dois fios para os dois.
+4. **Concentrador a 300 m**: fora da placa, ambiente com ruído. **RS-485**, com Modbus por cima (o módulo de redes industriais detalha).
+5. **Depuração**: uma UART num conector interno, para o `printf` e para o teste de fábrica.
+
+Cinco protocolos na mesma placa não é exagero: é uma placa normal.
+
+<RealCase title="A pergunta do painel de entrevista">
+  Uma pergunta que aparece de várias formas em entrevistas de firmware de empresas de automação:
+  "você tem dez sensores de temperatura espalhados numa estufa de 50 m. Como liga tudo?". Quem
+  responde "I2C, que tem endereço" erra: I2C não foi feito para 50 m de cabo. A resposta esperada
+  passa por um protocolo diferencial (RS-485 com Modbus, ou CAN), ou por sensores digitais de um fio
+  pensados para distância, e sempre pela pergunta de volta: "qual o ambiente elétrico?". A vaga é de
+  firmware, mas a pergunta é de protocolo, porque no dia a dia as duas coisas andam juntas.
+</RealCase>
+
+## Erros comuns
+
+- **Usar I2C ou SPI em cabos longos.** Foram feitos para dentro da placa. Alguns centímetros de fio já mudam o comportamento; metros, só com cuidados especiais.
+- **Ligar 5 V num pino que não é tolerante.** Confira "FT" na tabela de pinos do datasheet.
+- **Cruzar TX com TX.** Na UART, o TX de um lado vai no RX do outro.
+- **Esquecer o GND comum.** Sem ele, nenhum protocolo de nível simples (UART, I2C, SPI) funciona. Os diferenciais toleram mais, mas também precisam de referência.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que diferencia um protocolo síncrono de um assíncrono?', options: [
+      { text: 'O síncrono tem um sinal de clock que diz quando ler cada bit', correct: true, feedback: 'No assíncrono, cada lado usa o próprio relógio e uma taxa combinada.' },
+      { text: 'O síncrono é sempre mais rápido', feedback: 'Costuma ser, mas não é isso que o define.' },
+      { text: 'O assíncrono não tem bits de início', feedback: 'É justamente o assíncrono que precisa de bit de início para se sincronizar.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada protocolo a um uso típico.', pairs: [
+      ['I2C', 'Vários sensores lentos na mesma placa'],
+      ['SPI', 'Memória flash ou tela rápida'],
+      ['RS-485', 'Medidores a centenas de metros num galpão'],
+      ['CAN', 'Módulos de um veículo trocando mensagens com prioridade'],
+    ] },
+    { type: 'numerica', prompt: 'Num SPI com 4 dispositivos, quantos pinos o controlador usa no total (SCK, MOSI, MISO e os CS)?', answer: 7, tolerance: 0, explanation: '3 compartilhados + 4 de seleção = 7.' },
+    { type: 'multipla', prompt: 'Um módulo de 5 V manda um sinal para um pino de 3,3 V que não é tolerante a 5 V. O que fazer?', options: [
+      { text: 'Usar um divisor resistivo ou um conversor de nível', correct: true, feedback: 'Leva o sinal para 3,3 V antes de chegar ao pino.' },
+      { text: 'Ligar direto: a proteção interna aguenta', feedback: 'A proteção não foi feita para corrente contínua; o pino pode queimar ou travar o chip.' },
+      { text: 'Pôr um pull-up de 10 kΩ para 3,3 V', feedback: 'O pull-up não impede o 5 V de chegar ao pino.' },
+    ] },
+    { type: 'vf', prompt: 'RS-485 e CAN aguentam distâncias maiores porque mandam o sinal como a diferença entre dois fios.', answer: true, explanation: 'O ruído que chega igual nos dois fios se cancela na subtração.' },
+  ]}
+/>
+
+## Resumo
+
+- Serial manda um bit por vez num fio; é o padrão em microcontroladores.
+- Síncrono tem clock (I2C, SPI); assíncrono combina a taxa e usa o relógio de cada lado (UART).
+- Dentro da placa: I2C para coisas lentas e numerosas, SPI para coisas rápidas. Fora da placa, protocolos diferenciais: RS-485 e CAN.
+- Confira os níveis lógicos: 5 V num pino de 3,3 V não tolerante queima o pino.
+- Uma placa comum usa vários protocolos ao mesmo tempo, cada um onde faz sentido.
