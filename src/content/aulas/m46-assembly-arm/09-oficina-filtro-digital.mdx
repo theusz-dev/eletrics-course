@@ -1,0 +1,80 @@
+---
+titulo: 'Oficina: filtro digital otimizado e provado igual'
+modulo: m46-assembly-arm
+ordem: 9
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Otimizar um filtro FIR em Q15 de C ingênuo até SIMD medindo cada passo
+  - Provar a equivalência bit a bit de cada versão contra uma referência, inclusive no pior caso
+  - Calcular a margem do acumulador e decidir quando 32 bits bastam
+  - Publicar o projeto com a tabela de ciclos, os testes e os atalhos que falharam
+prerequisitos:
+  - m46-assembly-arm/07-contar-ciclos-e-otimizar
+  - m46-assembly-arm/08-assembly-a-mao
+tags: [oficina, portfólio, filtro FIR, Q15, SIMD, otimização, equivalência, pior caso, CMSIS-DSP, ciclos]
+seguranca: baixa-tensao
+---
+
+import BancadaDeCiclos from '../../../lessons/m46/BancadaDeCiclos.tsx';
+
+Otimizar é fácil. Otimizar **sem mudar o resultado** é o que separa um profissional de um entusiasta. Nesta oficina, cada versão mais rápida do filtro só vale se der exatamente os mesmos números da referência, em todos os sinais de teste, inclusive nos feitos para ser o pior caso. É o mesmo método que equipes de áudio, de controle de motores e de instrumentação usam antes de aceitar uma otimização.
+
+## Explore: a bancada
+
+<BancadaDeCiclos client:visible />
+
+<Steps>
+  <Step title="A base">Escolha a versão SIMD, com o passa-baixas e 32 coeficientes: 76 ciclos por amostra e "sim, nos 52 sinais". São 50 blocos de ruído aleatório, um de pior caso e um constante em escala cheia.</Step>
+  <Step title="Acumular em 32 bits">Marque o primeiro atalho. Com o passa-baixas de ganho 1, o pior acumulador chega a 70 % do limite de 32 bits, e o resultado continua igual. Troque para o filtro de ganho 4: o acumulador passa de 280 % do limite, e as amostras erradas aparecem.</Step>
+  <Step title="Pular a saturação">Volte ao ganho 1 e marque o segundo atalho. Os 50 sinais aleatórios passam. Só os de escala cheia falham: um teste só com ruído aleatório jamais veria o defeito.</Step>
+  <Step title="Desenrolar sem a sobra">Com 32 ou 64 coeficientes, múltiplos de 4, nada muda. Com 30, os dois últimos coeficientes são ignorados e o resultado deixa de bater.</Step>
+</Steps>
+
+## O método
+
+1. **Uma referência confiável**, escrita para ser clara, não rápida, e com a mesma aritmética inteira do firmware.
+2. **Sinais de teste que procuram o defeito**: ruído aleatório com semente fixa, constantes nos extremos, degraus e o pior caso calculado a partir dos coeficientes.
+3. **Comparação bit a bit**, não "parecido". Em ponto fixo, a mesma conta tem de dar o mesmo número.
+4. **Uma tabela**: versão, ciclos, tamanho, resultado do teste. A otimização entra no código só com a linha verde.
+
+## A margem do acumulador
+
+O pior caso de um FIR é fácil de calcular: cada entrada em escala cheia com o sinal do coeficiente que a multiplica. A soma vale 32768 vezes a soma dos valores absolutos dos coeficientes. Se isso couber em 2³¹, um acumulador de 32 bits basta para qualquer sinal; se não couber, ele pode estourar, e o teste de pior caso vai mostrar. A CMSIS-DSP faz exatamente essa distinção entre `arm_fir_q15` (acumula em 64 bits) e `arm_fir_fast_q15` (em 32, mais rápido, com a condição escrita na documentação).
+
+## Da simulação à placa
+
+<Workshop id="otimizar-filtro" />
+
+## Exemplo resolvido: a margem do passa-baixas
+
+Os 32 coeficientes em Q15 do passa-baixas somam, em valor absoluto, cerca de 45.900. O pior acumulador vale 45.900 × 32.768 ≈ 1,5 × 10⁹, contra um limite de 2,1 × 10⁹: cerca de 70 %. Cabe, com folga de 30 %. O filtro com ganho 4 tem coeficientes quatro vezes maiores: 280 %, e não cabe. A conta leva um minuto e evita uma semana de depuração.
+
+## Erros comuns
+
+- **Testar só com sinais aleatórios**, que quase nunca chegam aos extremos.
+- **Comparar com o filtro em ponto flutuante** e aceitar "diferença pequena": o defeito pode estar escondido na tolerância.
+- **Mudar os coeficientes** depois da otimização sem refazer a conta da margem.
+- **Medir com cache e acelerador desligados**, ou com interrupções no meio.
+- **Publicar só a versão mais rápida**, sem o teste que a valida.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o teste inclui um sinal com cada entrada no sinal do coeficiente, em escala cheia?', options: [
+      { text: 'Porque ele leva o acumulador ao maior valor possível, onde estouros aparecem', correct: true, feedback: 'É o pior caso do FIR.' },
+      { text: 'Porque é o sinal mais comum na prática', feedback: 'Quase nunca acontece na prática, mas é o que pode quebrar.' },
+      { text: 'Para medir o tempo de execução', feedback: 'O tempo de um FIR não depende dos valores.' },
+    ] },
+    { type: 'numerica', prompt: 'Os coeficientes de um filtro somam 90.000 em valor absoluto, em Q15. Em que fração do limite de 2³¹ fica o pior acumulador? Responda em porcentagem.', answer: 137, tolerance: 0.01, unit: '%', explanation: '90.000 × 32.768 = 2,95 × 10⁹, contra 2,147 × 10⁹: cerca de 137 %. Um acumulador de 32 bits não basta.' },
+    { type: 'vf', prompt: 'Uma versão que passa em 50 sinais aleatórios pode ainda estar errada.', answer: true, explanation: 'Sem saturação, só os sinais em escala cheia mostram o erro.' },
+  ]}
+/>
+
+## Resumo
+
+- Cada otimização só entra com um teste bit a bit contra uma referência inteira.
+- Sinais de teste incluem aleatórios, extremos e o pior caso calculado dos coeficientes.
+- A margem do acumulador se calcula: soma dos absolutos × 32.768 contra 2³¹.
+- O projeto para o portfólio mostra a tabela de ciclos e os atalhos que falharam.

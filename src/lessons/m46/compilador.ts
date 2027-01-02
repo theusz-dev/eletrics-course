@@ -40,7 +40,7 @@ export const C_EXAMPLES: readonly CExample[] = [
       {
         id: 'O0',
         name: '-O0',
-        note: 'Sem otimização, cada variável mora na pilha: é lida antes de cada uso e escrita depois. Fácil de depurar, lento: 11 instruções por volta do laço.',
+        note: 'Sem otimização, cada variável mora na pilha: é lida antes de cada uso e escrita depois. Fácil de depurar, lento: 15 instruções por volta do laço.',
         asm: [
           L(0, 'soma:'),
           L(1, '    push    {r7}'),
