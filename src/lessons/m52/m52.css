@@ -1,0 +1,220 @@
+/*
+ * Module 52 widgets: the board map, the pad probes, the logic analyzer trace,
+ * the entropy strip and the side-by-side diff. Built on m00/widget.css and
+ * embarcados/embarcados.css.
+ */
+
+.re__cards {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.re__card {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.re__card h4 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.re__card p {
+  margin: 0;
+}
+
+/* --- Board map --- */
+
+.re__board {
+  width: 100%;
+  height: auto;
+  border-radius: 0.6rem;
+  touch-action: manipulation;
+}
+
+.re__board .re__part {
+  cursor: pointer;
+}
+
+.re__board .re__part rect {
+  stroke: #d8d2c0;
+  stroke-width: 0.35;
+}
+
+.re__board .re__part:focus-visible rect,
+.re__board .re__part:hover rect {
+  stroke: #f5c451;
+  stroke-width: 0.8;
+}
+
+.re__board .re__part--sel rect {
+  stroke: #f5c451;
+  stroke-width: 0.9;
+}
+
+.re__board .re__part--ok rect {
+  stroke: #6fd19b;
+}
+
+.re__board text {
+  fill: #f1efe6;
+  font-family: var(--font-mono);
+  pointer-events: none;
+}
+
+.re__blocks {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+.re__blocks li {
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0.3rem;
+  background: var(--surface);
+}
+
+/* --- Pads and probes --- */
+
+.re__pads {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.re__pad {
+  display: grid;
+  justify-items: center;
+  gap: 0.2rem;
+  padding: 0.45rem 0.25rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  cursor: pointer;
+}
+
+.re__pad[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+.re__pad small {
+  color: var(--fg-subtle);
+  font-size: 0.6875rem;
+}
+
+.re__trace {
+  width: 100%;
+  height: 4.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: #10151a;
+}
+
+.re__trace path {
+  fill: none;
+  stroke: #5fd38d;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+}
+
+.re__decoded {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #10151a;
+  color: #e8efe9;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* --- Entropy strip --- */
+
+.re__strip {
+  display: grid;
+  grid-template-columns: repeat(64, minmax(0, 1fr));
+  align-items: end;
+  gap: 1px;
+  height: 7rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+}
+
+.re__strip button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.re__strip button > span {
+  display: block;
+  width: 100%;
+  margin-top: auto;
+  border-radius: 1px 1px 0 0;
+  background: var(--accent);
+}
+
+.re__strip button[aria-pressed='true'] > span {
+  background: var(--copper, #c8742f);
+}
+
+.re__strip button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.re__axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+/* --- Diff --- */
+
+.re__diff {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (min-width: 48rem) {
+  .re__diff {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.re__state--mudou {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.re__state--so-enderecos {
+  color: var(--warning);
+}
+
+.re__report {
+  max-height: 24rem;
+  overflow: auto;
+}

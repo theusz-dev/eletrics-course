@@ -1,0 +1,204 @@
+---
+titulo: Ler a flash
+modulo: m52-engenharia-reversa
+ordem: 4
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Ler a flash interna de um microcontrolador pela SWD quando ela está liberada, e reconhecer quando não está
+  - Ler uma flash SPI externa com clipe e gravador, sem danificar a placa
+  - Conferir uma leitura com duas cópias e um hash
+  - Achar o que há dentro de uma imagem com entropia, strings e números mágicos
+prerequisitos:
+  - m52-engenharia-reversa/03-achar-as-portas-de-depuracao
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [flash, SPI, dump, imagem, OpenOCD, flashrom, clipe SOIC-8, gravador, JEDEC, entropia, binwalk, strings, hexdump, RDP, proteção de leitura]
+seguranca: baixa-tensao
+---
+
+import ImagemDaFlash from '../../../lessons/m52/ImagemDaFlash.tsx';
+
+O log do boot disse `flash EF4016 ok`. Há, então, duas memórias na placa: a flash interna do microcontrolador, de 256 KB, onde roda o programa, e uma flash SPI externa de 4 MB, onde o programa guarda alguma coisa. Configurações? Registros? Uma atualização? Só lendo para saber. Ler uma memória parece simples, mas uma leitura mal feita dá bytes errados sem avisar, e um gravador mal ligado pode queimar a placa. Nesta aula você aprende a fazer isso direito e a entender o arquivo que sai.
+
+## Duas memórias, dois caminhos
+
+| Memória | Onde fica | Como se lê | O que costuma ter |
+| --- | --- | --- | --- |
+| Flash interna | Dentro do microcontrolador | Pela porta SWD ou JTAG, com uma sonda | O firmware que roda |
+| Flash externa SPI | Chip de 8 pinos na placa | Com um gravador SPI e um clipe | Dados, configurações, atualizações, arquivos |
+
+## A flash interna, pela SWD
+
+Com a sonda ligada e o OpenOCD respondendo (aula 52.3), a leitura é um comando. No STM32F401, a flash interna começa em `0x0800_0000` e tem 256 KB (`0x40000` bytes):
+
+```bash
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg \
+  -c "init" -c "reset halt" \
+  -c "dump_image interna.bin 0x08000000 0x40000" \
+  -c "shutdown"
+```
+
+### Quando a flash está protegida
+
+Os STM32 têm um ajuste gravado no chip, o **RDP** (Read Out Protection, proteção de leitura). No nível 0, tudo liberado. No nível 1, a sonda conecta, mas qualquer leitura da flash pela depuração é recusada: o OpenOCD avisa que o dispositivo está protegido e devolve erro. No nível 2, a porta de depuração é desligada para sempre. Outros fabricantes têm mecanismos parecidos com outros nomes.
+
+A regra deste curso é clara: **proteção de leitura é ponto final**. Num produto comercial, ela é o fabricante dizendo que o código não sai do chip. Não tente contorná-la. Há também uma armadilha: no STM32, **baixar** o RDP do nível 1 para o 0 apaga a flash inteira. Quem faz isso "para ver o que acontece" destrói o que queria ler. O M51 mostra o outro lado: como proteger o seu produto com esses mesmos recursos.
+
+## A flash externa, com clipe e gravador
+
+Uma flash SPI em SOIC-8 se lê com um **clipe de teste** (uma pinça com oito contatos que abraça o chip soldado na placa) ligado a um **gravador SPI**. Gravadores baratos com o chip CH341A são comuns e funcionam com o `flashrom`, gratuito. A Raspberry Pi e placas com firmware de gravador também servem.
+
+<Steps>
+  <Step title="Confira a tensão do gravador">
+    A flash desta placa é de 3,3 V. Muitos gravadores CH341A baratos mandam 5 V nas linhas de dados mesmo quando alimentam o chip com 3,3 V. Meça com o multímetro antes. Se der 5 V, use uma versão corrigida ou um adaptador de nível.
+  </Step>
+  <Step title="Placa desligada e sem outra fonte">
+    Tire a alimentação da placa. O gravador vai alimentar a flash pelo clipe.
+  </Step>
+  <Step title="Segure o microcontrolador em reset">
+    O 3,3 V do clipe alimenta também o resto da placa pelas trilhas, e o microcontrolador acorda e tenta usar a mesma flash ao mesmo tempo. Ligar o NRST (o pad 5 do J4) ao terra com um fio mantém o processador parado e as linhas livres.
+  </Step>
+  <Step title="Encaixe o clipe com o pino 1 certo">
+    O pino 1 do chip tem uma bolinha ou chanfro; o fio 1 do clipe costuma ser o vermelho. Invertido, o clipe liga a alimentação no pino errado.
+  </Step>
+  <Step title="Identifique e leia duas vezes">
+    O `flashrom` começa lendo o JEDEC ID. Depois, leia duas vezes para arquivos diferentes e compare.
+  </Step>
+</Steps>
+
+```bash
+flashrom -p ch341a_spi                  # identifica o chip
+flashrom -p ch341a_spi -r leitura1.bin
+flashrom -p ch341a_spi -r leitura2.bin
+sha256sum leitura1.bin leitura2.bin     # os dois hashes precisam ser iguais
+```
+
+Se os hashes forem diferentes, a leitura não serve: mau contato no clipe, fios longos ou o microcontrolador interferindo. Ajuste e leia de novo. Nunca analise uma imagem que você não conferiu. E **nunca grave** nada na flash de um equipamento que não é seu: esta aula é só de leitura.
+
+### O JEDEC ID
+
+O comando `0x9F` faz a flash responder três bytes: fabricante, tipo de memória e capacidade. A placa do módulo responde `EF 40 16`:
+
+- `EF`: o código de fabricante da Winbond;
+- `40`: a família de memória;
+- `16`: a capacidade, como expoente de 2.
+
+$$
+2^{\texttt{0x16}} = 2^{22} = 4.194.304\ \text{bytes} = 4\ \text{MB}
+$$
+
+Bate com a marcação `25Q32` da aula 52.2. Se o gravador ler `FF FF FF` ou `00 00 00`, o problema é de ligação ou de alimentação.
+
+## O que há dentro: três ferramentas
+
+O arquivo que sai tem 4.194.304 bytes sem nenhuma explicação. Três análises rápidas mostram a estrutura.
+
+**Entropia.** A <Term id="entropia-de-dados">entropia</Term> mede quão imprevisíveis são os bytes de um trecho, de 0 a 8 bits por byte:
+
+$$
+H = -\sum_{i=0}^{255} p_i \log_2 p_i
+$$
+
+em que $p_i$ é a fração dos bytes do trecho que valem $i$. Todos iguais dão $H = 0$; bytes que parecem sorteados dão perto de 8. Na prática, com valores típicos:
+
+| Conteúdo | Entropia típica |
+| --- | --- |
+| Área apagada (tudo `0xFF`) | 0 |
+| Texto | 4 a 5 |
+| Registros com estrutura repetida | 3 a 5 |
+| Código de máquina | 5,5 a 7 |
+| Dados compactados ou cifrados | perto de 8 |
+
+O `binwalk -E imagem.bin` desenha esse gráfico para a imagem inteira.
+
+**Strings.** O comando `strings -n 6 imagem.bin` lista todo trecho com pelo menos 6 caracteres legíveis. Mensagens de erro, nomes de arquivos e configurações aparecem assim.
+
+**Números mágicos.** Muitos formatos começam com bytes fixos: `1F 8B` é um arquivo gzip; `7F 45 4C 46` (`\x7FELF`) é um executável ELF; sistemas de arquivos e cabeçalhos de atualização têm os seus. O `binwalk` conhece centenas deles. Um `xxd imagem.bin | less` mostra os bytes em hexadecimal com o texto ao lado.
+
+## Explore: a imagem da flash U2
+
+<ImagemDaFlash client:visible />
+
+<Steps>
+  <Step title="Olhe o gráfico inteiro">
+    Quantas regiões diferentes você vê? Onde termina o que tem dado e começa o apagado?
+  </Step>
+  <Step title="Abra o bloco 0">
+    Há uma palavra de 4 letras no começo e uma lista de nomes. O que é? E a configuração, o que conta sobre a placa?
+  </Step>
+  <Step title="Classifique os cinco blocos">
+    Use a entropia, os primeiros bytes e as strings. Para o bloco 1, procure o cabeçalho; para o bloco 16, os dois primeiros bytes.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o bloco 1
+
+O bloco 1 começa em `0x010000` e tem entropia perto de 7. Os primeiros bytes:
+
+```
+010000  43 54 34 46 01 04 00 00 40 3a 00 00 b9 79 37 9e  CT4F....@:...y7.
+010010  00 00 01 20 ed 01 00 08 3d 02 00 08 ...
+```
+
+Lendo devagar:
+
+- `43 54 34 46` é o texto `CT4F`: um número mágico, provavelmente "CTRL-4 Firmware".
+- `01 04` logo depois: versão **1.4**. A placa roda a 1.3, como o boot mostrou.
+- `40 3a 00 00`, em little endian (aula 37.7): `0x00003A40` = 14.912 bytes, o tamanho da imagem.
+- `b9 79 37 9e`: 4 bytes que parecem aleatórios logo depois do tamanho. Candidato a soma de verificação.
+- A partir de `0x010010`: `00 00 01 20` é `0x20010000`, o topo da RAM de 64 KB do STM32F401, e `ed 01 00 08` é `0x080001ED`, um endereço na flash interna com o bit 0 ligado. É o começo de uma **tabela de vetores** de Cortex-M: a pilha inicial e o endereço do reset (aula 52.5).
+
+Conclusão: a região de `0x010000` a `0x04FFFF` é uma área de atualização, com o firmware 1.4 esperando para ser instalado. Isso vale ouro: na aula 52.7 você vai comparar a 1.3, que roda no chip, com a 1.4, que está aqui.
+
+<RealCase title="A senha de Wi-Fi em texto puro">
+  Pesquisadores de segurança que analisam equipamentos domésticos, com autorização dos fabricantes ou
+  nos próprios aparelhos, encontram com frequência a mesma coisa na flash externa: a configuração do
+  Wi-Fi gravada em texto puro, com nome da rede e senha. Quem joga fora uma câmera ou uma tomada
+  inteligente sem restaurar a configuração de fábrica entrega a senha de casa para quem pegar o
+  aparelho. É um bom motivo para você, como projetista, cifrar segredos na flash (M51) e para
+  qualquer pessoa apagar os próprios aparelhos antes de descartar.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Gravador em 5 V numa flash de 3,3 V.** Meça antes. Pode queimar a flash e o microcontrolador.
+- **Clipe invertido.** Confira o pino 1 duas vezes.
+- **Ler com o microcontrolador rodando.** Os dois disputam o barramento e a leitura sai corrompida. Segure o reset.
+- **Analisar sem conferir.** Duas leituras, mesmo hash, sempre.
+- **Tentar baixar o RDP "para ver".** Num STM32, apaga a flash inteira. E num produto comercial, proteção é ponto final.
+- **Gravar por engano.** Use só o `-r` (ler). Um `-w` na hora errada apaga o que você queria estudar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Uma flash responde ao 0x9F com EF 40 17. Quantos MB ela tem? (0x17 = 23)', answer: 8, tolerance: 0, unit: 'MB', explanation: '2^23 = 8.388.608 bytes = 8 MB.' },
+    { type: 'multipla', prompt: 'Um trecho da imagem tem entropia 7,98. O que ele provavelmente contém?', options: [
+      { text: 'Dados compactados ou cifrados', correct: true, feedback: 'Só eles chegam tão perto de 8. Os dois primeiros bytes ajudam a separar: 1F 8B é gzip.' },
+      { text: 'Texto de configuração', feedback: 'Texto usa poucos valores de byte e fica perto de 4 ou 5.' },
+      { text: 'Área apagada', feedback: 'Área apagada é toda 0xFF e tem entropia 0.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que segurar o microcontrolador em reset ao ler a flash externa com um clipe?', options: [
+      { text: 'Porque o 3,3 V do clipe acorda o microcontrolador, que tenta usar a mesma flash e corrompe a leitura', correct: true, feedback: 'Com o reset em terra, o processador fica parado e as linhas ficam livres.' },
+      { text: 'Para apagar a flash antes de ler', feedback: 'O reset não apaga nada.' },
+      { text: 'Porque a flash só responde com o microcontrolador em reset', feedback: 'A flash responde ao gravador sempre; o problema é a disputa.' },
+    ] },
+    { type: 'vf', prompt: 'Se duas leituras da mesma flash dão hashes sha256 diferentes, pelo menos uma está errada.', answer: true, explanation: 'O conteúdo não mudou entre as leituras; a diferença vem do contato ou de interferência.' },
+    { type: 'multipla', prompt: 'A sonda conecta num STM32, mas toda leitura da flash é recusada e o OpenOCD avisa que o chip está protegido. Num produto comercial, o que fazer?', options: [
+      { text: 'Parar a análise do firmware interno e registrar que a flash está protegida', correct: true, feedback: 'É o RDP nível 1; baixar o nível apagaria a flash, e contornar está fora do curso.' },
+      { text: 'Baixar o RDP para o nível 0 e ler', feedback: 'No STM32, isso apaga a flash inteira antes de liberar.' },
+      { text: 'Ler a flash externa e achar que é o mesmo conteúdo', feedback: 'São memórias diferentes. A externa pode ser lida, mas não substitui a interna.' },
+    ] },
+    { type: 'numerica', prompt: 'Os 4 bytes 40 3A 00 00 guardam um tamanho em little endian. Quantos bytes?', answer: 14912, tolerance: 0, unit: 'B', explanation: 'Lido ao contrário: 0x00003A40 = 3 × 4096 + 10 × 256 + 4 × 16 = 14.912.' },
+  ]}
+/>
+
+## Resumo
+
+- A flash interna se lê pela SWD com o OpenOCD, se a proteção de leitura (RDP) deixar. Protegida, é ponto final.
+- A flash SPI externa se lê com clipe e gravador: tensão certa, placa sem outra fonte, microcontrolador em reset, pino 1 conferido.
+- Leia duas vezes e compare os hashes antes de analisar. Só leia; nunca grave em equipamento que não é seu.
+- O JEDEC ID dá fabricante e capacidade (2 elevado ao último byte).
+- Entropia, strings e números mágicos mostram a estrutura: apagado, texto, registros, código, compactado.
+
+Dentro da flash externa há um firmware inteiro, e na interna está a versão que roda. Hora de abrir um deles: <LinkAula id="m52-engenharia-reversa/05-ghidra" />.
