@@ -1,0 +1,170 @@
+---
+titulo: Configuração, variantes e portabilidade
+modulo: m41-arquitetura-de-firmware
+ordem: 6
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Comparar três formas de suportar várias placas e calcular o custo de cada uma
+  - Concentrar o que muda entre placas num BSP com uma interface comum
+  - Usar configuração de compilação com disciplina e saber onde o ifdef é aceitável
+  - Organizar variantes de produto e a configuração gravada no equipamento
+prerequisitos:
+  - m41-arquitetura-de-firmware/05-interfaces-em-c
+tags: [portabilidade, BSP, ifdef, variantes, configuração, build, CMake, Kconfig, devicetree]
+seguranca: nenhum
+---
+
+import OutraPlaca from '../../../lessons/m41/OutraPlaca.tsx';
+
+Todo produto de sucesso ganha variantes: a placa versão 2 com outro regulador, a versão para exportação com outro rádio, a versão "pro" com um sensor a mais, o microcontrolador substituto porque o original sumiu do mercado. Se cada variante custa uma cópia do firmware, a empresa para de conseguir corrigir defeitos: cada correção precisa ser feita cinco vezes. Esta aula mostra como um código só atende várias placas.
+
+## Três estilos
+
+**Copiar o projeto.** A placa B nasce de um `cp -r` da placa A, ajustado à mão. Rápido no primeiro dia. A partir do segundo, cada correção tem que ser copiada para todas as cópias, e elas começam a divergir. Depois de um ano, ninguém sabe qual cópia tem qual correção.
+
+**#ifdef espalhado.** Um projeto só, com `#if defined(PLACA_B)` em cada lugar que muda. Resolve a divergência, mas cada placa nova acrescenta um ramo em cada um desses lugares. O código fica difícil de ler (qual ramo está ativo?) e de testar (cada combinação de `#define` é um firmware diferente).
+
+**BSP atrás de uma interface.** Tudo que muda entre placas fica num arquivo por placa, com a mesma interface (`bsp.h`). O resto do código chama `bsp_led_status(true)` e não sabe de que placa se trata. O sistema de build escolhe qual arquivo de placa compilar.
+
+## Explore: mais placas
+
+<OutraPlaca client:visible />
+
+<Steps>
+  <Step title="Duas placas">Compare os três estilos com 2 placas. Todos parecem razoáveis.</Step>
+  <Step title="Cinco placas">Suba para 5. A cópia tem 5 lugares para cada correção. O ifdef tem 56 blocos espalhados em 7 arquivos. O BSP continua pedindo um arquivo por placa nova.</Step>
+  <Step title="O código">Veja o trecho de ifdef e o bsp.h. Qual dos dois você gostaria de revisar?</Step>
+</Steps>
+
+## O BSP na prática
+
+O `bsp.h` declara o que a aplicação precisa da placa, em termos da aplicação:
+
+```c
+/* bsp.h */
+void       bsp_iniciar(void);            /* clock, pinos, periféricos */
+void       bsp_led_status(bool aceso);   /* sem saber pino nem polaridade */
+bool       bsp_botao(void);
+i2c_bus_t *bsp_i2c_sensor(void);         /* o barramento do sensor, pronto */
+spi_dev_t *bsp_flash(void);              /* a memória, com o CS já ligado */
+uint32_t   bsp_versao_hw(void);          /* para o log e o suporte */
+```
+
+Cada placa tem o seu `.c`:
+
+```c
+/* bsp/placa_v2.c */
+#define LED_PORTA  GPIOB
+#define LED_PINO   3
+#define LED_ATIVO_BAIXO 1
+
+void bsp_led_status(bool aceso) {
+    gpio_escrever(LED_PORTA, LED_PINO, aceso ^ LED_ATIVO_BAIXO);
+}
+```
+
+E o build escolhe:
+
+```text
+cmake --preset placa-v1   →  compila bsp/placa_v1.c
+cmake --preset placa-v2   →  compila bsp/placa_v2.c
+```
+
+Com isso, o `#ifdef` **desaparece do código da aplicação**. Ele não desaparece do mundo: mora no build, um lugar só.
+
+### Quando o microcontrolador também muda
+
+Se a placa nova tem outro microcontrolador, muda também a HAL: `hal/stm32/` e `hal/outro/`, com o mesmo `hal.h`. O BSP da placa nova usa a HAL nova. Drivers, serviços e aplicação continuam iguais. É o caso da história da aula 1: seis meses contra três semanas.
+
+## Onde o #ifdef é aceitável
+
+Nem todo `#if` é ruim. Alguns usos são padrão:
+
+- **Recursos que existem ou não no produto**, em poucos pontos de entrada: `#if CONFIG_REDE` em volta da inicialização do módulo de rede, no `main.c`.
+- **Código de depuração**: `#ifndef NDEBUG` em volta de verificações extras.
+- **Dentro do BSP e da HAL**, onde a diferença entre chips mora de qualquer jeito.
+
+A regra prática: um `#if` que escolhe **se um módulo existe** é aceitável. Um `#if` que muda **como uma linha funciona** no meio da lógica é sinal de que falta uma abstração.
+
+## Configuração de compilação
+
+Projetos com muitas opções juntam tudo num arquivo de configuração por variante, em vez de `-D` espalhados:
+
+```c
+/* config/produto_pro.h */
+#define CONFIG_REDE            1
+#define CONFIG_SENSOR_EXTRA    1
+#define CONFIG_LOG_NIVEL       LOG_INFO
+#define CONFIG_PERIODO_MS      10000
+```
+
+Projetos grandes usam ferramentas próprias para isso. O Linux e o Zephyr usam o **Kconfig**, um menu de opções com dependências ("rede exige um rádio") que gera esse arquivo. O Zephyr e o Linux descrevem o hardware da placa num **devicetree**, um arquivo de texto com os chips, pinos e barramentos, do qual o build gera o BSP. Os módulos de Linux embarcado e de Zephyr detalham os dois.
+
+## Configuração em tempo de execução
+
+Algumas diferenças não precisam de firmwares diferentes: o mesmo binário pode ler a configuração **gravada no equipamento** na fábrica ou pelo instalador. Exemplos: o número de série, a região do rádio, a calibração do sensor, o tipo de sonda ligada.
+
+Três cuidados:
+
+- **Versão e CRC no bloco de configuração.** O firmware novo precisa saber ler a configuração gravada pelo antigo, e reconhecer um bloco corrompido.
+- **Valores padrão seguros.** Se a configuração não existe ou está corrompida, o equipamento funciona num modo conservador e avisa.
+- **Nada de segredo em texto puro.** Chaves e senhas têm tratamento próprio, no módulo de segurança de firmware.
+
+Uma boa divisão: o que muda o **hardware** (pinos, chips) é compilação; o que muda o **uso** (calibração, região, opções do cliente) é configuração gravada.
+
+<DeepDive title="Variantes e testes">
+  Cada variante compilada é um firmware diferente, e precisa ser compilada e testada. Um servidor de
+  integração contínua (no módulo de carreira) compila todas as variantes a cada mudança: se a placa
+  v1 parou de compilar porque alguém mexeu num arquivo comum, o erro aparece em minutos, não no dia
+  em que alguém precisar gravar uma placa v1 antiga.
+</DeepDive>
+
+<RealCase title="As sete cópias">
+  Um fabricante de controladores de bombas de água tinha sete cópias do firmware, uma por modelo de
+  painel. Um defeito no controle de partida do motor foi corrigido em três delas; nas outras quatro,
+  só foi descoberto um ano depois, por reclamações de campo. A unificação levou um semestre: um código
+  comum, um BSP por modelo e a configuração de potência gravada na fábrica. Dali em diante, uma
+  correção passou a valer para todos os modelos no mesmo dia.
+</RealCase>
+
+## Erros comuns
+
+- **Copiar o projeto para a placa nova.** As cópias divergem e as correções se perdem.
+- **#ifdef no meio da lógica.** Leve a diferença para o BSP.
+- **BSP que conhece a aplicação.** O BSP fala de pinos e chips, não de "modo noturno".
+- **Configuração gravada sem versão nem CRC.** O firmware novo lê lixo do antigo.
+- **Compilar só a variante do dia.** Compile todas, sempre.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um firmware tem 14 lugares que dependem da placa e usa ifdef em cada um. Quantos blocos de ifdef existem com 4 placas, se a primeira não precisa de bloco?', answer: 42, tolerance: 0, explanation: '14 × (4 − 1) = 42.' },
+    { type: 'multipla', prompt: 'Com o estilo de BSP, o que muda para suportar uma placa nova com o mesmo microcontrolador?', options: [
+      { text: 'Um arquivo de placa novo e uma linha no build', correct: true, feedback: 'O resto do código não sabe que existe outra placa.' },
+      { text: 'Todos os drivers', feedback: 'Os drivers recebem os barramentos do BSP, não sabem da placa.' },
+      { text: 'A HAL', feedback: 'A HAL só muda se mudar o microcontrolador.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destes ifdef é aceitável?', options: [
+      { text: '#if CONFIG_REDE em volta da inicialização do módulo de rede, no main.c', correct: true, feedback: 'Escolhe se um módulo existe, num ponto de entrada.' },
+      { text: '#if PLACA_B no meio do controle de temperatura, invertendo o LED', feedback: 'Isso é diferença de placa no meio da lógica.' },
+      { text: '#if CLIENTE_X dentro do driver do sensor', feedback: 'O driver não deveria saber de clientes.' },
+    ] },
+    { type: 'associar', prompt: 'Associe a diferença ao lugar certo.', pairs: [
+      ['O LED mudou de pino', 'BSP'],
+      ['A calibração de cada sensor', 'Configuração gravada na fábrica'],
+      ['O microcontrolador mudou', 'HAL'],
+      ['A versão pro tem rede', 'Configuração de compilação'],
+    ] },
+    { type: 'vf', prompt: 'Se o bloco de configuração gravado estiver corrompido, o firmware deve travar até alguém regravar.', answer: false, explanation: 'Deve usar valores padrão seguros, funcionar num modo conservador e avisar.' },
+  ]}
+/>
+
+## Resumo
+
+- Copiar projetos diverge; ifdef espalhado cresce com cada placa; um BSP por placa atrás de uma interface mantém o custo de cada placa nova em um arquivo.
+- O build escolhe o BSP e a HAL. O ifdef sai da lógica e fica no build.
+- ifdef é aceitável para escolher se um módulo existe, em código de depuração e dentro do BSP e da HAL.
+- Hardware diferente é compilação; uso diferente é configuração gravada, com versão, CRC e padrões seguros.
+- Compile e teste todas as variantes sempre.

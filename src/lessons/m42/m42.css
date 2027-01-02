@@ -1,0 +1,122 @@
+.m42__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.m42__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+.m42__card {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  min-width: 0;
+}
+.m42__card h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.m42__gantt {
+  display: block;
+  min-width: 36rem;
+  height: auto;
+  font-family: var(--font-mono);
+}
+.m42__lane-name {
+  fill: var(--fg);
+  font-size: 11px;
+}
+.m42__axis {
+  fill: var(--fg-muted);
+  font-size: 10px;
+}
+.m42__grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.m42__run {
+  fill: var(--accent);
+}
+.m42__ready {
+  fill: var(--warning-soft);
+  stroke: var(--warning-border);
+  stroke-width: 0.5;
+}
+.m42__blocked {
+  fill: var(--danger-soft);
+  stroke: var(--danger-border);
+  stroke-width: 0.5;
+}
+.m42__miss {
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+.m42__isr {
+  fill: var(--fg);
+}
+.m42__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--fg-muted);
+}
+.m42__sw {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.3rem;
+  vertical-align: -0.1rem;
+  border-radius: 0.15rem;
+}
+.m42__sw--run {
+  background: var(--accent);
+}
+.m42__sw--ready {
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+}
+.m42__sw--blocked {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-border);
+}
+.m42__log {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #10151c;
+  color: #d7e0ea;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+.m42__bar {
+  position: relative;
+  height: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--surface);
+  overflow: hidden;
+}
+.m42__bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+}
+.m42__bar--over > span {
+  background: var(--danger);
+}
+.m42__muted {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
