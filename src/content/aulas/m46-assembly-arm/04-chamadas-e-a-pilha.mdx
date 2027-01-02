@@ -1,0 +1,125 @@
+---
+titulo: Chamadas de função e a pilha
+modulo: m46-assembly-arm
+ordem: 4
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Aplicar a convenção de chamada AAPCS para argumentos, retorno e registradores preservados
+  - Explicar o papel de bl, lr, push e pop numa chamada e num retorno
+  - Desenhar o quadro de pilha de uma função com variáveis locais
+  - Diagnosticar estouro e corrupção de pilha a partir dos sintomas
+prerequisitos:
+  - m46-assembly-arm/02-instrucoes-thumb-2
+tags: [pilha, AAPCS, convenção de chamada, bl, lr, push, pop, quadro de pilha, estouro de pilha, prólogo, epílogo]
+seguranca: nenhum
+---
+
+import PilhaDasChamadas from '../../../lessons/m46/PilhaDasChamadas.tsx';
+
+Uma chamada de função, no C, parece de graça. No processador, ela é um pequeno protocolo: onde ficam os argumentos, onde volta o resultado, quem salva quais registradores, como se volta para o lugar certo. Esse protocolo se chama **<Term id="aapcs">AAPCS</Term>** (o padrão de chamada de procedimentos da arquitetura ARM), e todo compilador para Cortex-M o segue. É por causa dele que uma biblioteca compilada por outra pessoa funciona com o seu código, e é por causa dele que você consegue ler uma pilha quando o firmware trava.
+
+## O contrato
+
+- **Argumentos**: os quatro primeiros em **r0, r1, r2 e r3**. Do quinto em diante, na pilha.
+- **Retorno**: em **r0** (e r1, se o resultado tiver 64 bits).
+- **r0 a r3 e r12** podem ser destruídos pela função chamada. Se quem chama precisa deles depois, salva antes.
+- **r4 a r11** pertencem a quem chama: a função chamada que quiser usá-los tem de salvá-los e restaurá-los.
+- **sp** alinhado em 8 bytes em toda chamada pública.
+- **lr** recebe o endereço de volta a cada `bl`.
+
+Na prática, isso explica muito do assembly que você lê: funções começam com `push {r4, r5, lr}` (salvar o que vão usar) e terminam com `pop {r4, r5, pc}` (restaurar e, no mesmo movimento, voltar).
+
+## Chamar e voltar
+
+```text
+    bl   quadrado       @ lr = endereço da próxima instrução; pc = quadrado
+    ...                 @ volta para cá
+quadrado:
+    muls r0, r0, r0
+    bx   lr             @ pc = lr
+```
+
+`bl` faz duas coisas: guarda no lr o endereço de volta e desvia. `bx lr` volta. Simples, mas só há **um** lr. Se `quadrado` chamasse outra função, o `bl` de dentro apagaria o endereço de volta. Por isso, uma função que chama outras guarda o lr na pilha logo no início. Uma função que não chama ninguém, uma **função folha**, não precisa, e é mais barata.
+
+## A pilha
+
+A **<Term id="pilha">pilha</Term>** é uma área da RAM que cresce **para baixo**: o sp começa no endereço mais alto e diminui a cada `push`. Cada função reserva nela o seu **quadro**: os registradores salvos, as variáveis locais que não cabem em registradores e os argumentos extras.
+
+```text
+quadrado_mais_um:
+    push {r4, lr}       @ prólogo: sp -= 8, salva r4 e lr
+    sub  sp, sp, #8     @ reserva 8 bytes para variáveis locais
+    ...
+    add  sp, sp, #8     @ epílogo: libera as locais
+    pop  {r4, pc}       @ restaura r4 e volta: o lr salvo vai direto para o pc
+```
+
+## Explore: a pilha crescendo
+
+<PilhaDasChamadas client:visible />
+
+<Steps>
+  <Step title="main">O push de main guarda r4 (0xAAAA, um valor de quem chamou main) e o lr. A pilha tem 2 palavras.</Step>
+  <Step title="quadrado_mais_um">Mais um push e um sub: 6 palavras. O argumento 5 é guardado numa variável local. Veja a coluna "Escrito por".</Step>
+  <Step title="quadrado">A função folha não toca na pilha. muls dá 25 em r0, e bx lr volta.</Step>
+  <Step title="A volta">add sp e pop desfazem o quadro na ordem inversa. No fim, r0 vale 26, r4 voltou a 0xAAAA e a pilha está vazia: quem chamou main não percebe nada.</Step>
+</Steps>
+
+## Quando a pilha dá errado
+
+A pilha é o lugar onde nascem alguns dos defeitos mais difíceis de firmware:
+
+- **Estouro de pilha**: recursão, um vetor local grande (`uint8_t buf[2048]` dentro de uma função) ou uma cadeia profunda de chamadas fazem o sp descer além da área reservada e sobrescrever variáveis globais, o heap ou a pilha de outra tarefa. O sintoma é uma variável que muda sozinha, longe de onde está o defeito.
+- **Retornar um ponteiro para uma local**: o quadro é liberado no retorno, e o próximo `push` escreve por cima.
+- **Escrever além de um vetor local**: a escrita corrompe o lr salvo logo acima. Quando a função faz `pop {pc}`, o processador salta para um endereço qualquer e cai num HardFault. É também a base de um ataque clássico de segurança (módulo 52).
+
+As defesas da indústria: medir o pior caso com `-fstack-usage` (o GCC escreve um arquivo `.su` com o tamanho do quadro de cada função), pintar a pilha com um padrão no início e ver até onde ele foi apagado (a *marca d'água* do FreeRTOS, no módulo 42), e usar a MPU para pôr uma região proibida logo abaixo da pilha, que transforma o estouro silencioso num fault imediato.
+
+<DeepDive title="Por que alinhar em 8 bytes">
+  Instruções como `ldrd` e `strd`, que leem e escrevem 64 bits, e os tipos `double` e `int64_t`
+  são mais rápidos (e, em alguns casos, só funcionam) com endereços múltiplos de 8. O AAPCS garante
+  esse alinhamento em toda chamada pública. Por isso você às vezes vê um `push {r3, r4, r5, lr}` em
+  que o r3 não é usado: ele está ali só para a pilha andar 16 bytes em vez de 12.
+</DeepDive>
+
+<RealCase title="O formato que derrubava o firmware">
+  Um equipamento travava raramente, sempre ao gerar um relatório. A função de relatório tinha um
+  buffer local de 512 bytes e chamava `snprintf` com ponto flutuante, que sozinho usa mais de 1 kB
+  de pilha em muitas bibliotecas C. A tarefa do RTOS tinha 1,5 kB. Em quase todas as execuções,
+  sobrava pouco; em algumas, com uma interrupção empilhando no pior momento, faltava. O
+  `-fstack-usage` mostrou o número, e a marca d'água confirmou na placa.
+</RealCase>
+
+## Erros comuns
+
+- **Ignorar o custo de pilha de funções de biblioteca**, como printf e snprintf.
+- **Vetores grandes como variáveis locais.** Prefira static ou global, com o tamanho visível no mapa.
+- **Recursão em firmware.** A profundidade máxima raramente é provável.
+- **Esquecer que interrupções também empilham** (próxima aula) na pilha que estiver em uso.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe ao registrador, pelo AAPCS.', pairs: [
+      ['Primeiro argumento e valor de retorno', 'r0'],
+      ['Precisa ser preservado pela função chamada', 'r4'],
+      ['Endereço de volta depois de bl', 'lr'],
+    ] },
+    { type: 'multipla', prompt: 'Por que uma função que chama outras faz push {lr} no início?', options: [
+      { text: 'Porque o bl de dentro sobrescreveria o lr, e ela não saberia para onde voltar', correct: true, feedback: 'Só há um lr.' },
+      { text: 'Porque o AAPCS exige em toda função', feedback: 'Funções folha não precisam.' },
+      { text: 'Para alinhar a pilha', feedback: 'O alinhamento é outra questão.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma função faz push {r4, r5, r6, lr} e sub sp, sp, #16. Quantos bytes de pilha ela usa?', answer: 32, tolerance: 0, unit: 'bytes', explanation: '4 registradores × 4 bytes = 16, mais 16 de locais.' },
+    { type: 'vf', prompt: 'Escrever além do fim de um vetor local pode fazer a função voltar para um endereço errado.', answer: true, explanation: 'O lr salvo fica logo acima das locais e é restaurado no pc.' },
+  ]}
+/>
+
+## Resumo
+
+- Argumentos em r0 a r3, retorno em r0; r4 a r11 são preservados por quem é chamado.
+- bl guarda o retorno no lr; funções que chamam outras salvam o lr na pilha.
+- A pilha cresce para baixo; cada função monta seu quadro no prólogo e o desfaz no epílogo.
+- Estouro e corrupção de pilha produzem sintomas longe da causa. Meça com -fstack-usage e proteja com a MPU.

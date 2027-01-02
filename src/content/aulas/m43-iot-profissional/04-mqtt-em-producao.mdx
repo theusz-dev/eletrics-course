@@ -1,0 +1,146 @@
+---
+titulo: MQTT em produção
+modulo: m43-iot-profissional
+ordem: 4
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Escolher o QoS de cada tipo de mensagem e tratar as repetições do QoS 1
+  - Usar sessões persistentes, mensagens retidas e última vontade
+  - Projetar uma árvore de tópicos versionada, por dispositivo, com permissões
+  - Prever o que chega e o que se perde numa frota com rede ruim
+prerequisitos:
+  - m43-iot-profissional/02-wi-fi-no-firmware
+tags: [MQTT, QoS, broker, sessão persistente, última vontade, retenção, tópicos, keep alive, esp-mqtt, duplicadas]
+seguranca: nenhum
+---
+
+import FrotaMqtt from '../../../lessons/m43/FrotaMqtt.tsx';
+
+O **<Term id="mqtt">MQTT</Term>** é o protocolo mais usado para ligar dispositivos à nuvem: leve, com uma conexão TCP só, aberta o tempo todo, e um modelo simples de publicar e se inscrever em **<Term id="topico-mqtt">tópicos</Term>**. O exemplo de "publicar uma medida" é curto. O que separa um protótipo de um produto são cinco recursos que quase ninguém usa direito: QoS, sessões, retenção, última vontade e o desenho dos tópicos.
+
+## QoS: as três garantias
+
+Cada publicação tem um **<Term id="qos-mqtt">QoS</Term>**:
+
+- **QoS 0, no máximo uma vez.** Manda e esquece. Se o pacote se perder, se perdeu. Mais leve.
+- **QoS 1, pelo menos uma vez.** O broker responde com um PUBACK. Sem PUBACK no prazo, o cliente manda de novo, com a marca DUP. Nada se perde, mas **a mesma mensagem pode chegar duas vezes**: basta o PUBACK se perder depois de o broker já ter recebido.
+- **QoS 2, exatamente uma vez.** Quatro pacotes por mensagem, para eliminar as repetições. Caro, pouco suportado por completo nas plataformas de nuvem, e raramente necessário.
+
+Na prática, use **QoS 1 e trate as repetições**. Cada mensagem leva um identificador próprio (o horário da medida, ou um contador do dispositivo), e o servidor descarta o que já viu. Isso é mais simples e mais robusto que QoS 2.
+
+O QoS vale **por trecho**: do dispositivo ao broker e do broker a cada assinante. O assinante também escolhe o seu, e recebe o menor dos dois.
+
+```c
+esp_mqtt_client_config_t cfg = {
+    .broker.address.uri = "mqtts://mqtt.exemplo.com.br:8883",
+    .session.keepalive = 60,
+    .session.disable_clean_session = true,     /* sessão persistente */
+    .session.last_will = {
+        .topic = "empresa/v1/sala-03/estado",
+        .msg = "offline",
+        .qos = 1,
+        .retain = 1,
+    },
+};
+esp_mqtt_client_handle_t c = esp_mqtt_client_init(&cfg);
+
+/* cada medida em QoS 1; o cliente guarda na caixa de saída até o PUBACK */
+int id = esp_mqtt_client_publish(c, "empresa/v1/sala-03/medida", carga, n, 1, 0);
+```
+
+No ESP-IDF, o cliente MQTT mantém uma **caixa de saída** (*outbox*) com as mensagens QoS 1 ainda sem confirmação, e as reenvia ao reconectar. Ela fica na RAM: num reinício, ela some. O evento `MQTT_EVENT_PUBLISHED`, com o mesmo `id`, diz que o broker confirmou; só então apague a medida do seu buffer na flash.
+
+## Sessões persistentes
+
+Ao conectar, o cliente escolhe:
+
+- **Sessão limpa**: o broker esquece tudo a cada conexão. Mensagens publicadas enquanto o cliente estava fora, mesmo nos tópicos em que ele estava inscrito, se perdem.
+- **Sessão persistente** (*clean start* desligado, no MQTT 5): o broker lembra das inscrições e **guarda as mensagens QoS 1 e 2** que chegarem enquanto o cliente está fora, por um tempo configurável.
+
+Dois lugares em que isso importa: o **servidor** que grava o histórico (se ele reinicia, não pode perder as medidas do intervalo) e o **dispositivo**, para receber comandos mandados enquanto ele estava dormindo ou sem rede.
+
+## Explore: cem dispositivos, uma hora ruim
+
+<FrotaMqtt client:visible />
+
+<Steps>
+  <Step title="QoS 0">Com 5 % de pacotes perdidos, o broker fora por 3 minutos e o servidor fora por outros 3, somem 866 das 6.000 medidas. Nenhuma repetida.</Step>
+  <Step title="QoS 1 sozinho">Passe para QoS 1. As perdas na rede somem, mas aparecem repetidas, e as duas janelas ainda perdem quase 600: sem caixa de saída, o dispositivo desiste quando o broker não responde; sem sessão persistente, o broker não guarda para o servidor.</Step>
+  <Step title="As três juntas">Ligue a caixa de saída e a sessão persistente do servidor. Nenhuma medida se perde, e perto de 300 chegam repetidas. É o preço do QoS 1, e o servidor precisa descartá-las.</Step>
+  <Step title="Última vontade">Sem ela, um dispositivo que perde a energia aparece "online" para sempre. Com ela e keep alive de 60 s, o aplicativo sabe em 90 s.</Step>
+</Steps>
+
+## Retenção e última vontade
+
+- **Mensagem retida**: o broker guarda a **última** mensagem retida de cada tópico e entrega na hora a quem se inscrever depois. Perfeito para estado ("ligado", "setpoint = 21 °C", "firmware v1.4.0"): o aplicativo abre e já sabe. Errado para eventos e medidas, porque quem se inscreve recebe um valor velho como se fosse novo.
+- **<Term id="ultima-vontade">Última vontade</Term>**: ao conectar, o dispositivo deixa com o broker uma mensagem para publicar se ele sumir sem se despedir. O broker percebe o sumiço quando passa 1,5 vez o **keep alive** sem nenhum pacote. O padrão: última vontade "offline", retida, no tópico de estado; e, logo depois de conectar, o próprio dispositivo publica "online", retida, no mesmo tópico.
+
+## A árvore de tópicos
+
+Os tópicos são a API do seu produto. Mudar depois é caro: há aparelhos em campo falando o formato antigo. Um desenho que aguenta:
+
+```text
+empresa/v1/{id-do-dispositivo}/medida        dispositivo publica, QoS 1
+empresa/v1/{id-do-dispositivo}/estado        dispositivo publica, retido, última vontade
+empresa/v1/{id-do-dispositivo}/comando       servidor publica, dispositivo se inscreve
+empresa/v1/{id-do-dispositivo}/comando/resp  dispositivo responde a cada comando
+empresa/v1/{id-do-dispositivo}/ota           anúncio de nova versão
+```
+
+- **Versão no caminho** (`v1`): permite uma `v2` conviver com a `v1` durante a migração.
+- **O identificador do dispositivo no tópico**, e o broker configurado para que cada aparelho só publique e se inscreva **nos próprios** tópicos, a partir da identidade do certificado (aula 6). Sem isso, um aparelho invadido lê e comanda toda a frota.
+- **Nada de curingas no dispositivo.** Inscrever-se em `empresa/#` é receber o tráfego de todos.
+- **Comandos com resposta.** Cada comando leva um identificador, e o dispositivo responde em `comando/resp` dizendo se executou. Comandos velhos (chegando de uma sessão persistente horas depois) devem ter prazo de validade.
+
+<DeepDive title="MQTT 5">
+  A versão 5 do MQTT acrescentou recursos que resolvem problemas reais: **prazo de validade** por
+  mensagem (o broker descarta um comando velho), **códigos de motivo** em cada confirmação (o
+  dispositivo sabe por que foi recusado), **tópicos de resposta e dados de correlação** para o padrão
+  pedido e resposta, **aliases de tópico** para economizar bytes, e **inscrições compartilhadas**,
+  para vários servidores dividirem o tráfego. Use MQTT 5 quando o broker e a biblioteca suportarem.
+</DeepDive>
+
+<RealCase title="A ordem de comando que chegou no dia seguinte">
+  Um sistema de portões de garagem usava sessões persistentes para os comandos chegarem mesmo com o
+  Wi-Fi instável. Um cliente apertou "abrir" no aplicativo enquanto o portão estava sem rede, desistiu
+  e foi embora. À noite, o roteador voltou, o broker entregou o comando guardado, e o portão abriu
+  sozinho. A correção teve duas partes: cada comando passou a levar um horário e o firmware a ignorar
+  comandos com mais de 30 s; e o broker, com MQTT 5, a descartar comandos depois desse prazo.
+</RealCase>
+
+## Erros comuns
+
+- **QoS 2 "por garantia".** QoS 1 e descartar repetições é mais simples.
+- **Apagar a medida do buffer antes do PUBACK.**
+- **Medidas retidas.** Retenção é para estado.
+- **Sem última vontade.** O aplicativo mostra aparelhos mortos como vivos.
+- **Tópicos sem versão e sem permissão por dispositivo.**
+- **Comandos sem prazo** numa sessão persistente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe a mensagem à configuração.', pairs: [
+      ['Medida de temperatura a cada minuto', 'QoS 1, sem retenção'],
+      ['Estado "online" do dispositivo', 'QoS 1, retida, com última vontade "offline"'],
+      ['Comando "abrir portão"', 'QoS 1, com prazo de validade'],
+    ] },
+    { type: 'multipla', prompt: 'Com QoS 1, o servidor recebe a mesma medida duas vezes. O que está acontecendo?', options: [
+      { text: 'O PUBACK se perdeu e o dispositivo reenviou; é o comportamento esperado', correct: true, feedback: 'O servidor descarta pela identificação da medida.' },
+      { text: 'O broker está com defeito', feedback: 'É exatamente o que o QoS 1 promete: pelo menos uma vez.' },
+      { text: 'O firmware publicou duas vezes por engano', feedback: 'Possível, mas a causa normal é o reenvio.' },
+    ] },
+    { type: 'numerica', prompt: 'Com keep alive de 120 s, em quanto tempo, no máximo, o broker publica a última vontade de um dispositivo que perdeu a energia?', answer: 180, tolerance: 0, unit: 's', explanation: '1,5 × 120 s.' },
+    { type: 'vf', prompt: 'Um dispositivo deve se inscrever em empresa/v1/# para receber seus comandos.', answer: false, explanation: 'Ele receberia o tráfego de toda a frota. Inscreva-se só no próprio tópico de comandos, e o broker deve impedir o resto.' },
+  ]}
+/>
+
+## Resumo
+
+- QoS 1 e descarte de repetidas pela identificação da medida; QoS 2 raramente vale.
+- Só apague a medida do buffer depois do PUBACK.
+- Sessão persistente para quem não pode perder o que chega enquanto está fora.
+- Retenção para estado; última vontade "offline" retida no tópico de estado.
+- Tópicos versionados, por dispositivo, com permissões no broker e comandos com prazo.

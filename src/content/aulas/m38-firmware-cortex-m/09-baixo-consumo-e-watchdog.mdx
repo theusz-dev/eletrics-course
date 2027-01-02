@@ -1,0 +1,169 @@
+---
+titulo: Baixo consumo e watchdog
+modulo: m38-firmware-cortex-m
+ordem: 9
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Escolher entre sleep, stop e standby pelo consumo, pelo tempo de despertar e pelo que se perde
+  - Calcular a corrente média e a autonomia de um aparelho que acorda, mede e dorme
+  - Configurar o watchdog independente e escolher o tempo e o lugar certos para alimentá-lo
+  - Ler a causa do último reset e registrar falhas em campo
+prerequisitos:
+  - m38-firmware-cortex-m/07-timers-pwm-e-captura
+  - m38-firmware-cortex-m/04-arvore-de-clock
+tags: [baixo consumo, sleep, stop, standby, WFI, bateria, watchdog, IWDG, causa do reset, autonomia]
+seguranca: baixa-tensao
+---
+
+import BateriaEWatchdog from '../../../lessons/m38/BateriaEWatchdog.tsx';
+
+Dois assuntos que parecem separados e andam juntos em todo produto de verdade. O primeiro decide **quanto a bateria dura**: um sensor de solo, um rastreador de carga ou uma fechadura precisam de meses ou anos com duas pilhas. O segundo decide **o que acontece quando o firmware trava**: num lugar onde ninguém vai apertar o reset, a placa precisa se recuperar sozinha. Os dois são perguntas frequentes em entrevistas de firmware, e os dois têm armadilhas que só aparecem em campo.
+
+## Quanto consome um microcontrolador
+
+Um Cortex-M4 a 84 MHz, rodando, consome por volta de **20 mA**. Parece pouco, mas duas pilhas AA (cerca de 2.000 mAh) duram menos de quatro dias assim. O segredo do baixo consumo é simples de dizer: **o microcontrolador passa quase todo o tempo dormindo**, acorda, faz o trabalho em milissegundos e dorme de novo.
+
+A placa de estudo tem três modos de dormir, como quase todo Cortex-M:
+
+| Modo | Consumo típico | O que para | O que fica | Acorda por | Tempo para acordar |
+| --- | --- | --- | --- | --- | --- |
+| **Sleep** | 6 mA | Só o núcleo | Clocks, periféricos, RAM | Qualquer interrupção | 1 µs |
+| **Stop** | 0,3 mA | Os clocks de alta frequência | RAM, registradores, estado dos pinos | RTC, pino (EXTI), alguns periféricos | 20 µs |
+| **Standby** | 3 µA | Quase tudo | Só alguns registradores de backup e o RTC | RTC, pino de wake-up, reset | 350 µs, e recomeça do reset |
+
+Os números exatos estão no datasheet, na seção de características elétricas. Repare que cada modo troca consumo por alguma coisa:
+
+- **Sleep** é de graça: uma instrução `__WFI()` (wait for interrupt) no laço principal. O núcleo para até a próxima interrupção. Todo firmware devia ter isso no laço principal, em vez de um `while` vazio.
+- **Stop** para os clocks. Na volta, o chip acorda no oscilador interno; o firmware precisa reconfigurar o PLL se quiser os 168 MHz.
+- **Standby** perde a RAM. Acordar é como um reset: o firmware recomeça do `main`. O que precisa sobreviver vai para os registradores de backup ou para a flash.
+
+## A conta da bateria
+
+Um nó de sensor que acorda a cada 60 s, fica 50 ms acordado e dorme em stop:
+
+- Acordado: 20 mA × 0,05 s = 1 mA·s por ciclo.
+- Dormindo: 0,3 mA × 59,95 s = 18 mA·s por ciclo.
+- Média: (1 + 18) ÷ 60 = **0,32 mA**.
+
+Com 2.000 mAh, e contando 80 % como usável (a tensão cai no fim e o frio reduz a capacidade): 1.600 ÷ 0,32 = 5.000 horas, cerca de **7 meses**. O mesmo aparelho sem dormir durava 3 dias.
+
+Repare que, no stop, **o tempo dormindo pesa mais que o tempo acordado**. Para ir além de meses, é preciso o standby, ou um chip com stop mais econômico. Alguns chips feitos para baixo consumo chegam a 1 µA em stop com a RAM mantida.
+
+## A placa também consome
+
+Aqui está a armadilha mais comum. O microcontrolador dorme a 0,3 mA, mas a placa tem:
+
+- um **regulador de tensão** linear comum, que consome 5 mA só por estar ligado (a corrente quiescente, no datasheet dele);
+- um **LED de "ligado"**, com 2 mA;
+- um sensor que nunca é desligado;
+- pull-ups de 10 kΩ em linhas que ficam em 0 (330 µA cada, a 3,3 V).
+
+Resultado: a placa inteira consome 7 mA com o microcontrolador dormindo, e a bateria dura 10 dias em vez de 7 meses. Baixo consumo é **projeto da placa inteira**: regulador de baixa corrente quiescente, sem LED permanente, sensores alimentados por um pino ou um transistor para serem desligados, pinos sem uso em modo analógico. A medida certa é com um amperímetro em série com a bateria, num ciclo completo, de preferência com um medidor que registre picos de microssegundos.
+
+## O watchdog
+
+Um <Term id="watchdog">watchdog</Term> é um timer que **reinicia o chip se não for alimentado a tempo**. O firmware saudável alimenta o watchdog ("kick", "feed" ou "refresh") regularmente; se o firmware travar, o watchdog chega a zero e dá um reset.
+
+O **IWDG** (watchdog independente) da placa de estudo roda num oscilador interno próprio de 32 kHz, separado do clock principal. Isso é importante: se o cristal falhar ou o clock for configurado errado, o watchdog continua contando. E depois de ligado, **nada desliga o IWDG**, nem o próprio firmware. É de propósito: um firmware com defeito não pode desligar a própria proteção.
+
+```c
+void watchdog_iniciar(void) {
+    IWDG->KR  = 0x5555;        /* libera a escrita em PR e RLR */
+    IWDG->PR  = 3;             /* divisor 32 (código 3) */
+    IWDG->RLR = 999;           /* 32 × 1.000 / 32.000 Hz = 1 s */
+    IWDG->KR  = 0xCCCC;        /* liga: a partir daqui, não tem volta */
+}
+
+static inline void watchdog_alimentar(void) {
+    IWDG->KR = 0xAAAA;         /* recarrega o contador */
+}
+```
+
+Tempo = divisor × (RLR + 1) ÷ 32.000 Hz. As chaves mágicas (`0x5555`, `0xCCCC`, `0xAAAA`) existem para que uma escrita perdida, por um ponteiro com lixo, não desligue nem alimente o watchdog por acidente.
+
+Há também o **WWDG** (watchdog de janela): ele reinicia se for alimentado **tarde demais ou cedo demais**. Pega um firmware que travou num laço curto que, por azar, alimenta o watchdog o tempo todo.
+
+## Explore: bateria e watchdog
+
+<BateriaEWatchdog client:visible />
+
+<Steps>
+  <Step title="Sempre rodando">Comece com "Sempre rodando": poucos dias. Troque para stop, com uma medida por minuto.</Step>
+  <Step title="A placa">Agora olhe a linha "Resto da placa". Tire o LED e troque o regulador. A autonomia muda de dias para meses sem mexer no firmware.</Step>
+  <Step title="Standby">Com o standby e uma medida a cada 10 minutos, a bateria passa de um ano. Lembre: a RAM se perde a cada ciclo.</Step>
+  <Step title="O watchdog">Trave o laço com o watchdog alimentado no laço: ele reinicia a placa. Troque para "interrupção de timer" e trave de novo.</Step>
+  <Step title="Tempo curto demais">Ponha o laço em 500 ms e o watchdog em menos que isso. Ele reinicia a placa saudável.</Step>
+</Steps>
+
+## Onde alimentar o watchdog
+
+O widget mostra o erro mais comum: **alimentar o watchdog numa interrupção de timer**. As interrupções continuam rodando mesmo com o laço principal travado esperando um sensor, e o watchdog nunca vê o problema. A regra:
+
+- **Alimente no laço principal**, num ponto por onde o firmware saudável sempre passa.
+- **Com várias tarefas** (no módulo de RTOS), cada tarefa marca uma flag de "estou viva", e um só lugar alimenta o watchdog quando todas marcaram.
+- **Escolha o tempo** maior que o pior tempo de uma volta saudável, com folga, e menor que o tempo que o produto aguenta parado. Uma volta de 5 ms com watchdog de 1 s é um bom começo.
+- **Nunca alimente dentro de uma espera longa** (gravar a flash, esperar a rede) "para não dar reset". Divida a espera ou aumente o tempo, e entenda por que a espera é longa.
+
+## A causa do reset
+
+No boot, o registrador `RCC->CSR` diz por que o chip reiniciou: pino de reset (PINRSTF), energia ligada (PORRSTF), software (SFTRSTF), watchdog independente (IWDGRSTF), watchdog de janela (WWDGRSTF), queda de tensão (BORRSTF). Leia, guarde e apague as flags (bit RMVF):
+
+```c
+uint32_t causa = RCC->CSR;
+RCC->CSR |= RCC_CSR_RMVF;                  /* apaga para o próximo boot */
+if (causa & RCC_CSR_IWDGRSTF) registrar_evento(EVENTO_WATCHDOG);
+```
+
+Um produto que registra "reinícios por watchdog" numa área da flash, e manda o contador para a nuvem, descobre bugs de campo que nunca apareceriam em bancada. Sem esse registro, o watchdog esconde o problema: a placa reinicia, volta a funcionar, e ninguém fica sabendo.
+
+<RealCase title="O watchdog que escondia o bug">
+  Uma empresa de telemetria de caminhões tinha um rastreador que "funcionava bem", com alguma
+  reclamação de buracos de alguns minutos nos trajetos. Quando a equipe passou a mandar a causa do
+  reset junto com os dados, viu que alguns aparelhos reiniciavam por watchdog dezenas de vezes por
+  dia. O modem travava numa situação rara de sinal fraco, e o watchdog salvava a placa, sem ninguém
+  saber. O watchdog cumpriu o papel dele; o que faltava era o registro.
+</RealCase>
+
+## Erros comuns
+
+- **Laço principal vazio em vez de `__WFI()`.** Consome de 3 a 4 vezes mais sem motivo.
+- **Medir só o microcontrolador.** Regulador, LED e sensores costumam gastar mais que ele.
+- **Esquecer que o stop volta no oscilador interno.** Depois de acordar, a serial está na taxa errada até o PLL ser reconfigurado.
+- **Esquecer que o standby perde a RAM.** Uma variável "contador de medidas" volta a zero a cada ciclo.
+- **Alimentar o watchdog numa interrupção de timer.** Ele nunca vê o laço travado.
+- **Não registrar a causa do reset.** O watchdog salva a placa e esconde o bug.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um aparelho fica 100 ms a 20 mA e 9,9 s em stop a 0,3 mA, repetindo a cada 10 s. Qual a corrente média, em mA?', answer: 0.497, tolerance: 0.01, unit: 'mA', explanation: '(20 × 0,1 + 0,3 × 9,9) ÷ 10 = (2 + 2,97) ÷ 10 = 0,497 mA.' },
+    { type: 'multipla', prompt: 'O firmware precisa manter uma fila de 2 KB de leituras na RAM entre uma medida e outra. Qual modo usar?', options: [
+      { text: 'Stop', correct: true, feedback: 'Mantém a RAM com consumo baixo.' },
+      { text: 'Standby', feedback: 'Perde a RAM; a fila sumiria.' },
+      { text: 'Nenhum: tem que ficar rodando', feedback: 'O stop mantém a RAM.' },
+    ] },
+    { type: 'numerica', prompt: 'IWDG com divisor 64 e RLR = 499. Qual o tempo do watchdog, em segundos?', answer: 1, tolerance: 0, unit: 's', explanation: '64 × 500 ÷ 32.000 = 1 s.' },
+    { type: 'multipla', prompt: 'O laço principal trava esperando um sensor I2C, mas a placa nunca reinicia, apesar do watchdog ligado. Qual a causa provável?', options: [
+      { text: 'O watchdog é alimentado numa interrupção de timer', correct: true, feedback: 'As interrupções continuam rodando com o main travado.' },
+      { text: 'O tempo do watchdog é curto demais', feedback: 'Curto demais reiniciaria; aqui não reinicia nunca.' },
+      { text: 'O IWDG foi desligado pelo firmware', feedback: 'Depois de ligado, o IWDG não desliga.' },
+    ] },
+    { type: 'vf', prompt: 'Trocar o regulador de tensão da placa pode aumentar a autonomia mais do que qualquer mudança no firmware.', answer: true, explanation: 'Um regulador linear comum consome miliampères parado, mais que o microcontrolador em stop.' },
+    { type: 'multipla', prompt: 'Por que o IWDG usa um oscilador próprio, separado do clock principal?', options: [
+      { text: 'Para continuar funcionando se o cristal ou a configuração de clock falharem', correct: true, feedback: 'Uma proteção não pode depender do que ela protege.' },
+      { text: 'Porque é mais preciso', feedback: 'O oscilador de 32 kHz interno é pouco preciso; não é esse o motivo.' },
+      { text: 'Para economizar energia', feedback: 'Também consome pouco, mas o motivo principal é a independência.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Rodando, um Cortex-M4 gasta dezenas de miliampères. A autonomia vem de dormir quase o tempo todo.
+- Sleep: só o núcleo para, acorda em 1 µs. Stop: para os clocks, mantém a RAM. Standby: quase zero, perde a RAM e volta como reset.
+- Corrente média = soma de corrente × tempo em cada estado, dividida pelo período. Conte o resto da placa.
+- O IWDG reinicia o chip se não for alimentado a tempo, roda num oscilador próprio e não desliga.
+- Alimente o watchdog no laço principal, nunca numa interrupção de timer.
+- Leia e registre a causa do reset em todo boot.

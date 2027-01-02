@@ -1,0 +1,150 @@
+---
+titulo: Por que arquitetura importa
+modulo: m41-arquitetura-de-firmware
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Explicar o que é arquitetura de firmware e por que ela aparece no custo de cada mudança
+  - Reconhecer os sinais de um firmware espaguete e de acoplamento alto
+  - Comparar o impacto de um mesmo pedido em dois firmwares que fazem a mesma coisa
+  - Saber o que um revisor de código procura num firmware profissional
+prerequisitos:
+  - m40-protocolos-e-drivers/06-como-se-escreve-um-driver
+tags: [arquitetura, acoplamento, coesão, espaguete, manutenção, revisão de código, variáveis globais]
+seguranca: nenhum
+---
+
+import MesmaMudanca from '../../../lessons/m41/MesmaMudanca.tsx';
+
+Nos módulos anteriores, cada projeto cabia numa tela: um driver, um periférico, uma oficina. Firmware de produto não é assim. Um termostato comercial tem de 10 a 50 mil linhas; um controlador industrial, centenas de milhares. E passa anos sendo mudado por pessoas diferentes: sensor novo, placa nova, cliente novo, norma nova. **Arquitetura** é o nome das decisões que determinam quanto custa cada uma dessas mudanças.
+
+Este módulo é sobre essas decisões. Ele é o que separa "sei programar um microcontrolador" de "sei trabalhar num time de firmware".
+
+## O firmware que funciona e não pode ser mexido
+
+Quase todo desenvolvedor de firmware já herdou um projeto assim:
+
+- Um `main.c` de duas mil linhas, com um `while (1)` que faz tudo.
+- Dezenas de variáveis globais, lidas e escritas em qualquer lugar, inclusive em interrupções.
+- O mesmo número mágico (o endereço do sensor, o pino do LED) repetido em vários lugares.
+- Um `switch` gigante com flags combinadas: `if (modo_noturno && !erro && manutencao == 0)`.
+- Nenhum teste. A única forma de saber se funciona é gravar na placa e olhar.
+
+O pior é que **ele funciona**. Vendeu milhares de unidades. O problema aparece no dia em que alguém precisa mudar alguma coisa, e descobre que mexer num canto quebra outro.
+
+Esse é o sintoma de **<Term id="acoplamento">acoplamento</Term>** alto: partes do código que deveriam ser independentes dependem dos detalhes umas das outras. O oposto é a **coesão**: cada módulo faz uma coisa e esconde como faz.
+
+## Explore: o mesmo pedido, dois firmwares
+
+<MesmaMudanca client:visible />
+
+<Steps>
+  <Step title="Trocar o sensor">Compare os lugares tocados. No firmware A, o endereço e a fórmula estão copiados em vários pontos; no B, tudo está no driver.</Step>
+  <Step title="Mudar o LED de pino">Onze lugares contra três linhas. Qual dos onze você esqueceria?</Step>
+  <Step title="Mandar pela rede">Aqui o firmware B muda quase tantas linhas quanto o A. A diferença está no risco: no A, o controle para enquanto a rede conecta.</Step>
+  <Step title="Dá para testar?">Repare na última linha de cada lado. No B, cada mudança pode ser conferida no computador antes de ir para a placa.</Step>
+</Steps>
+
+O número de linhas quase nunca é o que importa. Um firmware bem organizado às vezes tem **mais** código que o espaguete. O que muda é **quantos lugares** uma mudança toca, **quanto risco** ela traz para o resto e **se dá para saber** que ela funcionou.
+
+## O que é, afinal, arquitetura
+
+Para firmware, arquitetura responde a poucas perguntas:
+
+1. **Quais são os módulos?** Que pedaços de código existem e o que cada um sabe.
+2. **Quem depende de quem?** Quais chamadas são permitidas. Idealmente, as dependências vão numa direção só: do produto para o hardware.
+3. **Como o comportamento é organizado?** Um laço com flags, uma máquina de estados, eventos, tarefas de um RTOS.
+4. **Onde mora o que muda?** O que muda entre placas, entre clientes, entre versões: num lugar só, ou espalhado.
+5. **Como se sabe que funciona?** O que pode ser testado sem a placa, e como um defeito em campo é investigado.
+
+Cada aula deste módulo responde a uma delas:
+
+| Pergunta | Aula |
+| --- | --- |
+| Módulos e dependências | Camadas: HAL, BSP, drivers, serviços e aplicação |
+| Comportamento | Máquinas de estado hierárquicas; firmware orientado a eventos |
+| Dependências trocáveis | Interfaces e inversão de dependência em C |
+| O que muda | Configuração, variantes e portabilidade |
+| Saber que funciona | Erros, logs e diagnóstico em campo; documentar o firmware |
+
+## O custo de uma mudança
+
+Uma forma prática de julgar uma arquitetura é imaginar os pedidos mais prováveis dos próximos dois anos e perguntar, para cada um: **quantos arquivos eu abro?** Para um produto típico, a lista costuma ser:
+
+- Um componente sai de linha e é trocado por outro parecido.
+- Uma versão nova da placa muda pinos.
+- Um cliente quer uma função a mais, ou a menos.
+- O produto passa a se conectar a algo (rede, aplicativo, outro equipamento).
+- Um defeito de campo precisa ser investigado.
+
+Se cada pedido toca um ou dois módulos, a arquitetura está fazendo seu trabalho. Se cada pedido toca o `main.c`, não está.
+
+## Não exagere
+
+Arquitetura também tem custo. Cinco camadas de abstração para piscar um LED é tão ruim quanto um `main.c` gigante: ninguém acha onde as coisas acontecem. Um bom sinal de exagero é uma interface com **uma única implementação que nunca vai ter outra**, e que não é usada em teste. Comece simples e separe quando a mudança pedir. A regra prática de muitas equipes: na segunda vez que copiar um trecho, pense em extrair; na terceira, extraia.
+
+## O que um revisor procura
+
+Em empresas, todo código passa por **revisão** (*code review*) antes de entrar no repositório. Em firmware, os revisores costumam olhar:
+
+- **Variáveis globais novas**, principalmente as compartilhadas com interrupções. Precisam de `volatile`? De seção crítica?
+- **Esperas sem tempo limite.** `while (!(SR & FLAG));` sem saída é uma trava esperando acontecer.
+- **Registradores acessados fora da HAL.** Um `GPIOB->BSRR` no meio da aplicação é um alerta.
+- **Erros ignorados.** Uma função que devolve status e ninguém confere.
+- **Números mágicos.** `if (t > 2850)` em vez de `if (t > LIMITE_SUPERAQUECIMENTO_CENTI_C)`.
+- **Testes.** A mudança veio com testes? Os testes existentes ainda passam?
+
+Se você escrever pensando nessa lista, suas revisões serão curtas e seu código, respeitado.
+
+<RealCase title="A placa nova que levou seis meses">
+  Uma empresa de equipamentos de refrigeração precisou trocar o microcontrolador de um controlador
+  vendido havia oito anos, porque o antigo saiu de linha. O firmware era um único projeto, com
+  acessos a registradores em quase todos os arquivos. A estimativa inicial era de um mês. Levou
+  seis, e o lançamento atrasou. No projeto seguinte, a mesma equipe separou a HAL e o BSP desde o
+  começo. Quando a história se repetiu, anos depois, a troca levou três semanas.
+</RealCase>
+
+## Erros comuns
+
+- **Medir arquitetura por linhas de código.** Meça por lugares tocados em cada mudança.
+- **Achar que arquitetura é para projetos grandes.** Os projetos pequenos viram grandes.
+- **Abstrair tudo desde o primeiro dia.** Separe o que muda, quando mudar.
+- **Variáveis globais como meio de comunicação entre módulos.** Use funções e interfaces.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual o melhor critério para comparar duas arquiteturas de firmware?', options: [
+      { text: 'Quantos lugares cada mudança provável precisa tocar, e se dá para testá-la', correct: true, feedback: 'O custo de mudar é o que a arquitetura decide.' },
+      { text: 'Quantas linhas de código cada uma tem', feedback: 'Código bem organizado às vezes é maior.' },
+      { text: 'Quantas camadas cada uma tem', feedback: 'Mais camadas não é melhor por si só.' },
+    ] },
+    { type: 'vf', prompt: 'Um firmware espaguete que funciona bem em campo não tem problema de arquitetura.', answer: false, explanation: 'O problema aparece na próxima mudança: cada alteração toca muitos lugares e quebra coisas sem relação.' },
+    { type: 'multipla', prompt: 'O LED de status é acendido com GPIOA->BSRR em 11 lugares do código. A placa nova muda o pino. Qual o risco principal?', options: [
+      { text: 'Esquecer um dos lugares, e o LED funcionar errado só numa situação rara', correct: true, feedback: 'É o tipo de defeito que escapa dos testes de bancada.' },
+      { text: 'O firmware ficar mais lento', feedback: 'Não há diferença de velocidade.' },
+      { text: 'O compilador recusar o código', feedback: 'O código compila; só faz a coisa errada.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destes é um sinal de abstração exagerada?', options: [
+      { text: 'Uma interface com uma só implementação, que nunca terá outra e não é usada em testes', correct: true, feedback: 'Ela só acrescenta um lugar a mais para procurar.' },
+      { text: 'Um driver por chip externo', feedback: 'Isso é organização normal.' },
+      { text: 'Um arquivo de configuração por placa', feedback: 'É justamente o que facilita trocar de placa.' },
+    ] },
+    { type: 'associar', prompt: 'Associe o que o revisor viu à pergunta que ele vai fazer.', pairs: [
+      ['while (!(I2C1->SR1 & SB));', 'E se o barramento travar?'],
+      ['if (t > 2850)', 'O que é 2850?'],
+      ['sensor_ler(&m); usar(m);', 'E se a leitura falhar?'],
+      ['GPIOB->BSRR = 1u << 3; em termostato.c', 'Por que a aplicação mexe em registrador?'],
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Arquitetura é o conjunto de decisões que define quanto custa mudar o firmware.
+- Acoplamento alto espalha mudanças; coesão concentra. Variáveis globais e números repetidos são os sintomas mais comuns.
+- Julgue pelas mudanças prováveis: quantos lugares cada uma toca, quanto risco traz e se dá para testá-la.
+- Não abstraia por abstrair: separe o que muda.
+- Revisores procuram globais, esperas sem tempo limite, registradores fora da HAL, erros ignorados, números mágicos e testes.

@@ -1,0 +1,174 @@
+---
+titulo: 'Do reset ao main: vetores, startup e linker script'
+modulo: m38-firmware-cortex-m
+ordem: 3
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Descrever o que o núcleo faz sozinho no reset, antes de executar qualquer instrução
+  - Explicar o que o Reset_Handler faz com a .data e a .bss, e por quê
+  - Ler um linker script simples e dizer onde fica cada seção
+  - Diagnosticar falhas de startup pelo sintoma (trava antes do main, globais com lixo)
+prerequisitos:
+  - m38-firmware-cortex-m/01-por-dentro-de-um-cortex-m
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [reset, tabela de vetores, startup, Reset_Handler, linker script, .data, .bss, HardFault, pilha]
+seguranca: nenhum
+---
+
+import ResetEmCameraLenta from '../../../lessons/m38/ResetEmCameraLenta.tsx';
+
+No computador, o sistema operacional carrega o seu programa, prepara a memória e só então chama o `main`. No microcontrolador não há sistema operacional. Alguém precisa fazer esse trabalho, e esse alguém é um pedaço de código que a IDE gera e quase ninguém lê: o **<Term id="startup">startup</Term>**. Quando ele falha, a placa não chega nem ao `main`, e o depurador mostra um HardFault num lugar que você nunca escreveu. Esta aula abre a caixa.
+
+## O que o núcleo faz sozinho
+
+Quando o pino de reset solta (ou a placa liga), o Cortex-M faz **duas leituras de memória** antes de executar qualquer instrução:
+
+1. Lê a palavra de 32 bits do endereço `0x0000_0000` e põe no **SP**. É o valor inicial da pilha.
+2. Lê a palavra do endereço `0x0000_0004` e põe no **PC**. É o endereço do **Reset_Handler**, a primeira função que vai rodar.
+
+Essas duas palavras são o começo da **<Term id="tabela-de-vetores">tabela de vetores</Term>**, uma lista de endereços gravada no início da flash. Depois delas vêm os endereços dos tratadores de exceções (NMI, HardFault...) e de cada interrupção dos periféricos. Na placa de estudo, a flash começa em `0x0800_0000` e aparece espelhada no endereço 0 no boot, então o núcleo acha a tabela.
+
+Um detalhe que causa falhas reais: o endereço do Reset_Handler na tabela tem o **bit 0 em 1** (por exemplo `0x0800_0199` para uma função em `0x0800_0198`). O bit 0 diz ao núcleo "isto é código Thumb", o único conjunto de instruções do Cortex-M. O compilador põe esse bit sozinho quando você escreve `(uint32_t)Reset_Handler`. Se alguém monta a tabela à mão e esquece o bit, o núcleo gera uma falha na primeira instrução.
+
+## O que o Reset_Handler faz
+
+Agora é software. O Reset_Handler precisa deixar a memória como o C promete, e o C promete duas coisas:
+
+- **Globais com valor inicial** (`uint32_t limite = 500;`) começam com esse valor. Esses valores ficam gravados na flash, e o startup os **copia para a RAM**. É a seção `.data`.
+- **Globais sem valor inicial** (`uint32_t contador;`) começam em zero. O startup **zera** essa área. É a seção `.bss`.
+
+Você viu essas seções na aula <LinkAula id="m37-c-para-embarcados/05-onde-cada-variavel-mora" />. Agora vê quem cuida delas. Depois, o Reset_Handler chama o `SystemInit` (que configura o clock e a FPU) e finalmente o `main`.
+
+```c
+extern uint32_t _sidata, _sdata, _edata, _sbss, _ebss, _estack;
+
+void Reset_Handler(void) {
+    uint32_t *src = &_sidata;          /* valores iniciais na flash */
+    for (uint32_t *dst = &_sdata; dst < &_edata; )
+        *dst++ = *src++;               /* copia a .data para a RAM */
+    for (uint32_t *dst = &_sbss; dst < &_ebss; )
+        *dst++ = 0;                    /* zera a .bss */
+    SystemInit();                      /* clock, FPU */
+    main();
+    while (1) { }                      /* main não deveria voltar */
+}
+```
+
+Repare nos símbolos `_sdata`, `_edata`, `_sbss`... Eles não são variáveis declaradas em C. São **endereços que o linker script define**. O `&_sdata` é "o endereço onde começa a .data na RAM". O C só usa o endereço, nunca o valor.
+
+Muitas IDEs geram o startup em assembly, num arquivo `startup_xxx.s`. O conteúdo é o mesmo: copiar, zerar, chamar.
+
+## O linker script
+
+O <Term id="linker-script">linker script</Term> (arquivo `.ld`) diz ao ligador onde está cada memória e em que ordem pôr as seções. Um exemplo mínimo para a placa de estudo:
+
+```text
+MEMORY {
+    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 512K
+    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 128K
+}
+
+_estack = ORIGIN(RAM) + LENGTH(RAM);    /* topo da pilha: 0x20020000 */
+
+SECTIONS {
+    .isr_vector : { KEEP(*(.isr_vector)) } > FLASH
+    .text       : { *(.text*) *(.rodata*) } > FLASH
+    _sidata = LOADADDR(.data);
+    .data       : { _sdata = .; *(.data*) _edata = .; } > RAM AT > FLASH
+    .bss        : { _sbss = .;  *(.bss*)  _ebss = .;  } > RAM
+}
+```
+
+As linhas importantes:
+
+- `MEMORY` diz o tamanho real de cada memória. Com um número errado aqui, o ligador não reclama de um programa grande demais, ou a pilha começa fora da RAM.
+- `_estack` é o topo da RAM. Como a pilha cresce para baixo, ela começa no fim.
+- `KEEP(*(.isr_vector))` põe a tabela de vetores primeiro na flash e impede o ligador de descartá-la (ninguém "chama" a tabela, então sem `KEEP` ela seria removida como não usada).
+- `> RAM AT > FLASH` é o truque da `.data`: os endereços das variáveis são da RAM, mas os bytes iniciais são gravados na flash, a partir de `_sidata`. É por isso que a cópia é necessária.
+
+Você raramente escreve um linker script do zero. Mas vai editar um: para reservar uma área da flash para configurações, para pôr um buffer numa RAM específica ou para ajustar o tamanho de um chip parecido. E vai ler o arquivo `.map`, que o ligador gera e diz onde ficou cada função e variável.
+
+## Explore: o reset em câmera lenta
+
+<ResetEmCameraLenta client:visible />
+
+<Steps>
+  <Step title="O caminho certo">Com o startup correto, aperte o reset e avance até o main. Repare que o SP e o PC aparecem antes de qualquer linha de código rodar.</Step>
+  <Step title="Sem o bit Thumb">Escolha o defeito do bit 0. A falha acontece na hora de buscar a primeira instrução. O main nunca chega.</Step>
+  <Step title="Pilha fora da RAM">A primeira função que empilha algo escreve num buraco do mapa. Esse é o sintoma de usar o linker script de um chip com mais RAM.</Step>
+  <Step title="Sem a cópia">Agora o programa chega ao main, mas com as globais erradas. Pense em quanto tempo levaria achar isso sem saber que a cópia existe.</Step>
+</Steps>
+
+## Exemplo resolvido: a global que nasce errada
+
+Um firmware tem `static uint32_t intervalo_ms = 1000;` e pisca um LED a cada `intervalo_ms`. Depois de uma mudança no projeto, o LED pisca num ritmo aleatório a cada reset. No depurador, logo no começo do `main`, `intervalo_ms` vale `0x8F3A_11C4`.
+
+1. A variável tem valor inicial, então está na `.data`.
+2. Um valor aleatório no começo do main quer dizer que a cópia da `.data` não aconteceu (ou copiou de outro lugar).
+3. Olhando o arquivo `.map`: a `.data` está no lugar certo, mas o histórico do projeto mostra que alguém trocou o startup por um "mais rápido" que pulava a cópia quando a `.data` tinha menos de 16 bytes, por causa de um erro de conta no laço.
+
+Um teste simples teria pegado: um `assert(intervalo_ms == 1000)` no começo do `main` na versão de depuração. Com o conhecimento desta aula, a suspeita vai direto ao lugar certo.
+
+## Quando o HardFault vem antes do main
+
+Se a placa trava antes do main, o depurador mostra o PC parado no `HardFault_Handler` (ou num laço infinito com esse nome). Os suspeitos, em ordem:
+
+1. **Tabela de vetores no lugar errado** (linker script sem `KEEP`, ou a seção com outro nome).
+2. **Pilha fora da RAM** (`_estack` ou `LENGTH` errado).
+3. **`SystemInit` configurando um clock impossível** (assunto da próxima aula) ou sem os ciclos de espera da flash.
+4. **Um construtor de C++ ou inicialização de biblioteca** que roda antes do main e acessa um periférico sem clock.
+
+O registrador **CFSR** (no SCB, em `0xE000_ED28`) diz o tipo de falha, e o **BFAR** e o **MMFAR** dizem o endereço que causou a falha, quando é de memória. Um bom `HardFault_Handler` de produção salva esses valores e o PC empilhado numa área da RAM que sobrevive ao reset, e o firmware registra tudo no boot seguinte.
+
+<Callout type="atencao" title="main nunca deve retornar">
+  No microcontrolador não há para onde voltar. Se o main retornar, o Reset_Handler cai no `while (1)`,
+  ou pior, num endereço qualquer. Todo main de firmware termina num laço infinito.
+</Callout>
+
+<RealCase title="O chip mais barato com o mesmo linker script">
+  Para baratear um produto, uma empresa trocou o microcontrolador por uma versão da mesma família
+  com 64 KB de RAM em vez de 128 KB. Os pinos eram iguais, o código compilava e a placa nova não
+  ligava: travava antes do main. O linker script ainda dizia `LENGTH = 128K`, e a pilha começava em
+  `0x2002_0000`, fora da RAM do chip novo. Com uma linha trocada, a placa ligou. É um bug clássico o
+  suficiente para aparecer em entrevista: "a placa nova trava antes do main; o que você olha?".
+</RealCase>
+
+## Erros comuns
+
+- **Achar que as globais "simplesmente" começam com o valor certo.** Alguém copiou e zerou.
+- **Editar o startup sem entender.** Remover o laço da `.bss` "para ganhar tempo" quebra qualquer código que conte com globais em zero.
+- **Esquecer o `KEEP` na tabela de vetores.** Com otimização de tamanho, o ligador descarta a tabela e o chip não tem onde achar o Reset_Handler.
+- **Confiar que o main está no começo.** Antes dele, rodam o startup, o `SystemInit` e, em C++, os construtores globais. Um bug em qualquer um deles aparece como "trava antes do main".
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Coloque em ordem o que acontece depois do reset.', items: ['O núcleo lê o SP inicial no endereço 0x0000_0000', 'O núcleo lê o endereço do Reset_Handler em 0x0000_0004', 'O Reset_Handler copia a .data da flash para a RAM', 'O Reset_Handler zera a .bss', 'SystemInit configura o clock', 'main começa'] },
+    { type: 'multipla', prompt: 'Por que a .data precisa ser copiada e a .rodata não?', options: [
+      { text: 'A .data pode mudar, então precisa estar na RAM; a .rodata só é lida e pode ficar na flash', correct: true, feedback: 'Variáveis que mudam moram na RAM. Constantes ficam onde estão.' },
+      { text: 'A .rodata é menor', feedback: 'O tamanho não decide nada aqui.' },
+      { text: 'O núcleo copia a .rodata sozinho no reset', feedback: 'O núcleo só lê o SP e o PC. O resto é software.' },
+    ] },
+    { type: 'numerica', prompt: 'A RAM começa em 0x2000_0000 e tem 64 KB. Qual deve ser o valor de _estack? Responda em decimal.', answer: 536936448, tolerance: 0, explanation: '0x2000_0000 + 0x1_0000 = 0x2001_0000 = 536.936.448.' },
+    { type: 'multipla', prompt: 'Na tabela de vetores, o endereço do Reset_Handler aparece como 0x0800_0199, mas a função está em 0x0800_0198. Isso é um erro?', options: [
+      { text: 'Não: o bit 0 em 1 indica código Thumb, e é obrigatório', correct: true, feedback: 'O núcleo tira o bit 0 e salta para 0x0800_0198.' },
+      { text: 'Sim: o endereço está desalinhado', feedback: 'É proposital. Sem o bit 0, a falha aconteceria.' },
+    ] },
+    { type: 'vf', prompt: 'Uma global declarada como uint32_t contador; (sem valor) vale 0 no começo do main porque o hardware zera a RAM no reset.', answer: false, explanation: 'O hardware não zera a RAM. Quem zera é o laço da .bss no startup.' },
+    { type: 'multipla', prompt: 'Uma placa nova trava antes do main. O SP mostrado no depurador logo depois do reset é 0x2003_0000, e o chip tem 128 KB de RAM. Qual a causa provável?', options: [
+      { text: 'O linker script aponta a pilha para fora da RAM', correct: true, feedback: '128 KB terminam em 0x2002_0000. A pilha começa num buraco.' },
+      { text: 'Falta volatile em alguma variável', feedback: 'Isso não impede de chegar ao main.' },
+      { text: 'O clock está lento demais', feedback: 'Clock lento não gera falha; só deixa tudo mais devagar.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- No reset, o núcleo lê o SP inicial (endereço 0) e o endereço do Reset_Handler (endereço 4), com o bit 0 em 1.
+- O Reset_Handler copia a `.data` da flash para a RAM, zera a `.bss`, chama o `SystemInit` e o main.
+- O linker script define as memórias, a ordem das seções e os símbolos usados pelo startup.
+- Travar antes do main aponta para a tabela de vetores, a pilha, o clock ou construtores.
+- Os registradores de falha do SCB dizem o tipo e o endereço de um HardFault.

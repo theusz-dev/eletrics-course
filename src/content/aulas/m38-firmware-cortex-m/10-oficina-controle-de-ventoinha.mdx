@@ -1,0 +1,171 @@
+---
+titulo: 'Oficina: controle de ventoinha sem biblioteca'
+modulo: m38-firmware-cortex-m
+ordem: 10
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Juntar clock, GPIO, interrupção, timer, ADC, DMA e watchdog num firmware completo, só com registradores
+  - Diagnosticar um defeito de firmware comparando o que o código diz com o que os instrumentos medem
+  - Organizar o firmware em drivers pequenos, cada um ligado a uma seção do manual
+  - Publicar o projeto com os cálculos e as medidas que um recrutador procura
+prerequisitos:
+  - m38-firmware-cortex-m/07-timers-pwm-e-captura
+  - m38-firmware-cortex-m/08-adc-e-dma
+  - m38-firmware-cortex-m/09-baixo-consumo-e-watchdog
+tags: [oficina, portfólio, ventoinha, PWM, tacômetro, ADC, DMA, watchdog, registradores, depuração]
+seguranca: baixa-tensao
+---
+
+import BancadaVentoinha from '../../../lessons/m38/BancadaVentoinha.tsx';
+
+Esta oficina junta o módulo inteiro num projeto pequeno, útil e fácil de mostrar: uma ventoinha de computador que acelera quando a placa esquenta. Um sensor no ADC mede a temperatura, um timer gera o PWM de 25 kHz que a ventoinha entende, outro timer mede a rotação pelo fio do tacômetro, um botão alterna entre automático e máximo, e o watchdog protege tudo. Sem HAL, sem Arduino: só registradores e o manual.
+
+Antes de montar, você vai fazer o que um engenheiro de firmware faz metade do tempo: **achar o defeito de um firmware que outra pessoa escreveu**.
+
+## O sistema
+
+| Parte | Periférico | Aula |
+| --- | --- | --- |
+| Temperatura | ADC disparado por timer, com DMA circular e média | 38.8 |
+| Velocidade | PWM de 25 kHz num canal de timer | 38.7 |
+| Rotação | Captura de entrada no fio do tacômetro, 2 pulsos por volta | 38.7 |
+| Modo | Botão no EXTI, com debounce no main | 38.6 |
+| Tempo | SysTick de 1 ms | 38.7 |
+| Proteção | Watchdog independente de 1 s e causa do reset | 38.9 |
+| Base | Clock pelo PLL, pinos nas funções alternativas | 38.4 e 38.5 |
+
+A curva de controle é simples: abaixo de 25 °C, a ventoinha fica em 20 %; acima de 45 °C, em 100 %; entre as duas, uma reta. Uma vez por segundo, o firmware manda uma linha de estado pela serial.
+
+## Explore: sete firmwares com defeito
+
+Na bancada simulada, cada placa tem gravada uma versão do firmware com **um** bug clássico. Você tem o que teria numa bancada real: a serial com o que o firmware acha que está acontecendo, um osciloscópio no pino do PWM, um tacômetro óptico de bancada e o seu ouvido. O método é sempre o mesmo: **compare o que o firmware diz com o que os instrumentos medem**. Onde os dois discordam, está o bug.
+
+<BancadaVentoinha client:visible />
+
+<Steps>
+  <Step title="A referência">Com a versão sem defeito, esquente o sensor de 20 a 50 °C e veja o duty e o rpm subirem. Aperte o botão uma vez: máximo. De novo: automático.</Step>
+  <Step title="Reproduza a queixa">Em cada placa, leia a queixa e tente fazer o problema aparecer. Alguns só aparecem numa temperatura, num número de apertos ou depois de alguns segundos.</Step>
+  <Step title="Compare">O rpm da serial bate com o do tacômetro de bancada? O período no osciloscópio é de 40 µs? A temperatura faz sentido?</Step>
+  <Step title="Diagnostique">Escolha o defeito. A explicação diz o que olhar numa placa real, e em qual aula está a teoria.</Step>
+</Steps>
+
+Repare que nenhum dos sete bugs dá erro de compilação, e quase nenhum trava a placa. É isso que torna bugs de firmware caros: o produto funciona, só que errado.
+
+## Como organizar o firmware
+
+Um firmware de registradores vira uma bagunça rápido se tudo ficar no `main.c`. Separe em **drivers** pequenos, um por periférico, cada um com uma interface curta:
+
+```c
+/* pwm.h */
+void pwm_iniciar(void);                 /* TIM2 CH1 em PA5, 25 kHz */
+void pwm_duty(uint8_t percentual);      /* 0 a 100 */
+
+/* tacometro.h */
+void tacometro_iniciar(void);           /* TIM3 CH1 em PA6, captura na descida */
+uint32_t tacometro_rpm(void);           /* 0 se não houve pulso em 500 ms */
+
+/* temperatura.h */
+void temperatura_iniciar(void);         /* ADC1 IN1 por TIM4, DMA circular */
+int32_t temperatura_decimos(void);      /* 312 = 31,2 °C */
+```
+
+E o `main` fica legível:
+
+```c
+int main(void) {
+    clock_iniciar();
+    systick_iniciar();
+    watchdog_iniciar();
+    informar_causa_do_reset();
+    pwm_iniciar();
+    tacometro_iniciar();
+    temperatura_iniciar();
+    botao_iniciar();
+
+    uint32_t ultimo = ms;
+    while (1) {
+        if (botao_apertou()) modo = (modo == AUTO) ? MAXIMO : AUTO;
+        int32_t t = temperatura_decimos();
+        pwm_duty(modo == MAXIMO ? 100 : curva(t));
+        if ((uint32_t)(ms - ultimo) >= 1000u) {
+            ultimo += 1000u;
+            enviar_estado(t, tacometro_rpm());
+        }
+        watchdog_alimentar();
+        __WFI();                        /* dorme até a próxima interrupção */
+    }
+}
+```
+
+Três detalhes de quem já fez isso antes:
+
+- **`temperatura_decimos` devolve um inteiro em décimos de grau.** Nada de `float` numa interface de driver sem necessidade: fica claro, exato e rápido.
+- **`__WFI()` no fim do laço.** O SysTick acorda o núcleo a cada 1 ms, então o laço roda pelo menos mil vezes por segundo e dorme no resto. O consumo cai, e nada muda no comportamento.
+- **O watchdog é alimentado no laço**, não numa interrupção. Se o laço travar, a placa reinicia e, no boot, avisa pela serial que foi o watchdog.
+
+O módulo de arquitetura de firmware, mais adiante na trilha, leva essa organização adiante, com camadas, HAL própria e máquinas de estado.
+
+## Da simulação à placa
+
+A oficina abaixo leva o projeto para uma placa real. Tudo roda em baixa tensão: a ventoinha usa 12 V de uma fonte ou adaptador, e o único cuidado sério é **nunca deixar os 12 V encostarem num pino do microcontrolador**. O fio do tacômetro da ventoinha é open-drain: use um pull-up para o 3,3 V da placa, e o pino nunca vê mais que isso.
+
+<Workshop id="controle-de-ventoinha" />
+
+## Exemplo resolvido: o rpm que dobrava
+
+Numa montagem real, o firmware mostra 5.800 rpm para uma ventoinha de 2.900 rpm nominais. O raciocínio:
+
+1. **O erro é exatamente o dobro.** Um fator exato aponta para uma constante errada, não para ruído.
+2. **Duas constantes mexem no rpm**: a frequência do tique da captura e os pulsos por volta.
+3. **O tique**: o timer de captura está no APB1 com divisor 4, então conta no dobro do barramento (aula 38.4). O firmware usou o clock do barramento? Se sim, o rpm sairia pela metade, não o dobro.
+4. **Os pulsos por volta**: a ventoinha dá 2, e o código usava 60 × f (como se fosse 1 pulso). Aí está: rpm = 60 × f ÷ 2.
+
+Cinco minutos de raciocínio, zero de tentativa e erro. Esse é o jeito de depurar que esta trilha quer ensinar: **cada número tem uma origem que você sabe calcular**.
+
+<RealCase title="A pergunta da entrevista">
+  Em entrevistas de firmware, é comum o entrevistador pedir: "me conte um bug difícil que você
+  resolveu". Quem só fez projetos que funcionaram de primeira não tem o que contar. Um README com a
+  tabela dos sete defeitos, cada um com o sintoma, a medida que revelou a causa e a correção, é
+  exatamente o material dessa conversa. E mostra o que o recrutador quer ver: método, e não sorte.
+</RealCase>
+
+## Erros comuns
+
+- **GND da fonte de 12 V separado do GND da placa.** O PWM e o tacômetro flutuam.
+- **Pull-up do tacômetro ligado ao 12 V.** O pino do microcontrolador recebe 12 V e queima.
+- **Tudo no main.c.** Funciona, mas ninguém consegue revisar, testar ou reaproveitar.
+- **Testar só a temperatura ambiente.** Esquente e esfrie o sensor: os bugs de curva e de polaridade só aparecem nos extremos.
+- **Publicar sem medidas.** "Funciona" não diferencia você; os números sim.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A serial mostra rpm = 3.000 e o tacômetro de bancada mede 1.500. Qual a suspeita mais provável?', options: [
+      { text: 'O firmware não divide pelos 2 pulsos por volta', correct: true, feedback: 'Um fator exato de 2 aponta para os pulsos por volta ou para o clock do timer.' },
+      { text: 'A ventoinha está com defeito', feedback: 'Quem errou foi a conta, não a ventoinha: os instrumentos discordam do firmware.' },
+      { text: 'O PWM está em 250 Hz', feedback: 'Isso muda o som e a velocidade real, não a relação entre a medida e o número mostrado.' },
+    ] },
+    { type: 'numerica', prompt: 'Timer a 84 MHz, PWM de 25 kHz com PSC = 0. Qual o valor de ARR?', answer: 3359, tolerance: 0, explanation: '84.000.000 ÷ 25.000 = 3.360 passos; ARR = 3.360 − 1 = 3.359.' },
+    { type: 'multipla', prompt: 'Com a curva da oficina (20 % até 25 °C, 100 % a partir de 45 °C, reta entre os dois), qual o duty a 35 °C?', options: [
+      { text: '60 %', correct: true, feedback: 'No meio da reta: 20 + 80 × (10 ÷ 20) = 60 %.' },
+      { text: '50 %', feedback: 'Seria uma reta de 0 a 100 %.' },
+      { text: '35 %', feedback: 'O duty não é a temperatura.' },
+    ] },
+    { type: 'vf', prompt: 'Pôr __WFI() no fim do laço principal muda quando o firmware reage a um aperto do botão.', answer: false, explanation: 'Qualquer interrupção acorda o núcleo, inclusive o EXTI do botão e o SysTick a cada 1 ms. O comportamento fica igual, e o consumo cai.' },
+    { type: 'multipla', prompt: 'Se a temperatura lida sair da faixa do sensor (um fio solto, por exemplo), o que o firmware deve fazer com a ventoinha?', options: [
+      { text: 'Ir para 100 %', correct: true, feedback: 'Falha segura: sem saber a temperatura, resfriar o máximo é o lado seguro.' },
+      { text: 'Desligar a ventoinha', feedback: 'Desligar, sem saber a temperatura, pode superaquecer o equipamento.' },
+      { text: 'Manter o último duty', feedback: 'Se a temperatura subir depois disso, ninguém reage.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O projeto junta todos os periféricos do módulo: PWM, captura, ADC com DMA, EXTI, SysTick e watchdog, por registradores.
+- Para depurar, compare o que o firmware diz com o que os instrumentos medem. Fatores exatos apontam para constantes.
+- Organize em drivers pequenos, com interfaces curtas e unidades inteiras.
+- Watchdog no laço, `__WFI()` no fim do laço, falha segura quando um sensor falha.
+- Publique com o esquema, os cálculos, as capturas e a tabela dos defeitos que você diagnosticou.
