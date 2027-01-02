@@ -1,0 +1,240 @@
+---
+titulo: Bytes, protocolos e dados
+modulo: m44-python-para-embarcados
+ordem: 3
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Montar e desmontar dados binários com o módulo struct, escolhendo tipo e endianness
+  - Achar o começo e o fim de um quadro num fluxo de bytes
+  - Conferir um CRC-16 em Python e descartar quadros corrompidos
+  - Guardar as leituras num CSV e fazer um gráfico para enxergar o que os números escondem
+prerequisitos:
+  - m44-python-para-embarcados/02-serial
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [struct, bytes, endianness, little endian, CRC, CRC-16, Modbus, quadro, protocolo binário, CSV, matplotlib]
+seguranca: nenhum
+---
+
+import DecodificadorDeQuadros from '../../../lessons/m44/DecodificadorDeQuadros.tsx';
+
+Uma câmara fria de um frigorífico tem um sensor que manda a temperatura a cada minuto. O técnico escreveu um script para guardar as leituras e, na primeira manhã, o gráfico mostrava a câmara a **637 °C**. Nada pegou fogo. O script lia a temperatura como número sem sinal, e −18 °C, em complemento de dois, vira um número enorme. Protocolos binários economizam bytes e tempo, mas exigem que os dois lados combinem exatamente o que cada byte significa. O Python tem uma ferramenta feita para isso.
+
+## Por que binário e não texto
+
+O parser da aula 37.11 falava texto: `C1=LIG:75%`. É ótimo para gente ler, mas caro: a temperatura −18,12 °C ocupa 6 caracteres em texto e 2 bytes em binário, e o firmware não precisa formatar nem interpretar números. Sensores, rádios de baixo consumo, Modbus (aula 29.8) e a maioria dos protocolos entre chips usam binário.
+
+A contrapartida: ninguém consegue ler um quadro binário de olho, e um byte errado não aparece como uma letra estranha. Por isso esses protocolos quase sempre têm três peças:
+
+1. Um **marcador de início** (no nosso sensor, o byte `0xAA`), para achar o começo do quadro no meio do fluxo.
+2. Um **tamanho**, para saber onde o quadro acaba.
+3. Um <Term id="crc">CRC</Term> no fim, para descobrir se algum bit chegou errado.
+
+O quadro do sensor da câmara fria:
+
+| Byte | Campo | Tipo em C |
+| --- | --- | --- |
+| 0 | Início, sempre `0xAA` | `uint8_t` |
+| 1 | Tamanho dos dados: 9 | `uint8_t` |
+| 2 | Número de sequência | `uint8_t` |
+| 3 e 4 | Temperatura, em centésimos de °C | `int16_t` |
+| 5 e 6 | Umidade, em décimos de % | `uint16_t` |
+| 7 a 10 | Tempo desde o boot, em ms | `uint32_t` |
+| 11 e 12 | CRC-16/MODBUS dos bytes 1 a 10, byte baixo primeiro | `uint16_t` |
+
+Repare no ponto fixo da aula 37.2: a temperatura vai como inteiro em centésimos (−1.812 = −18,12 °C), sem `float`.
+
+## O módulo `struct`
+
+O `struct` converte entre bytes e números usando uma **string de formato** que descreve a struct do C:
+
+```python
+import struct
+
+dados = bytes.fromhex("29 ec f8 de 02 c0 27 09 00")
+seq, temp, umid, tempo = struct.unpack("<BhHI", dados)
+print(seq, temp / 100, umid / 10, tempo)    # 41 -18.12 73.4 600000
+
+quadro = struct.pack("<BhHI", 41, -1812, 734, 600000)   # o caminho inverso
+```
+
+O primeiro caractere escolhe a ordem dos bytes; os outros, os tipos:
+
+| Caractere | Significado | Em C |
+| --- | --- | --- |
+| `<` | little endian, sem preenchimento | Cortex-M, ESP32, x86 |
+| `>` ou `!` | big endian, sem preenchimento | a "ordem da rede", muitos sensores I2C |
+| `b` / `B` | 1 byte com / sem sinal | `int8_t` / `uint8_t` |
+| `h` / `H` | 2 bytes com / sem sinal | `int16_t` / `uint16_t` |
+| `i` / `I` | 4 bytes com / sem sinal | `int32_t` / `uint32_t` |
+| `f` | 4 bytes de ponto flutuante | `float` |
+
+`struct.calcsize(fmt)` diz quantos bytes o formato ocupa. Confira sempre: é o primeiro teste que pega um formato errado.
+
+### A armadilha do formato sem prefixo
+
+Sem `<` ou `>`, o `struct` usa o modo **nativo**: a ordem e o **alinhamento** do computador onde o Python roda, como o compilador faria com uma struct em C (aula 37.7). `struct.calcsize("BhHI")` dá **12** num PC, porque há bytes de preenchimento depois do `B` e antes do `I`. Com `<BhHI`, dá **9**, que é o que o sensor manda. Em protocolo, **sempre** ponha o prefixo.
+
+## O CRC em Python
+
+O CRC-16/MODBUS é uma conta curta. Ela percorre cada bit de cada byte e mistura com um polinômio:
+
+```python
+def crc16_modbus(dados: bytes) -> int:
+    crc = 0xFFFF
+    for b in dados:
+        crc ^= b
+        for _ in range(8):
+            if crc & 1:
+                crc = (crc >> 1) ^ 0xA001
+            else:
+                crc >>= 1
+    return crc
+
+assert crc16_modbus(b"123456789") == 0x4B37   # valor de conferência do padrão
+
+def crc_ok(quadro: bytes) -> bool:
+    n = quadro[1]
+    recebido = quadro[2 + n] | (quadro[3 + n] << 8)   # byte baixo primeiro
+    return crc16_modbus(quadro[1 : 2 + n]) == recebido
+```
+
+A linha do `assert` é um hábito que vale para qualquer CRC: todo padrão publica o resultado para os bytes ASCII "123456789". Se a sua função não bate com esse número, ela está errada, e não adianta testar contra a placa. Existem bibliotecas prontas (como `crcmod` e `crc`), mas a conta é pequena o bastante para você entender e escrever.
+
+## Achar o quadro no meio do fluxo
+
+Pela serial chegam bytes sem pausa. O script precisa se **sincronizar**:
+
+```python
+def ler_quadro(s):
+    while True:
+        b = s.read(1)
+        if b == b"":
+            return None                  # tempo esgotado
+        if b[0] != 0xAA:
+            continue                     # não é começo: descarta
+        n = s.read(1)
+        if not n or n[0] != 9:
+            continue                     # tamanho inesperado: procura outro 0xAA
+        resto = s.read(n[0] + 2)
+        quadro = b + n + resto
+        if len(resto) == n[0] + 2 and crc_ok(quadro):
+            return quadro
+        # CRC errado: pode ter sido um 0xAA dentro dos dados; continua procurando
+```
+
+O byte `0xAA` pode aparecer no meio dos dados por acaso. Quem garante que o quadro é de verdade é o CRC: com 16 bits, um quadro aleatório passa por acaso só uma vez em 65.536.
+
+## Explore: o sensor da câmara fria
+
+<DecodificadorDeQuadros client:visible />
+
+<Steps>
+  <Step title="Decodifique com o formato certo">
+    Com <code>&lt;BhHI</code>, percorra os oito quadros. Qual é a temperatura do quadro 1? O que
+    aconteceu entre os quadros 4 e 6?
+  </Step>
+  <Step title="Troque o sinal e a ordem">
+    Escolha <code>&lt;BHHI</code> e depois <code>&gt;BhHI</code>. Por que o gráfico fica absurdo? Qual
+    dos dois erros daria um número que ainda "parece" temperatura num lugar quente?
+  </Step>
+  <Step title="Tire o prefixo">
+    Escolha <code>BhHI</code>. Qual é a mensagem de erro, e de onde sai o número 12?
+  </Step>
+  <Step title="Ache o quadro corrompido">
+    Volte ao formato certo. Um ponto do gráfico está vermelho. Ligue a conferência do CRC: o que
+    muda no gráfico?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o quadro 6
+
+O quadro 6 chegou assim: `AA 09 2E 4B F3 2F 03 A0 BB 0D 00 6F EF`.
+
+**1. Cabeçalho.** `AA` é o início; `09` são 9 bytes de dados; `2E` é a sequência 46.
+
+**2. Temperatura.** Bytes 3 e 4: `4B F3`. Little endian: `0xF34B` = 62.283. Como `int16`, o bit 15 está ligado, então é negativo: 62.283 − 65.536 = −3.253, ou **−32,53 °C**.
+
+**3. Conferir o CRC.** O CRC recebido é `6F EF`, ou seja, `0xEF6F` (byte baixo primeiro). A conta sobre os bytes de `09` a `00` dá `0x2FE6`. Não bate: o quadro está corrompido. O sensor tinha mandado `4B FB`, que é −1.205, ou −12,05 °C. Um único bit, o bit 3 do byte alto, virou de 1 para 0 no caminho (`0xFB` passou a `0xF3`), e isso bastou para a temperatura cair 20 °C.
+
+**4. Sem CRC, o lixo vira dado.** Um salto de −12 para −32 °C e de volta para −13 °C em dois minutos é fisicamente impossível numa câmara fria, mas um alarme de "temperatura baixa" dispararia. Com a conferência do CRC, o script calcula o CRC dos bytes que chegaram, vê que não bate com o recebido e descarta o quadro. O gráfico fica com 7 pontos, todos verdadeiros.
+
+**5. E a subida?** O aumento real de −17,8 para −12,1 °C entre os quadros 3 e 6 é outra história, e verdadeira: alguém deixou a porta da câmara aberta. O gráfico serve justamente para ver isso.
+
+## Guardar e desenhar
+
+Para análise, o formato mais simples é o CSV, que abre em qualquer planilha:
+
+```python
+import csv
+
+with open("camara.csv", "w", newline="") as f:
+    w = csv.writer(f)
+    w.writerow(["seq", "temperatura_C", "umidade_pct", "tempo_s"])
+    for q in quadros_validos:
+        seq, t, u, ms = struct.unpack("<BhHI", q[2:11])
+        w.writerow([seq, t / 100, u / 10, ms / 1000])
+```
+
+E para o gráfico, a biblioteca mais usada é a matplotlib (`pip install matplotlib`):
+
+```python
+import matplotlib.pyplot as plt
+
+plt.plot(tempos, temperaturas, marker="o")
+plt.xlabel("tempo (s)")
+plt.ylabel("temperatura (°C)")
+plt.savefig("camara.png")
+```
+
+Salvar em arquivo (`savefig`) é melhor que abrir uma janela (`show`): o gráfico vai para o relatório do teste, e o script roda num servidor sem tela.
+
+<RealCase title="O medidor que mentia uma vez por dia">
+  Um exemplo típico de campo: medidores de energia mandavam leituras binárias por rádio para um
+  concentrador, e o sistema registrava um pico absurdo de consumo uma vez por dia em algumas casas.
+  O firmware do concentrador conferia o CRC só do cabeçalho, não dos dados, para "economizar
+  processamento". Bits trocados por interferência entravam no banco de dados como consumo. O
+  conserto custou uma linha: conferir o CRC do quadro inteiro. Limpar as contas de luz erradas
+  custou bem mais.
+</RealCase>
+
+## Erros comuns
+
+- **Formato sem prefixo** (`"BhHI"`): alinhamento e ordem do computador, não do protocolo.
+- **Sinal errado**: `H` no lugar de `h` transforma −18 °C em 637 °C.
+- **Endianness trocada**: números enormes ou sem sentido. Confira um valor conhecido primeiro.
+- **Não conferir o CRC**, ou conferir só parte do quadro.
+- **Ordem dos bytes do próprio CRC**: no Modbus, o byte baixo vem primeiro, ao contrário de muitos outros campos.
+- **Achar que `0xAA` sempre é começo de quadro**: sem o CRC, um byte dos dados vira falso começo.
+- **Dividir por 100 no firmware e no script**: combine onde fica a conversão de unidade e documente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quantos bytes ocupa o formato "<BhHI"?', answer: 9, tolerance: 0, unit: 'B', explanation: '1 + 2 + 2 + 4 = 9. O < tira o preenchimento.' },
+    { type: 'numerica', prompt: 'E o formato "BhHI", sem prefixo, num PC?', answer: 12, tolerance: 0, unit: 'B', explanation: 'B no byte 0, preenchimento no 1, h em 2 e 3, H em 4 e 5, preenchimento de 6 a 7, I de 8 a 11. São 12 bytes.' },
+    { type: 'numerica', prompt: 'Os bytes de um int16 little endian são 38 FF. Qual é o valor?', answer: -200, tolerance: 0, explanation: '0xFF38 = 65.336. Como o bit 15 está ligado, é negativo: 65.336 − 65.536 = −200.' },
+    { type: 'multipla', prompt: 'Uma temperatura de −5,00 °C, em centésimos, foi lida com "H" em vez de "h". O que o script mostra?', options: [
+      { text: '650,36 °C', correct: true, feedback: '−500 em 16 bits é 65.036 sem sinal; dividido por 100, 650,36.' },
+      { text: '5,00 °C', feedback: 'Tirar o sinal não é o mesmo que o valor absoluto em complemento de dois.' },
+      { text: 'Dá erro', feedback: 'struct aceita: os bytes são os mesmos, só a interpretação muda. Por isso o erro é perigoso.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que conferir crc16_modbus(b"123456789") == 0x4B37 antes de testar contra a placa?', options: [
+      { text: 'Porque é o valor de conferência do padrão: se não bate, a função está errada e não adianta testar com dados reais', correct: true, feedback: 'Todo CRC publicado tem esse número de conferência.' },
+      { text: 'Porque a placa manda essa sequência ao iniciar', feedback: 'É uma convenção de quem documenta CRCs, não do firmware.' },
+      { text: 'Para medir a velocidade da função', feedback: 'É um teste de exatidão, não de velocidade.' },
+    ] },
+    { type: 'vf', prompt: 'Com um CRC de 16 bits, um quadro com bytes aleatórios passa na conferência cerca de uma vez em 65.536.', answer: true, explanation: 'São 2^16 = 65.536 valores possíveis de CRC. Para erros de poucos bits, a detecção do CRC é ainda melhor que isso.' },
+  ]}
+/>
+
+## Resumo
+
+- Protocolos binários economizam bytes, mas precisam de início, tamanho e CRC para serem lidos com segurança.
+- `struct.unpack` e `struct.pack` convertem bytes em números com uma string de formato; ponha sempre `<` ou `>`.
+- Sinal (`h` ou `H`) e ordem (`<` ou `>`) errados dão números absurdos sem nenhum erro: confira contra um valor conhecido.
+- Confira o CRC de todo quadro e valide a sua função de CRC com "123456789".
+- Guarde em CSV e faça o gráfico: ele mostra tanto o quadro corrompido quanto a porta da câmara aberta.
+
+Agora que o script lê e entende a placa, ele pode julgar se ela funciona: <LinkAula id="m44-python-para-embarcados/04-pytest" />.

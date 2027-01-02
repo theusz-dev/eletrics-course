@@ -1,0 +1,169 @@
+---
+titulo: Ethernet industrial
+modulo: m50-redes-industriais-no-firmware
+ordem: 6
+nivel: I
+duracaoMin: 65
+objetivos:
+  - Explicar por que a Ethernet comum com TCP/IP não garante tempo, e as três estratégias das redes industriais para resolver isso
+  - Comparar PROFINET, EtherNet/IP e EtherCAT pelo que muda no firmware do aparelho
+  - Calcular o ciclo de uma rede EtherCAT e comparar com perguntar a cada aparelho
+  - Usar o working counter e o watchdog de dados de processo para detectar falhas
+  - Escolher entre chip dedicado, processador multiprotocolo e módulo pronto para levar um produto a uma dessas redes
+prerequisitos:
+  - m50-redes-industriais-no-firmware/04-modbus-mestre-e-tcp
+  - m30-redes-e-fibra-optica/05-switch-roteador-e-enderecos
+tags: [Ethernet industrial, PROFINET, EtherNet/IP, EtherCAT, tempo real, relógios distribuídos, working counter, ESC, GSDML, EDS, ESI, CIP, IEEE 1588]
+seguranca: nenhum
+---
+
+import CicloEthercat from '../../../lessons/m50/CicloEthercat.tsx';
+
+Uma fabricante de máquinas de embalagem usava Modbus TCP entre o controlador e os doze servoacionamentos da máquina. Para subir a produção de 120 para 200 pacotes por minuto, os eixos precisavam trocar posição a cada milissegundo, sincronizados. Com Modbus TCP, o ciclo não passava de uns 20 ms, e variava. A máquina nova saiu com EtherCAT, e o firmware dos acionamentos foi reescrito em volta de um chip que nenhum engenheiro da empresa conhecia. Nesta aula você vê o que há dentro desse chip e o que o firmware faz com ele.
+
+## Por que a Ethernet comum não serve
+
+Na <LinkAula id="m30-redes-e-fibra-optica/05-switch-roteador-e-enderecos">aula sobre switches</LinkAula> você viu como a Ethernet do escritório funciona: cada quadro vai para um switch, que o guarda numa fila e o encaminha. Isso é ótimo para vazão e péssimo para tempo garantido:
+
+- **Filas no switch.** Se um notebook manda um arquivo grande pela mesma rede, o quadro do seu servo espera na fila atrás dele.
+- **TCP.** Um pacote perdido só é retransmitido depois de um tempo limite de centenas de milissegundos.
+- **A pilha TCP/IP do aparelho.** Cada pedido atravessa camadas de software, com tempos que variam conforme o que mais o processador está fazendo.
+- **Perguntar um por vez.** No Modbus TCP, cada aparelho precisa de um pedido e uma resposta. Com dezenas de aparelhos, o ciclo é a soma de dezenas de conversas.
+
+As redes Ethernet industriais usam o mesmo cabo, os mesmos conectores e, em geral, os mesmos chips de camada física. Elas mudam o **jeito de usar o quadro**, e há três estratégias.
+
+## As três estratégias
+
+**1. Ethernet e TCP/IP comuns, com dados cíclicos por UDP: EtherNet/IP.** Da associação ODVA, usa o protocolo CIP por cima de TCP/IP e UDP. A configuração e as mensagens ocasionais (*explicit messaging*) vão por TCP; os dados de processo (*implicit messaging*) vão em pacotes UDP enviados a um intervalo combinado, o RPI. Funciona com switches comuns (gerenciáveis, de preferência). Os ciclos típicos ficam de alguns a dezenas de milissegundos; a sincronização fina de relógios usa o IEEE 1588 (CIP Sync). O aparelho vem com um arquivo **EDS**.
+
+**2. Pular o TCP/IP nos dados de processo, e reservar tempo quando precisa: PROFINET.** Da PI (PROFIBUS e PROFINET International), muito forte com CLPs europeus. Configuração e diagnóstico vão por UDP/IP; os dados cíclicos do modo **RT** vão direto em quadros Ethernet, com um tipo próprio (EtherType `8892h`) e prioridade alta, sem passar pela pilha TCP/IP. Ciclos típicos de 1 ms para cima. O modo **IRT** reserva fatias de tempo em cada ciclo, com switches que conhecem o plano, e chega a ciclos abaixo de 1 ms com variação abaixo de 1 µs; exige hardware específico em todos os aparelhos. Cada aparelho tem um **nome** (atribuído pelo engenheiro, não pelo IP) e um arquivo **GSDML**.
+
+**3. Um quadro para todos, tratado em hardware: EtherCAT.** Do EtherCAT Technology Group. O mestre manda **um** quadro (EtherType `88A4h`) que passa por todos os aparelhos em sequência, como num trem. Cada aparelho lê os dados dele e escreve os seus **enquanto o quadro passa**, com um atraso de fração de microssegundo, e o último aparelho devolve o quadro pelo outro par do cabo. Não há switch, não há fila, não há pergunta e resposta. Ciclos de dezenas de microssegundos são comuns, e os **relógios distribuídos** sincronizam todos os aparelhos com erro abaixo de 1 µs. O aparelho tem um arquivo **ESI**.
+
+| | EtherNet/IP | PROFINET RT / IRT | EtherCAT |
+| --- | --- | --- | --- |
+| Dados de processo | UDP/IP | Quadro Ethernet direto | Um quadro que atravessa todos |
+| Infraestrutura | Switches comuns | Switches comuns (RT); switches IRT | Sem switch: linha, anel ou árvore |
+| Ciclo típico | Milissegundos | 1 ms ou mais (RT); abaixo de 1 ms (IRT) | Dezenas de µs a 1 ms |
+| Hardware no aparelho | Pilha em software serve | Pilha em software (RT); chip IRT | Controlador EtherCAT obrigatório |
+| Arquivo de descrição | EDS | GSDML | ESI |
+
+<Callout type="nota" title="Qual rede aprender?">
+  A escolha raramente é do engenheiro de firmware: o aparelho precisa falar o que o CLP do cliente
+  fala. Na prática, muitos produtos saem em versões para duas ou três redes, com o mesmo firmware de
+  aplicação e uma camada de rede trocada. Isso é exatamente a arquitetura em camadas do M41.
+</Callout>
+
+## <Term id="ethercat">EtherCAT</Term> por dentro
+
+Como o EtherCAT é o mais diferente, vale entender o quadro.
+
+O quadro é um quadro Ethernet comum, com um ou mais **datagramas** dentro. Um datagrama diz "ler", "escrever" ou "ler e escrever" (LRW) numa faixa de endereços, e carrega os dados dessa faixa. O mestre monta um **endereçamento lógico**: cada aparelho sabe quais bytes do datagrama são dele, para ler as saídas e escrever as entradas.
+
+No fim de cada datagrama há o **working counter (WKC)**, de 2 bytes. Cada aparelho que lê com sucesso soma 1; que escreve, soma 2; num LRW, soma 3. Quando o quadro volta, o mestre compara o WKC com o esperado. Se um aparelho não estava lá, não somou, e o mestre sabe que aquelas entradas não são deste ciclo.
+
+Quem faz isso é o **controlador EtherCAT escravo (ESC)**: um chip dedicado (como o ET1100 ou o LAN9252), um bloco dentro de alguns microcontroladores e processadores (como alguns XMC4000 e Sitara), ou um bloco de FPGA. Ele tem duas ou mais portas Ethernet, uma memória interna compartilhada com o seu microcontrolador e as **sync managers**, que garantem que o firmware nunca lê meio dado novo e meio velho. Quando uma porta não tem link, o ESC a fecha sozinho e devolve o quadro pela porta de entrada: a linha continua funcionando até o último aparelho ligado.
+
+## Explore: um quadro para todos
+
+<CicloEthercat client:visible />
+
+<Steps>
+  <Step title="Acompanhe um ciclo">
+    Com 6 nós, avance o quadro passo a passo até ele voltar ao mestre. Quanto vale o working counter no fim? Por que esse número?
+  </Step>
+  <Step title="Compare os tempos">
+    Veja o ciclo EtherCAT e o tempo para perguntar a um aparelho por vez. Quantas vezes mais rápido? Agora vá para 16 nós com 32 + 32 bytes.
+  </Step>
+  <Step title="Desligue um cabo">
+    Volte a 6 nós com 4 + 4 bytes e desligue o cabo antes do nó 4. Onde o quadro faz a volta? O que o mestre fica sabendo pelo WKC?
+  </Step>
+</Steps>
+
+**O que você deve ter visto.** Com 6 nós, o WKC termina em 18: cada nó soma 3 num LRW. O ciclo EtherCAT fica perto de 15 µs, contra mais de 1 ms perguntando um por vez; com 16 nós e 32 + 32 bytes, o quadro passa de 1.000 bytes e o ciclo, de 100 µs, ainda muito abaixo dos mais de 3 ms do jeito tradicional. Com o cabo desligado antes do nó 4, o nó 3 fecha a porta e devolve o quadro; o WKC volta com 9 em vez de 18, e o mestre não usa as entradas desse ciclo nem finge que os nós 4 a 6 estão bem.
+
+## Exemplo resolvido: o ciclo de 8 aparelhos
+
+**Dados.** 8 aparelhos, cada um com 4 bytes de saída e 4 de entrada, a 100 Mbit/s. Atraso de cerca de 1 µs por aparelho (valor ilustrativo; a folha de dados do ESC diz o real) e 10 m de cabo entre eles.
+
+1. **Dados de processo:** $8 \times (4 + 4) = 64$ bytes.
+2. **Quadro:** cabeçalho Ethernet e verificação (18 bytes), cabeçalhos EtherCAT e WKC (14 bytes) e os 64 de dados: 96 bytes. Com o preâmbulo e o intervalo obrigatório entre quadros (20 bytes), são **116 bytes** na linha.
+3. **Tempo do quadro:** a 100 Mbit/s, um byte leva 80 ns. $116 \times 80 = 9{,}28\,\mu s$.
+4. **Atrasos dos aparelhos:** $8 \times 1 = 8\,\mu s$. **Cabo:** $2 \times 80\,\text{m} \times 5\,\text{ns/m} = 0{,}8\,\mu s$.
+5. **Ciclo:** $9{,}28 + 8 + 0{,}8 \approx$ **18 µs**.
+
+**Para comparar:** o menor quadro Ethernet ocupa 84 bytes na linha, 6,72 µs. Perguntar a cada aparelho com um pedido e uma resposta mínimos já custa $8 \times 2 \times 6{,}72 = 107\,\mu s$, antes de contar o tempo que a pilha TCP/IP de cada aparelho leva para responder, que num microcontrolador costuma ser de centenas de microssegundos. É a diferença entre 18 µs e quase 2 ms.
+
+## O que o firmware faz
+
+Nas três redes, o firmware da aplicação enxerga a mesma coisa: uma **imagem de processo**, uma área de memória com as saídas que chegam e as entradas que vão, trocada a cada ciclo. O trabalho é:
+
+- **Ligar a imagem à aplicação.** Copiar as saídas recebidas para os atuadores e as medidas para as entradas, no ritmo do ciclo, de preferência numa interrupção disparada pela própria rede (o ESC tem uma para "chegou dado novo" e outra para o sinal de sincronismo dos relógios distribuídos).
+- **Tratar a máquina de estados da rede.** O EtherCAT tem Init, Pre-Operational, Safe-Operational e Operational, parecida com a do CANopen (e, de fato, o EtherCAT pode levar o dicionário de objetos do CANopen, o CoE, e até o perfil CiA 402 de acionamentos). O PROFINET e o EtherNet/IP têm as suas. Em cada estado, as saídas fazem uma coisa definida.
+- **Ir para o estado seguro quando os dados param.** O ESC tem um **watchdog** de dados de processo: se as saídas não forem atualizadas dentro do prazo, ele avisa, e o firmware coloca as saídas no estado seguro configurado. Não espere o mestre avisar que caiu.
+- **Diagnóstico.** Contadores de erro de link e de quadro por porta, alarmes de diagnóstico do PROFINET, emergências do CoE.
+
+### Três caminhos para um produto
+
+1. **Chip dedicado e o seu microcontrolador.** Um ESC ligado por SPI ou barramento paralelo, com uma pilha de escravo (o fabricante do ESC costuma dar o código de exemplo). É o caminho mais comum no EtherCAT.
+2. **Processador multiprotocolo.** Chips como a família netX ou processadores com núcleos de tempo real dedicados à rede (como o PRU-ICSS dos Sitara) rodam PROFINET, EtherNet/IP ou EtherCAT trocando só o firmware da rede. Bom para quem precisa das três versões.
+3. **Módulo pronto.** Um módulo do tamanho de uma caixa de fósforos (como os Anybus CompactCom) já certificado, que o seu microcontrolador acessa por SPI ou UART como se fosse uma memória de dados de processo. Mais caro por peça, muito mais barato e rápido para certificar. Para volumes pequenos e médios, costuma ser a escolha certa.
+
+Em qualquer caminho, no fim vem o **teste de conformidade** da organização da rede. Muitos clientes só compram aparelho certificado, e o teste pega o que os seus testes não pegaram.
+
+<RealCase title="O servo que tremia em 1 ms">
+  No projeto da máquina de embalagem do gancho, os servos passaram no teste de conformidade, mas
+  tremiam em alta velocidade. O firmware atualizava a referência de posição no laço principal, logo
+  que percebia dado novo, e não na interrupção de sincronismo dos relógios distribuídos. Os doze
+  eixos recebiam a mesma posição no mesmo ciclo, mas aplicavam em instantes diferentes, com dezenas
+  de microssegundos de diferença entre um e outro, e essa diferença variava. Mover a aplicação da
+  referência para a interrupção de sincronismo deixou todos os eixos aplicando no mesmo instante, com
+  variação abaixo de 1 µs, e o tremor sumiu. A rede era determinística; o firmware, ainda não.
+</RealCase>
+
+## Erros comuns
+
+- **Pôr tráfego de escritório na rede da máquina**, em EtherNet/IP ou PROFINET RT, sem separação nem prioridade.
+- **Ler a imagem de processo fora do ciclo**, com dado meio novo e meio velho, em vez de usar as sync managers ou a troca de buffer da pilha.
+- **Ignorar o working counter** no mestre, ou o watchdog de dados de processo no escravo.
+- **Aplicar as saídas no laço principal** quando a rede oferece um sinal de sincronismo.
+- **Subestimar a certificação**: deixe tempo e dinheiro no plano do produto para ela.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'A 100 Mbit/s, quanto tempo um quadro de 200 bytes (já contando preâmbulo e intervalo) ocupa a linha?', answer: 16, tolerance: 0.02, unit: 'µs', explanation: '200 × 80 ns = 16.000 ns = 16 µs.' },
+    { type: 'multipla', prompt: 'Num datagrama LRW que passa por 5 aparelhos, todos funcionando, qual working counter o mestre espera?', options: [
+      { text: '15', correct: true, feedback: 'Cada aparelho soma 3 num LRW (1 pela leitura, 2 pela escrita).' },
+      { text: '5', feedback: 'Seria o caso de um datagrama só de leitura.' },
+      { text: '10', feedback: 'Seria o caso de um datagrama só de escrita.' },
+    ] },
+    { type: 'multipla', prompt: 'O que permite ao PROFINET RT ter ciclos mais curtos e estáveis que o Modbus TCP, na mesma Ethernet?', options: [
+      { text: 'Os dados cíclicos vão direto no quadro Ethernet, com prioridade, sem passar pela pilha TCP/IP', correct: true, feedback: 'É o EtherType próprio (8892h) com prioridade alta.' },
+      { text: 'Usa cabos de fibra óptica', feedback: 'Usa o mesmo cabo de cobre.' },
+      { text: 'Dispensa os switches', feedback: 'O PROFINET RT usa switches comuns; quem dispensa é o EtherCAT.' },
+    ] },
+    { type: 'multipla', prompt: 'Um cabo EtherCAT é desligado entre o nó 3 e o nó 4. O que acontece?', options: [
+      { text: 'O nó 3 fecha a porta e devolve o quadro; os nós 1 a 3 continuam, e o WKC mostra a falta dos outros', correct: true, feedback: 'O ESC fecha sozinho a porta sem link.' },
+      { text: 'A rede inteira para, porque o quadro não volta', feedback: 'O ESC devolve o quadro pela porta de entrada.' },
+      { text: 'O mestre não percebe nada até o próximo reset', feedback: 'O WKC muda no mesmo ciclo.' },
+    ] },
+    { type: 'multipla', prompt: 'Para uma empresa pequena que vai vender poucas centenas de aparelhos por ano em PROFINET e EtherNet/IP, qual caminho costuma ser o mais adequado?', options: [
+      { text: 'Um módulo pronto e certificado, acessado pelo microcontrolador', correct: true, feedback: 'Custa mais por peça, mas reduz muito o tempo e o custo de desenvolvimento e certificação.' },
+      { text: 'Escrever as duas pilhas do zero', feedback: 'É um projeto de anos, com certificação difícil.' },
+      { text: 'Usar Modbus TCP e dizer que é compatível', feedback: 'O CLP do cliente não vai falar com ele como PROFINET.' },
+    ] },
+    { type: 'vf', prompt: 'O watchdog de dados de processo existe para que o aparelho coloque as saídas no estado seguro por conta própria quando os dados param de chegar.', answer: true, explanation: 'Não se depende do mestre, que pode ter caído, para avisar.' },
+  ]}
+/>
+
+## Resumo
+
+- A Ethernet comum tem filas, TCP e pilhas de software: ótima vazão, tempo não garantido.
+- **EtherNet/IP** usa TCP/IP e UDP com switches comuns; **PROFINET** manda os dados cíclicos direto no quadro (RT) ou em fatias reservadas (IRT); **EtherCAT** usa um quadro só, tratado em hardware em cada aparelho.
+- No EtherCAT, o **working counter** mostra quem trocou dados; os **relógios distribuídos** sincronizam abaixo de 1 µs.
+- O firmware liga a **imagem de processo** à aplicação, segue a máquina de estados da rede, aplica as saídas no **sincronismo** e vai ao **estado seguro** pelo watchdog.
+- Três caminhos: **chip dedicado**, **processador multiprotocolo** ou **módulo pronto**, e no fim a **certificação**.
+
+Até aqui, redes de muitos aparelhos. A próxima aula desce ao sensor individual, com duas formas de dar inteligência a ele: <LinkAula id="m50-redes-industriais-no-firmware/07-io-link-e-hart" />.

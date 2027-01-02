@@ -1,0 +1,281 @@
+---
+titulo: Modbus RTU escravo
+modulo: m50-redes-industriais-no-firmware
+ordem: 3
+nivel: I
+duracaoMin: 75
+objetivos:
+  - Projetar o mapa de registradores de um aparelho, com escalas, tipos de 16 e 32 bits e regras de compatibilidade
+  - Delimitar os quadros RTU pelo silêncio na linha, com os tempos t1,5 e t3,5
+  - Calcular e conferir o CRC-16 do Modbus em C
+  - Atender as funções 03, 04, 06 e 16 e responder com as exceções certas, inclusive ficar calado quando é a regra
+  - Garantir um tempo de resposta curto e fixo, sem trabalho lento no caminho da resposta
+prerequisitos:
+  - m50-redes-industriais-no-firmware/02-rs485-robusto
+  - m37-c-para-embarcados/08-arrays-strings-e-buffer-circular
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [Modbus, Modbus RTU, escravo, servidor, mapa de registradores, CRC-16, 't3,5', holding register, input register, exceção, broadcast, firmware]
+seguranca: nenhum
+---
+
+import EscravoModbus from '../../../lessons/m50/EscravoModbus.tsx';
+
+Você foi contratado por uma empresa pequena que faz transmissores de temperatura. O produto atual só tem saída de 4 a 20 mA, e os clientes pedem "Modbus". Parece um item da lista; na prática, é a parte do firmware que mais gera chamados de suporte, porque é onde o seu aparelho encontra o CLP de outra empresa, configurado por um integrador que nunca viu o seu manual. Nesta aula você escreve o lado do aparelho do <Term id="modbus">Modbus</Term> RTU, do jeito que aguenta esse encontro.
+
+## Revisão rápida: o que o mestre manda
+
+Na <LinkAula id="m29-automacao-industrial/08-redes-industriais">aula 29.8</LinkAula> você leu as mensagens do lado do CLP. Recapitulando: um **mestre** (o cliente, na nomenclatura nova) pergunta; cada **escravo** (o servidor) tem um endereço de 1 a 247 e só responde quando a pergunta é para ele. Toda mensagem RTU tem a mesma forma:
+
+| Endereço | Função | Dados | CRC |
+| --- | --- | --- | --- |
+| 1 byte | 1 byte | 0 a 252 bytes | 2 bytes, o baixo primeiro |
+
+Agora o seu firmware está do outro lado. Ele precisa saber onde cada mensagem começa e termina, conferir o CRC, entender o pedido, achar os dados e responder, tudo em poucos milissegundos, sempre.
+
+## O mapa de registradores
+
+Antes de escrever qualquer linha de código, escreva o <Term id="mapa-de-registradores">mapa de registradores</Term>. É o documento que o integrador vai usar, e é um contrato.
+
+O Modbus tem quatro tabelas, cada uma com as suas funções:
+
+| Tabela | Tamanho | Acesso | Funções |
+| --- | --- | --- | --- |
+| Bobinas (*coils*) | 1 bit | leitura e escrita | 01, 05, 15 |
+| Entradas discretas | 1 bit | só leitura | 02 |
+| Registradores de entrada (*input registers*) | 16 bits | só leitura | 04 |
+| Registradores de retenção (*holding registers*) | 16 bits | leitura e escrita | 03, 06, 16 |
+
+Um transmissor quase sempre usa só as duas de 16 bits: **medidas** em registradores de entrada, **configuração** em registradores de retenção. O mapa do transmissor do curso, que você vai usar até a oficina:
+
+**Registradores de entrada (função 04)**
+
+| Reg. | Nome | Tipo e escala |
+| --- | --- | --- |
+| 0 | Temperatura | `int16`, em 0,01 °C (2312 = 23,12 °C) |
+| 1 | Estado | bits: 0 sensor aberto, 1 sensor em curto, 2 alarme alto |
+| 2 e 3 | Horas de operação | `uint32`, palavra alta no registrador 2 |
+| 4 | Quadros com CRC errado | contador de diagnóstico |
+
+**Registradores de retenção (funções 03, 06 e 16)**
+
+| Reg. | Nome | Faixa |
+| --- | --- | --- |
+| 0 | Endereço Modbus | 1 a 247 |
+| 1 | Taxa (0 = 9.600, 1 = 19.200, 2 = 38.400, 3 = 115.200) | 0 a 3 |
+| 2 | Ajuste de calibração, `int16` em 0,01 °C | −500 a 500 |
+| 3 | Filtro, em 0,1 s | 0 a 100 |
+| 4 | Alarme de temperatura alta, `int16` em 0,01 °C | −4.000 a 15.000 |
+
+Cada linha dessas é uma decisão que o firmware precisa cumprir:
+
+- **Inteiros com escala, não `float`.** 23,12 °C vira 2312. Todo CLP lê um inteiro de 16 bits; `float` em dois registradores existe, mas cada CLP junta as palavras de um jeito. É o ponto fixo da aula 37.2.
+- **Sinal explícito.** −5,12 °C é −512, que em 16 bits é `0xFE00` (complemento de dois, aula 37.2). O manual diz `int16`; se o integrador ler como sem sinal, verá 650,24 °C.
+- **Valores de 32 bits em dois registradores, com a ordem escrita.** Dentro de cada registrador, o Modbus manda o byte alto primeiro (big-endian, aula 37.7). A ordem **das palavras** de um valor de 32 bits, a norma não define. Escreva no manual, e cumpra.
+- **Faixas conferidas.** Um valor fora da faixa é recusado com exceção, nunca guardado e "corrigido" depois.
+
+<Callout type="dica" title="Registrador 0 ou 30001?">
+  Na mensagem, o primeiro registrador de cada tabela é o 0. Manuais antigos escrevem 30001 para o
+  primeiro registrador de entrada e 40001 para o primeiro de retenção, juntando o número da tabela
+  com uma contagem que começa em 1. Diga no seu manual as duas formas ("temperatura: registrador de
+  entrada 0, ou 30001"). É a confusão número um nos chamados de suporte.
+</Callout>
+
+### Regras para o mapa não envelhecer mal
+
+1. **Nunca mude um endereço ou uma escala** depois de publicar. Se precisar de mais resolução, crie um registrador novo.
+2. **Agrupe o que é lido junto.** Temperatura e estado lado a lado permitem ler os dois num pedido só.
+3. **Deixe espaço.** Reserve faixas (0 a 99 para medidas, 100 a 199 para diagnóstico) para crescer sem bagunçar.
+4. **Tenha um registrador de identificação**: versão do mapa, versão do firmware, número de série. O integrador confere antes de confiar.
+
+## Onde começa e onde termina um quadro
+
+O Modbus RTU não tem caractere de início nem de fim. O que separa uma mensagem da outra é o **silêncio**:
+
+- Entre dois bytes da mesma mensagem, a pausa não pode passar de **1,5 caractere** (t1,5). Se passar, a mensagem está incompleta e deve ser descartada.
+- Entre uma mensagem e a próxima, a linha fica em silêncio por pelo menos **3,5 caracteres** (t3,5). É esse silêncio que diz ao seu firmware "acabou".
+
+Um caractere Modbus tem 11 bits (início, 8 de dados, paridade ou segundo bit de parada, parada). Então:
+
+$$
+t_{car} = \frac{11}{\text{taxa}} \qquad t_{1,5} = 1{,}5\,t_{car} \qquad t_{3,5} = 3{,}5\,t_{car}
+$$
+
+A 19.200 bit/s, $t_{car} = 0{,}573$ ms, $t_{1,5} = 0{,}86$ ms e $t_{3,5} = 2{,}0$ ms. Acima de 19.200 bit/s, a especificação fixa os tempos em **750 µs** e **1,75 ms**, porque a essa velocidade os valores calculados ficam curtos demais para um firmware medir com folga.
+
+No firmware, isso vira uma interrupção e um timer:
+
+```c
+/* Cada byte que chega reinicia o timer de t3,5. */
+void USART1_IRQHandler(void) {
+    uint8_t b = (uint8_t)USART1->DR;
+    uint32_t agora = timer_agora_us();
+    if (n_rx > 0u && (agora - ultimo_byte_us) > t15_us) {
+        quadro_incompleto = true;          /* pausa maior que t1,5 no meio */
+    }
+    ultimo_byte_us = agora;
+    if (n_rx < sizeof(rx)) {
+        rx[n_rx++] = b;
+    }
+    timer_t35_reiniciar();
+}
+
+/* O timer estourou: silêncio de t3,5, o quadro acabou. */
+void TIM2_IRQHandler(void) {
+    timer_t35_parar();
+    quadro_pronto = true;                  /* o laço principal atende */
+}
+```
+
+Muitos microcontroladores têm na UART um contador de tempo de recepção (*receiver timeout*) que faz o papel do timer de t3,5 sozinho. Vale procurar no manual de referência (aula 38.2).
+
+## O CRC-16 do Modbus
+
+O <Term id="crc">CRC</Term> é uma conta sobre todos os bytes da mensagem que muda completamente quando qualquer bit muda. O do Modbus começa com `0xFFFF` e usa o polinômio `0xA001` (a forma invertida de `0x8005`):
+
+```c
+uint16_t crc16(const uint8_t *p, uint16_t n) {
+    uint16_t crc = 0xFFFFu;
+    for (uint16_t i = 0u; i < n; i++) {
+        crc ^= p[i];
+        for (uint8_t b = 0u; b < 8u; b++) {
+            if (crc & 1u) {
+                crc = (uint16_t)((crc >> 1) ^ 0xA001u);
+            } else {
+                crc >>= 1;
+            }
+        }
+    }
+    return crc;
+}
+```
+
+Detalhe que derruba muita gente: os **dados** vão com o byte alto primeiro, mas o **CRC** vai com o byte **baixo** primeiro. Para `01 04 00 00 00 01`, o CRC é `0xCA31`, e a mensagem termina em `31 CA`.
+
+Essa versão bit a bit leva 8 voltas por byte. Se o processador for lento, uma tabela de 256 valores de 16 bits (512 bytes de flash) faz o mesmo com uma consulta por byte. Alguns microcontroladores têm uma unidade de CRC em hardware configurável para este polinômio.
+
+## Atender o pedido
+
+Com o quadro completo e o CRC conferido, o firmware olha a função:
+
+- **03 e 04 (ler).** Dados: primeiro registrador (2 bytes) e quantidade (2 bytes, de 1 a 125). Resposta: endereço, função, **contagem de bytes** (2 × quantidade), os valores, CRC.
+- **06 (escrever um).** Dados: registrador e valor. Resposta: **o eco** do pedido.
+- **16 (escrever vários, `0x10`).** Dados: primeiro registrador, quantidade, contagem de bytes e os valores. Resposta: endereço, função, primeiro registrador e quantidade.
+
+E quando o pedido não pode ser atendido, a **exceção**: a função com o bit 7 ligado (`0x84` em vez de `0x04`) e um código:
+
+| Código | Nome | Quando |
+| --- | --- | --- |
+| 1 | Função inválida | O aparelho não implementa a função (05 num transmissor) |
+| 2 | Endereço inválido | Algum registrador pedido não existe |
+| 3 | Valor inválido | Quantidade fora de 1 a 125, ou valor fora da faixa |
+| 4 | Falha no aparelho | Erro interno ao executar |
+
+### Quando ficar calado
+
+Três casos em que o certo é **não responder**, e é o mestre que percebe pelo tempo esgotado:
+
+1. **O endereço não é o seu.** Outro aparelho vai responder.
+2. **O CRC não confere.** Você não sabe nem se o endereço era o seu; responder poderia colidir com o dono verdadeiro. Conte no diagnóstico e fique quieto.
+3. **Endereço 0, o broadcast.** É para todos ao mesmo tempo: se todos respondessem, falariam juntos. Execute a escrita e não responda, nem com exceção.
+
+## Explore: o mestre pergunta, o seu firmware decide
+
+<EscravoModbus client:visible />
+
+<Steps>
+  <Step title="Leia a temperatura">
+    Envie o primeiro pedido, sem falha, a 19.200 bit/s. Confira os bytes da resposta com o exemplo resolvido abaixo. Qual linha do código em C foi a última a decidir?
+  </Step>
+  <Step title="Calibre e leia de novo">
+    Grave o ajuste de +1,50 °C e leia a temperatura outra vez. Depois tente +9,00 °C. O que volta, e o que muda no transmissor?
+  </Step>
+  <Step title="Peça o que não existe">
+    Escreva no registrador 7 e tente a função 05. Compare os códigos de exceção.
+  </Step>
+  <Step title="Estrague a linha">
+    Ligue o ruído e leia a temperatura. O transmissor responde? Olhe o contador de CRC errado. Depois teste a pausa de 1,5 ms a 19.200 e a 9.600 bit/s. Por que o resultado muda?
+  </Step>
+  <Step title="Deixe o firmware lento">
+    Escolha a gravação na flash antes de responder e grave o ajuste. O transmissor respondeu? O que o mestre concluiu?
+  </Step>
+</Steps>
+
+**O que você deve ter visto.** A leitura devolve `01 04 02 09 08 BE A6`, e a decisão final é a linha do `rs485_enviar`. Com +1,50 °C, a escrita volta como eco e a temperatura passa a 24,62 °C; +9,00 °C fica fora da faixa e volta a exceção 3, sem mudar nada. Registrador inexistente dá exceção 2; função 05, exceção 1. Com ruído, o CRC não confere, o transmissor fica calado e o contador sobe. A pausa de 1,5 ms passa de t1,5 a 19.200 bit/s (0,86 ms) e o quadro é descartado; a 9.600 bit/s o t1,5 é 1,72 ms e a mesma pausa é aceita. Com a flash no caminho, a resposta sai depois dos 100 ms do mestre: para ele, o transmissor não respondeu, e a resposta atrasada ainda pode atropelar a próxima pergunta.
+
+## Exemplo resolvido: ler a temperatura
+
+**Pedido do mestre:** `01 04 00 00 00 01 31 CA`.
+
+1. **Delimitar.** Oito bytes seguidos e, depois, um silêncio de t3,5. Quadro completo.
+2. **Endereço** `01`: é o seu.
+3. **CRC.** `crc16` dos seis primeiros bytes dá `0xCA31`; os dois últimos bytes são `31 CA`, o baixo primeiro. Confere.
+4. **Função** `04`, primeiro registrador `00 00` = 0, quantidade `00 01` = 1. Registrador 0 existe; 1 está entre 1 e 125.
+5. **Valor.** A leitura do sensor é 23,12 °C, com ajuste zero: 2312 = `0x0908`.
+6. **Resposta:** `01 04 02 09 08` e o CRC, `BE A6`. Sete bytes.
+
+**Conferência do lado do mestre:** `0x0908` $= 9 \times 256 + 8 = 2.312$, dividido por 100: **23,12 °C**.
+
+**Tempo:** a 19.200 bit/s, o pedido leva $8 \times 0{,}573 \approx 4{,}6$ ms, o firmware espera t3,5 (2,0 ms) para saber que acabou, processa em cerca de 1 ms e a resposta leva $7 \times 0{,}573 \approx 4{,}0$ ms. Do fim do pedido ao fim da resposta, uns 7 ms.
+
+## Tempo de resposta fixo
+
+O mestre espera um tempo limite, e o seu manual precisa prometer um tempo de resposta menor que ele, no pior caso. Três práticas garantem isso:
+
+- **Responder da RAM.** A tabela de registradores fica numa `struct` em RAM, atualizada pela tarefa de medida. Atender um pedido é copiar bytes; nada espera o sensor.
+- **Escrever na RAM, gravar na flash depois.** Uma escrita de configuração atualiza a RAM, responde e marca "gravar". A gravação acontece depois, fora do caminho de qualquer resposta. Se a energia cair antes, a configuração antiga volta, o que é um comportamento definido (e documentado).
+- **Trocar o endereço ou a taxa com cuidado.** Se o mestre grava um endereço novo, responda pelo endereço **antigo** e só então passe a usar o novo. Taxa nova, só depois de reiniciar, ou o mestre perde o aparelho no meio da conversa.
+
+<RealCase title="O integrador que leu tudo deslocado">
+  Um fabricante de medidores publicou o mapa com a numeração 40001 e, numa revisão do firmware,
+  "corrigiu" a numeração para começar do 0, movendo todos os valores uma posição. As instalações novas
+  funcionavam; em todas as antigas, a tensão passou a aparecer no lugar da corrente e a energia virou
+  um número sem sentido, em centenas de painéis ao mesmo tempo. A correção foi publicar outra versão
+  com o mapa antigo e um registrador de "versão do mapa" que o integrador confere antes de ler. A lição
+  é a primeira regra do mapa: publicado, não muda.
+</RealCase>
+
+## Erros comuns
+
+- **CRC com o byte alto primeiro.** Os dados são big-endian; o CRC, little-endian.
+- **Delimitar o quadro contando bytes** em vez de usar o silêncio: um byte perdido desalinha todas as mensagens seguintes.
+- **Responder com CRC errado, a broadcast ou a outro endereço.**
+- **Aceitar um valor fora da faixa** e corrigir depois: o mestre acha que gravou o que pediu.
+- **Gravar na flash antes de responder**, ou ler o sensor dentro do atendimento.
+- **Esquecer a exceção 2 em leituras parciais**: pedir os registradores 3 a 6 quando só existem 0 a 4 é pedido inválido inteiro, não meia resposta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quanto vale t3,5 a 9.600 bit/s, com 11 bits por caractere?', answer: 4.01, tolerance: 0.02, unit: 'ms', explanation: '3,5 × 11 / 9.600 = 0,00401 s ≈ 4,0 ms.' },
+    { type: 'multipla', prompt: 'A 115.200 bit/s, qual t3,5 o firmware deve usar?', options: [
+      { text: '1,75 ms, fixado pela especificação acima de 19.200 bit/s', correct: true, feedback: 'O valor calculado seria 0,33 ms, curto demais para medir com folga.' },
+      { text: '0,33 ms, pela fórmula', feedback: 'Acima de 19.200 bit/s os tempos são fixos.' },
+      { text: '4,0 ms, o mesmo de 9.600 bit/s', feedback: 'Seria seguro, mas mais lento que o necessário e fora da especificação.' },
+    ] },
+    { type: 'numerica', prompt: 'A resposta a uma leitura de 5 registradores com a função 03 tem quantos bytes?', answer: 15, tolerance: 0, unit: 'B', explanation: 'Endereço, função, contagem (3) + 10 bytes de dados + 2 de CRC = 15.' },
+    { type: 'multipla', prompt: 'O transmissor recebe um pedido endereçado a ele, mas o CRC não confere. O que faz?', options: [
+      { text: 'Descarta, conta no diagnóstico e não responde', correct: true, feedback: 'Com CRC errado, nem o endereço é confiável.' },
+      { text: 'Responde com a exceção 4', feedback: 'Exceção é para pedidos que chegaram inteiros.' },
+      { text: 'Pede ao mestre para repetir', feedback: 'O Modbus não tem esse mecanismo; o mestre repete sozinho quando o tempo acaba.' },
+    ] },
+    { type: 'numerica', prompt: 'A temperatura é −5,12 °C, em int16 com escala de 0,01 °C. Que valor sem sinal aparece num CLP configurado errado, como uint16?', answer: 65024, tolerance: 0, explanation: '−512 em complemento de dois de 16 bits é 65.536 − 512 = 65.024 (0xFE00). Dividido por 100, o CLP mostraria 650,24 °C.' },
+    { type: 'multipla', prompt: 'O mestre envia uma escrita para o endereço 0. O que o transmissor faz?', options: [
+      { text: 'Executa a escrita, se for válida, e não responde', correct: true, feedback: 'Broadcast nunca tem resposta.' },
+      { text: 'Responde com o eco, como numa escrita comum', feedback: 'Todos os aparelhos responderiam ao mesmo tempo.' },
+      { text: 'Ignora, porque 0 não é um endereço válido', feedback: '0 é válido: é o endereço de todos.' },
+    ] },
+    { type: 'vf', prompt: 'Para ganhar resolução numa versão nova do firmware, o certo é criar um registrador novo em vez de mudar a escala de um que já existe.', answer: true, explanation: 'Instalações antigas leem o registrador antigo com a escala antiga.' },
+  ]}
+/>
+
+## Resumo
+
+- O **mapa de registradores** é um contrato: inteiros com escala, sinal explícito, ordem das palavras escrita, faixas conferidas, e nada muda depois de publicado.
+- O quadro RTU termina com **t3,5 de silêncio**; uma pausa maior que **t1,5** no meio o invalida. Acima de 19.200 bit/s, 750 µs e 1,75 ms.
+- **CRC-16** com `0xFFFF` e `0xA001`, enviado com o **byte baixo primeiro**.
+- Funções 03, 04, 06 e 16; exceções 1, 2 e 3 para pedidos inteiros que não podem ser atendidos.
+- **Silêncio** para outro endereço, CRC errado e broadcast.
+- Responda da RAM e grave na flash depois: o tempo de resposta precisa ser curto e fixo.
+
+Agora o outro lado: um firmware que pergunta a vários aparelhos, lida com os que não respondem e leva tudo para a Ethernet: <LinkAula id="m50-redes-industriais-no-firmware/04-modbus-mestre-e-tcp" />.

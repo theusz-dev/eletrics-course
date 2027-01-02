@@ -1,0 +1,171 @@
+---
+titulo: 'Do boot ao shell'
+modulo: m47-linux-embarcado
+ordem: 2
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Descrever as etapas do boot de uma placa Linux ARM, da ROM ao login
+  - Ligar um adaptador USB-serial ao console da placa com segurança
+  - Ler o log do console e dizer em que etapa um boot parou
+  - Usar o prompt do U-Boot para conferir variáveis e o conteúdo do cartão
+prerequisitos:
+  - m47-linux-embarcado/01-microcontrolador-ou-linux
+  - m40-protocolos-e-drivers/02-uart-e-rs485
+tags: [boot, U-Boot, SPL, kernel, device tree, rootfs, init, systemd, console serial, bootargs, kernel panic]
+seguranca: baixa-tensao
+---
+
+import BootEmCameraLenta from '../../../lessons/m47/BootEmCameraLenta.tsx';
+
+Você grava um cartão, liga a placa e nada acontece na tela. O LED acende, a placa esquenta, e só. Sem saber o que acontece entre ligar e aparecer o login, a única estratégia é regravar o cartão e torcer. Com o console serial ligado e o boot na cabeça, você descobre em dois minutos se o problema está no cartão, no bootloader, no device tree, no kernel ou no sistema de arquivos. Esse é o dia a dia de quem trabalha com Linux embarcado.
+
+## O console serial
+
+Quase toda placa Linux tem uma UART reservada para o **console**: três pinos (GND, TX e RX) onde o bootloader e o kernel escrevem tudo o que fazem. É o seu painel de instrumentos. Na placa do módulo, são os três pinos marcados UART0.
+
+Para ler, você precisa de um **adaptador USB-serial de 3,3 V** e de um programa de terminal (minicom, picocom, PuTTY ou o do VS Code) a **115.200 bit/s, 8N1**:
+
+- **GND** do adaptador no GND da placa.
+- **RX** do adaptador no **TX** da placa, e **TX** do adaptador no **RX** da placa: cruzado, como você viu na aula <LinkAula id="m40-protocolos-e-drivers/02-uart-e-rs485" />.
+- **Não ligue o fio de 5 V nem o de 3,3 V do adaptador.** A placa tem a própria alimentação; ligar as duas pode danificar o adaptador ou a placa.
+
+<Callout type="atencao">
+  Confira que o adaptador é de 3,3 V. Um adaptador de 5 V (ou um cabo RS-232 de computador, com ±12 V) queima a UART do
+  processador. Os pinos do console de quase todos os SoCs atuais são de 3,3 V ou até de 1,8 V: veja no esquema da sua
+  placa.
+</Callout>
+
+## As etapas, uma depois da outra
+
+O processador não sabe ler um arquivo de kernel de um cartão formatado. Ele é ligado sem DRAM funcionando, com clocks lentos, e precisa de uma corrente de programas em que cada um prepara o terreno para o seguinte:
+
+1. **ROM de boot.** Gravada no chip na fábrica. Lê os pinos de boot (ou fusíveis internos) para saber onde procurar: cartão, eMMC, flash SPI, USB. Acha a primeira etapa num lugar fixo da mídia e copia para a SRAM interna, que tem só dezenas ou centenas de KB.
+2. **SPL** (*secondary program loader*). Uma versão mínima do bootloader que cabe na SRAM. Sua missão principal é iniciar e treinar a **DRAM**, a parte mais delicada do boot. Depois carrega o bootloader completo para a DRAM.
+3. **<Term id="u-boot">U-Boot</Term>.** O bootloader completo. Inicia o cartão, a rede e o USB, lê suas variáveis de ambiente e executa o `bootcmd`: em geral, carregar o kernel e o device tree do cartão para a memória e pular para o kernel, passando os `bootargs`.
+4. **Kernel.** Lê o <Term id="device-tree">device tree</Term> para saber que hardware a placa tem, inicia a memória virtual, o escalonador e os drivers. A aula <LinkAula id="m47-linux-embarcado/06-device-tree" /> é toda sobre isso.
+5. **<Term id="sistema-de-arquivos-raiz">Sistema de arquivos raiz</Term>.** O kernel monta como `/` a partição indicada em `root=` nos bootargs.
+6. **init.** O kernel executa `/sbin/init`, o primeiro programa do espaço do usuário (PID 1). Em sistemas modernos é o <Term id="systemd">systemd</Term>; em sistemas mínimos, o init do BusyBox. Ele sobe os serviços e abre o login.
+
+Algumas placas têm uma etapa a mais entre a ROM e o U-Boot (o TF-A, firmware de segurança dos ARM de 64 bits, por exemplo), e algumas usam outro bootloader. A ideia é sempre a mesma: **cada etapa só existe para carregar a seguinte**.
+
+### Os bootargs
+
+Os bootargs são a "linha de comando" do kernel. Uma linha típica:
+
+```text
+console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait ro
+```
+
+- `console=ttyS0,115200`: onde o kernel escreve as mensagens. Se estiver errado, o console fica mudo depois do U-Boot.
+- `root=/dev/mmcblk0p2`: a partição 2 do primeiro dispositivo MMC é a raiz.
+- `rootwait`: espere o cartão aparecer antes de tentar montar (ele demora alguns milissegundos para ser detectado).
+- `ro`: monte a raiz **somente leitura**. A aula 47.9 explica por que isso é bom.
+
+## Explore: o boot em câmera lenta
+
+<BootEmCameraLenta client:visible />
+
+<Steps>
+  <Step title="Sem defeito">
+    Ligue a placa e avance etapa por etapa. Em que etapa aparece o tamanho da DRAM pela primeira vez? Por que não antes?
+  </Step>
+  <Step title="Sem o device tree">
+    Escolha o defeito do device tree e ligue de novo. O boot parou num prompt. Isso é bom ou ruim para quem vai consertar?
+  </Step>
+  <Step title="Console errado">
+    Com console=ttyS1, o que você vê depois de "Starting kernel"? A placa travou de verdade?
+  </Step>
+  <Step title="Partição errada e sem init">
+    Compare as duas mensagens de kernel panic. Qual delas diz que o kernel nem achou o sistema de arquivos, e qual diz que achou, mas faltava o programa?
+  </Step>
+</Steps>
+
+Repare que os tempos do kernel (`[    0.812331]`) contam a partir do início do kernel, não da hora em que a placa foi ligada. Somando as etapas, esta placa leva uns 2 s até o kernel e uns 7 s até o login.
+
+## O prompt do U-Boot
+
+Se você apertar uma tecla durante o "Hit any key to stop autoboot", o U-Boot para no prompt `=>`. É uma ferramenta poderosa de diagnóstico:
+
+```text
+=> printenv bootargs
+bootargs=console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait ro
+=> mmc list
+mmc@1c0f000: 0 (SD)
+=> ls mmc 0:1
+  9437696   Image
+    40917   placa.dtb
+=> setenv bootargs console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait ro
+=> saveenv
+=> boot
+```
+
+- `printenv` mostra as variáveis; `setenv` muda e `saveenv` grava.
+- `mmc list` e `ls mmc 0:1` mostram os cartões e o que há na partição 1.
+- `boot` roda o `bootcmd`, como se você não tivesse interrompido.
+
+## Exemplo resolvido: ler um log de boot
+
+Um colega manda este final de log:
+
+```text
+[    0.823117]  mmcblk0: p1 p2
+[    1.310442] VFS: Cannot open root device "mmcblk0p3" or unknown-block(179,3): error -6
+[    1.318721] Kernel panic - not syncing: VFS: Unable to mount root fs on unknown-block(179,3)
+```
+
+**Em que etapa parou?** O kernel rodou e detectou o cartão, então ROM, SPL, U-Boot e kernel funcionaram. Parou ao montar a raiz.
+
+**Por quê?** O cartão tem só duas partições (`p1 p2`), mas o kernel procurou a `mmcblk0p3`. O erro -6 é ENXIO: o dispositivo não existe. Quem mandou procurar a p3 foram os bootargs.
+
+**Conserto:** parar no U-Boot, corrigir com `setenv bootargs ... root=/dev/mmcblk0p2 ...`, `saveenv` e `boot`. Em produto, prefira `root=PARTUUID=...`: o identificador da partição não muda se a placa ganhar uma eMMC e o cartão passar a ser `mmcblk1`.
+
+<RealCase title="A placa que só funcionava com o cabo ligado">
+  Uma equipe tinha um gateway que iniciava normalmente na bancada e "travava" no campo. No laboratório, o console serial
+  estava sempre conectado. No campo, não. O RX do console ficava solto, pegava ruído e o U-Boot interpretava o ruído
+  como uma tecla: parava no prompt e esperava para sempre. A correção foi dupla: um resistor de pull-up no RX do console
+  e a opção do U-Boot que só aceita uma sequência específica de teclas para interromper. Saber o que o U-Boot faz em
+  cada etapa economizou semanas de suspeita sobre o kernel.
+</RealCase>
+
+## Erros comuns
+
+- **Ligar o TX no TX.** Não aparece nada e parece que a placa não liga. O TX de um vai no RX do outro.
+- **Baud rate errado no terminal.** Aparece lixo em vez de texto. A quase totalidade das placas usa 115.200 bit/s; algumas usam 1.500.000.
+- **Concluir que "não iniciou" porque a tela HDMI ficou preta.** O vídeo só aparece depois que o driver sobe, e às vezes nem aparece num sistema embarcado. O console serial é a fonte da verdade.
+- **Mexer no kernel quando o problema é o bootargs.** Antes de recompilar qualquer coisa, pare no U-Boot e confira `bootargs` e `bootcmd`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Coloque as etapas do boot na ordem.', items: ['ROM de boot', 'SPL inicia a DRAM', 'U-Boot carrega o kernel e o device tree', 'Kernel inicia os drivers', 'Kernel monta o sistema de arquivos raiz', 'init sobe os serviços e o login'] },
+    { type: 'multipla', prompt: 'Por que a ROM carrega primeiro um SPL pequeno em vez do U-Boot inteiro?', options: [
+      { text: 'Porque a DRAM ainda não funciona e só cabe um programa pequeno na SRAM interna', correct: true, feedback: 'O SPL inicia a DRAM; depois o U-Boot completo cabe com folga.' },
+      { text: 'Porque a ROM não sabe ler cartões', feedback: 'Ela sabe ler de um lugar fixo do cartão; é assim que acha o SPL.' },
+      { text: 'Por segurança, para esconder o U-Boot', feedback: 'O motivo é a memória disponível, não segurança.' },
+    ] },
+    { type: 'multipla', prompt: 'O console mostra tudo até "Starting kernel ..." e depois fica em silêncio, mas o LED de atividade pisca. Qual a primeira coisa a conferir?', options: [
+      { text: 'O console= nos bootargs', correct: true, feedback: 'O kernel pode estar rodando e escrevendo em outra UART. Pare no U-Boot e use printenv bootargs.' },
+      { text: 'A DRAM', feedback: 'O U-Boot rodou da DRAM, então ela funciona.' },
+      { text: 'O sistema de arquivos raiz', feedback: 'Um problema na raiz geraria um kernel panic visível no console.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada mensagem ao que ela indica.', pairs: [
+      ['=>', 'Parou no prompt do U-Boot'],
+      ['Unable to mount root fs', 'O kernel não conseguiu montar a partição de root='],
+      ['No working init found', 'Montou a raiz, mas não conseguiu rodar o init'],
+      ['Trying to boot from MMC1', 'O SPL procurando o U-Boot no cartão'],
+    ] },
+    { type: 'vf', prompt: 'Para ler o console, você deve ligar os quatro fios do adaptador, inclusive o de 5 V, para que as duas placas tenham o mesmo terra.', answer: false, explanation: 'Basta GND, TX e RX. O GND já iguala as referências. O fio de alimentação do adaptador fica solto, porque a placa tem a própria fonte.' },
+    { type: 'numerica', prompt: 'O U-Boot leu um kernel de 9.437.696 bytes em 412 ms. Qual a taxa de leitura do cartão, em MiB/s (1 MiB = 1.048.576 bytes)?', answer: 21.8, tolerance: 0.02, unit: 'MiB/s', explanation: '9.437.696 / 1.048.576 = 9,0 MiB. 9,0 / 0,412 s ≈ 21,8 MiB/s, o que o próprio U-Boot imprime.' },
+  ]}
+/>
+
+## Resumo
+
+- O console serial (GND, TX, RX, 3,3 V, 115.200 bit/s) mostra cada etapa do boot e é a primeira ferramenta de diagnóstico.
+- ROM → SPL (inicia a DRAM) → U-Boot (carrega kernel e device tree) → kernel (drivers) → raiz → init.
+- Os bootargs dizem ao kernel onde escrever (`console=`) e o que montar (`root=`).
+- O ponto onde o log para diz qual etapa falhou; o prompt do U-Boot permite conferir e corrigir sem regravar nada.
+
+Até agora os programas já vinham prontos. Na próxima aula você compila o seu para a placa: <LinkAula id="m47-linux-embarcado/03-compilacao-cruzada" />.

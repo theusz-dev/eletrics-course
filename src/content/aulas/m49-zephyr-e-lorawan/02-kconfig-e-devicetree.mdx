@@ -1,0 +1,240 @@
+---
+titulo: Kconfig e devicetree no Zephyr
+modulo: m49-zephyr-e-lorawan
+ordem: 2
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Ligar e ajustar partes do Zephyr pelo prj.conf e conferir o resultado no .config
+  - Ler um devicetree (nós, propriedades, rótulos, compatible e status)
+  - Escrever um overlay que muda um pino ou acrescenta um sensor no I2C
+  - Acessar um periférico no código C pelas macros do devicetree, sem números de pino
+prerequisitos:
+  - m49-zephyr-e-lorawan/01-o-que-e-o-zephyr
+  - m37-c-para-embarcados/03-bits-e-mascaras
+tags: [Kconfig, prj.conf, menuconfig, devicetree, overlay, binding, compatible, DT_ALIAS, gpio_dt_spec, I2C]
+seguranca: baixa-tensao
+---
+
+import LedPeloDevicetree from '../../../lessons/m49/LedPeloDevicetree.tsx';
+
+Na primeira semana num time que usa Zephyr, o pedido costuma ser pequeno: "a placa nova tem o LED no pino 17, ajusta o firmware". Quem vem do Arduino procura o `#define LED_PIN` no código e não acha. O pino não está no código. Está num arquivo de descrição do hardware, o <Term id="devicetree">devicetree</Term>, e o código só pede "o LED". Nesta aula você aprende os dois arquivos que separam **o que o firmware faz** de **em que hardware ele roda**.
+
+## Duas perguntas, dois arquivos
+
+| Pergunta | Arquivo | Exemplo |
+| --- | --- | --- |
+| Que **partes do software** entram no firmware? | <Term id="kconfig">Kconfig</Term>, no `prj.conf` | Ligar o shell, o log, o driver de I2C, a pilha LoRaWAN |
+| Que **hardware** a placa tem e onde está ligado? | Devicetree, no overlay | O LED está no P0.17; há um sensor no endereço 0x44 do I2C |
+
+Separar os dois é o que deixa o mesmo `main.c` rodar em placas diferentes: cada placa traz o seu devicetree, e a aplicação traz as opções de que precisa.
+
+## Kconfig: o que entra no firmware
+
+Cada parte opcional do Zephyr tem uma opção `CONFIG_`. As opções podem ser liga-desliga (`y` ou `n`), números ou textos:
+
+```text
+# prj.conf
+CONFIG_GPIO=y                  # driver de GPIO
+CONFIG_I2C=y                   # driver de I2C
+CONFIG_SENSOR=y                # API de sensores
+CONFIG_LOG=y                   # subsistema de log
+CONFIG_LOG_DEFAULT_LEVEL=3     # 3 = info
+CONFIG_MAIN_STACK_SIZE=2048    # pilha da thread do main, em bytes
+```
+
+Três coisas fazem o Kconfig parecer mágico até você entender:
+
+- **Padrões da placa.** Cada placa tem um arquivo `_defconfig` com opções já ligadas (o console na serial, por exemplo). O seu `prj.conf` é somado a ele.
+- **Dependências.** Uma opção pode depender de outra (`depends on`) ou ligar outra automaticamente (`select`). Se você pede `CONFIG_SENSOR_SHELL=y` sem `CONFIG_SHELL=y`, ela não liga, e o build só avisa.
+- **Padrões que seguem o hardware.** Muitos drivers ligam sozinhos quando o devicetree tem o dispositivo. Pôs um sensor SHT4x no overlay com o I2C ligado? `CONFIG_SHT4X` fica `y` sem você escrever.
+
+Por isso a regra de ouro: **o `prj.conf` é o seu pedido; o `build/zephyr/.config` é o que valeu.** Para explorar as opções com descrição e dependências, use `west build -t menuconfig` (no terminal) ou `west build -t guiconfig` (em janela).
+
+## Devicetree: a descrição do hardware
+
+O devicetree é uma árvore de **nós**. Cada nó é uma peça do hardware, com **propriedades**. Um trecho do devicetree de uma placa:
+
+```text
+/ {
+    leds {
+        compatible = "gpio-leds";
+        led_verde: led_0 {
+            gpios = <&gpio0 13 GPIO_ACTIVE_LOW>;
+            label = "LED verde";
+        };
+    };
+
+    aliases {
+        led0 = &led_verde;
+    };
+};
+
+&i2c0 {
+    status = "okay";
+    pinctrl-0 = <&i2c0_default>;
+    clock-frequency = <I2C_BITRATE_FAST>;
+};
+```
+
+Lendo devagar:
+
+- `led_verde:` é um **rótulo** (*label*): um nome para apontar para o nó de outros lugares, com `&led_verde`.
+- `gpios = <&gpio0 13 GPIO_ACTIVE_LOW>` diz: controlador `gpio0`, pino 13, aceso em nível baixo (o LED está ligado entre o 3,3 V e o pino, então acende quando o pino vai a 0).
+- `compatible` diz **que tipo de coisa** é o nó. O Zephyr procura um arquivo de *binding* (em YAML) com esse nome, que lista as propriedades permitidas, e um driver que o atende.
+- `status = "okay"` liga o periférico; `"disabled"` deixa ele desligado (e o driver nem é instanciado).
+- `aliases` dá apelidos genéricos. Os exemplos do Zephyr usam `led0`, `sw0` (botão) e `lora0`, e assim o mesmo exemplo roda em qualquer placa que defina o apelido.
+
+### Overlay: mexer sem editar a placa
+
+Você nunca edita o devicetree da placa, que fica dentro do Zephyr. Você escreve um **overlay**: um arquivo que acrescenta ou sobrescreve nós. O build procura `app.overlay` ou `boards/<nome_da_placa>.overlay` na pasta da aplicação. Para mudar o LED do `led0` para um LED externo no pino 17:
+
+```text
+/* app.overlay */
+/ {
+    leds {
+        led_externo: led_1 {
+            gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+            label = "LED da protoboard";
+        };
+    };
+    aliases {
+        led0 = &led_externo;
+    };
+};
+```
+
+## Do devicetree ao código C
+
+O build transforma o devicetree num cabeçalho C gigante, `devicetree_generated.h`, cheio de macros. Você não lê esse arquivo: usa as macros de acesso.
+
+```c
+#include <zephyr/drivers/gpio.h>
+
+/* Pega pino, controlador e polaridade do nó com apelido led0 */
+static const struct gpio_dt_spec led = GPIO_DT_SPEC_GET(DT_ALIAS(led0), gpios);
+
+int main(void)
+{
+    if (!gpio_is_ready_dt(&led)) {        /* o driver iniciou? */
+        return 0;
+    }
+    gpio_pin_configure_dt(&led, GPIO_OUTPUT_INACTIVE);
+    while (1) {
+        gpio_pin_toggle_dt(&led);
+        k_msleep(500);
+    }
+}
+```
+
+Repare em três coisas:
+
+- O código **não tem número de pino**. Tudo vem do devicetree, em tempo de compilação: não custa nada na execução.
+- "Ativo" e "inativo" são **lógicos**. `GPIO_OUTPUT_INACTIVE` quer dizer "apagado", seja o LED aceso em 1 ou em 0. A polaridade do devicetree faz a conta por você.
+- Se o apelido não existir, o erro aparece **na compilação**, numa mensagem longa com `__device_dts_ord`. Assusta, mas quer dizer só "esse nó não existe ou está desligado".
+
+Para outros periféricos, o padrão é o mesmo: `DEVICE_DT_GET(DT_NODELABEL(i2c0))` pega o controlador de I2C; `DEVICE_DT_GET_ONE(sensirion_sht4x)` pega o primeiro sensor com esse `compatible` (a vírgula do `compatible` vira sublinhado). E sempre confira com `device_is_ready()` antes de usar.
+
+## Explore: o LED que mudou de pino
+
+<LedPeloDevicetree client:visible />
+
+<Steps>
+  <Step title="Grave sem overlay">
+    Grave como está. Qual LED pisca? Por quê?
+  </Step>
+  <Step title="Crie o overlay">
+    Marque "Criar o arquivo app.overlay" e grave com o pino 17. Repare na mensagem: o LED vermelho pisca, mas ao contrário. Qual propriedade está errada?
+  </Step>
+  <Step title="Acerte a polaridade">
+    O LED da protoboard vai do pino para o GND: acende quando o pino vai a 1. Troque para `GPIO_ACTIVE_HIGH`.
+  </Step>
+  <Step title="Estrague de propósito">
+    Desmarque o apelido; escolha o P0.6; desligue `CONFIG_GPIO`. Leia o que acontece em cada caso.
+  </Step>
+</Steps>
+
+O `main.c` não mudou em nenhuma das tentativas.
+
+## Exemplo resolvido: um sensor novo no I2C
+
+A placa da estação de campo ganhou um sensor de temperatura e umidade SHT40, endereço `0x44`, no barramento `i2c0`. Vamos deixar o firmware pronto para lê-lo.
+
+**1. O overlay.** Acrescente o sensor como filho do barramento. O `reg` de um dispositivo I2C é o endereço dele:
+
+```text
+&i2c0 {
+    status = "okay";
+    umidade: sht4x@44 {
+        compatible = "sensirion,sht4x";
+        reg = <0x44>;
+        repeatability = <2>;
+    };
+};
+```
+
+O `repeatability` não foi inventado: ele está no binding `sensirion,sht4x.yaml`, que diz quais propriedades o nó precisa. Se você esquecer uma propriedade obrigatória, o build para e diz qual.
+
+**2. O `prj.conf`.** `CONFIG_I2C=y` e `CONFIG_SENSOR=y`. O `CONFIG_SHT4X` liga sozinho, porque o driver depende de o devicetree ter um nó `sensirion,sht4x` ligado.
+
+**3. Conferir.** Depois do build, procure `sht4x` no `build/zephyr/zephyr.dts` e `CONFIG_SHT4X=y` no `build/zephyr/.config`.
+
+**4. O código.** `const struct device *sht = DEVICE_DT_GET(DT_NODELABEL(umidade));` e um `device_is_ready(sht)`. Ler o sensor é assunto da aula <LinkAula id="m49-zephyr-e-lorawan/04-drivers-e-subsistemas" />.
+
+Se amanhã o sensor mudar para o `i2c1`, muda uma linha do overlay.
+
+<RealCase title="Duas revisões de placa, um firmware">
+  É comum um produto ter várias revisões de placa em campo ao mesmo tempo: na revisão B, o LED
+  mudou de pino e o sensor foi para outro barramento para liberar espaço. Em vez de
+  `#ifdef REV_B` espalhados pelo código, times que usam Zephyr criam uma placa para cada revisão (ou
+  um overlay por revisão) e compilam o mesmo código duas vezes. O CI gera os dois binários, e a
+  fábrica grava o certo pelo número da placa.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Editar o `.dts` da placa dentro do Zephyr.** Use sempre um overlay na sua aplicação.
+- **Esquecer `status = "okay"`** num periférico que a placa deixa desligado. O nó existe, mas o driver não inicia e `device_is_ready()` devolve falso.
+- **Polaridade invertida.** O LED pisca "ao contrário" e um relé fica ligado quando devia estar desligado. Confira no esquema para onde vai o outro terminal da carga.
+- **Dois donos para o mesmo pino.** O devicetree aceita apontar um LED para o pino da serial. O console some e ninguém avisa. Confira o esquema e os `pinctrl` da placa antes de escolher.
+- **Pino de 3,3 V com carga de 5 V.** Um overlay só muda o que o firmware faz. Se a placa é de 3,3 V, nada de 5 V nos pinos, e um LED sempre com resistor em série (330 Ω a 1 kΩ).
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Você quer ligar o shell do Zephyr. Onde escreve isso?', options: [
+      { text: 'CONFIG_SHELL=y no prj.conf', correct: true, feedback: 'Software que entra ou não no firmware é Kconfig.' },
+      { text: 'Um nó shell no overlay', feedback: 'O devicetree descreve hardware, não partes do software.' },
+      { text: '#define SHELL 1 no main.c', feedback: 'O build não lê defines soltos do seu código para decidir o que compilar.' },
+    ] },
+    { type: 'multipla', prompt: 'O que quer dizer gpios = <&gpio0 13 GPIO_ACTIVE_LOW>?', options: [
+      { text: 'Controlador gpio0, pino 13, ativo em nível baixo', correct: true, feedback: 'Ativo em baixo: o LED acende quando o pino vai a 0.' },
+      { text: 'Pino 0, 13 mA, nível baixo', feedback: 'O primeiro item é uma referência ao controlador.' },
+      { text: 'Treze pinos do gpio0 desligados', feedback: 'É um único pino.' },
+    ] },
+    { type: 'vf', prompt: 'Com o LED ativo em nível baixo, GPIO_OUTPUT_INACTIVE põe o pino em 1.', answer: true, explanation: 'Inativo é "apagado". Se o LED acende em 0, apagado é o pino em 1. A polaridade faz a conta.' },
+    { type: 'multipla', prompt: 'Você escreveu CONFIG_SENSOR_SHELL=y, mas ele não aparece no .config. O que é mais provável?', options: [
+      { text: 'Falta uma dependência, como CONFIG_SHELL=y', correct: true, feedback: 'Opções com depends on só ligam se as dependências estiverem ligadas.' },
+      { text: 'O prj.conf não é lido pelo build', feedback: 'Ele é lido; a opção é que não pôde ligar.' },
+      { text: 'Sensores não têm shell no Zephyr', feedback: 'Têm: o comando sensor get.' },
+    ] },
+    { type: 'multipla', prompt: 'O que o compatible de um nó diz ao Zephyr?', options: [
+      { text: 'Que tipo de dispositivo é, para achar o binding e o driver', correct: true, feedback: 'O binding valida as propriedades; o driver atende o nó.' },
+      { text: 'Com quais placas o nó funciona', feedback: 'O nome engana: ele identifica o tipo do dispositivo.' },
+      { text: 'A versão do Zephyr exigida', feedback: 'Não há versão no compatible.' },
+    ] },
+    { type: 'numerica', prompt: 'Um sensor I2C de endereço 0x44 é escrito como sht4x@44 no overlay. Quanto vale esse endereço em decimal?', answer: 68, tolerance: 0, explanation: '0x44 = 4 × 16 + 4 = 68.' },
+    { type: 'vf', prompt: 'Se o apelido led0 não existir no devicetree, o firmware compila e o LED simplesmente não pisca.', answer: false, explanation: 'O erro aparece na compilação: a macro não acha o nó.' },
+  ]}
+/>
+
+## Resumo
+
+- Kconfig (`prj.conf`) decide **que software** entra; devicetree (overlay) descreve **que hardware** existe.
+- O `.config` e o `zephyr.dts` em `build/zephyr/` mostram o que valeu de verdade.
+- Um nó tem rótulo, propriedades, `compatible` (que escolhe binding e driver) e `status`.
+- Overlays mudam a placa sem editar o Zephyr; apelidos como `led0` deixam o código genérico.
+- No C, use `GPIO_DT_SPEC_GET`, `DEVICE_DT_GET` e sempre `device_is_ready()`; o código não tem números de pino.
+
+Com o hardware descrito, falta organizar o trabalho do firmware em threads, filas e temporizadores: <LinkAula id="m49-zephyr-e-lorawan/03-threads-filas-e-tempo" />.

@@ -1,0 +1,190 @@
+---
+titulo: 'Oficina: transmissor de temperatura Modbus'
+modulo: m50-redes-industriais-no-firmware
+ordem: 8
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Construir um transmissor de temperatura com escravo Modbus RTU, do sensor à linha RS-485
+  - Separar o protocolo da placa para testar o Modbus inteiro no computador
+  - Guardar a configuração de um jeito que sobrevive a quedas de energia
+  - Diagnosticar os defeitos clássicos de firmware Modbus pelos bytes na linha
+  - Publicar o projeto com mapa de registradores, medições e decisões de projeto
+prerequisitos:
+  - m50-redes-industriais-no-firmware/03-modbus-rtu-escravo
+  - m50-redes-industriais-no-firmware/04-modbus-mestre-e-tcp
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [oficina, portfólio, Modbus RTU, transmissor de temperatura, NTC, RS-485, CRC, flash, mbpoll, calibração, diagnóstico, GitHub]
+seguranca: baixa-tensao
+---
+
+import TransmissoresComDefeito from '../../../lessons/m50/TransmissoresComDefeito.tsx';
+
+O transmissor de temperatura apareceu no módulo inteiro: foi o aparelho que o mestre leu na aula 50.3, o primeiro da varredura na 50.4 e o exemplo do orçamento de tempo na 50.1. Nesta oficina você o constrói de verdade, numa placa barata, com o acabamento que um fabricante exige, e o CLP da <LinkAula id="m29-automacao-industrial">trilha de automação</LinkAula> vai ser o cliente. Antes de pôr a mão na placa, você treina o olho com sete transmissores de colegas, cada um com um defeito que aparece de verdade em produtos à venda.
+
+## O que você vai construir
+
+- Um microcontrolador lê um **NTC** de 10 kΩ por um divisor e converte para temperatura.
+- Um **transceptor RS-485** liga a UART à linha, com o pino DE controlado pelo firmware.
+- O firmware é um **escravo Modbus RTU** com o mapa da aula 50.3: temperatura em 0,01 °C, estado, horas de operação em 32 bits, contador de CRC errado; endereço, taxa, ajuste de calibração, filtro e alarme configuráveis.
+- No computador, um **adaptador USB para RS-485** e um mestre gratuito (mbpoll, QModMaster ou pymodbus) fazem o papel do CLP.
+
+**Critérios de pronto.** O projeto está pronto quando:
+
+1. Lê e escreve todos os registradores do mapa, com as exceções certas e silêncio nos três casos da aula 50.3.
+2. Os testes do módulo Modbus passam no computador, com sanitizadores.
+3. O pior tempo de resposta, medido por uma hora, cabe no que o README promete.
+4. Arrancar o cabo no meio de uma gravação nunca deixa o transmissor sem configuração válida.
+5. NTC aberto e em curto aparecem no registrador de estado.
+6. O README tem o mapa, as medições e as decisões de projeto.
+
+## Explore: sete transmissores com defeito
+
+<TransmissoresComDefeito client:visible />
+
+Comece pela versão de referência e rode as quatro operações do CLP, para conhecer os bytes certos. Depois, em cada transmissor, leia a queixa, rode as operações, **compare os bytes** com os da referência e escolha o diagnóstico. Todos os defeitos são de aulas deste módulo.
+
+## Exemplo resolvido: o transmissor 4
+
+**Queixa:** o CLP acusa erro de CRC em todas as respostas. No analisador, sempre falta alguma coisa no fim.
+
+**1. Reproduzir.** Ler a temperatura. A referência devolve `01 04 02 09 08 BE A6`; o transmissor 4 devolve `01 04 02 09 08 BE`. Faltou o último byte, e o CRC não pode conferir com um byte a menos.
+
+**2. Levantar hipóteses.** O começo da resposta está certo, então o pedido foi entendido, o mapa está certo e o CRC foi calculado (o `BE` está lá). O que some é sempre **o último byte**, em qualquer operação: na escrita, o eco vem com 7 bytes em vez de 8. É um problema de **fim de transmissão**, não de conteúdo.
+
+**3. Confirmar no código.** A função de envio desliga o DE assim que o último byte é escrito no registrador de dados, quando a UART avisa "registrador vazio" (TXE). Nesse momento, o último byte acabou de passar para o registrador de deslocamento e **ainda não saiu**: o transceptor solta a linha no meio dele. É o primeiro dos quatro cuidados de firmware da aula 50.2.
+
+**4. Corrigir e provar.** Esperar o aviso de transmissão completa (TC) antes de desligar o DE, de preferência na interrupção do TC. Provar no analisador lógico: o DE precisa descer **depois** do bit de parada do último byte. E um teste de integração: 1.000 leituras seguidas, zero erros de CRC no mestre.
+
+## A arquitetura do firmware
+
+Como no parser do 37.11, o protocolo não sabe que existe uma placa:
+
+```text
+transmissor-modbus/
+├── src/
+│   ├── modbus.c / modbus.h      # recebe um quadro, devolve a resposta (sem hardware)
+│   ├── mapa.c / mapa.h          # os registradores: ler, escrever, faixas
+│   ├── ntc.c / ntc.h            # ADC → temperatura em 0,01 °C
+│   └── config.c / config.h      # struct de configuração com CRC e duas cópias
+├── placas/
+│   └── stm32/                   # main, UART, timer de t3,5, pino DE, flash
+├── test/
+│   ├── test_modbus.c            # quadros da aula, exceções, broadcast, CRC
+│   └── test_ntc.c
+├── Makefile                     # make test roda tudo no computador
+└── README.md
+```
+
+O coração de `modbus.c` é a função que você leu na aula 50.3. A diferença é que ela não lê nem escreve registradores diretamente: chama o `mapa`, que confere cada endereço e cada faixa:
+
+```c
+/* mapa.h */
+typedef enum { MAPA_OK = 0, MAPA_ENDERECO = 2, MAPA_VALOR = 3 } mapa_erro_t;
+
+mapa_erro_t mapa_ler_entrada(uint16_t reg, uint16_t *valor);
+mapa_erro_t mapa_ler_retencao(uint16_t reg, uint16_t *valor);
+mapa_erro_t mapa_escrever_retencao(uint16_t reg, uint16_t valor);
+```
+
+Os códigos de erro do mapa **são** os códigos de exceção do Modbus, e o `modbus.c` só os repassa. Com isso, os testes do mapa e os do protocolo ficam separados.
+
+### Do ADC à temperatura
+
+O NTC segue, com boa aproximação na faixa de uso, a equação do parâmetro $B$:
+
+$$
+\frac{1}{T} = \frac{1}{T_0} + \frac{1}{B}\ln\frac{R}{R_0}
+$$
+
+- $T$: a temperatura em kelvin; $T_0 = 298{,}15$ K (25 °C).
+- $R$: a resistência do NTC agora; $R_0 = 10$ kΩ, a resistência a 25 °C.
+- $B$: a constante do NTC, tipicamente 3.950 K para os modelos baratos (confira a folha de dados do seu).
+
+Com o NTC do lado de baixo do divisor e um resistor fixo $R_f$ de 10 kΩ em cima, $R = R_f \cdot \frac{n}{n_{max} - n}$, em que $n$ é a leitura do ADC e $n_{max}$ o fundo de escala. Faça essa conta em `float` na tarefa de medida, que não tem pressa, e guarde o resultado como `int16_t` em centésimos de grau. O atendimento Modbus só copia o inteiro.
+
+**Conferência rápida:** a 25 °C, $R = R_0$ e $\ln 1 = 0$, então $T = T_0$. No ADC de 12 bits, $n$ fica perto de 2.048, metade da escala.
+
+### Configuração que sobrevive
+
+A gravação na flash é lenta, e a energia pode cair no meio dela. A estrutura mais usada em aparelhos pequenos:
+
+```c
+typedef struct {
+    uint32_t sequencia;        /* cresce a cada gravação */
+    uint16_t endereco;
+    uint16_t taxa;
+    int16_t  ajuste_cc;        /* 0,01 °C */
+    uint16_t filtro_ds;        /* 0,1 s */
+    int16_t  alarme_cc;
+    uint16_t crc;              /* CRC-16 de tudo acima */
+} config_t;
+```
+
+Duas páginas da flash, A e B. Cada gravação vai para a página que **não** tem a cópia mais nova, com a sequência maior. Ao ligar, o firmware lê as duas, descarta a que tem CRC errado e usa a válida de maior sequência. Se a energia cair no meio, a página que estava sendo escrita fica com CRC errado e a outra continua valendo: o transmissor volta com a configuração **anterior**, nunca com lixo. Repare no `crc`: é o mesmo `crc16()` do Modbus, reaproveitado.
+
+E a ordem de sempre: a escrita Modbus muda a RAM, **responde**, e marca a gravação para depois (aula 50.3). A única exceção é o endereço: responda pelo endereço antigo, depois passe a usar o novo.
+
+<Workshop id="transmissor-modbus" />
+
+## Lendo pelo CLP
+
+Se você fez a trilha de automação, faça a prova final: configure um CLP (ou um CLP em software, como o OpenPLC) como mestre Modbus RTU, leia a temperatura e o estado a cada 500 ms, e mostre na IHM, com um alarme de "sem comunicação" quando o transmissor for desligado. É o mesmo teste que um integrador faria antes de comprar o seu aparelho, e os defeitos do simulador são os que ele encontraria.
+
+<RealCase title="O primeiro produto de uma empresa pequena">
+  Uma empresa de três pessoas, que fazia controladores de temperatura com saída a relé, lançou a
+  primeira versão com Modbus. Em um mês, os chamados de suporte eram quase todos iguais: "o CLP lê
+  tudo deslocado", "a temperatura negativa aparece como 650 graus", "a comunicação cai quando gravo a
+  calibração". Nenhum era um problema de eletrônica. A segunda versão veio com o mapa de registradores
+  nas duas numerações no manual, tipos e escalas explícitos, gravação fora do caminho da resposta e
+  um registrador de identificação, e os chamados quase sumiram. O firmware tinha crescido pouco; a
+  documentação e os cuidados, muito. É essa diferença que esta oficina treina.
+</RealCase>
+
+## Como apresentar no portfólio
+
+Um transmissor Modbus é um projeto que recrutadores de automação, energia e instrumentação reconhecem na hora. Para ele contar:
+
+- **O mapa de registradores no README**, completo, nas duas numerações, com tipo, escala e faixa. Mostra que você pensa no cliente.
+- **Medições reais**: o pior tempo de resposta em uma hora, os contadores de erro depois de uma noite, a calibração antes e depois. Um número medido vale mais que um parágrafo.
+- **Testes que rodam no CI**, com os quadros da aula como casos de teste.
+- **Decisões de projeto**: inteiros com escala, DE no TC, gravar depois de responder, duas cópias com CRC. É o que uma entrevista vai perguntar.
+- **Um GIF ou vídeo curto** do mbpoll lendo a temperatura enquanto você segura o NTC.
+
+O mesmo projeto cresce com a trilha: tarefas com RTOS (M42), um gateway para MQTT (M43), testes automáticos de bancada em Python (M44) e a revisão de segurança (M51).
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A resposta de um transmissor chega como 01 04 02 09 08 A6 BE, e a da referência é 01 04 02 09 08 BE A6. Qual é o defeito?', options: [
+      { text: 'O CRC vai com o byte alto primeiro', correct: true, feedback: 'No Modbus RTU, o CRC vai com o byte baixo primeiro.' },
+      { text: 'O DE desliga cedo', feedback: 'Aí faltaria o último byte; aqui estão todos, trocados.' },
+      { text: 'A temperatura está em outra escala', feedback: 'Os bytes de dados (09 08) estão iguais aos da referência.' },
+    ] },
+    { type: 'numerica', prompt: 'As horas de operação chegam como 11 70 00 01 num firmware que manda a palavra baixa primeiro. Quantas horas são, na verdade?', answer: 70000, tolerance: 0, unit: 'h', explanation: 'A palavra alta é 0001 e a baixa é 1170h = 4.464: 1 × 65.536 + 4.464 = 70.000 h.' },
+    { type: 'multipla', prompt: 'Por que o módulo modbus.c não acessa a UART nem o timer diretamente?', options: [
+      { text: 'Para ser testado inteiro no computador, com os quadros da aula e sanitizadores', correct: true, feedback: 'A placa só faz a cola: bytes que chegam, resposta que sai.' },
+      { text: 'Porque a UART é lenta demais para o Modbus', feedback: 'A UART é a camada certa; a separação é por testabilidade.' },
+      { text: 'Porque a norma exige', feedback: 'É uma decisão de arquitetura, não da norma.' },
+    ] },
+    { type: 'multipla', prompt: 'A energia cai no meio da gravação da página B, que ia receber a configuração nova. O que o firmware faz ao ligar?', options: [
+      { text: 'Descarta a página B pelo CRC errado e usa a página A, com a configuração anterior', correct: true, feedback: 'A configuração nova se perde, mas o transmissor nunca volta com lixo.' },
+      { text: 'Usa a página B, porque a sequência dela é maior', feedback: 'A sequência só vale em páginas com CRC certo.' },
+      { text: 'Volta aos valores de fábrica', feedback: 'Só se nenhuma das duas páginas for válida.' },
+    ] },
+    { type: 'numerica', prompt: 'Com NTC de 10 kΩ embaixo e resistor de 10 kΩ em cima, num ADC de 12 bits (fundo de escala 4.095), que leitura aproximada o ADC dá a 25 °C?', answer: 2048, tolerance: 0.01, explanation: 'O NTC vale 10 kΩ a 25 °C: o divisor fica na metade, perto de 2.048.' },
+    { type: 'vf', prompt: 'O transmissor deve responder a uma escrita de endereço Modbus usando o endereço antigo, e só depois passar a usar o novo.', answer: true, explanation: 'O mestre perguntou ao endereço antigo e espera a resposta dele.' },
+  ]}
+/>
+
+## Resumo
+
+- O transmissor junta o módulo: **RS-485 robusto**, **escravo Modbus RTU**, mapa de registradores, diagnóstico e configuração segura.
+- O protocolo fica **separado da placa** e é testado no computador com os quadros da aula.
+- A temperatura é calculada com calma na tarefa de medida e publicada como **inteiro com escala**; o atendimento só copia.
+- Configuração em **duas páginas com CRC e sequência**, gravada **depois** de responder.
+- Os defeitos clássicos aparecem **nos bytes**: registrador deslocado, ordem das palavras, CRC invertido, DE cedo, resposta a broadcast, flash no caminho, escala errada.
+- O README com mapa, **medições** e decisões de projeto é o que faz o projeto contar no portfólio.
+
+Este é o fim do módulo 50. Você agora consegue fazer o lado do aparelho de uma rede industrial, do par de fios ao manual. O próximo aprofundamento da trilha cuida de proteger tudo isso: <LinkAula id="m51-seguranca-de-firmware" />.

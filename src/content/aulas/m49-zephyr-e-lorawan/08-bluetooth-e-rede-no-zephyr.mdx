@@ -1,0 +1,187 @@
+---
+titulo: Bluetooth e rede no Zephyr
+modulo: m49-zephyr-e-lorawan
+ordem: 8
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Fazer um sensor BLE no Zephyr que anuncia, aceita conexão e notifica leituras
+  - Codificar valores GATT padronizados em little endian
+  - Relacionar o intervalo de anúncio com a corrente média e o tempo para ser encontrado
+  - Situar a pilha IP, Thread e Matter do Zephyr e quando cada uma faz sentido
+prerequisitos:
+  - m49-zephyr-e-lorawan/04-drivers-e-subsistemas
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [Bluetooth Low Energy, BLE, GATT, anúncio, notificação, Zephyr, nRF Connect SDK, sockets, Thread, Matter, OpenThread]
+seguranca: nenhum
+---
+
+import SensorBle from '../../../lessons/m49/SensorBle.tsx';
+
+A estação de campo manda os dados por LoRaWAN, mas o técnico que visita o sítio quer ver as leituras no celular, ali do lado, sem depender da rede. E o cliente pergunta se a próxima versão vai funcionar com a casa inteligente dele. As duas respostas estão no Zephyr: uma pilha <Term id="bluetooth">Bluetooth</Term> Low Energy completa e testada, e uma pilha de rede IP que chega ao Thread e ao Matter. Esta aula é uma visão de aprofundamento: o suficiente para você fazer o primeiro sensor BLE e saber para onde ir depois. O M43 detalha o BLE do ponto de vista do produto.
+
+## BLE em uma página
+
+Um dispositivo BLE de sensor costuma ser um **periférico**: ele anuncia que existe, e um **central** (o celular) se conecta. Três ideias sustentam tudo:
+
+- **Anúncio** (*advertising*): a cada intervalo, o periférico manda um pacote curto nos três canais de anúncio (37, 38 e 39) e volta a dormir. O pacote leva o nome e os serviços. Um celular escutando descobre o sensor sem conectar.
+- **Conexão**: central e periférico combinam um intervalo de conexão e trocam um pacote a cada intervalo, pulando de canal.
+- **GATT**: os dados ficam numa tabela de **serviços** e **características**, cada um com um identificador (UUID). O celular pode **ler** uma característica ou **assinar notificações**: escrever 1 num descritor (o CCC) e, dali em diante, receber cada valor novo sem pedir.
+
+Para não inventar formatos, o Bluetooth SIG padroniza serviços comuns. O serviço de sensoriamento ambiental (0x181A) tem características de temperatura (0x2A6E: inteiro com sinal de 16 bits, em centésimos de grau) e umidade (0x2A6F: sem sinal, em centésimos de porcento). Qualquer aplicativo genérico de BLE entende esses valores.
+
+## O sensor BLE em Zephyr
+
+No Kconfig, a pilha BLE e o papel de periférico:
+
+```text
+CONFIG_BT=y
+CONFIG_BT_PERIPHERAL=y
+CONFIG_BT_DEVICE_NAME="Estacao de campo"
+```
+
+A tabela GATT é declarada em tempo de compilação, com uma macro:
+
+```c
+#include <zephyr/bluetooth/bluetooth.h>
+#include <zephyr/bluetooth/gatt.h>
+#include <zephyr/bluetooth/uuid.h>
+
+static int16_t temp_centesimos;      /* 2345 = 23,45 °C */
+
+static ssize_t ler_temp(struct bt_conn *c, const struct bt_gatt_attr *attr,
+                        void *buf, uint16_t len, uint16_t offset)
+{
+    int16_t v = sys_cpu_to_le16(temp_centesimos);        /* GATT é little endian */
+    return bt_gatt_attr_read(c, attr, buf, len, offset, &v, sizeof(v));
+}
+
+BT_GATT_SERVICE_DEFINE(ess,
+    BT_GATT_PRIMARY_SERVICE(BT_UUID_ESS),
+    BT_GATT_CHARACTERISTIC(BT_UUID_TEMPERATURE,
+                           BT_GATT_CHRC_READ | BT_GATT_CHRC_NOTIFY,
+                           BT_GATT_PERM_READ, ler_temp, NULL, NULL),
+    BT_GATT_CCC(NULL, BT_GATT_PERM_READ | BT_GATT_PERM_WRITE),
+);
+```
+
+Para anunciar:
+
+```c
+static const struct bt_data anuncio[] = {
+    BT_DATA_BYTES(BT_DATA_FLAGS, (BT_LE_AD_GENERAL | BT_LE_AD_NO_BREDR)),
+    BT_DATA_BYTES(BT_DATA_UUID16_ALL, BT_UUID_16_ENCODE(BT_UUID_ESS_VAL)),
+};
+
+int main(void)
+{
+    bt_enable(NULL);
+    bt_le_adv_start(BT_LE_ADV_CONN_FAST_1, anuncio, ARRAY_SIZE(anuncio), NULL, 0);
+    ...
+}
+```
+
+E, a cada leitura nova, a notificação: `bt_gatt_notify(NULL, &ess.attrs[1], &v, sizeof(v));`. O `NULL` manda para todos os centrais que assinaram. Quem não assinou não recebe nada, e a função não gasta rádio.
+
+## Explore: o sensor BLE visto pelo celular
+
+<SensorBle client:visible />
+
+<Steps>
+  <Step title="Siga as etapas">
+    Ligue o Bluetooth, conecte, descubra os serviços e assine as notificações. A cada etapa, leia o que muda no rádio.
+  </Step>
+  <Step title="Leia os bytes">
+    Na tabela GATT, 23,45 °C aparece como `29 09`. Converta: $\text{0x0929} = 2.345$. O byte menos significativo vem primeiro.
+  </Step>
+  <Step title="Notifique">
+    Com as notificações ligadas, peça leituras novas. Cada uma desce sem o celular pedir.
+  </Step>
+  <Step title="Intervalo de anúncio">
+    Troque o intervalo de 100 ms para 2 s. Compare a corrente média e o tempo para ser encontrado.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o custo de anunciar
+
+Um evento de anúncio (três pacotes, um em cada canal, a 0 dBm) custa tipicamente uns 10 µC num chip BLE moderno. O chip dorme a 2 µA entre eventos. Qual intervalo deixa o sensor anunciando por mais de um ano numa CR2032?
+
+**1. Corrente média com intervalo $T$.**
+
+$$
+I_{med} = 2\ \mu\text{A} + \frac{10\ \mu\text{C}}{T}
+$$
+
+**2. A meta.** Capacidade útil: $0{,}85 \times 220 = 187$ mAh. Um ano tem 8.766 h: $187 / 8.766 = 21{,}3\ \mu\text{A}$ no máximo.
+
+**3. O intervalo.** $10 / T \leq 19{,}3\ \mu\text{A}$, então $T \geq 0{,}52$ s.
+
+**4. Conferir no explorador.** Com 500 ms, 22 µA: um pouco menos de um ano (11,6 meses). Com 1 s, 12 µA e uns 21 meses. Com 100 ms, 102 µA: dois meses e meio.
+
+O custo do intervalo curto é claro. O benefício: o celular acha o sensor mais rápido. Para um sensor que o técnico procura de vez em quando, 1 a 2 s está ótimo. Um truque comum: anunciar rápido por 30 s depois de um botão ser apertado, e devagar no resto do tempo.
+
+## Rede IP, Thread e Matter: a visão
+
+O Zephyr tem uma pilha de rede IP própria, com **sockets no padrão BSD**: o mesmo `socket()`, `connect()` e `send()` do Linux. Por cima dela rodam MQTT, CoAP, HTTP e TLS (os protocolos do M43), e por baixo podem estar Ethernet, Wi-Fi, a rede celular ou o Thread.
+
+- **Thread** é uma rede em malha de baixo consumo, com IPv6, no mesmo rádio de 2,4 GHz do BLE (padrão IEEE 802.15.4). Cada dispositivo ligado na tomada repassa mensagens dos outros, e os a bateria dormem. O Zephyr usa o OpenThread, a implementação de código aberto.
+- **Matter** é o padrão de casa inteligente apoiado por Apple, Google, Amazon e Samsung. Ele roda sobre Wi-Fi, Ethernet ou Thread, e usa BLE para o cadastro inicial. Um dispositivo Matter funciona com os aplicativos de todos esses ecossistemas.
+
+O caminho mais comum para fazer um produto Thread ou Matter com Zephyr hoje é o nRF Connect SDK, da Nordic, que traz os exemplos e as ferramentas de certificação. Vale saber que existe; vale aprender a fundo quando o seu produto precisar.
+
+| Necessidade | Tecnologia | No Zephyr |
+| --- | --- | --- |
+| Celular perto, configurar ou ler | BLE | `CONFIG_BT` |
+| Quilômetros, pouco dado, anos de bateria | LoRaWAN | `CONFIG_LORAWAN` (aula 49.6) |
+| Casa inteligente, vários fabricantes | Matter sobre Thread ou Wi-Fi | nRF Connect SDK, OpenThread |
+| Internet direta, sem gateway próprio | Wi-Fi ou celular, com MQTT | Sockets, `CONFIG_MQTT_LIB` |
+
+<RealCase title="O aplicativo que ninguém precisou instalar">
+  Um fabricante de sensores de temperatura para câmaras frias usava um protocolo BLE próprio, e cada
+  cliente precisava do aplicativo da empresa. Ao mudar para o serviço padrão de sensoriamento
+  ambiental, qualquer aplicativo genérico de BLE passou a mostrar a temperatura, e o sistema de um
+  cliente grande integrou os sensores em uma tarde. O formato padronizado, em little endian e
+  centésimos de grau, custou zero byte a mais.
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer o little endian.** Mandar o `int16_t` como está num processador big endian, ou montar os bytes na mão na ordem errada. Use `sys_cpu_to_le16`.
+- **Notificar sem ninguém assinar** e achar que o dado chegou. Confira o retorno e o estado do CCC.
+- **Anunciar rápido para sempre.** 100 ms de intervalo num sensor a bateria é meses a menos.
+- **Inventar UUIDs para dados padronizados.** Use os serviços do Bluetooth SIG quando existirem.
+- **Ligar BLE, Wi-Fi e LoRa juntos** sem conferir a RAM: cada pilha tem as suas threads e buffers. O resumo de memória do build mostra a conta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Como o celular recebe cada leitura nova sem pedir?', options: [
+      { text: 'Assinando notificações: escrevendo 1 no descritor CCC da característica', correct: true, feedback: 'Depois disso, o firmware chama bt_gatt_notify a cada valor novo.' },
+      { text: 'Lendo a característica a cada segundo', feedback: 'Funciona, mas gasta mais; é justamente o que a notificação evita.' },
+      { text: 'Pelo pacote de anúncio', feedback: 'O anúncio serve para ser encontrado, não para entregar leituras a um central conectado.' },
+    ] },
+    { type: 'multipla', prompt: 'A característica de temperatura mostra os bytes 9C FF. Qual a temperatura?', options: [
+      { text: '−1,00 °C', correct: true, feedback: '0xFF9C como int16_t é −100; em centésimos, −1,00 °C.' },
+      { text: '401,91 °C', feedback: 'Seria ler os bytes como 0x9CFF, em big endian e sem sinal.' },
+      { text: '654,36 °C', feedback: 'A ordem está certa (0xFF9C), mas o valor tem sinal: 0xFF9C é −100.' },
+    ] },
+    { type: 'numerica', prompt: 'Um evento de anúncio custa 10 µC e o chip dorme a 2 µA. Qual a corrente média com intervalo de 2 s, em µA?', answer: 7, tolerance: 0, unit: 'µA', explanation: '2 + 10/2 = 7 µA.' },
+    { type: 'vf', prompt: 'Com os sockets do Zephyr, o código de rede se parece com o do Linux.', answer: true, explanation: 'A API segue o padrão BSD: socket, connect, send, recv.' },
+    { type: 'multipla', prompt: 'Qual tecnologia usar para um sensor que precisa aparecer nos aplicativos de casa inteligente de vários fabricantes?', options: [
+      { text: 'Matter, sobre Thread ou Wi-Fi', correct: true, feedback: 'É o padrão comum dos grandes ecossistemas.' },
+      { text: 'LoRaWAN', feedback: 'É para longo alcance, não para a casa inteligente dos fabricantes.' },
+      { text: 'Um serviço BLE próprio', feedback: 'Exigiria um aplicativo seu.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um sensor BLE anuncia, aceita conexão e expõe dados numa tabela GATT; o celular lê ou assina notificações.
+- Use serviços padronizados, como o de sensoriamento ambiental, com valores em little endian.
+- O intervalo de anúncio troca corrente média por tempo para ser encontrado.
+- No Zephyr, `CONFIG_BT`, `BT_GATT_SERVICE_DEFINE`, `bt_le_adv_start` e `bt_gatt_notify` fazem o essencial.
+- A pilha IP tem sockets BSD; Thread e Matter chegam pelo OpenThread e pelo nRF Connect SDK.
+
+Hora de juntar o módulo inteiro num projeto de campo, com falhas de verdade: <LinkAula id="m49-zephyr-e-lorawan/09-oficina-estacao-de-campo" />.

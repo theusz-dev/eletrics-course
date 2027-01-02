@@ -1,0 +1,194 @@
+---
+titulo: Achar as portas de depuração
+modulo: m52-engenharia-reversa
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Reconhecer na placa os candidatos a UART, SWD e JTAG
+  - Identificar terra, alimentação, TX e RX de uma serial só com multímetro
+  - Medir o bit no analisador lógico e calcular o baud rate
+  - Ligar um adaptador USB-serial de 3,3 V com segurança e ler o log do boot
+  - Confirmar uma porta SWD com uma sonda de depuração e o OpenOCD
+prerequisitos:
+  - m52-engenharia-reversa/02-reconhecer-a-placa
+  - m03-medicoes/02-medindo-tensao
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [UART, serial, SWD, JTAG, baud rate, analisador lógico, adaptador USB-serial, OpenOCD, sonda de depuração, boot log, PulseView]
+seguranca: baixa-tensao
+---
+
+import CacaUart from '../../../lessons/m52/CacaUart.tsx';
+
+Quase todo equipamento eletrônico sai da fábrica com uma porta que o cliente nunca vai usar. Na linha de montagem, por ela se grava o firmware, se testa a placa e se lê o que deu errado. Depois da fábrica, ela fica lá: quatro furos sem conector, cinco pads dourados, um conector que ninguém sabe para que serve. Para quem precisa consertar ou documentar a placa, essa porta é a porta da frente. Nesta aula você vai encontrá-la com ferramentas baratas e entender o que cada pino faz.
+
+## Os três tipos de porta
+
+| Porta | Pinos | Para que a fábrica usa | O que você ganha |
+| --- | --- | --- | --- |
+| <Term id="uart">UART</Term> (serial) | TX, RX, GND e às vezes VCC | Log do boot, testes, comandos de fábrica | Ver o que o firmware escreve e conversar com ele |
+| SWD | SWDIO, SWCLK, GND, VCC e às vezes NRST | Gravar e depurar microcontroladores ARM | Parar o processador, ler registradores e memória |
+| JTAG | TCK, TMS, TDI, TDO, GND e às vezes TRST | Depurar, gravar e testar a placa inteira | O mesmo que o SWD, em chips que não têm SWD |
+
+A **UART** é a mais fácil de achar e a que mais aparece. A **SWD** é a porta de depuração dos Cortex-M (STM32, nRF52, RP2040 e quase todos os outros): dois fios de sinal. O **JTAG** é mais antigo, tem mais fios e aparece em processadores maiores, FPGAs e em chips ARM mais antigos. Muitos Cortex-M aceitam os dois nos mesmos pinos.
+
+## Onde procurar
+
+- **Fileiras de 3 a 5 furos ou pads** perto do microcontrolador, muitas vezes sem conector soldado. Um furo com **ilha quadrada** costuma ser o pino 1.
+- **Pads de teste** (círculos dourados sem furo), em fila ou em padrão: a fábrica encosta agulhas neles numa jiga.
+- **Conectores de passo 1,27 mm** com 10 ou 20 pinos: são os formatos padrão de depuração ARM.
+- **Nomes na serigrafia**, quando o fabricante deixou: `TX`, `RX`, `SWD`, `DIO`, `CLK`, `JTAG`, `DBG`, `CON3`.
+- **Siga a trilha ao contrário**: a folha de dados diz quais pinos do microcontrolador podem ser UART ou SWD. No STM32F401, a SWD fica em PA13 e PA14, sempre. Se uma trilha sai de um desses pinos, ela vai para a porta.
+
+## Identificar a serial com o multímetro
+
+Com quatro candidatos, o multímetro resolve quase tudo. Primeiro com a placa **desligada**, depois ligada.
+
+<Steps>
+  <Step title="Terra: continuidade, placa desligada">
+    Uma ponta no terra da placa (um furo de fixação, a carcaça de um conector), a outra em cada pad. O que bipa é o GND.
+  </Step>
+  <Step title="Alimentação: continuidade com o regulador">
+    Ainda desligada, uma ponta na saída do regulador de 3,3 V. O pad que bipa é o VCC. Você não vai ligar nada nele.
+  </Step>
+  <Step title="TX: tensão durante o boot">
+    Ligue a placa e meça a tensão CC de cada pad restante contra o terra, logo depois de ligar. A linha da serial fica em nível alto (3,3 V) quando parada e cai a 0 em cada bit zero. Enquanto a placa escreve o log do boot, o multímetro faz a média de centenas de milissegundos e mostra um pouco menos, como 3,0 ou 3,1 V, com o último dígito dançando. Esse é o TX da placa.
+  </Step>
+  <Step title="RX: o que sobrou">
+    O RX é uma entrada com pull-up: fica parado em 3,3 V. Ele não se mexe sozinho, porque espera que alguém fale com ele.
+  </Step>
+</Steps>
+
+Repare na nomenclatura: **TX da placa** é por onde a placa transmite. No adaptador, esse pino se liga ao **RX do adaptador**. É a inversão mais comum de toda a eletrônica.
+
+## O analisador lógico e o baud rate
+
+O multímetro diz qual pad fala; o analisador lógico mostra **o que** ele fala. Analisadores baratos, de 8 canais e 24 MHz, custam pouco e funcionam com o PulseView, do projeto sigrok, gratuito. Ligue o terra do analisador no terra da placa, um canal no TX e comece a captura antes de ligar a placa.
+
+Uma UART em 8N1 manda cada byte assim: um **bit de início** (0), oito bits de dados começando pelo **menos significativo**, e um **bit de parada** (1). Entre os bytes, a linha fica em 1. Todos os bits têm a mesma duração, e é ela que define a velocidade:
+
+$$
+\text{baud} = \frac{1}{t_{bit}}
+$$
+
+em que $t_{bit}$ é a duração de um bit, em segundos. Na captura, o **menor pulso** que aparece é um bit sozinho. Meça-o, calcule e arredonde para a velocidade padrão mais próxima: 9.600, 19.200, 38.400, 57.600, 115.200, 230.400 bit/s. O PulseView também tem um decodificador de UART que faz isso por você, mas saber fazer à mão é o que te salva quando o decodificador erra.
+
+## Explore: ache a serial
+
+<CacaUart client:visible />
+
+<Steps>
+  <Step title="Mapeie os quatro pads">
+    Use as duas continuidades e a tensão no boot em cada pad. Preencha a sua conclusão. O widget diz quando o mapa estiver certo.
+  </Step>
+  <Step title="Meça o bit">
+    Escolha o analisador lógico e toque no pad que se mexe. Qual é o menor pulso? Que velocidade isso dá?
+  </Step>
+  <Step title="Erre de propósito">
+    Deixe o terminal em 9.600 e depois em 57.600. O que aparece? Quantos erros de quadro? Agora ponha na velocidade que você calculou.
+  </Step>
+</Steps>
+
+Com a velocidade errada, o receptor amostra os bits nos lugares errados: aparecem caracteres estranhos e o bit de parada vem errado (erro de quadro). Se o texto sair quase certo mas com algumas letras trocadas, a velocidade está perto, mas não exata.
+
+## Exemplo resolvido: a placa do módulo
+
+O analisador lógico no pad 3 mostra pulsos de várias larguras; o menor mede **8,68 µs**.
+
+$$
+\text{baud} = \frac{1}{8{,}68 \times 10^{-6}\ \text{s}} \approx 115.207\ \text{bit/s} \;\rightarrow\; 115.200\ \text{bit/s}
+$$
+
+Com o terminal em 115.200 bit/s, 8 bits, sem paridade e 1 bit de parada, o boot aparece:
+
+```
+CTRL-4 v1.3
+flash EF4016 ok
+>
+```
+
+Três descobertas numa tela: o nome interno do produto (`CTRL-4`), a **versão do firmware** (1.3), e que o firmware lê o <Term id="jedec-id">JEDEC ID</Term> da flash externa, `EF4016`, que a aula 52.4 vai usar. O `>` no fim é um prompt: a placa espera comandos. A aula 52.6 descobre quais.
+
+## Ligar o adaptador sem queimar nada
+
+Um adaptador USB-serial liga a placa ao computador. As regras:
+
+- **Use um adaptador de 3,3 V.** Muitos adaptadores baratos têm um jumper entre 5 V e 3,3 V. Com 5 V no RX de um microcontrolador de 3,3 V, o pino pode queimar. Confira com o multímetro o nível do TX do adaptador antes de ligar.
+- **Nunca ligue numa porta RS-232 de verdade** (o conector DB-9 de equipamentos industriais): ela usa ±12 V e queima o adaptador e a placa. Para RS-232, use um adaptador próprio.
+- **Ligue só três fios:** GND com GND, RX do adaptador no TX da placa, TX do adaptador no RX da placa. **Não ligue o VCC**: a placa tem a própria fonte, e duas fontes ligadas juntas podem brigar.
+- **Comece só ouvindo.** Ligue apenas GND e RX do adaptador, veja o boot, e só depois ligue o TX para falar com a placa.
+
+## E a porta SWD?
+
+Os cinco pads do J4 seguem até PA13 e PA14, os pinos SWD do STM32F401. Para confirmar, use uma sonda de depuração (ST-Link, J-Link, ou uma placa barata com o firmware de sonda CMSIS-DAP) ligada a SWDIO, SWCLK, GND e à referência de 3,3 V, e o OpenOCD, gratuito:
+
+```bash
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg
+```
+
+Se a porta estiver ativa, o OpenOCD mostra o identificador do núcleo e do chip, algo como `Cortex-M4 r0p1 processor detected`. Esse é o caminho para ler a flash interna na próxima aula, se ela estiver liberada. Se a mensagem disser que não há resposta, confira as ligações e a alimentação antes de tirar conclusões: um fio trocado é muito mais comum que uma porta desligada.
+
+### Quando nada aparece
+
+- **Nenhuma atividade em nenhum pad:** o firmware pode não escrever nada no boot, ou a serial de fábrica pode estar desligada no firmware de produção. Tente mandar um Enter.
+- **Nível parado em 0 V:** pode ser uma saída com lógica invertida, ou um pino que não é serial. Volte ao mapa da placa.
+- **Texto quase certo:** velocidade não padrão. Calcule com mais cuidado, medindo um trecho de vários bits e dividindo.
+- **SWD sem resposta:** a porta pode ter sido desativada pelo firmware ou travada na fábrica. Isso faz parte da proteção do produto (M51) e, num produto comercial, é onde você para.
+
+<RealCase title="O medidor que contava a própria história">
+  Uma empresa de energia solar tinha centenas de medidores de um fornecedor que parou de dar suporte.
+  Alguns travavam sem explicação. Um técnico da própria empresa, com autorização do gerente, achou
+  três furos perto do microcontrolador, mediu o bit em 17,4 µs e abriu um terminal a 57.600 bit/s. No
+  boot de uma unidade com defeito, o log dizia "erro de escrita na flash, bloco 212" antes de
+  reiniciar. A memória estava no fim da vida útil. Trocar a flash por uma nova do mesmo modelo
+  resolveu, e a empresa passou a acompanhar o log das outras unidades para trocar antes de travar.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Adaptador em 5 V numa placa de 3,3 V.** Confira o nível antes de ligar.
+- **Ligar o VCC do adaptador.** Duas fontes em paralelo podem danificar uma delas. Só GND, TX e RX.
+- **TX no TX.** O TX da placa vai no RX do adaptador.
+- **Esquecer o terra comum.** Sem ele, o analisador e o adaptador veem só ruído.
+- **Medir continuidade com a placa ligada** para achar o terra. Sempre desligada.
+- **Concluir que a porta está travada** antes de conferir fios, alimentação e velocidade.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'O menor pulso de uma captura mede 104 µs. Qual o baud rate padrão mais próximo, em bit/s?', answer: 9600, tolerance: 0.01, unit: 'bit/s', explanation: '1 / 104 µs ≈ 9.615 bit/s, que arredonda para 9.600.' },
+    { type: 'numerica', prompt: 'A 115.200 bit/s, em 8N1 (10 bits por byte), quanto tempo leva para mandar um byte, em microssegundos?', answer: 86.8, tolerance: 0.01, unit: 'µs', explanation: '10 / 115.200 = 86,8 µs.' },
+    { type: 'multipla', prompt: 'Com a placa ligada, um pad mostra 3,1 V com o último dígito dançando durante o boot, e depois fica em 3,3 V. O que ele é?', options: [
+      { text: 'O TX da placa, transmitindo o log do boot', correct: true, feedback: 'Os bits zero puxam a média para baixo enquanto a placa escreve.' },
+      { text: 'O RX da placa', feedback: 'O RX é entrada com pull-up: fica parado em 3,3 V.' },
+      { text: 'O VCC com mau contato', feedback: 'O VCC bipa com a saída do regulador e fica estável.' },
+    ] },
+    { type: 'multipla', prompt: 'Como se liga um adaptador USB-serial de 3,3 V à serial de uma placa?', options: [
+      { text: 'GND no GND, RX do adaptador no TX da placa, TX do adaptador no RX da placa, sem ligar o VCC', correct: true, feedback: 'A placa tem fonte própria; o cruzamento de TX e RX é obrigatório.' },
+      { text: 'TX no TX, RX no RX e VCC no VCC', feedback: 'Assim os dois transmitem no mesmo fio, e duas fontes ficam em paralelo.' },
+      { text: 'Só TX e RX, sem terra', feedback: 'Sem terra comum não há referência para os níveis lógicos.' },
+    ] },
+    { type: 'multipla', prompt: 'Quais são os dois sinais da porta SWD de um Cortex-M?', options: [
+      { text: 'SWDIO e SWCLK', correct: true, feedback: 'Dados bidirecionais e clock, mais terra e a referência de tensão.' },
+      { text: 'TX e RX', feedback: 'Esses são da UART.' },
+      { text: 'TCK, TMS, TDI e TDO', feedback: 'Esses são os quatro sinais do JTAG.' },
+    ] },
+    { type: 'vf', prompt: 'Com o terminal na velocidade errada, aparecem caracteres estranhos e erros de quadro, mas o hardware não corre risco.', answer: true, explanation: 'A velocidade só muda onde o receptor amostra os bits. O risco de queimar vem do nível de tensão, não da velocidade.' },
+    { type: 'multipla', prompt: 'A sonda de depuração não recebe resposta da porta SWD de um produto comercial que você comprou, e as ligações estão certas. O que fazer?', options: [
+      { text: 'Registrar que a porta está desativada ou protegida e seguir pelo que dá para ver por fora', correct: true, feedback: 'É a proteção do fabricante; o curso para aqui.' },
+      { text: 'Procurar um jeito de reativar a porta', feedback: 'Contornar a proteção de um produto comercial está fora do curso.' },
+      { text: 'Aumentar a tensão da sonda para forçar a resposta', feedback: 'Isso só danifica o chip.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Portas de fábrica ficam em furos sem conector, pads de teste e conectores de 1,27 mm perto do microcontrolador.
+- Na serial: terra bipa com o terra, VCC bipa com o regulador, TX dança no boot e RX fica parado em 3,3 V.
+- O menor pulso no analisador lógico é um bit; o baud rate é o inverso dele, arredondado para o padrão.
+- Adaptador de 3,3 V, três fios (GND, TX cruzado com RX), sem o VCC, e comece só ouvindo.
+- A SWD do STM32 fica em PA13 e PA14; uma sonda com o OpenOCD confirma se ela responde. Porta travada num produto comercial é ponto final.
+
+O log do boot já contou que há uma flash externa de 4 MB. Vamos lê-la: <LinkAula id="m52-engenharia-reversa/04-ler-a-flash" />.

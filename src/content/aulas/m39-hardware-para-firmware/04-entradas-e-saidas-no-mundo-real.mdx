@@ -1,0 +1,180 @@
+---
+titulo: Entradas e saídas no mundo real
+modulo: m39-hardware-para-firmware
+ordem: 4
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Calcular a corrente de um pino e compará-la com os limites da folha de dados
+  - Escolher entre acionar direto, com transistor, com MOSFET, com relé ou com optoacoplador
+  - Ligar um sinal de 5 V num microcontrolador de 3,3 V sem danificar o pino
+  - Explicar o que protegem o resistor série, o diodo de roda livre e os supressores de ESD
+prerequisitos:
+  - m39-hardware-para-firmware/01-ler-o-esquema
+  - m09-semicondutores/06-transistor-como-chave
+tags: [GPIO, corrente do pino, MOSFET, transistor, relé, diodo de roda livre, optoacoplador, tradutor de nível, 5 V, ESD, open-drain]
+seguranca: baixa-tensao
+---
+
+import PinoNoLimite from '../../../lessons/m39/PinoNoLimite.tsx';
+
+O protótipo funcionou a semana inteira na bancada: um relé de 5 V ligado direto num pino do microcontrolador, estalando a cada comando. Na segunda-feira, o pino parou de responder. Na terça, outro pino da mesma porta começou a ler valores errados. Nenhum dos dois problemas está no código, e os dois vêm da mesma ideia errada: tratar o pino como se fosse uma fonte de energia. Ele é uma fonte de **informação**, com força para pouco mais do que um LED.
+
+## O pino por dentro
+
+Um pino configurado como saída push-pull é um par de transistores: um liga o pino ao VDD, o outro ao terra. Cada um tem uma resistência quando conduz. Para a maioria dos microcontroladores de 3,3 V, essa resistência fica em torno de **50 Ω**, típica. Isso basta para entender quase tudo:
+
+- Sem carga, o pino em 1 fica em 3,3 V.
+- Com 8 mA saindo, caem cerca de 0,4 V dentro do chip: o pino fica em uns 2,9 V. É a condição em que muitas folhas de dados garantem o nível lógico alto ($V_{OH}$).
+- Com 20 mA, a queda passa de 1 V, e o "1" já pode não ser entendido como 1 por outro chip.
+
+E há limites que não se negociam. Os números abaixo são típicos de STM32 comuns; os do seu chip estão na tabela *absolute maximum ratings* da folha de dados:
+
+| Limite | Valor típico | O que acontece se passar |
+| --- | --- | --- |
+| Corrente em que o nível é garantido | 8 mA | O nível lógico deixa de ser garantido |
+| Máximo absoluto por pino | 25 mA | Degradação e queima, às vezes com o tempo |
+| Máximo somado da porta ou do chip | 80 a 120 mA | O chip esquenta e pode sofrer latch-up |
+| Corrente injetada num diodo de proteção | 5 mA | O chip pode ser alimentado pela entrada, travar ou queimar |
+
+"Máximo absoluto" não é um lugar para trabalhar: é onde o fabricante deixa de garantir que o chip sobrevive.
+
+## LED: cabe no pino, com resistor
+
+Um LED é a única carga comum que um pino aciona direto. A corrente vem da lei de Ohm, descontando a tensão do LED e a resistência interna do pino:
+
+$$
+I = \frac{V_{DD} - V_F}{R + R_{\text{pino}}}
+$$
+
+em que $V_F$ é a tensão direta do LED (uns 2 V para o vermelho, uns 3 V para o azul e o branco), $R$ é o resistor e $R_{\text{pino}}$ é a resistência interna, uns 50 Ω. Com 330 Ω e um LED vermelho: $(3{,}3 - 2{,}0)/(330 + 50) = 3{,}4\,\text{mA}$. Um LED moderno acende bem com 2 a 5 mA. Sem resistor, só os 50 Ω do pino limitam: $1{,}3/50 = 26\,\text{mA}$, acima do máximo absoluto.
+
+Um LED azul ou branco, com $V_F$ perto de 3 V, mal acende com 3,3 V. Se precisar de brilho, aciona-se por transistor a partir de 5 V.
+
+## Cargas maiores: transistor, MOSFET e relé
+
+Para qualquer coisa que peça mais de uns 10 mA, ou outra tensão, o pino só **comanda**, e a energia vem de outro lugar através de uma chave:
+
+- **Transistor NPN** (como o BC337): o pino injeta uma corrente pequena na base, por um resistor, e o transistor conduz uma corrente até umas 100 vezes maior entre coletor e emissor. Bom para relés e cargas de até algumas centenas de miliampères.
+- **<Term id="mosfet">MOSFET</Term> de canal N**: comandado por tensão, não por corrente. Parado, o gate não puxa nada do pino. Aguenta ampères com quase nenhuma perda, **desde que** conduza bem com 3,3 V no gate. Procure na folha de dados a resistência de condução ($R_{DS(on)}$) medida com $V_{GS}$ de 2,5 V ou 2,7 V: é um MOSFET "de nível lógico". Um MOSFET especificado só com 10 V no gate conduz pela metade com 3,3 V e esquenta.
+- **Relé**: um eletroímã que fecha um contato isolado. A bobina de um relé de 5 V puxa uns 70 mA: sempre por transistor ou MOSFET, nunca direto no pino. E sempre com um <Term id="diodo-de-roda-livre">diodo de roda livre</Term> em paralelo com a bobina: quando a corrente é cortada, a bobina gera um pico de dezenas de volts que mata o transistor.
+- **<Term id="optoacoplador">Optoacoplador</Term>**: um LED e um fototransistor no mesmo encapsulamento, sem ligação elétrica entre os lados. Serve para ler ou comandar circuitos com terra diferente, como uma entrada de 24 V de uma máquina, sem levar o ruído e os surtos desse circuito para o microcontrolador.
+
+<Callout type="perigo" title="Relé de 127 V ou 220 V só com módulo pronto">
+  Neste curso, cargas ligadas à rede elétrica são comandadas só por módulos de relé prontos, com a
+  parte de alta tensão isolada e protegida, como na aula 12.6. Nunca ligue 127 V ou 220 V numa
+  protoboard ou numa placa feita em casa.
+</Callout>
+
+## Entradas: quando o sinal vem de fora
+
+Dentro de cada pino há dois diodos de proteção: um para o VDD e outro para o terra. Se a tensão da entrada passa de VDD + 0,3 V, o diodo de cima conduz e despeja a corrente na alimentação do chip. É uma proteção para pulsos rápidos, não para ficar conduzindo.
+
+Um sensor de 5 V ligado direto num pino de 3,3 V faz exatamente isso, e pode até **alimentar o chip pela entrada**, com o regulador desligado: o microcontrolador "funciona" de um jeito estranho, com o 3,3 V subindo sozinho. As saídas, em ordem de preferência:
+
+1. **Pino tolerante a 5 V.** Muitos chips têm pinos marcados como FT (*five-volt tolerant*) na tabela de pinos: aceitam 5 V direto, como entrada. Confira antes de escolher o pino.
+2. **<Term id="tradutor-de-nivel">Tradutor de nível</Term>**: um chip (ou, no I2C, um MOSFET por linha) que converte entre 3,3 V e 5 V, às vezes nos dois sentidos.
+3. **Divisor resistivo**: 10 kΩ em série e 20 kΩ para o terra transformam 5 V em 3,33 V. Funciona para sinais num sentido só e não muito rápidos.
+4. **Resistor série**: 10 kΩ limitam a corrente no diodo a uns 0,14 mA. É um remendo aceitável para sinais lentos, não uma solução de projeto.
+
+## ESD e o resistor série
+
+Um dedo carregado de <Term id="descarga-eletrostatica">eletricidade estática</Term> chega a alguns milhares de volts. Os diodos internos aguentam descargas pequenas, mas um conector exposto ao usuário (botão, USB, cabo de sensor) precisa de mais:
+
+- **Supressor de ESD** (um diodo TVS) junto do conector, que desvia a descarga para o terra antes que ela chegue ao chip.
+- **Resistor série de 100 Ω a 1 kΩ** entre o conector e o pino. Limita a corrente nos diodos internos quando alguém liga a coisa errada, e ainda amortece oscilações em fios longos.
+
+Na placa, esses componentes aparecem como "aquele resistor de 470 Ω no meio do caminho do botão". Agora você sabe por que ele está lá e por que não deve ser tirado.
+
+## Explore: um pino no limite
+
+<PinoNoLimite client:visible />
+
+<Steps>
+  <Step title="O LED sem resistor">
+    Com o LED direto e sem resistor, o pino passa do máximo absoluto. Suba o resistor até a corrente ficar abaixo de 8 mA. Qual o menor valor da lista que serve?
+  </Step>
+  <Step title="O relé do começo da aula">
+    Escolha o relé direto no pino. Veja a corrente e a tensão na bobina: o relé nem fecha. Troque para o transistor NPN e marque o diodo.
+  </Step>
+  <Step title="Tire o diodo">
+    Com o transistor, desmarque o diodo. O relé ainda funciona, e é por isso que esse erro passa nos testes de bancada.
+  </Step>
+  <Step title="A fita de 12 V">
+    Tente a fita de LED com o NPN, com o MOSFET comum e com o de nível lógico. Compare a potência na chave.
+  </Step>
+  <Step title="A entrada de 5 V">
+    Na aba de entrada, compare a corrente no diodo de proteção nas quatro formas de ligar.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o transistor do relé
+
+Um relé de 5 V com bobina de 70 Ω, acionado por um NPN a partir de um pino de 3,3 V. Qual resistor de base?
+
+**1. A corrente da bobina:** com uns 0,2 V no transistor saturado, $I_C = (5 - 0{,}2)/70 = 68{,}6\,\text{mA}$.
+
+**2. A corrente de base mínima:** o ganho mínimo de um BC337 é da ordem de 100, mas para garantir a **saturação** (o transistor totalmente ligado, como uma chave) usa-se um ganho "forçado" de 10 a 30. Com 30: $I_B = 68{,}6/30 = 2{,}3\,\text{mA}$.
+
+**3. O resistor:** o pino dá uns 3,3 V menos a queda interna, e a base come uns 0,75 V: $R_B = (3{,}3 - 0{,}75)/2{,}3\,\text{mA} \approx 1{,}1\,\text{k}\Omega$. **1 kΩ** da série comercial dá 2,4 mA, folgado para o transistor e muito abaixo do limite do pino.
+
+**4. O diodo:** um 1N4148 em paralelo com a bobina, com o catodo no lado dos 5 V.
+
+**5. O pull-down da base:** um resistor de 10 kΩ da base ao terra mantém o relé desligado enquanto o pino ainda está flutuando no boot.
+
+No firmware, a função `rele_ligar()` só escreve 1 no pino. Toda a parte de potência está no hardware, e é por isso que ela precisa estar certa.
+
+<RealCase title="A porta inteira que morreu">
+  Um controlador de aquário acionava quatro LEDs de potência direto em quatro pinos da mesma porta,
+  cada um com 15 mA. Cada pino estava abaixo do máximo absoluto, então o projetista achou que
+  estava seguro. Mas a folha de dados tinha também um limite para a soma da porta, e os 60 mA
+  juntos, num chip que já esquentava perto da lâmpada, passavam dele. Depois de alguns meses, a
+  porta inteira parou de funcionar. A revisão seguinte pôs um MOSFET de nível lógico em cada canal
+  e deixou os pinos só comandando.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Acionar relé, motor, buzzer grande ou fita de LED direto no pino.**
+- **Relé sem diodo de roda livre.** Funciona na bancada e mata o transistor em semanas.
+- **MOSFET "comum" comandado por 3,3 V.** Confira o $R_{DS(on)}$ com $V_{GS}$ baixo.
+- **5 V num pino que não é tolerante a 5 V**, ou o chip ligado a um sensor energizado enquanto ele mesmo está desligado.
+- **Somar só os pinos, esquecendo o limite da porta e do chip.**
+- **Tirar o resistor série "que não faz nada"** da entrada de um conector.
+- **Segurança:** cargas de 12 V com MOSFET são o limite deste módulo. Rede elétrica só com módulo de relé pronto.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um LED vermelho (VF = 2,0 V) num pino de 3,3 V com resistor de 220 Ω. Considerando 50 Ω de resistência interna do pino, qual a corrente, em mA?', answer: 4.81, tolerance: 0.03, unit: 'mA', explanation: 'I = (3,3 − 2,0)/(220 + 50) = 1,3/270 ≈ 4,8 mA.' },
+    { type: 'multipla', prompt: 'Qual o jeito certo de acionar uma fita de LED de 12 V e 1 A por um pino de 3,3 V?', options: [
+      { text: 'MOSFET de canal N de nível lógico, com resistor de gate e pull-down', correct: true, feedback: 'Conduz por inteiro com 3,3 V no gate e quase não puxa corrente do pino.' },
+      { text: 'Direto no pino', feedback: 'O pino não tem 12 V nem 1 A. Ligar 12 V nele queima o chip.' },
+      { text: 'MOSFET especificado com 10 V no gate', feedback: 'Com 3,3 V ele conduz mal: a fita fica fraca e o MOSFET esquenta.' },
+      { text: 'Transistor NPN com 1 kΩ na base', feedback: 'Com uns 2,4 mA de base, ele passa uns 240 mA, longe de 1 A, e esquenta fora da saturação.' },
+    ] },
+    { type: 'vf', prompt: 'Sem o diodo de roda livre, o relé acionado por transistor não liga.', answer: false, explanation: 'Liga normalmente. O problema é o pico de tensão ao desligar, que vai estragando o transistor. Por isso o erro passa nos testes.' },
+    { type: 'multipla', prompt: 'Um sensor de 5 V vai ser lido num pino de 3,3 V que não é tolerante a 5 V. Qual opção é uma solução de projeto, e não um remendo?', options: [
+      { text: 'Um tradutor de nível', correct: true, feedback: 'Entrega 0 e 3,3 V exatos, sem corrente nos diodos de proteção.' },
+      { text: 'Ligar direto, porque o diodo de proteção segura', feedback: 'O diodo conduziria dezenas de mA: muito acima do limite de corrente injetada.' },
+      { text: 'Ligar o pull-down interno', feedback: 'O pull-down não limita a tensão que chega ao pino.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma bobina de relé de 12 V tem 400 Ω e é acionada por um NPN saturado (0,2 V). Qual a corrente de coletor, em mA?', answer: 29.5, tolerance: 0.02, unit: 'mA', explanation: 'I = (12 − 0,2)/400 = 29,5 mA.' },
+    { type: 'multipla', prompt: 'Para que serve o resistor de 470 Ω entre o conector de um botão e o pino do microcontrolador?', options: [
+      { text: 'Limitar a corrente nos diodos de proteção se algo errado for ligado ou houver uma descarga', correct: true, feedback: 'E ainda amortece oscilações num fio longo.' },
+      { text: 'Fazer o debounce', feedback: 'Sozinho, sem capacitor, ele não filtra os repiques do botão.' },
+      { text: 'Fazer o pull-up', feedback: 'O pull-up vai do pino ao VDD; este está em série com o sinal.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um pino tem uns 50 Ω por dentro; o nível é garantido até uns 8 mA e o máximo absoluto fica perto de 25 mA (típico).
+- Um LED cabe no pino com resistor; o resto vai por transistor, MOSFET de nível lógico ou relé com diodo.
+- Some as correntes: existe limite por porta e por chip.
+- 5 V só em pino FT, ou por tradutor de nível ou divisor.
+- Supressor de ESD e resistor série protegem os pinos que vão para conectores.
+
+Até aqui, você mediu com o multímetro. Para ver o que o firmware faz no tempo, a ferramenta é outra: <LinkAula id="m39-hardware-para-firmware/05-osciloscopio-para-firmware" />.

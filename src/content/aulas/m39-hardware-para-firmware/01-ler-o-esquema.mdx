@@ -1,0 +1,201 @@
+---
+titulo: Ler o esquema de uma placa com microcontrolador
+modulo: m39-hardware-para-firmware
+ordem: 1
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Reconhecer num esquema os blocos de alimentação, reset, clock, boot, depuração e periféricos
+  - Seguir um sinal pelo nome da rede, entre blocos e entre folhas
+  - Tirar do esquema a tabela de pinos que o firmware precisa, com nível ativo e pull-ups
+  - Transformar essa tabela num arquivo de configuração da placa (board.h)
+prerequisitos:
+  - m14-placas/01-simbolos-e-esquemas
+  - m38-firmware-cortex-m/05-gpio-por-registradores
+tags: [esquema, placa, pinos, nome de rede, board.h, pinagem, microcontrolador, firmware, BSP]
+seguranca: baixa-tensao
+---
+
+import EsquemaEPlaca from '../../../lessons/m39/EsquemaEPlaca.tsx';
+
+Primeiro dia no emprego novo. Alguém põe uma placa na sua mesa e manda um PDF de doze páginas: "o hardware chegou, precisamos do firmware até sexta". Ninguém vai explicar qual pino acende o LED, se o botão lê 0 ou 1 quando apertado, nem qual é o cristal. Está tudo no <Term id="esquema-eletrico">esquema</Term>, e ler esse documento do ponto de vista do firmware é a primeira habilidade que separa quem escreve código para placa de quem escreve código para o computador.
+
+A boa notícia: você não precisa entender cada resistor para começar. Precisa saber onde procurar e o que anotar.
+
+## Como um esquema está organizado
+
+Um esquema profissional não é um desenho solto. Ele segue convenções que se repetem em quase toda empresa:
+
+- **Folhas.** Placas médias têm várias páginas, uma por assunto: alimentação, microcontrolador, conectores, rádio. A primeira costuma ser um índice ou um diagrama de blocos.
+- **Blocos.** Dentro de cada folha, os componentes que trabalham juntos ficam agrupados e, às vezes, dentro de um retângulo com título.
+- **Nomes de rede.** Em vez de puxar um fio do microcontrolador até o LED do outro lado da folha, o projetista escreve o mesmo nome nas duas pontas, por exemplo `LED_STATUS`. **Dois pontos com o mesmo nome estão ligados**, mesmo sem linha entre eles. É assim que um sinal atravessa folhas.
+- **Símbolos de alimentação.** `+3V3`, `VBUS`, `GND`: um triângulo ou uma barra com nome. Todos os `+3V3` do documento são a mesma rede.
+- **Designadores.** Cada peça tem uma letra e um número: R para resistor, C para capacitor, U para circuito integrado, J para conector, Y para cristal, D para diodo e LED, SW para botão. O mesmo designador aparece na serigrafia da placa.
+- **Notas.** "NM", "DNP" ou "não montar" marcam peças que existem no desenho mas não na placa. Valores entre parênteses, opções de montagem e avisos ficam em notas de texto. Leia todas.
+
+<Callout type="dica" title="O nome da rede é o que o firmware usa">
+  Quando a rede do LED se chama `LED_STATUS` e vai ao pino PA5, escreva no código
+  `LED_STATUS_PIN`, não `PA5`. Se a próxima versão da placa mudar o pino, só uma linha muda, e o
+  código continua dizendo o que faz.
+</Callout>
+
+## Os seis blocos de toda placa com microcontrolador
+
+Quase toda placa com microcontrolador tem os mesmos seis blocos em volta do chip. Reconhecê-los é metade da leitura:
+
+| Bloco | O que tem | O que o firmware precisa tirar dali |
+| --- | --- | --- |
+| **Alimentação** | Conector, proteção, regulador, capacitores de desacoplamento | A tensão do chip (o nível alto dos pinos), a referência do ADC, quanto de corrente sobra |
+| **Reset** | Pino NRST (ou EN), resistor, capacitor, botão | Que sinais reiniciam o chip; a causa do último reset |
+| **Clock** | Cristal e dois capacitores, às vezes um segundo cristal de 32,768 kHz | A frequência exata, que entra na configuração do clock |
+| **Boot** | Pinos lidos no reset (BOOT0 no STM32, GPIO0 no ESP32) | Se a placa vai rodar o seu programa ou o gravador de fábrica |
+| **Depuração** | Conector SWD ou JTAG, serial de log | Quais pinos estão reservados; por onde sai o log |
+| **Periféricos** | Sensores, LEDs, botões, memórias, rádios, drivers | Pino, periférico interno, nível ativo, pull-ups, endereço, velocidade |
+
+Os cinco primeiros são "a infraestrutura": sem eles o chip nem roda. As aulas seguintes deste módulo tratam de cada um. O sexto é onde está a aplicação.
+
+## Explore: o esquema e a placa
+
+A placa abaixo acompanha o módulo inteiro e volta na oficina da aula 39.9. É uma placa de sensor com um Cortex-M4 genérico de 48 pinos, parecido com os STM32 mais comuns, um sensor de temperatura e umidade e um LED.
+
+<EsquemaEPlaca client:visible />
+
+<Steps>
+  <Step title="Passeie pelos blocos">
+    Toque em cada bloco do esquema e veja onde ele fica na placa. Repare que o cristal Y1 fica colado no chip, e os capacitores de desacoplamento também. Distância curta ali é requisito, não capricho.
+  </Step>
+  <Step title="Responda às seis perguntas">
+    Cada pergunta é uma que você faria a um esquema novo. Toque no bloco que responde.
+  </Step>
+  <Step title="Ache o nível ativo">
+    No bloco de periféricos, o LED vai do pino ao terra e o botão vai do pino ao terra. Um acende com 1; o outro lê 0 quando apertado. Por quê?
+  </Step>
+</Steps>
+
+## Seguindo um sinal: o LED
+
+O LED é o primeiro periférico de qualquer bring-up, e ler o caminho dele ensina o método inteiro:
+
+1. **Ache o LED** pelo designador: D1, na folha de periféricos.
+2. **Siga as duas pontas.** O catodo vai ao `GND`. O anodo vai a R5 (330 Ω), e o outro lado de R5 tem o nome de rede `LED_STATUS`.
+3. **Procure o nome** `LED_STATUS` no resto do documento. Ele aparece de novo no pino PA5 do microcontrolador.
+4. **Tire a conclusão.** O pino fornece corrente para o LED: escrever **1** acende. Se o LED fosse do `+3V3` ao pino, o pino afundaria a corrente e escrever **0** acenderia. Essa é a diferença entre "ativo em nível alto" e "ativo em nível baixo", e ela muda uma linha do firmware.
+5. **Confira a corrente.** Com 3,3 V, um LED vermelho de uns 2 V e 330 Ω, passam cerca de 4 mA. Cabe no pino com folga (a aula 39.4 faz a conta completa).
+
+O botão SW2 segue o mesmo caminho ao contrário: liga o pino PC13 ao terra quando apertado, e R6 puxa o pino para 3,3 V quando solto. Apertado lê **0**, solto lê **1**. E como R6 já está na placa, o firmware **não** precisa ligar o pull-up interno.
+
+## A tabela de pinos
+
+Tudo que você tirou do esquema cabe numa tabela. Empresas chamam de *pinout*, mapa de pinos ou tabela de I/O, e ela costuma virar o primeiro arquivo do firmware:
+
+| Pino | Rede | Função | Configuração | Observação |
+| --- | --- | --- | --- | --- |
+| PA5 | LED_STATUS | Saída | Push-pull, sem pull | Ativo em nível alto |
+| PC13 | BTN_USER | Entrada | Sem pull (R6 na placa) | Ativo em nível baixo |
+| PB6 | I2C1_SCL | I2C1 | Open-drain, função alternativa | Pull-up R3 4,7 kΩ na placa |
+| PB7 | I2C1_SDA | I2C1 | Open-drain, função alternativa | Pull-up R4 4,7 kΩ; sensor em 0x44 |
+| PA9 | USART1_TX | USART1 | Função alternativa | Vai a J3, log a 115.200 bit/s |
+| PA10 | USART1_RX | USART1 | Função alternativa, pull-up | Vai a J3 |
+| PA13 | SWDIO | Depuração | Padrão do reset | **Não usar como GPIO** |
+| PA14 | SWCLK | Depuração | Padrão do reset | **Não usar como GPIO** |
+| PH0, PH1 | OSC_IN, OSC_OUT | Cristal | Função do oscilador | HSE de 8 MHz |
+
+A coluna de observações é a que evita bugs. Quem esquece que PA13 e PA14 são a porta de depuração e os configura como saída perde a sonda no segundo seguinte ao reset, e precisa de um truque (segurar o reset enquanto conecta) para recuperar a placa.
+
+## Exemplo resolvido: o board.h
+
+A tabela vira código. Um arquivo de configuração da placa (em muitas empresas, parte do *BSP*, o pacote de suporte à placa) junta tudo num lugar só:
+
+```c
+/* board.h: placa do sensor, revisão A (esquema SENS-01 rev A, 12/2026) */
+#ifndef BOARD_H
+#define BOARD_H
+
+#define BOARD_HSE_HZ          8000000u   /* Y1, 8 MHz */
+#define BOARD_VDDA_MV         3300u      /* fundo de escala do ADC */
+
+#define LED_STATUS_PORT       GPIOA
+#define LED_STATUS_PIN        5u
+#define LED_STATUS_ATIVO      1u         /* acende com 1 */
+
+#define BTN_USER_PORT         GPIOC
+#define BTN_USER_PIN          13u
+#define BTN_USER_ATIVO        0u         /* apertado lê 0; pull-up R6 na placa */
+
+#define SENSOR_I2C            I2C1       /* PB6 SCL, PB7 SDA, pull-ups na placa */
+#define SENSOR_ENDERECO       0x44u
+
+#define LOG_UART              USART1     /* PA9 TX, PA10 RX, conector J3 */
+#define LOG_BAUD              115200u
+
+#endif
+```
+
+Repare em três escolhas:
+
+- **O nível ativo é uma constante.** O código da aplicação escreve `led_ligar()`, e só o driver da placa sabe se isso é 1 ou 0. Se a revisão B inverter o LED, muda uma linha.
+- **A revisão do esquema está no cabeçalho.** Placa e firmware evoluem juntos; quem abrir o arquivo daqui a um ano sabe para qual desenho ele foi escrito.
+- **Os comentários citam os designadores** (Y1, R6, J3). Quem depura com a placa na mão acha a peça pela serigrafia.
+
+## Uma placa real, por cima
+
+Placas de desenvolvimento comuns seguem os mesmos blocos. Nesta, com um módulo de Wi-Fi, gire e ache o regulador (alimentação), os botões EN e BOOT (reset e boot), o conversor USB-serial (depuração) e o LED do usuário.
+
+<Model3D part="dev-board" props={{ variant: 'esp32', power: true, led: true }} annotations caption="Placa de desenvolvimento com módulo de Wi-Fi: regulador, botões de reset e de boot, conversor USB-serial e o LED do usuário." />
+
+<RealCase title="O LED que acendia ao contrário">
+  Numa empresa de automação, a revisão B de um controlador trocou o LED de status de "pino ao terra"
+  para "3,3 V ao pino", para liberar corrente do chip. O esquema novo foi aprovado, a placa foi
+  fabricada, e o firmware continuou o mesmo: o LED passou a ficar aceso quando estava tudo bem e
+  apagado no alarme. Em campo, técnicos entenderam o contrário do que o aparelho dizia. A correção
+  foi uma constante no board.h e uma regra nova: toda revisão de esquema passa por alguém do
+  firmware antes de ir para a fábrica.
+</RealCase>
+
+## Erros comuns
+
+- **Confiar no nome impresso na placa de desenvolvimento** em vez do esquema. "D5" na serigrafia pode ser GPIO14 no chip.
+- **Ignorar o nível ativo.** Metade dos LEDs e quase todos os botões do mundo são ativos em nível baixo.
+- **Ligar o pull-up interno sem necessidade.** Com o pull-up externo já na placa, o interno fica em paralelo; no I2C, isso muda o tempo de subida, e em placas a bateria, o consumo.
+- **Reaproveitar pinos reservados:** SWD, pinos de boot, pinos do cristal, pinos que só são entrada.
+- **Não ler as notas.** Um "R3: não montar" explica por que o sensor não responde.
+- **Confundir redes de nomes parecidos**, como `+3V3` e `+3V3A`. São redes diferentes, e a oficina da aula 39.9 mostra o que acontece quando o projetista erra isso.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Dois pontos de um esquema, em folhas diferentes, têm o rótulo SENSOR_INT. O que isso significa?', options: [
+      { text: 'Estão ligados eletricamente', correct: true, feedback: 'O mesmo nome de rede é a mesma ligação, com ou sem linha desenhada.' },
+      { text: 'São sinais parecidos, mas separados', feedback: 'Se fossem separados, teriam nomes diferentes. O nome é a ligação.' },
+      { text: 'Só estão ligados se houver uma linha entre eles', feedback: 'É justamente para não puxar linhas que se usam nomes de rede.' },
+    ] },
+    { type: 'multipla', prompt: 'Um LED vai do +3V3, por um resistor, até o pino PB2. Como o firmware acende esse LED?', options: [
+      { text: 'Escrevendo 0 no pino', correct: true, feedback: 'O pino em 0 fecha o caminho do 3,3 V ao terra: ativo em nível baixo.' },
+      { text: 'Escrevendo 1 no pino', feedback: 'Com 1, os dois lados do LED ficam em 3,3 V e não passa corrente.' },
+      { text: 'Configurando o pino como entrada', feedback: 'Como entrada, o pino não afunda corrente: o LED fica apagado (ou aceso fraquinho, pelo pull-up).' },
+    ] },
+    { type: 'vf', prompt: 'Se a placa já tem um resistor de pull-up de 10 kΩ no pino do botão, o firmware deve ligar também o pull-up interno para garantir.', answer: false, explanation: 'Não é preciso, e os dois em paralelo só aumentam a corrente quando o botão está apertado. Configure a entrada sem pull.' },
+    { type: 'multipla', prompt: 'Qual destes pinos você não deve reconfigurar como GPIO comum num STM32 com depuração por SWD?', options: [
+      { text: 'PA13 e PA14', correct: true, feedback: 'São SWDIO e SWCLK: reconfigurá-los desliga a porta de depuração.' },
+      { text: 'PA5', feedback: 'PA5 é um pino comum; na nossa placa, o LED.' },
+      { text: 'PB6 e PB7', feedback: 'São a I2C1 na nossa placa, mas não têm função reservada.' },
+    ] },
+    { type: 'numerica', prompt: 'O cristal do esquema está marcado como Y1 8MHz. Qual valor, em Hz, vai na constante BOARD_HSE_HZ?', answer: 8000000, tolerance: 0, explanation: '8 MHz = 8.000.000 Hz. Um valor errado aqui desconfigura todos os tempos e a serial.' },
+    { type: 'multipla', prompt: 'Ao lado do resistor R3 o esquema diz "NM". O que você espera encontrar na placa?', options: [
+      { text: 'O lugar do R3 vazio', correct: true, feedback: 'NM (não montar) ou DNP: a peça está no desenho, mas não vai para a placa.' },
+      { text: 'Um resistor de valor nominal', feedback: 'NM é "not mounted", não montado.' },
+      { text: 'Um resistor de zero ohm', feedback: 'Um resistor de zero ohm apareceria como 0R ou 0 Ω.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um esquema se lê por blocos: alimentação, reset, clock, boot, depuração e periféricos.
+- Mesmo nome de rede é a mesma ligação, em qualquer folha.
+- Para cada periférico, anote pino, função, nível ativo e quem faz o pull-up.
+- Essa tabela vira o board.h, com os designadores e a revisão do esquema nos comentários.
+- Pinos de depuração, de boot e do cristal são reservados.
+
+A primeira coisa que o esquema responde é de onde vem a energia, e ela tem mais detalhes do que parece: <LinkAula id="m39-hardware-para-firmware/02-alimentacao-do-microcontrolador" />.

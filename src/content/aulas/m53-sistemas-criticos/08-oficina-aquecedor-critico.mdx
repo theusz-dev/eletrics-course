@@ -1,0 +1,328 @@
+---
+titulo: 'Oficina: firmware de um aquecedor que não pode falhar'
+modulo: m53-sistemas-criticos
+ordem: 8
+nivel: I
+duracaoMin: 180
+objetivos:
+  - Partir de uma análise de riscos e chegar a requisitos de segurança testáveis e rastreados
+  - Projetar um firmware com estado seguro, dois sensores diversos, dois interruptores em série e watchdog de janela
+  - Escrever o código seguindo o MISRA C, conferido com cppcheck, e testar a lógica no computador com cobertura de decisões
+  - Injetar falhas na bancada e mostrar que cada uma termina em estado seguro
+  - Publicar o projeto com um README que funcione como um pequeno caso de segurança
+prerequisitos:
+  - m53-sistemas-criticos/06-estado-seguro
+  - m53-sistemas-criticos/07-fmea-e-arvore-de-falhas
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [oficina, portfólio, aquecedor, estado seguro, MISRA C, cppcheck, gcov, cobertura, injeção de falhas, watchdog de janela, requisitos, rastreabilidade]
+seguranca: baixa-tensao
+---
+
+import CampanhaDeFalhas from '../../../lessons/m53/CampanhaDeFalhas.tsx';
+
+Esta oficina junta o módulo num projeto só: o controle de um aquecedor, feito do jeito que uma equipe de segurança funcional faria, em escala de bancada. Você não vai ligar nada na tomada. O "aquecedor" é um resistor de potência de 12 V preso num bloco de alumínio, que esquenta de verdade e queima se você encostar. O que sai daqui é o projeto de portfólio que mais chama a atenção de equipes de automotivo, médico e industrial: um repositório com análise de riscos, requisitos, código MISRA, testes com cobertura e um relatório de falhas injetadas.
+
+<Callout type="perigo" title="O resistor esquenta de verdade">
+  Um resistor de 10 Ω em 12 V dissipa cerca de 14 W: o bloco de alumínio passa de 70 °C em poucos
+  minutos se o controle falhar, e é exatamente isso que você vai provocar. Monte sobre uma base que
+  não queime (uma placa cerâmica ou um azulejo), longe de papel e de cabos, use fonte com limite de
+  corrente e nunca deixe ligado sem ninguém olhando. Este projeto é só em baixa tensão: não adapte o
+  firmware para um aquecedor de rede elétrica. Um produto de verdade passa por certificação e por
+  normas que esta oficina não cobre.
+</Callout>
+
+## O enunciado
+
+Projete o firmware de um aquecedor de bancada que:
+
+- mantém o bloco em **45 °C ± 2 °C**;
+- nunca deixa o bloco passar de **60 °C** com **qualquer falha única** de sensor, de interruptor, do microcontrolador ou do firmware;
+- quando detecta uma falha, vai para o estado seguro (aquecimento cortado, LED vermelho aceso, motivo gravado) e só sai dele com um botão segurado por 3 s depois que a falha sumiu.
+
+Os números são menores que os do aquecedor de água das aulas anteriores, por segurança na bancada; a lógica é a mesma.
+
+## Critérios de "pronto"
+
+O projeto está pronto quando o repositório tem:
+
+1. **Análise de riscos e FMEA** curtas, num arquivo `docs/seguranca.md`.
+2. **Requisitos** com identificador, cada um testável, em `docs/requisitos.md`.
+3. **Código** que passa no `cppcheck --addon=misra` sem violação, exceto os desvios listados em `docs/desvios.md`.
+4. **Testes no computador** com 100 % de cobertura de decisões nos módulos de segurança, medida com gcov.
+5. **Matriz de rastreabilidade** gerada por script, do requisito ao teste.
+6. **Relatório de falhas injetadas** na bancada: cada falha, como foi provocada, o que aconteceu e em quanto tempo.
+7. **README** que um recrutador entende em dois minutos.
+
+## Da análise aos requisitos
+
+Comece pelo perigo, como na aula 53.5: **"o bloco passa de 60 °C"**. A FMEA da aula 53.7 já lista as causas principais. Cada uma vira um requisito:
+
+| Id | Requisito | Causa coberta |
+| --- | --- | --- |
+| REQ-01 | Manter o bloco em 45 °C ± 2 °C depois de 5 min do início. | (função normal) |
+| REQ-02 | Se qualquer sensor ler fora de 0 °C a 100 °C, entrar em estado seguro em até 200 ms. | Fio rompido, curto |
+| REQ-03 | Se os dois sensores discordarem em mais de 4 °C por 2 s, entrar em estado seguro. | Sensor descolado, deriva |
+| REQ-04 | Se qualquer sensor passar de 55 °C, entrar em estado seguro em até 200 ms. | Controle com defeito |
+| REQ-05 | Se houver corrente no aquecedor por mais de 500 ms com o MOSFET comandado desligado, abrir o relé e entrar em estado seguro. | MOSFET em curto |
+| REQ-06 | Alimentar o watchdog de janela entre 20 ms e 80 ms; fora da janela, o chip reinicia com os dois interruptores abertos. | Firmware travado ou perdido |
+| REQ-07 | Conferir o CRC da flash no início e a cada 60 s; se não bater, entrar em estado seguro. | Flash corrompida |
+| REQ-08 | Depois de um reset pelo watchdog, iniciar em estado seguro e gravar o motivo. | Reinícios em sequência |
+| REQ-09 | Sair do estado seguro só com o botão segurado por 3 s e sem falha presente. | Religamento com defeito |
+
+Um fusível térmico de 72 °C preso no bloco, em série com a alimentação do aquecedor, é a barreira de hardware independente. Ele não tem requisito de firmware; aparece na análise como a última fatia do queijo.
+
+## A arquitetura
+
+O hardware tem **diversidade** e **dois interruptores em série**:
+
+- **Sensor A:** um NTC de 10 kΩ num divisor de tensão, lido pelo ADC.
+- **Sensor B:** um sensor digital de temperatura (DS18B20 ou parecido), lido por 1-Wire. Tipo, interface e driver diferentes do A.
+- **Interruptor 1:** um MOSFET de canal N, comandado por PWM lento, que faz o controle.
+- **Interruptor 2:** um relé (ou um segundo MOSFET) em série, que só abre em estado seguro.
+- **Medição de corrente:** um resistor shunt de 0,1 Ω com um amplificador, ou um módulo de medição de corrente por I2C.
+- **Pull-down** no gate do MOSFET e na entrada do driver do relé, para que pino solto = desligado (aula 53.6).
+
+O firmware é uma máquina de estados (aulas 37.9 e 41.3):
+
+```text
+  reset ──▶ AUTOTESTE ──ok──▶ AQUECENDO ◀──▶ REGULANDO
+               │                  │               │
+             falha              falha           falha
+               ▼                  ▼               ▼
+           ┌──────────── ESTADO_SEGURO ◀──────────┐
+           │  interruptores abertos, LED vermelho  │
+           └── botão 3 s e sem falha ──▶ AUTOTESTE ┘
+```
+
+Organize o código em módulos que não dependem do hardware, para testar no computador (aula 41.5):
+
+```text
+src/controle.c     REQ-01: controle liga-desliga com histerese
+src/monitor.c      REQ-02, 03, 04: faixa, discrepância e limite
+src/rele.c         REQ-05: confere a corrente contra o comando
+src/estado.c       a máquina de estados e o estado seguro
+src/supervisao.c   REQ-06, 07, 08: watchdog, CRC e causa do reset
+placa/             drivers do ADC, 1-Wire, GPIO e watchdog da sua placa
+test/              testes de cada módulo, no computador
+```
+
+## O coração do código
+
+A função que decide entrar em estado seguro é pequena, e cada linha tem um requisito:
+
+```c
+/* estado.c */
+typedef enum
+{
+    MOTIVO_NENHUM = 0,
+    MOTIVO_FAIXA,
+    MOTIVO_DISCREPANCIA,
+    MOTIVO_LIMITE,
+    MOTIVO_RELE,
+    MOTIVO_CRC,
+    MOTIVO_WATCHDOG
+} motivo_t;
+
+typedef struct
+{
+    int16_t a_cc;            /* sensor A, centésimos de grau */
+    int16_t b_cc;            /* sensor B */
+    bool    corrente;        /* há corrente no aquecedor */
+    bool    mosfet_ligado;   /* comando atual do MOSFET */
+    bool    crc_ok;
+} entradas_t;
+
+static estado_t estado = ESTADO_AUTOTESTE;
+static motivo_t motivo = MOTIVO_NENHUM;
+
+void estado_passo(const entradas_t *e)
+{
+    motivo_t m = monitor_avaliar(e->a_cc, e->b_cc);       /* REQ-02, 03, 04 */
+
+    if ((m == MOTIVO_NENHUM) && rele_suspeito(e->corrente, e->mosfet_ligado))
+    {
+        m = MOTIVO_RELE;                                   /* REQ-05 */
+    }
+    if ((m == MOTIVO_NENHUM) && !e->crc_ok)
+    {
+        m = MOTIVO_CRC;                                    /* REQ-07 */
+    }
+
+    if (m != MOTIVO_NENHUM)
+    {
+        estado_seguro_entrar(m);
+    }
+    else if (estado != ESTADO_SEGURO)
+    {
+        controle_passo(e->a_cc);                           /* REQ-01 */
+    }
+    else
+    {
+        /* continua em estado seguro até o botão (REQ-09) */
+    }
+}
+
+void estado_seguro_entrar(motivo_t m)
+{
+    hw_mosfet_desligar();
+    hw_rele_abrir();
+    hw_led_vermelho(true);
+    if (estado != ESTADO_SEGURO)
+    {
+        log_gravar_falha((uint8_t)m);                      /* grava só a primeira causa */
+        motivo = m;
+    }
+    estado = ESTADO_SEGURO;
+}
+```
+
+Repare: os interruptores são abertos **toda vez** que a função roda, não só na primeira. Se um ruído ligar o MOSFET por engano, a próxima volta do laço desliga de novo.
+
+E o laço principal alimenta o watchdog de janela num lugar só, depois de tudo:
+
+```c
+int main(void)
+{
+    placa_iniciar();                          /* pinos já começam desligados */
+    if (placa_reset_foi_watchdog())
+    {
+        estado_seguro_entrar(MOTIVO_WATCHDOG); /* REQ-08 */
+    }
+    supervisao_iniciar();                      /* CRC inicial, REQ-07 */
+
+    for (;;)
+    {
+        entradas_t e;
+        placa_ler_entradas(&e);
+        estado_passo(&e);
+        supervisao_passo();                    /* CRC aos pedaços */
+        placa_esperar_proximo_ciclo();         /* laço de 50 ms */
+        placa_watchdog_alimentar();            /* REQ-06: só aqui */
+    }
+}
+```
+
+## Testar no computador
+
+Os módulos `controle`, `monitor`, `rele` e `estado` não sabem que existe uma placa: as funções `hw_*` são trocadas, nos testes, por versões que só anotam o que foi chamado. Cada teste tem o identificador do requisito no nome:
+
+```c
+static void test_REQ03_discrepancia_por_2s_entra_em_seguro(void)
+{
+    entradas_t e = { .a_cc = 4500, .b_cc = 4000, .corrente = false,
+                     .mosfet_ligado = false, .crc_ok = true };
+    estado_reiniciar_para_teste();
+    for (uint32_t i = 0u; i < 39u; i++)
+    {
+        estado_passo(&e);                     /* 1,95 s: ainda não */
+    }
+    assert(!falso_rele_aberto);
+    estado_passo(&e);                         /* 40ª volta: 2 s */
+    assert(falso_rele_aberto);
+    assert(estado_motivo() == MOTIVO_DISCREPANCIA);
+}
+```
+
+Compile com avisos, sanitizadores e cobertura, e rode a análise estática:
+
+```text
+gcc -std=c11 -Wall -Wextra -Werror -Wconversion -fsanitize=undefined,address \
+    --coverage -fcondition-coverage -Iinclude src/*.c test/*.c -o testes && ./testes
+gcov --conditions src/monitor.c src/estado.c src/rele.c
+cppcheck --addon=misra --enable=warning,style --error-exitcode=1 --inline-suppr src/
+```
+
+Para cada lacuna de cobertura, escreva o teste a partir do requisito (aula 53.4). Para cada violação do MISRA, corrija ou registre o desvio (aula 53.3).
+
+## Explore: escolha os mecanismos
+
+Antes de montar, confira o projeto contra as falhas. A campanha abaixo injeta oito falhas, quase as mesmas que você vai provocar na bancada. Ela usa os números do aquecedor de água das aulas anteriores (corte em 75 °C, limitador em 80 °C, perigo acima de 90 °C); na bancada, os seus são 55 °C, 72 °C e 60 °C.
+
+<CampanhaDeFalhas client:visible />
+
+<Steps>
+  <Step title="Comece sem nada">
+    Rode a campanha sem nenhum mecanismo. Todas superaquecem: esse é o firmware "que funcionou no
+    teste".
+  </Step>
+  <Step title="Só o limitador">
+    Ligue só o limitador térmico. Tudo fica "salvo pelo hardware". Por que isso não basta como
+    projeto?
+  </Step>
+  <Step title="O mínimo que resolve tudo">
+    Desligue o limitador e acrescente mecanismos até as oito terminarem em estado seguro. Há algum
+    que você consiga tirar sem perder nenhuma? Teste o watchdog simples contra o de janela.
+  </Step>
+  <Step title="Volte o limitador">
+    Com os oito resolvidos pelo firmware, ligue o limitador de novo. Ele não muda nenhum resultado:
+    então por que ele continua no projeto? Releia a aula 53.1.
+  </Step>
+</Steps>
+
+<Workshop id="aquecedor-critico" />
+
+## Exemplo resolvido: provocar o relé colado sem estragar nada
+
+A falha do REQ-05 é a mais difícil de injetar: você não quer soldar os contatos de um relé. Na bancada, o "MOSFET em curto" se simula com **um jumper entre dreno e fonte do MOSFET**, que faz a corrente passar com o comando desligado.
+
+1. **Prepare:** bloco frio, fonte de 12 V com limite de 2 A, multímetro medindo a tensão no resistor.
+2. **Estado inicial:** aquecedor regulando em 45 °C. Espere um momento em que o firmware comandou o MOSFET desligado (o LED de aquecimento apagado).
+3. **Injete:** encoste o jumper entre dreno e fonte. O resistor volta a receber 12 V.
+4. **Espere o diagnóstico:** o firmware mede corrente com o comando desligado. Em até 500 ms (REQ-05), ele abre o relé: a tensão no resistor cai a zero, o LED vermelho acende e o log mostra `FALHA 4 (RELE)`.
+5. **Meça o tempo:** com o osciloscópio no resistor e num pino de depuração que o firmware liga ao detectar (aula 39.5). Anote no relatório: por exemplo, "falha em t = 0, detecção em 310 ms, corte em 325 ms".
+6. **Confira o religamento:** com o jumper ainda lá, segure o botão 3 s. O firmware deve continuar em estado seguro (REQ-09), porque a falha continua presente. Tire o jumper e segure de novo: ele volta ao autoteste.
+
+Faça o mesmo para cada falha da campanha: desconecte o NTC (fio rompido), tire o sensor B do bloco (descolado), curto-circuite o NTC, trave o laço com um comando de depuração, grave um firmware com um byte trocado, e assim por diante. O relatório com essas oito linhas e os tempos medidos é a peça mais forte do seu portfólio.
+
+<RealCase title="O que uma equipe de segurança procura no seu repositório">
+  Numa entrevista para firmware de equipamento médico ou automotivo, um projeto como este muda a
+  conversa. Em vez de "você conhece a IEC 62304?", a pergunta vira "por que você usou dois sensores
+  diferentes?" ou "como você testou o watchdog de janela?". Tenha as respostas no README: a análise,
+  os requisitos com os testes que os verificam, o relatório de cobertura e a tabela de falhas
+  injetadas. E diga, sem exagerar, o que o projeto não é: um produto certificado. Essa honestidade
+  também é uma habilidade de quem trabalha com segurança.
+</RealCase>
+
+## Erros comuns
+
+- **Começar pelo código.** Sem requisitos, você não tem como saber quando terminou nem o que testar.
+- **Testar só o caminho feliz.** Metade dos testes deste projeto provoca falhas.
+- **Dois sensores iguais no mesmo barramento.** Um defeito no driver derruba os dois.
+- **Alimentar o watchdog numa interrupção.** O laço principal trava e ninguém percebe.
+- **Sair do estado seguro sozinho** quando a falha some: uma falha intermitente vira um aquecedor que liga e desliga.
+- **Esquecer o fusível térmico** porque "o firmware já cuida". É o mesmo erro do Therac-25.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o sensor B da oficina é de outro tipo e outra interface que o sensor A?', options: [
+      { text: 'Para que um defeito no driver, no ADC ou no lote não derrube os dois ao mesmo tempo', correct: true, feedback: 'É diversidade contra causas comuns.' },
+      { text: 'Porque o DS18B20 é mais preciso', feedback: 'A precisão ajuda, mas o motivo principal é a independência.' },
+      { text: 'Porque o microcontrolador só tem um ADC', feedback: 'Quase todos têm vários canais de ADC; a escolha é de projeto.' },
+    ] },
+    { type: 'multipla', prompt: 'O firmware detectou corrente no aquecedor com o MOSFET desligado. O que permite que ele corte a energia?', options: [
+      { text: 'O relé em série, um segundo interruptor independente do MOSFET', correct: true, feedback: 'Detectar sem poder cortar não protege. Por isso há dois interruptores.' },
+      { text: 'Desligar o MOSFET de novo', feedback: 'O MOSFET é justamente o que está em curto.' },
+      { text: 'Reiniciar o microcontrolador', feedback: 'O reinício não abre um MOSFET em curto.' },
+    ] },
+    { type: 'vf', prompt: 'Depois de um reset pelo watchdog, o firmware da oficina volta a aquecer normalmente.', answer: false, explanation: 'O REQ-08 pede que ele inicie em estado seguro e grave o motivo. Um firmware que trava e volta sozinho esconde o defeito.' },
+    { type: 'numerica', prompt: 'O laço roda a cada 50 ms. Quantas voltas de discrepância o firmware conta antes de entrar em estado seguro pelo REQ-03 (2 s)?', answer: 40, tolerance: 0, unit: 'voltas', explanation: '2 s ÷ 0,05 s = 40 voltas. O teste confere que com 39 ainda não entra.' },
+    { type: 'multipla', prompt: 'Por que estado_seguro_entrar() abre os interruptores toda vez que é chamada, e não só na primeira?', options: [
+      { text: 'Para que um ruído ou um erro que ligue a saída por engano seja desfeito na próxima volta', correct: true, feedback: 'Reafirmar o estado seguro a cada ciclo é barato e robusto.' },
+      { text: 'Porque o compilador otimiza a primeira chamada', feedback: 'Não há otimização que apague uma escrita em registrador volátil.' },
+      { text: 'Não há motivo, é só estilo', feedback: 'É uma decisão de robustez.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene as etapas do projeto, da primeira à última.', items: ['Análise de riscos e FMEA', 'Requisitos de segurança', 'Arquitetura e código', 'Testes no computador com cobertura', 'Falhas injetadas na bancada', 'README e relatório'] },
+  ]}
+/>
+
+## Resumo
+
+- O projeto começa pelo perigo, passa pela FMEA e chega a requisitos testáveis com identificador.
+- A arquitetura tem estado seguro por padrão do hardware, dois sensores diversos, dois interruptores em série, watchdog de janela e CRC da flash.
+- O código segue o MISRA, conferido com cppcheck; a lógica é testada no computador com sanitizadores e cobertura de decisões.
+- Cada falha da campanha é provocada na bancada, com o tempo de detecção medido.
+- O README funciona como um pequeno caso de segurança: análise, requisitos, evidências e limites.
+
+Com este projeto, você fecha o módulo de sistemas críticos e a trilha de sistemas embarcados. Se ainda não fez, a oficina do M45 mostra como juntar os projetos num portfólio e se preparar para as entrevistas: <LinkAula id="m45-carreira-em-embarcados/06-portfolio" />.
