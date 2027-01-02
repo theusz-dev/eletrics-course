@@ -1,0 +1,248 @@
+---
+titulo: Depuração com SWD e JTAG
+modulo: m45-carreira-em-embarcados
+ordem: 2
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Ligar uma sonda de depuração à placa pelos pinos SWD e conectar o GDB
+  - Usar breakpoints, watchpoints, passo a passo e a leitura de memória e registradores
+  - Diagnosticar um HardFault pelo quadro empilhado e pelos registradores CFSR, HFSR e BFAR
+  - Escolher entre depurador, printf e analisador lógico para cada tipo de problema
+prerequisitos:
+  - m45-carreira-em-embarcados/01-o-mercado-de-embarcados
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [depuração, debug, SWD, JTAG, GDB, OpenOCD, breakpoint, watchpoint, HardFault, CFSR, ST-LINK, J-Link]
+seguranca: baixa-tensao
+---
+
+import DepuradorSimulado from '../../../lessons/m45/DepuradorSimulado.tsx';
+
+A placa funciona por alguns segundos e reinicia. Você coloca `printf` no código, e o defeito muda de lugar. Coloca mais `printf`, e ele some, mas só enquanto os `printf` estão lá. Quem já passou por isso sabe quanto tempo se perde. Um depurador de verdade resolve em minutos: ele **para o processador** no ponto que você escolher, mostra todas as variáveis e registradores sem mudar nada no programa, e diz exatamente em que instrução a falha aconteceu. Esta aula mostra como usar essa ferramenta, que é obrigatória em qualquer vaga de firmware.
+
+## Como o depurador conversa com o chip
+
+Dentro de todo microcontrolador ARM Cortex-M há um bloco de depuração ligado ao núcleo. Ele consegue parar o processador, ler e escrever qualquer endereço de memória, ler os registradores e avisar quando o programa chega num endereço ou mexe numa variável. Tudo isso por dois fios.
+
+A ligação tem três peças:
+
+1. **A porta de depuração no chip.** O <Term id="swd">SWD</Term> (Serial Wire Debug) usa dois sinais: **SWDIO** (dados) e **SWCLK** (clock), mais GND e, normalmente, a referência de tensão e o reset. O <Term id="jtag">JTAG</Term>, mais antigo, usa quatro ou cinco fios. Os Cortex-M quase sempre aceitam os dois na mesma porta; SWD é o mais comum porque ocupa menos pinos.
+2. **A sonda.** Um adaptador USB que traduz os comandos do computador para os sinais da porta: ST-LINK (que vem embutido nas placas Nucleo e Discovery), J-Link, ou sondas de padrão aberto CMSIS-DAP (como o Raspberry Pi Debug Probe). O ESP32-S3 e o ESP32-C3 têm a sonda JTAG embutida no próprio USB.
+3. **O software.** Um servidor que fala com a sonda (OpenOCD, pyOCD ou o servidor da J-Link) e o **GDB** (`arm-none-eabi-gdb`), o depurador que você usa. As IDEs como STM32CubeIDE, VS Code com a extensão Cortex-Debug e PlatformIO fazem tudo isso por baixo, com botões.
+
+<Figure caption="A cadeia de depuração: a IDE ou o GDB no computador, o servidor de depuração, a sonda USB e os dois fios do SWD até o chip.">
+
+```text
+  GDB / IDE  ──TCP──▶  OpenOCD  ──USB──▶  Sonda  ──SWDIO, SWCLK, GND, VREF──▶  Cortex-M
+```
+
+</Figure>
+
+<Callout type="atencao" title="Ligue o GND e confira a tensão">
+  A sonda precisa do mesmo terra que a placa. O pino de referência (VREF ou VTref) diz à sonda com
+  que tensão trabalhar: 3,3 V na maioria das placas. Ligar uma sonda de 5 V num chip de 3,3 V pode
+  danificar os pinos.
+</Callout>
+
+Com a placa ligada, um terminal basta:
+
+```bash
+# terminal 1: o servidor conversa com a sonda
+openocd -f interface/stlink.cfg -f target/stm32f4x.cfg
+
+# terminal 2: o GDB conecta no servidor e carrega o programa
+arm-none-eabi-gdb build/firmware.elf
+(gdb) target extended-remote :3333
+(gdb) monitor reset halt
+(gdb) load
+(gdb) break main
+(gdb) continue
+```
+
+O arquivo `.elf` (aula 37.1) é essencial aqui: ele tem os **símbolos**, a ligação entre cada endereço e a linha do código-fonte. Compile com `-g` para os símbolos existirem. Dá para depurar com otimização ligada, mas as variáveis "somem" e o passo a passo pula linhas; para caçar um defeito difícil, `-Og` é um bom meio-termo.
+
+## As ferramentas do depurador
+
+| Comando do GDB | O que faz | Quando usar |
+| --- | --- | --- |
+| `break arquivo.c:42` ou `break funcao` | Para quando o programa chega ali | "Este código roda? Com que valores?" |
+| `next`, `step`, `finish` | Uma linha, entra na função, sai da função | Seguir a lógica devagar |
+| `print x`, `print *p`, `print canal` | Mostra uma variável ou struct | Conferir valores |
+| `x/16xb endereco` | Mostra bytes crus da memória | Ver o que está de fato na RAM |
+| `watch variavel` | Para quando a variável é escrita | "Quem está mudando isto?" |
+| `bt` (backtrace) | Mostra a pilha de chamadas | "Como cheguei aqui?" |
+| `info registers` | Registradores do processador | Falhas, assembly |
+| `monitor reset halt` | Reinicia e para no começo | Recomeçar do zero |
+
+O <Term id="breakpoint">breakpoint</Term> e o <Term id="watchpoint">watchpoint</Term> são feitos pelo hardware do chip, e por isso são poucos: um Cortex-M4 típico tem 6 comparadores de breakpoint e 4 de watchpoint. Um Cortex-M0 tem menos. O GDB avisa quando você pede mais do que o chip tem.
+
+O watchpoint é a ferramenta mais subestimada. Quando uma variável aparece com um valor impossível, não adianta procurar quem escreve nela pelo nome: quem corrompe quase nunca é o código que usa a variável, e sim um vizinho que escreveu além do limite. O watchpoint para o processador **no instante da escrita**, seja qual for a linha.
+
+## O HardFault
+
+Quando o Cortex-M tenta algo impossível (ler um endereço sem memória, executar uma instrução inválida, pular para um endereço sem o bit Thumb), ele dispara uma exceção. Se a falha específica não estiver habilitada, ela vira um <Term id="hardfault">HardFault</Term>. O tratador padrão é um laço infinito: a placa "trava", e o watchdog, se houver, reinicia.
+
+O que torna o HardFault investigável é que o processador, ao entrar em qualquer exceção, **empilha oito registradores** automaticamente (aula 38.6): R0, R1, R2, R3, R12, LR, PC e xPSR. O **PC empilhado** é o endereço da instrução que estava rodando. E três registradores do sistema guardam a causa:
+
+- **CFSR** (Configurable Fault Status Register, em `0xE000ED28`): um bit para cada tipo de falha. Os mais comuns: `PRECISERR` (erro de barramento numa instrução conhecida), `IMPRECISERR` (erro de barramento de uma escrita que já passou), `UNDEFINSTR`, `INVSTATE`, `STKERR` (a pilha estourou ao empilhar) e, se a trava estiver ligada, `DIVBYZERO`.
+- **HFSR** (`0xE000ED2C`): o bit `FORCED` diz que uma falha mais específica foi promovida a HardFault.
+- **BFAR** (`0xE000ED38`) e **MMFAR** (`0xE000ED34`): o endereço que causou o erro, quando o bit `BFARVALID` ou `MMARVALID` do CFSR está ligado.
+
+Com esses quatro números você sabe **onde** (PC), **o quê** (CFSR) e **em que endereço** (BFAR). O passo seguinte é descobrir **quem** deixou aquele endereço ali, e para isso serve o watchpoint.
+
+## Explore: caçar um HardFault
+
+<DepuradorSimulado client:visible />
+
+O firmware da simulação renomeia um canal duas vezes e envia um byte depois de cada nome. Na segunda vez, a placa cai em HardFault. Faça a investigação como faria na bancada:
+
+<Steps>
+  <Step title="Reproduza">
+    Clique em `continue` sem nada marcado. O programa cai no `HardFault_Handler`. Rode `bt`: a
+    falha foi em `canal_enviar`, na linha 14, chamada pela linha 21 do `main`.
+  </Step>
+  <Step title="Leia os registradores de falha">
+    Clique em "registradores de falha". O CFSR diz `PRECISERR` e `BFARVALID`: um erro de barramento
+    preciso, e o BFAR tem o endereço. Em que região do mapa de memória fica esse endereço? Deveria
+    ser a RAM?
+  </Step>
+  <Step title="Olhe o ponteiro">
+    Rode `print canal` e `x/12xb &canal`. O ponteiro `saida` vale 0x414e5245. Leia esses bytes de
+    trás para frente (little endian, aula 37.7) como caracteres ASCII.
+  </Step>
+  <Step title="Ache quem escreveu">
+    `monitor reset halt`, marque `watch canal.saida` e `continue`. Onde o processador parou? Qual
+    linha do código chamou essa função?
+  </Step>
+  <Step title="Confirme com o breakpoint">
+    Reinicie, troque o watchpoint por `break canal_enviar` e avance: na primeira parada o ponteiro
+    ainda aponta para `buffer_tx`; na segunda, já está estragado. Escolha a causa.
+  </Step>
+</Steps>
+
+O padrão que você acabou de ver é o mais clássico dos HardFaults: **um ponteiro com texto dentro**. Sempre que um endereço de falha parecer ASCII (bytes entre 0x20 e 0x7e, como 0x41 "A" ou 0x45 "E"), procure uma string que estourou o vetor vizinho.
+
+## Exemplo resolvido: um tratador de HardFault que conta o que aconteceu
+
+Em campo não há depurador ligado. Um bom firmware de produto grava a causa da falha antes de reiniciar, para você ler depois. O tratador precisa de um pedaço em assembly para descobrir qual pilha estava em uso (MSP ou PSP, M46) e passar o endereço do quadro empilhado para uma função em C:
+
+```c
+typedef struct {
+    uint32_t r0, r1, r2, r3, r12, lr, pc, xpsr;
+} quadro_t;
+
+/* Sobrevive ao reset: uma seção da RAM que o startup não zera. */
+__attribute__((section(".noinit"))) volatile struct {
+    uint32_t marca, pc, lr, cfsr, hfsr, bfar;
+} ultima_falha;
+
+void hardfault_em_c(const quadro_t *q) {
+    ultima_falha.pc   = q->pc;
+    ultima_falha.lr   = q->lr;
+    ultima_falha.cfsr = SCB->CFSR;
+    ultima_falha.hfsr = SCB->HFSR;
+    ultima_falha.bfar = SCB->BFAR;
+    ultima_falha.marca = 0xDEADFA17u;
+    __BKPT(0);             /* com o depurador ligado, para aqui */
+    NVIC_SystemReset();    /* sem depurador, reinicia */
+}
+
+__attribute__((naked)) void HardFault_Handler(void) {
+    __asm volatile(
+        "tst lr, #4      \n"   /* bit 2 do EXC_RETURN: qual pilha? */
+        "ite eq          \n"
+        "mrseq r0, msp   \n"
+        "mrsne r0, psp   \n"
+        "b hardfault_em_c\n");
+}
+```
+
+No boot seguinte, se `ultima_falha.marca` for `0xDEADFA17`, o firmware publica os números (pela serial, pelo MQTT, no log) e limpa a marca. Com o PC em mãos, um comando encontra a linha:
+
+```bash
+arm-none-eabi-addr2line -e build/firmware.elf 0x0800024a
+# src/main.c:14
+```
+
+Três cuidados: a seção `.noinit` precisa existir no linker script (aula 38.3); o `.elf` de **cada versão publicada** precisa ser guardado, senão o endereço não quer dizer nada; e o tratador não pode usar a pilha que talvez esteja estourada, por isso ele é curto e não chama `printf`.
+
+<DeepDive title="Ligar as falhas específicas">
+
+Por padrão, num Cortex-M3/M4, as falhas de memória (MemManage), de barramento (BusFault) e de uso (UsageFault) ficam desligadas e todas viram HardFault. Ligar cada uma no registrador SHCSR dá tratadores separados e, mais importante, faz o CFSR ficar mais fácil de ler:
+
+```c
+SCB->SHCSR |= SCB_SHCSR_MEMFAULTENA_Msk
+            | SCB_SHCSR_BUSFAULTENA_Msk
+            | SCB_SHCSR_USGFAULTENA_Msk;
+SCB->CCR   |= SCB_CCR_DIV_0_TRP_Msk;   /* divisão por zero vira falha */
+```
+
+Outra opção útil durante o desenvolvimento é desligar o buffer de escrita com o bit `DISDEFWBUF` do registrador ACTLR: as falhas `IMPRECISERR` viram `PRECISERR`, e o PC empilhado passa a apontar para a instrução culpada. O programa fica um pouco mais lento, então use só para caçar o defeito.
+
+</DeepDive>
+
+## Depurador, printf ou analisador lógico?
+
+Cada ferramenta tem seu lugar:
+
+- **Depurador:** falhas, valores errados, "por que entrou neste `if`?". Não serve bem para problemas de tempo, porque parar o processador muda o tempo, e os periféricos (um PWM, uma comunicação) continuam andando enquanto o núcleo está parado.
+- **Log pela serial (ou `printf`):** para ver a sequência de eventos ao longo do tempo. Mude para um log com buffer e níveis (M41), e nunca chame `printf` dentro de uma interrupção.
+- **Pino de depuração e osciloscópio (aula 39.5):** para medir tempo: quanto dura uma interrupção, qual a latência.
+- **Analisador lógico:** para protocolos (UART, I2C, SPI, CAN). Ele mostra os bytes que passaram pelo fio, e responde à pergunta "o problema está no meu código ou no outro chip?" (M40).
+- **Rastreamento (trace):** alguns chips têm um pino SWO que manda mensagens e eventos sem parar o processador, e ferramentas como o SEGGER SystemView mostram a linha do tempo de um RTOS (M42).
+
+<RealCase title="A placa que só travava sem o depurador">
+  Uma equipe de um fabricante de equipamentos de medição tinha uma placa que travava em campo, mas
+  nunca com o depurador conectado. A causa: com a sonda ligada, o bloco de depuração mantinha o
+  clock do núcleo ativo no modo de baixo consumo, e um periférico que dependia desse clock
+  continuava funcionando. Sem a sonda, o chip entrava em sono de verdade e o periférico parava. O
+  tratador de HardFault que gravava a causa na RAM `.noinit` foi o que mostrou o PC da falha, no
+  primeiro aparelho que voltou do campo.
+</RealCase>
+
+## Erros comuns
+
+- **Depurar o `.elf` errado.** O GDB mostra linhas que não batem com o que está gravado. Grave e depure sempre o mesmo arquivo.
+- **Esquecer que o processador parado não para os periféricos.** Um timer de PWM ou o watchdog continuam correndo (alguns chips têm um bit para congelar periféricos quando o núcleo para; procure "DBGMCU" no manual).
+- **Aumentar a pilha "para ver se resolve".** Se resolver, você escondeu um estouro ou uma corrupção. Ache a causa.
+- **Travar a porta de depuração sem querer.** Remapear os pinos SWD como GPIO no começo do `main` faz a sonda perder a conexão. Para recuperar, conecte "sob reset" (o servidor segura o reset enquanto conecta).
+- **Deixar a porta aberta no produto.** Qualquer um com uma sonda lê o seu firmware. O M51 mostra como travar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Quais sinais o SWD usa além do GND?', options: [
+      { text: 'SWDIO e SWCLK (e, normalmente, a referência de tensão e o reset)', correct: true, feedback: 'São dois sinais de dados e clock.' },
+      { text: 'TDI, TDO, TCK e TMS', feedback: 'Esses são do JTAG.' },
+      { text: 'TX e RX', feedback: 'Esses são da UART.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma variável aparece com valor impossível e você não sabe quem escreve nela. Qual ferramenta usar?', options: [
+      { text: 'Um watchpoint na variável', correct: true, feedback: 'Ele para o processador no momento da escrita, em qualquer linha.' },
+      { text: 'Um breakpoint na função que lê a variável', feedback: 'Mostra o valor já estragado, não quem estragou.' },
+      { text: 'Mais printf', feedback: 'Pode mudar o layout da memória e o defeito mudar de lugar.' },
+    ] },
+    { type: 'multipla', prompt: 'O CFSR mostra PRECISERR e BFARVALID, e o BFAR vale 0x414E5245. O que isso sugere?', options: [
+      { text: 'Um acesso por um ponteiro que contém texto ASCII, provavelmente sobrescrito por uma string', correct: true, feedback: '0x41, 0x4E, 0x52, 0x45 são letras maiúsculas.' },
+      { text: 'Uma divisão por zero', feedback: 'Seria o bit DIVBYZERO, com a trava ligada.' },
+      { text: 'A pilha estourou', feedback: 'Seria STKERR, e o endereço estaria perto do fim da RAM.' },
+    ] },
+    { type: 'vf', prompt: 'Quando o processador para num breakpoint, os timers e o PWM também param automaticamente.', answer: false, explanation: 'Os periféricos continuam, a menos que você configure o congelamento no registrador de depuração do chip.' },
+    { type: 'ordenar', prompt: 'Ordene a investigação de um HardFault.', items: ['Ler o PC e o LR empilhados', 'Ler CFSR, HFSR e BFAR', 'Achar a linha com addr2line ou bt', 'Pôr um watchpoint no dado corrompido e rodar de novo'] },
+    { type: 'multipla', prompt: 'Para medir quanto tempo dura uma interrupção, a melhor ferramenta é:', options: [
+      { text: 'Um pino que sobe na entrada e desce na saída, medido no osciloscópio', correct: true, feedback: 'Não altera o tempo de forma importante e mede com precisão.' },
+      { text: 'Um breakpoint no começo e outro no fim', feedback: 'Parar o processador destrói a medida de tempo.' },
+      { text: 'printf com o valor do timer', feedback: 'O printf demora mais que a interrupção.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O SWD liga o computador ao bloco de depuração do Cortex-M com dois fios; a sonda e o OpenOCD fazem a ponte para o GDB.
+- Breakpoints param numa linha; watchpoints param quando um dado é escrito. São poucos, feitos pelo hardware.
+- No HardFault, o PC empilhado diz onde, o CFSR diz o quê e o BFAR diz qual endereço.
+- Ponteiro com bytes ASCII é sinal de string que estourou o vetor vizinho.
+- Em produto, grave a causa da falha numa RAM que sobrevive ao reset e guarde o `.elf` de cada versão.
+
+Achar um defeito na bancada é bom; impedir que ele chegue à bancada é melhor. É o assunto de <LinkAula id="m45-carreira-em-embarcados/03-testes-unitarios" />.

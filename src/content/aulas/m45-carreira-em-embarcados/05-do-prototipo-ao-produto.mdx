@@ -1,0 +1,195 @@
+---
+titulo: Do protótipo ao produto
+modulo: m45-carreira-em-embarcados
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Descrever as etapas entre o protótipo e o produto à venda (EVT, DVT, PVT) e o que o firmware entrega em cada uma
+  - Explicar o que são os ensaios de EMC e de segurança elétrica e por que um pré-teste economiza semanas
+  - Entender quando um produto precisa de homologação na Anatel e o papel do módulo de rádio já homologado
+  - Planejar a gravação, o número de série e o teste final na fábrica
+prerequisitos:
+  - m45-carreira-em-embarcados/04-git-revisao-e-ci
+tags: [produto, protótipo, EVT, DVT, PVT, EMC, EMI, compatibilidade eletromagnética, Anatel, homologação, Inmetro, fabricação, jiga, número de série, DFM]
+seguranca: baixa-tensao
+---
+
+import LinhaDoProduto from '../../../lessons/m45/LinhaDoProduto.tsx';
+
+O sensor Wi-Fi funciona na bancada há um mês. O sócio quer saber quando dá para vender. A resposta honesta, para quem nunca levou um produto à loja, assusta: o protótipo que funciona costuma estar a **meses** do produto, e a maior parte desse tempo não é escrita de código. São ensaios, certificações, a fábrica, a gravação de milhares de unidades. Quem entende esse caminho escreve um firmware diferente desde o começo, e é uma pessoa muito mais valiosa numa empresa.
+
+## As etapas
+
+A indústria de eletrônicos usa nomes em inglês para as fases depois da prova de conceito. Nem toda empresa segue à risca, mas a ideia é universal:
+
+| Fase | O que se prova | O que o firmware entrega |
+| --- | --- | --- |
+| **Prova de conceito** | A ideia funciona, em placas de desenvolvimento | Um protótipo rápido, sem compromisso |
+| **EVT** (*engineering validation test*) | A placa própria funciona | Bring-up, drivers, as funções principais |
+| **DVT** (*design validation test*) | O projeto aguenta o mundo real: temperatura, queda, ensaios de EMC e segurança | Versão quase final, modo de teste, registro de falhas |
+| **PVT** (*production validation test*) | A fábrica consegue produzir com qualidade e no ritmo | Gravação, número de série, teste final, firmware de produção |
+| **Produção em massa** | — | Atualizações e correções em campo |
+
+Em cada fase costuma haver pelo menos uma nova revisão da placa. Placa de primeira que vai para a produção é rara.
+
+## Compatibilidade eletromagnética
+
+Todo circuito com sinais que mudam rápido irradia ondas de rádio. Um microcontrolador com clock de dezenas de megahertz, um conversor buck chaveando, um cabo USB: todos funcionam como pequenas antenas. A <Term id="compatibilidade-eletromagnetica">compatibilidade eletromagnética</Term> (EMC) é a exigência de que o aparelho:
+
+- **Não emita demais**, conduzido pelo cabo de alimentação e irradiado pelo ar, para não atrapalhar rádios, TVs e outros aparelhos.
+- **Aguente as perturbações do mundo**: descarga eletrostática de um dedo (ESD), surtos na rede elétrica, campos de rádio de um celular ao lado.
+
+Os ensaios seguem normas internacionais da série CISPR (emissão) e IEC 61000-4 (imunidade; a parte 2, por exemplo, trata de descarga eletrostática), e são feitos em laboratórios com câmaras blindadas. Cada ensaio oficial custa caro e tem fila. Reprovar significa descobrir o problema, mudar a placa, fabricar de novo e voltar para a fila.
+
+**Onde o firmware entra.** Mais do que parece:
+
+- **Clock e bordas.** Reduzir a velocidade dos pinos (o registrador de velocidade do GPIO, aula 38.5) que não precisam ser rápidos diminui a emissão. Espalhar o espectro do clock (*spread spectrum*), quando o chip tem, também ajuda.
+- **Imunidade.** Depois de um ESD, o firmware precisa se recuperar sozinho: watchdog, reconfigurar periféricos, conferir estado. Um produto que trava com um choque no gabinete reprova, mesmo que nada queime.
+- **Modo de ensaio.** O laboratório precisa do aparelho no pior caso: rádio transmitindo o tempo todo, motor no máximo, display aceso. Esse modo é um comando escondido no firmware, e deve existir antes de você chegar no laboratório.
+
+O **pré-teste** é uma medição informal antes do ensaio oficial, numa câmara alugada por algumas horas ou com um analisador de espectro e sondas de campo próximo na própria empresa. Ele não dá certificado, mas mostra onde está o problema quando mudar a placa ainda é barato.
+
+## Segurança elétrica e Inmetro
+
+Aparelhos ligados à rede elétrica, ou com fontes e baterias, passam também por ensaios de **segurança elétrica**: distâncias de isolação, aquecimento, materiais que não propagam fogo, proteção contra choque. Para equipamentos de informática, áudio, vídeo e comunicação, a norma internacional de referência é a IEC 62368-1.
+
+No Brasil, algumas categorias de produto têm **certificação compulsória do Inmetro** (há listas para eletrodomésticos, carregadores, brinquedos e outras). Antes de projetar, confira se a categoria do seu produto está numa delas: isso muda o prazo e os ensaios.
+
+<Callout type="perigo" title="Produto ligado à rede">
+  O firmware não substitui a proteção de hardware. Fusível, isolação entre a rede e a parte de baixa
+  tensão e distâncias de segurança na placa são exigências de projeto, avaliadas em ensaio. Nunca
+  faça ensaios de bancada com a rede ligada à placa aberta sem transformador isolador e sem conhecer
+  as regras da <LinkAula id="m00-comece-aqui" />.
+</Callout>
+
+## Anatel: quando há rádio
+
+Todo produto que transmite ou recebe rádio precisa de **homologação** na <Term id="anatel">Anatel</Term> para ser vendido no Brasil. Isso vale para Wi-Fi, Bluetooth, LoRa, Zigbee, celular, controle remoto de portão. Aparelhos de baixa potência, como a maioria dos dispositivos IoT, entram na categoria de **radiação restrita**, que tem regras próprias mas também exige homologação.
+
+O caminho, em linhas gerais: ensaios num laboratório aceito pela Anatel, avaliação por um **Organismo de Certificação Designado (OCD)**, que emite o certificado de conformidade, e a homologação pela Anatel, com um número que vai na etiqueta do produto.
+
+**O módulo de rádio já homologado.** Muitos produtos usam um módulo pronto (um ESP32 com antena num módulo blindado, por exemplo) em vez de desenhar o rádio na placa. O módulo tem a própria homologação, e o caminho do produto final costuma ficar bem mais curto e barato. Mas "mais curto" não é "dispensado": as regras sobre o que é exigido do produto que incorpora um módulo mudam com o tempo e dependem do caso. **Quem responde com certeza é o OCD**, e a consulta vale a pena antes de escolher o módulo.
+
+<Callout type="atencao" title="O firmware também é homologado">
+  A homologação vale para o aparelho como foi ensaiado. Um firmware que muda a potência de
+  transmissão, os canais ou a região de rádio pode tirar o produto da conformidade. Deixe esses
+  parâmetros travados na versão de produção.
+</Callout>
+
+## Explore: o caminho até a loja
+
+<LinhaDoProduto client:visible />
+
+<Steps>
+  <Step title="O cenário sem preparo">
+    Com as opções iniciais (sem pré-teste, gravação manual, 10.000 unidades), anote o prazo se
+    passar e se reprovar no laboratório.
+  </Step>
+  <Step title="Ligue o pré-teste">
+    Quanto o prazo "se passar" aumenta? Quanto o prazo "se reprovar" diminui? Qual dos dois riscos
+    você prefere correr?
+  </Step>
+  <Step title="Troque o rádio">
+    Compare o módulo homologado com o rádio desenhado na placa. Em que tipo de produto valeria a pena
+    o rádio próprio? (Dica: pense em milhões de unidades, onde cada centavo do módulo conta.)
+  </Step>
+  <Step title="Mude a gravação">
+    Compare as horas de gravação com 1.000 e com 50.000 unidades, manual e com jiga.
+  </Step>
+</Steps>
+
+## Fabricação: o firmware da fábrica
+
+Na fábrica, cada placa precisa ser gravada, identificada e testada. O que parece um detalhe vira horas de linha de produção.
+
+**Gravação.** Numa **jiga** (uma base com pinos de mola, os *pogo pins*, que tocam pontos de teste na placa), a placa é encaixada, gravada pelo SWD ou pela serial, e testada em segundos. Isso só funciona se a placa tiver **pontos de teste** para SWD, alimentação e serial, e isso precisa estar no layout desde a EVT. Quem escreve o firmware deveria pedir esses pontos na revisão do esquema.
+
+**Identidade.** Cada unidade precisa de um **número de série** único, e às vezes de um endereço MAC, chaves de segurança e dados de calibração. Nada disso pode estar no binário (que é igual para todas): vai numa área separada da flash, gravada pela jiga, ou é derivado do identificador único que muitos microcontroladores têm de fábrica.
+
+**Teste final.** O firmware tem um **modo de teste**, ativado por um comando (o parser da oficina 37.11 é a base perfeita), que aciona cada saída, lê cada entrada e responde com os resultados. O script da jiga (M44) confere as respostas e aprova ou reprova a placa. Cada resultado vai para um registro, ligado ao número de série.
+
+**Rastreabilidade.** Se um lote tiver defeito, a empresa precisa saber quais números de série, com qual versão de firmware, testados em qual jiga e em que dia. É a mesma ideia da tag do Git, agora do lado da fábrica.
+
+## Exemplo resolvido: quanto custa gravar na mão
+
+Um produto de 10.000 unidades no primeiro lote. Gravando manualmente com a IDE, cada placa leva cerca de 3 minutos (conectar, gravar, conferir, anotar o número de série):
+
+$$
+10.000 \times 3\ \text{min} = 30.000\ \text{min} = 500\ \text{h}
+$$
+
+São 500 horas de uma pessoa, mais de 12 semanas de trabalho de 40 horas. E o erro humano: números de série repetidos, placas esquecidas sem gravar, a versão errada.
+
+Com uma jiga de gravação e teste automatizada, típica de 20 segundos por unidade:
+
+$$
+10.000 \times 20\ \text{s} = 200.000\ \text{s} \approx 55{,}6\ \text{h}
+$$
+
+A jiga custa o projeto de uma placa simples, alguns pinos de mola e um script em Python. Se paga no primeiro lote, e o ganho maior é a confiabilidade: cada placa com o teste registrado.
+
+## Custo
+
+Quem escreve firmware influencia o custo do produto mais do que imagina:
+
+- **O microcontrolador.** Um firmware mais enxuto cabe num chip com menos memória, que custa menos. Em 100.000 unidades por ano, alguns reais por unidade viram centenas de milhares.
+- **Componentes que o software substitui.** Debounce por software no lugar do capacitor; um filtro digital no lugar de um filtro analógico; um cristal dispensado se o oscilador interno, calibrado, for suficiente.
+- **A lista de materiais (BOM) não é o preço.** Some montagem, teste, embalagem, frete, impostos, garantia, margem do distribuidor e da loja. O preço final costuma ser várias vezes o custo dos componentes.
+
+<RealCase title="A fechadura que reprovou no ESD">
+  Uma empresa pequena de automação residencial levou a primeira fechadura eletrônica ao laboratório
+  sem pré-teste. A placa passou em emissão, mas travava a cada descarga eletrostática de ensaio no
+  teclado: o microcontrolador não reiniciava, o watchdog estava desligado "para facilitar a
+  depuração" e ficou assim na versão enviada. A correção de firmware foi de uma linha, mas o
+  laboratório só tinha horário cinco semanas depois. Desde então a equipe mantém uma lista de
+  conferência da versão de ensaio, com o watchdog no topo.
+</RealCase>
+
+## Erros comuns
+
+- **Deixar o modo de teste e os pontos de teste para depois.** Sem eles, a fábrica não consegue testar. Peça na revisão do esquema.
+- **Watchdog desligado na versão de ensaio ou de produção.** Ligue desde cedo e teste que ele funciona.
+- **Número de série no código-fonte.** O binário é o mesmo para todas as unidades.
+- **Supor que o módulo homologado dispensa tudo.** Confira com o OCD antes de escolher.
+- **Ir direto para o ensaio oficial.** Um pré-teste barato evita uma reprovação cara.
+- **Esquecer a atualização em campo.** Um produto sem jeito de atualizar vai precisar de recall na primeira falha séria (M43).
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe a fase ao que ela prova.', pairs: [
+      ['EVT', 'A placa própria funciona'],
+      ['DVT', 'O projeto aguenta ensaios e o mundo real'],
+      ['PVT', 'A fábrica produz com qualidade e no ritmo'],
+    ] },
+    { type: 'multipla', prompt: 'Por que fazer um pré-teste de EMC antes do ensaio oficial?', options: [
+      { text: 'Para achar o problema enquanto mudar a placa ainda é barato e evitar uma reprovação demorada', correct: true, feedback: 'O pré-teste não dá certificado, mas reduz muito o risco.' },
+      { text: 'Porque a Anatel exige', feedback: 'Não é exigência; é uma escolha de gestão de risco.' },
+      { text: 'Para dispensar o ensaio oficial', feedback: 'O ensaio oficial continua necessário.' },
+    ] },
+    { type: 'vf', prompt: 'Um sensor Wi-Fi de baixa potência vendido no Brasil precisa de homologação na Anatel.', answer: true, explanation: 'Produtos com rádio, inclusive os de radiação restrita, precisam de homologação.' },
+    { type: 'multipla', prompt: 'Onde fica o número de série de cada unidade?', options: [
+      { text: 'Numa área separada da flash, gravada pela jiga, ou derivado do identificador único do chip', correct: true, feedback: 'O binário do firmware é igual para todas as unidades.' },
+      { text: 'Numa constante no código, mudada a cada compilação', feedback: 'Seria um binário por unidade, impossível de rastrear.' },
+      { text: 'Na etiqueta apenas, sem estar no firmware', feedback: 'O firmware precisa saber quem é para os registros e a nuvem.' },
+    ] },
+    { type: 'numerica', prompt: 'Um lote de 5.000 unidades é gravado com uma jiga de 30 s por unidade. Quantas horas leva?', answer: 41.67, tolerance: 0.01, unit: 'h', explanation: '5.000 × 30 s = 150.000 s; 150.000 / 3.600 ≈ 41,7 h.' },
+    { type: 'multipla', prompt: 'Qual destas mudanças de firmware pode ajudar a passar no ensaio de emissão?', options: [
+      { text: 'Reduzir a velocidade dos pinos que não precisam de bordas rápidas', correct: true, feedback: 'Bordas mais lentas têm menos harmônicas de alta frequência.' },
+      { text: 'Aumentar o clock do processador', feedback: 'Tende a piorar a emissão.' },
+      { text: 'Desligar o watchdog', feedback: 'Não muda a emissão e piora a imunidade.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Do protótipo ao produto há fases (EVT, DVT, PVT), e o protótipo que funciona costuma estar a meses da loja.
+- Os ensaios de EMC medem emissão e imunidade; o firmware ajuda com bordas lentas, recuperação e modo de ensaio. Um pré-teste evita reprovações caras.
+- Produtos com rádio precisam de homologação na Anatel; um módulo homologado encurta o caminho, e o OCD confirma o que vale.
+- Na fábrica, jiga com pontos de teste, número de série fora do binário, modo de teste e registro de cada unidade.
+- O firmware influencia o custo: chip menor, componentes dispensados, menos horas de linha.
+
+Com tudo isso feito, é hora de mostrar ao mundo: <LinkAula id="m45-carreira-em-embarcados/06-portfolio" />.

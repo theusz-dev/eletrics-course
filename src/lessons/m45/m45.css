@@ -1,0 +1,214 @@
+/* Module 45: pieces that the shared widget and embedded styles do not cover. */
+
+.m45__checks {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.m45__check-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.m45__check-row code,
+.m45__checks code {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.m45__onde {
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+
+.m45__tag {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.m45__tag--essencial {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+.m45__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.m45__buttons .lw__btn[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.m45__buttons .lw__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.m45__self-end {
+  align-self: end;
+}
+
+.m45__link {
+  flex: none;
+  min-height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--bg);
+  color: var(--accent-strong);
+  font: inherit;
+  font-size: 0.8125rem;
+  cursor: pointer;
+}
+
+.m45__link[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.m45__gdb {
+  max-height: 20rem;
+  outline-offset: 2px;
+}
+
+/* --- Pull request diff --- */
+
+.m45__diff {
+  display: grid;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.m45__diff > * {
+  min-width: max-content;
+  margin: 0;
+  padding: 0.05rem 0.9rem;
+  white-space: pre;
+}
+
+.m45__diff-file {
+  padding-top: 0.5rem !important;
+  border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+
+.m45__diff-hunk {
+  color: var(--fg-muted);
+}
+
+.m45__diff-line {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  text-align: left;
+}
+
+button.m45__diff-line {
+  cursor: pointer;
+}
+
+button.m45__diff-line:hover {
+  box-shadow: inset 3px 0 0 var(--border-strong);
+}
+
+.m45__diff-line--mais {
+  background: var(--success-soft);
+}
+
+.m45__diff-line--menos {
+  background: var(--danger-soft);
+}
+
+.m45__diff-line--marcada {
+  box-shadow: inset 4px 0 0 var(--accent) !important;
+  font-weight: 700;
+}
+
+.m45__diff-line--bug {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+
+.m45__diff-line--falso {
+  text-decoration: line-through;
+}
+
+.m45__review {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m45__review li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  font-size: 0.875rem;
+}
+
+.m45__review--ok {
+  border-color: var(--success-border) !important;
+  background: var(--success-soft);
+}
+
+.m45__review--miss {
+  border-color: var(--danger-border) !important;
+  background: var(--danger-soft);
+}
+
+.m45__review--note {
+  background: var(--surface);
+}
+
+/* --- Product timeline --- */
+
+.m45__timeline {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.m45__timeline li {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.875rem;
+}
+
+.m45__timeline-bar {
+  display: block;
+  min-width: 0.5rem;
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.m45__timeline-text {
+  color: var(--fg-muted);
+}
+
+.m45__timeline-text strong {
+  color: var(--fg);
+}
+
+.m45__pergunta {
+  font-size: 1.05rem;
+  font-weight: 600;
+}

@@ -1,0 +1,201 @@
+---
+titulo: Portfólio
+modulo: m45-carreira-em-embarcados
+ordem: 6
+nivel: B
+duracaoMin: 40
+objetivos:
+  - Escolher quais projetos da trilha entram no portfólio e em que ordem
+  - Escrever um README de firmware que um recrutador entende em 30 segundos e um engenheiro respeita
+  - Documentar o hardware com esquema, fotos e medições
+  - Apresentar o portfólio no currículo, no LinkedIn e no perfil do GitHub
+prerequisitos:
+  - m45-carreira-em-embarcados/04-git-revisao-e-ci
+tags: [portfólio, GitHub, README, currículo, LinkedIn, recrutamento, projetos, documentação]
+seguranca: nenhum
+---
+
+import ChecklistPortfolio from '../../../lessons/m45/ChecklistPortfolio.tsx';
+
+Quem contrata para uma vaga júnior de firmware recebe dezenas de currículos com as mesmas palavras: C, microcontroladores, Arduino, "proativo". A maioria é descartada em segundos, porque não há como saber quem sabe de verdade. O link do GitHub muda isso. Um repositório com foto da placa funcionando, testes passando e um README que explica as decisões diz mais que qualquer lista de habilidades, e é o assunto das melhores entrevistas. Esta aula mostra como montar esse portfólio com os projetos que você fez na trilha.
+
+## Quem olha, e por quanto tempo
+
+O portfólio tem dois leitores, com pressas diferentes:
+
+1. **O recrutador ou a pessoa de RH** abre o link entre muitos outros. Lê o topo do README, vê se tem foto, se parece organizado. Decide em menos de um minuto se passa para a equipe técnica.
+2. **O engenheiro que vai entrevistar você** abre com mais calma, na véspera. Olha a estrutura de pastas, abre dois ou três arquivos, vê se compila sem avisos, lê o histórico de commits. Prepara as perguntas a partir do que viu.
+
+Um bom portfólio serve aos dois: o topo do README é para o primeiro, o resto é para o segundo.
+
+## Quais projetos
+
+**Poucos e completos valem mais que muitos e pela metade.** Três projetos terminados, documentados e testados superam quinze repositórios de "teste de LED". Se você fez a trilha, tem bons candidatos:
+
+| Projeto | O que ele prova | Aula |
+| --- | --- | --- |
+| Parser de comandos pela serial | C robusto, buffers, testes no computador | 37.11 |
+| Controle de ventoinha sem biblioteca | Registradores, ADC, PWM, interrupções | 38.10 |
+| Driver de um sensor a partir da folha de dados | Protocolos, analisador lógico, folha de dados | M40 |
+| Firmware com RTOS | Tarefas, filas, sincronização, depuração de concorrência | M42 |
+| **Estação de monitoramento conectada** | Tudo junto, com CI e atualização remota | 45.8 |
+
+O último é o **projeto principal**: é ele que vai no topo do perfil e no currículo. Os outros mostram que você tem base.
+
+Dois cuidados:
+
+- **Projetos de curso copiados não contam.** Se você seguiu um tutorial, mude alguma coisa importante (outro sensor, outra placa, uma função nova) e diga isso no README. O entrevistador vai perguntar o que você decidiu.
+- **Projetos da faculdade ou do trabalho anterior** entram se você puder publicar. Nunca publique código de empresa sem autorização.
+
+## O README que funciona
+
+O README é a página de entrada. A estrutura abaixo funciona para qualquer projeto de firmware:
+
+````markdown
+# Estação de monitoramento conectada
+
+Mede temperatura, umidade e luz num ESP32, publica por MQTT com TLS e atualiza
+o firmware pela rede, com volta automática se a versão nova falhar.
+
+![CI](https://github.com/voce/estacao/actions/workflows/ci.yml/badge.svg)
+
+![A estação na protoboard, com o display mostrando 24,8 °C](docs/foto.jpg)
+
+## O que ela faz
+- Lê três sensores a cada 10 s e publica a média a cada minuto
+- Guarda até 30 leituras enquanto o Wi-Fi está fora e envia quando volta
+- Recebe comandos por MQTT (intervalo, nome, atualização)
+
+## Hardware
+Esquema em [docs/esquema.pdf](docs/esquema.pdf). Lista de materiais:
+| Peça | Modelo | Interface |
+| ... |
+
+## Arquitetura
+![Tarefas e filas](docs/tarefas.png)
+Três tarefas do FreeRTOS conversando por filas...
+
+## Como compilar e rodar os testes
+```
+idf.py build flash monitor
+make -C test
+```
+
+## Medições
+| Item | Valor |
+| Flash usada | 812 KiB de 1,5 MiB |
+| Pilha máxima da tarefa de rede | 3.120 de 4.096 bytes |
+| Consumo médio | 48 mA |
+
+## Decisões de projeto
+- Por que filas e não variáveis globais...
+- Por que a média e não a mediana...
+
+## Limitações e próximos passos
+- O sensor de luz satura sob sol direto...
+
+## O defeito mais difícil
+A estação reiniciava uma vez por dia. O registro de falhas mostrou...
+````
+
+Os números da tabela de medições são um exemplo: meça os seus. O ponto é que **estão medidos**, e quem lê percebe.
+
+## Hardware é metade do projeto
+
+Firmware sem o hardware descrito não pode ser avaliado nem reproduzido. Inclua:
+
+- **Esquema de ligação.** Pode ser feito num programa de esquemas gratuito (KiCad, M24) ou até à mão, fotografado com boa luz. O importante é mostrar cada ligação, os pull-ups, a alimentação.
+- **Lista de materiais**, com o modelo de cada peça.
+- **Fotos** nítidas, com a placa inteira e um detalhe. Um GIF ou vídeo curto mostrando o funcionamento chama muito a atenção.
+- **Capturas de instrumento.** Uma tela do analisador lógico com a transação I2C decodificada, ou do osciloscópio com o tempo da interrupção medido. Poucos candidatos júnior têm isso, e é exatamente o que um engenheiro de firmware faz todo dia.
+
+## Explore: o seu repositório passa no teste?
+
+<ChecklistPortfolio client:visible />
+
+<Steps>
+  <Step title="Abra um repositório seu">
+    O parser do 37.11 é um bom começo. Marque só o que está lá de fato.
+  </Step>
+  <Step title="Complete o topo primeiro">
+    Os quatro itens dos primeiros 30 segundos são os mais baratos e os que mais mudam a primeira
+    impressão. Resolva-os antes de tudo.
+  </Step>
+  <Step title="Escolha um diferencial">
+    Dos três diferenciais, qual você consegue acrescentar nesta semana? Medições costumam ser o mais
+    rápido, se você tem multímetro e osciloscópio.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o relato de um defeito
+
+O item "relato de um defeito difícil" é o diferencial que mais rende na entrevista, porque quase toda entrevista pergunta "conte um problema difícil que você resolveu". Um bom relato tem quatro partes. Um exemplo, do parser da oficina 37.11:
+
+> **Sintoma.** Colando um texto longo no terminal, a placa reiniciava. Não acontecia sempre: só com textos acima de uns 40 caracteres.
+>
+> **Investigação.** O registro de falhas mostrou um HardFault com o PC dentro de `parser_executar`, e o LR empilhado apontava para um endereço sem sentido. Um watchpoint no endereço de retorno da função mostrou que ele era sobrescrito dentro de `parser_receber_byte`.
+>
+> **Causa.** O teste de tamanho usava `<=` em vez de `<`, e um byte além do vetor de 33 posições caía em cima do endereço de retorno guardado na pilha.
+>
+> **Correção e prevenção.** Troquei para `<`, acrescentei o teste `test_linha_longa_descartada` com 40 e com 1.000 caracteres, e o CI roda os testes com o AddressSanitizer, que acusa esse erro na hora.
+
+Sintoma, investigação, causa, prevenção. A última parte é a que mostra maturidade: você não só consertou, como garantiu que não volta.
+
+## O resto da vitrine
+
+- **Perfil do GitHub.** Fixe os três melhores repositórios no topo. Um README de perfil curto (o repositório com o seu nome de usuário) dizendo o que você procura e com os links.
+- **Currículo.** Uma seção "Projetos" com o nome, uma linha do que faz, as tecnologias e o link. Para quem está mudando de área, ela vem **antes** da experiência profissional.
+- **LinkedIn.** Um post curto por projeto terminado, com o vídeo da placa funcionando e o que você aprendeu. Recrutadores da área procuram por essas palavras.
+- **Inglês.** Se quer vagas de fora, escreva o README em inglês, ou nos dois idiomas. Um README em inglês razoável já mostra que você lê documentação.
+
+<RealCase title="A entrevista que foi sobre o README">
+  Numa empresa de equipamentos de telecomunicações, uma candidata sem experiência formal em firmware
+  passou na triagem por causa de um único projeto: um medidor de consumo de energia com ESP32, com
+  esquema, fotos, as formas de onda da corrente capturadas no osciloscópio e uma seção explicando
+  por que ela trocou o ADC interno por um chip medidor dedicado. A entrevista técnica inteira foi
+  sobre essa decisão, a precisão medida e o que ela faria com mais tempo. Ela foi contratada para a
+  equipe de validação e, um ano depois, passou para firmware.
+</RealCase>
+
+## Erros comuns
+
+- **Repositórios sem README**, ou com o README gerado pela ferramenta.
+- **Um único commit** com o projeto inteiro.
+- **Senhas e chaves no código.** Além do risco, passa uma péssima impressão. Use um arquivo de configuração fora do Git.
+- **Dependência da sua máquina.** Caminhos como `C:\Users\fulano\...` no Makefile. Teste clonando numa pasta nova.
+- **Projetos abandonados no topo.** Arquive ou torne privados os que não representam você.
+- **Esconder as limitações.** Uma seção de limitações honesta passa mais confiança que um projeto "perfeito".
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que vale mais num portfólio de firmware júnior?', options: [
+      { text: 'Três projetos terminados, com README, esquema, testes e medições', correct: true, feedback: 'Poucos e completos.' },
+      { text: 'Quinze repositórios de exemplos de tutoriais', feedback: 'Não mostram decisões suas, e o recrutador não sabe qual abrir.' },
+      { text: 'Um projeto enorme, pela metade', feedback: 'Pela metade, ele mostra que você não termina.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual item aparece nos primeiros 30 segundos e mais chama atenção?', options: [
+      { text: 'Foto ou vídeo curto da placa funcionando', correct: true, feedback: 'Prova que o projeto saiu do computador.' },
+      { text: 'A licença do projeto', feedback: 'É bom ter, mas ninguém decide por ela.' },
+      { text: 'O arquivo .gitignore', feedback: 'Necessário, mas invisível para o recrutador.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene as partes de um bom relato de defeito.', items: ['Sintoma', 'Investigação', 'Causa', 'Correção e prevenção'] },
+    { type: 'vf', prompt: 'Para quem está mudando de área, a seção de projetos deve vir antes da experiência profissional no currículo.', answer: true, explanation: 'É o que prova as habilidades da vaga nova; a experiência anterior vem depois.' },
+    { type: 'multipla', prompt: 'Você seguiu um tutorial para fazer um projeto. Como ele entra no portfólio?', options: [
+      { text: 'Com uma mudança importante feita por você, explicada no README', correct: true, feedback: 'O entrevistador vai perguntar o que você decidiu.' },
+      { text: 'Como está, sem citar o tutorial', feedback: 'Fica parecendo trabalho de outra pessoa, e o entrevistador pode reconhecer.' },
+      { text: 'Não entra de jeito nenhum', feedback: 'Pode entrar, se você acrescentar algo seu.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O portfólio tem dois leitores: o recrutador (30 segundos) e o engenheiro (que abre o código).
+- Poucos projetos completos; o projeto final integrador é o principal.
+- README com frase, foto, selo do CI, como rodar, hardware, arquitetura, medições, decisões, limitações e um defeito difícil.
+- Documente o hardware: esquema, lista de materiais, fotos e capturas de instrumento.
+- O relato de defeito tem sintoma, investigação, causa e prevenção, e é a melhor resposta de entrevista.
+
+Com o portfólio no ar, vêm as entrevistas. A próxima aula treina as perguntas que mais aparecem: <LinkAula id="m45-carreira-em-embarcados/07-entrevistas-tecnicas" />.

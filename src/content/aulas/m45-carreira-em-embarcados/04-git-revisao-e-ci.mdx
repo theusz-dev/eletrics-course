@@ -1,0 +1,233 @@
+---
+titulo: Git, revisão de código e CI para firmware
+modulo: m45-carreira-em-embarcados
+ordem: 4
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Trabalhar com Git como numa equipe, com commits pequenos, branches, pull requests e tags de versão
+  - Revisar um pull request de firmware com uma lista do que procurar
+  - Montar um CI que compila para a placa com -Werror, roda os testes e a análise estática
+  - Ligar cada binário gravado a um commit e guardar o que é preciso para depurar depois
+prerequisitos:
+  - m45-carreira-em-embarcados/03-testes-unitarios
+  - m37-c-para-embarcados/10-comportamento-indefinido
+tags: [Git, GitHub, pull request, revisão de código, code review, CI, integração contínua, GitHub Actions, cppcheck, versionamento, commits]
+seguranca: nenhum
+---
+
+import RevisaoDePr from '../../../lessons/m45/RevisaoDePr.tsx';
+
+Um cliente liga: a placa que ele comprou em março trava quando recebe um comando específico. Qual firmware está gravado nela? Que mudanças entraram desde então? Alguém já viu esse defeito? Numa equipe organizada, as três respostas saem em minutos: o número da versão aparece no comando `STATUS`, a versão aponta para um commit, e o histórico mostra cada mudança com o motivo e quem revisou. Esta aula monta esse fluxo, que é o dia a dia de qualquer empresa de firmware e uma das primeiras coisas que um entrevistador procura no seu GitHub.
+
+## Git do jeito que as equipes usam
+
+Você já deve ter usado `git add`, `git commit` e `git push`. O que muda numa equipe é a disciplina:
+
+**Commits pequenos, com um assunto só.** Um commit "corrige o CRC do sensor" é fácil de revisar, de entender daqui a um ano e de desfazer se der problema. Um commit "várias mudanças" não é nenhuma dessas coisas.
+
+**Mensagens que explicam o porquê.** O código mostra o que mudou; a mensagem diz por quê. Uma convenção comum:
+
+```text
+Reject PWM values above 100 before narrowing to uint8_t
+
+PWM 1 300 was accepted as 44 % because the value was stored in a uint8_t
+before the range check. Check the range on the parsed uint32_t first.
+
+Fixes #31
+```
+
+Título curto no imperativo (em inglês, na maioria das empresas), linha em branco, explicação, e a referência à tarefa. Muitas equipes usam o padrão **Conventional Commits** (`fix:`, `feat:`, `test:`) para gerar as notas de versão automaticamente.
+
+**Uma branch por mudança.** A `main` fica sempre funcionando. Cada tarefa nasce numa branch (`fix/pwm-range`, `feature/ota`), e volta para a `main` por um <Term id="pull-request">pull request</Term>, depois de revisada e com o CI verde.
+
+**Tags para cada versão publicada.** Quando uma versão vai para a fábrica ou para a atualização remota, ela ganha uma tag: `git tag -a v1.4.0 -m "Versão 1.4.0"`. É essa tag que liga a placa do cliente ao código.
+
+<Callout type="dica" title="O que não vai para o repositório">
+  Binários gerados (`build/`), arquivos da IDE com caminhos da sua máquina, e **nunca** senhas de
+  Wi-Fi, chaves de API ou certificados privados. Use um `.gitignore` desde o primeiro commit e um
+  arquivo de configuração local fora do Git. Senha que entrou num commit está no histórico para
+  sempre, mesmo que você apague depois: troque a senha.
+</Callout>
+
+## A versão dentro do firmware
+
+O firmware deve saber quem ele é. O jeito mais simples é o build perguntar ao Git:
+
+```makefile
+VERSAO := $(shell git describe --tags --dirty --always)
+CFLAGS += -DFW_VERSAO=\"$(VERSAO)\"
+```
+
+O `git describe` devolve algo como `v1.4.0` numa versão com tag, `v1.4.0-3-g1a2b3c4` três commits depois, e acrescenta `-dirty` se havia mudanças sem commit. Esse texto vai para a resposta do `STATUS`, para a tela de "sobre", para o log de inicialização e para a mensagem MQTT de estado. Uma placa que responde `v1.4.0-dirty` foi gravada de uma máquina de desenvolvimento e não deveria estar com um cliente.
+
+## Revisão de código
+
+A revisão é a defesa mais barata depois do compilador. Outra pessoa lê a mudança antes de ela entrar, com olhos que não estão viciados no código. Ela pega defeitos, mas também espalha conhecimento: depois de revisar, duas pessoas conhecem aquele trecho.
+
+O que procurar num pull request de firmware, além do que se procura em qualquer código:
+
+| Área | Perguntas |
+| --- | --- |
+| **Interrupções** | A ISR é curta? Chama algo lento ou bloqueante (`printf`, `malloc`, espera)? |
+| **Dados compartilhados** | Variável usada na ISR e no laço tem `volatile`? Precisa de seção crítica? |
+| **Limites** | Todo índice de vetor e toda cópia têm o tamanho conferido? |
+| **Tipos** | Há conversão que perde dados? Estouro possível? Conta com sinal misturada? |
+| **Erros** | O retorno de cada função que pode falhar é conferido? O que acontece se o sensor não responder? |
+| **Recursos** | Quanto isso custa de RAM, flash, pilha e tempo de CPU? |
+| **Testes e CI** | Há teste para o comportamento novo? O CI continua com as mesmas exigências? |
+
+Dois cuidados de convivência: comente o código, não a pessoa ("este índice pode passar de 15", não "você esqueceu o limite"), e separe o que é bloqueante do que é sugestão. Muitas equipes marcam sugestões com "nit:" (de *nitpick*, detalhe).
+
+## Explore: revise um pull request
+
+<RevisaoDePr client:visible />
+
+<Steps>
+  <Step title="Leia inteiro antes de clicar">
+    Entenda o que a mudança quer fazer: ler o ADC por interrupção, guardar as amostras e devolver a
+    média. Depois volte linha a linha com a tabela acima.
+  </Step>
+  <Step title="Marque as linhas">
+    Clique em cada linha em que você deixaria um comentário. Algumas linhas parecem suspeitas e estão
+    certas: parte do trabalho é não pedir mudanças desnecessárias.
+  </Step>
+  <Step title="Envie e compare">
+    Leia os comentários dos problemas que você não achou e as notas das linhas que você marcou sem
+    necessidade.
+  </Step>
+</Steps>
+
+Repare que o CI do colega estava verde. Ele passou porque um dos problemas era justamente uma mudança no CI. Revisão e CI se completam: o CI pega o que é automático, a revisão pega o que exige julgamento, e a revisão também vigia o CI.
+
+## Integração contínua
+
+A <Term id="integracao-continua">integração contínua</Term> (CI) é um servidor que, a cada push, baixa o código limpo, compila e roda os testes. Se algo falhar, o pull request fica vermelho e não entra. Para firmware, um CI bom faz quatro coisas:
+
+1. **Compila para a placa** com a mesma toolchain e as mesmas opções da versão de produção, e com `-Werror`.
+2. **Roda os testes unitários** no computador, com sanitizadores.
+3. **Roda a análise estática** (cppcheck ou clang-tidy, gratuitos).
+4. **Guarda os artefatos**: o `.elf`, o `.bin` ou `.hex`, o `.map` e o relatório de uso de memória.
+
+Um fluxo completo no GitHub Actions, gratuito para repositórios públicos:
+
+```yaml
+# .github/workflows/ci.yml
+name: CI
+on: [push, pull_request]
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0              # o git describe precisa das tags
+      - name: Toolchain ARM
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi cppcheck
+      - name: Testes no computador
+        run: make test CFLAGS="-Wall -Wextra -Werror -fsanitize=undefined,address"
+      - name: Análise estática
+        run: cppcheck --enable=warning,style,performance --error-exitcode=1 --inline-suppr src/
+      - name: Firmware
+        run: make firmware CFLAGS="-Wall -Wextra -Werror -O2"
+      - name: Uso de memória
+        run: arm-none-eabi-size build/firmware.elf
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ github.sha }}
+          path: |
+            build/firmware.elf
+            build/firmware.bin
+            build/firmware.map
+```
+
+Para a toolchain ser a mesma na sua máquina e no CI, muitas equipes usam um contêiner Docker com as versões fixas. O ESP-IDF, por exemplo, publica imagens prontas. Se o CI usa uma versão do compilador e você outra, um dia o binário do CI se comporta diferente do seu, e você perde uma tarde descobrindo por quê.
+
+<Callout type="nota" title="Por que guardar o .elf de cada versão">
+  Quando uma placa em campo relata um HardFault com o PC 0x0800024a (aula 45.2), só o `.elf` daquela
+  versão exata diz qual linha é essa. O `.bin` gravado não tem símbolos. Sem o `.elf`, o relatório
+  da falha é um número sem significado.
+</Callout>
+
+## Exemplo resolvido: o fluxo de uma correção
+
+O cliente da abertura reclama que `PWM 1 300` é aceito. O fluxo completo:
+
+1. **Reproduza.** `STATUS` mostra `v1.4.0`. Faça `git checkout v1.4.0`, compile, grave e confirme o defeito na bancada.
+2. **Abra a branch.** `git switch -c fix/pwm-range main`.
+3. **Escreva o teste que falha** (aula 45.3): `test_pwm_300_recusado`. Rode: vermelho.
+4. **Corrija.** Confira a faixa antes de guardar no `uint8_t`. Rode: verde. Rode a suíte toda: verde.
+5. **Commit** com a mensagem explicando a causa. `git push -u origin fix/pwm-range`.
+6. **Abra o pull request**, descrevendo o defeito, a causa, a correção e como foi testado. O CI roda.
+7. **Revisão.** Um colega pergunta se outros comandos têm o mesmo padrão. Você confere, acha um no comando de calibração, acrescenta teste e correção no mesmo PR.
+8. **Merge** na `main` com o CI verde e a aprovação.
+9. **Versão.** `git tag -a v1.4.1`, o CI gera os artefatos, e a versão segue para a atualização remota (M43) ou para a fábrica.
+
+O ponto 7 mostra por que a revisão vale tanto: um defeito vira a busca por uma **classe** de defeitos.
+
+## Análise estática
+
+A análise estática lê o código sem rodar e aponta caminhos problemáticos. Ferramentas gratuitas:
+
+- **cppcheck**: fácil de começar, poucos falsos positivos. Pega ponteiro nulo usado antes do teste, vetor fora do limite, variável não inicializada, vazamento.
+- **clang-tidy**: mais regras, integra com o editor. Tem um grupo de regras de "bugprone" que é ótimo para firmware.
+- **GCC com `-fanalyzer`**: análise embutida no compilador, a partir do GCC 10.
+
+Em projetos regulados (automotivo, médico, aviação), as empresas usam ferramentas comerciais que verificam regras do MISRA C, e o CI bloqueia o merge se houver violação nova (M53). Para começar, cppcheck no CI com `--error-exitcode=1` já coloca você à frente da maioria dos projetos de portfólio.
+
+<RealCase title="O CI que guardou a fábrica">
+  Um fabricante de controladores para refrigeração comercial teve um lote inteiro gravado com uma
+  versão de desenvolvimento: alguém copiou o binário da própria máquina para a estação de gravação.
+  O defeito só apareceu semanas depois, em campo. A correção do processo foi simples: a estação de
+  gravação passou a aceitar apenas binários gerados pelo CI a partir de uma tag, e conferir que a
+  versão gravada não terminava em "-dirty". O problema não voltou.
+</RealCase>
+
+## Erros comuns
+
+- **Um commit gigante no fim do projeto.** Perde-se o histórico de como você trabalhou, que é justamente o que o entrevistador quer ver.
+- **Tirar o `-Werror` para o CI passar.** Corrija o aviso, ou desligue aquele aviso específico numa linha, com um comentário dizendo por quê.
+- **Gravar binários da sua máquina em produto.** Só binário do CI, de uma tag.
+- **CI que só compila.** Sem testes nem análise, ele mostra que o código compila, e só.
+- **Revisar pulando os arquivos de configuração.** O Makefile e o `ci.yml` também são código.
+- **Pull requests enormes.** Acima de algumas centenas de linhas, a qualidade da revisão cai. Divida.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que uma boa mensagem de commit explica, além do título?', options: [
+      { text: 'Por que a mudança foi feita e qual era a causa do problema', correct: true, feedback: 'O que mudou o diff já mostra.' },
+      { text: 'A lista de todos os arquivos alterados', feedback: 'O Git já guarda isso.' },
+      { text: 'O horário e o nome de quem fez', feedback: 'O Git já guarda isso também.' },
+    ] },
+    { type: 'multipla', prompt: 'A placa de um cliente responde v1.4.0-dirty no STATUS. O que isso indica?', options: [
+      { text: 'Que foi gravada a partir de uma cópia com mudanças sem commit, não de uma versão publicada', correct: true, feedback: 'O sufixo -dirty vem do git describe.' },
+      { text: 'Que a flash está suja e precisa ser apagada', feedback: 'É um nome de versão, não um estado da memória.' },
+      { text: 'Que é a versão 1.4.0 oficial', feedback: 'A oficial seria só v1.4.0.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destes itens não deveria estar no CI de um firmware?', options: [
+      { text: 'A senha do Wi-Fi do escritório escrita no ci.yml', correct: true, feedback: 'Segredos vão nas variáveis protegidas do serviço de CI, nunca no repositório.' },
+      { text: 'Compilar com -Werror', feedback: 'Isso deveria estar.' },
+      { text: 'Guardar o .elf como artefato', feedback: 'Isso deveria estar: é o que permite depurar a versão depois.' },
+    ] },
+    { type: 'vf', prompt: 'Se o CI está verde, a revisão de código é dispensável.', answer: false, explanation: 'O CI só confere o que foi automatizado. Um printf numa ISR ou a própria retirada do -Werror passam por ele.' },
+    { type: 'ordenar', prompt: 'Ordene o fluxo de uma correção.', items: ['Reproduzir o defeito na versão do cliente', 'Escrever o teste que falha', 'Corrigir e ver a suíte passar', 'Abrir o pull request e passar pela revisão', 'Fazer o merge e criar a tag da nova versão'] },
+    { type: 'multipla', prompt: 'Por que guardar o .elf de cada versão publicada?', options: [
+      { text: 'Para transformar o endereço de uma falha relatada em campo na linha do código', correct: true, feedback: 'O .bin gravado não tem os símbolos.' },
+      { text: 'Porque o .elf é o que se grava na placa', feedback: 'Grava-se o conteúdo dele (muitas vezes pelo .bin ou .hex); os símbolos não vão para o chip.' },
+      { text: 'Para o CI rodar mais rápido', feedback: 'Não tem relação com a velocidade.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Commits pequenos com o porquê na mensagem, uma branch por mudança, pull request para voltar à `main`, tag para cada versão.
+- O firmware sabe a própria versão pelo `git describe`, e responde com ela.
+- Na revisão de firmware, olhe ISRs, dados compartilhados, limites, tipos, erros, recursos e o próprio CI.
+- O CI compila para a placa com `-Werror`, roda os testes e a análise estática, e guarda o `.elf` de cada versão.
+- Só binários do CI, de uma tag, vão para a fábrica.
+
+Com o código sob controle, falta o caminho que transforma a placa da bancada num produto à venda: <LinkAula id="m45-carreira-em-embarcados/05-do-prototipo-ao-produto" />.
