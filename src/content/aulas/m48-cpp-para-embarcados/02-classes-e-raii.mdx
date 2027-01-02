@@ -1,0 +1,263 @@
+---
+titulo: Classes e RAII
+modulo: m48-cpp-para-embarcados
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Escrever uma classe com construtor, destrutor, membros privados e métodos const
+  - Usar referências no lugar de ponteiros quando o valor não pode faltar
+  - Aplicar RAII para que uma seção crítica, um mutex ou um pino de chip select nunca fique preso
+  - Proibir cópias de objetos que representam hardware
+prerequisitos:
+  - m48-cpp-para-embarcados/01-cpp-no-microcontrolador
+  - m37-c-para-embarcados/06-volatile-const-e-static
+tags: [C++, classe, construtor, destrutor, RAII, seção crítica, mutex, referência, interrupção]
+seguranca: nenhum
+---
+
+import TravaRaii from '../../../lessons/m48/TravaRaii.tsx';
+
+Um firmware passou meses em campo sem problema. Numa atualização, alguém acrescentou uma verificação pequena numa função: "se o valor for zero, recusa e volta". Duas semanas depois, começam a chegar aparelhos que param de responder depois de algumas horas, sempre sem mensagem de erro. O defeito estava numa linha que **faltava**: o novo `return` saía da função com as interrupções desligadas. Nesta aula você vai ver o recurso do C++ que torna esse erro impossível de escrever, e que não custa um byte.
+
+## Classe: dados e regras juntos
+
+Uma **classe** junta os dados de uma coisa e as funções que mexem neles, e decide quem de fora pode mexer em quê. Para um pino de LED:
+
+```cpp
+class Led {
+public:                                   // o que qualquer um pode usar
+    explicit Led(uint8_t pino) : pino_(pino) {
+        GPIOA->MODER |= 1u << (2 * pino_);    // configura como saída
+    }
+    void ligar()    { GPIOA->BSRR = 1u << pino_; }
+    void desligar() { GPIOA->BSRR = 1u << (pino_ + 16); }
+    bool aceso() const { return GPIOA->ODR & (1u << pino_); }
+
+private:                                  // só a própria classe enxerga
+    uint8_t pino_;
+};
+
+Led status(5);
+status.ligar();
+```
+
+Cada parte tem um papel:
+
+- **Construtor** (`Led(uint8_t pino)`): a função com o nome da classe, chamada sozinha quando o objeto nasce. Garante que não existe um `Led` sem pino configurado, o que em C dependia de alguém lembrar de chamar `led_iniciar()`.
+- **Lista de inicialização** (`: pino_(pino)`): preenche os membros antes do corpo do construtor rodar.
+- **`explicit`**: impede que o compilador transforme um número solto num `Led` sem você pedir, como em `piscar(5)` para uma função que recebe `Led`.
+- **`private`**: `pino_` não pode ser mudado de fora. O sublinhado no fim é só uma convenção comum para marcar membros.
+- **Método `const`** (`aceso() const`): promete que o método não muda o objeto, o mesmo contrato do `const` nos parâmetros de ponteiro em C.
+
+Como você viu na aula anterior, nada disso gera código a mais que a versão em C.
+
+## Referências: um ponteiro que não pode ser nulo
+
+Em C, quando uma função precisa mexer numa variável de quem chama, você passa um ponteiro. Em C++ existe também a **referência**, escrita com `&` no tipo:
+
+```cpp
+void limitar(int16_t &valor, int16_t max) {    // valor é um apelido
+    if (valor > max) valor = max;
+}
+
+int16_t leitura = 1500;
+limitar(leitura, 1000);                          // sem &: muda leitura
+```
+
+Por dentro, o compilador passa um endereço, como um ponteiro. A diferença está nas regras: uma referência **sempre aponta para alguma coisa** (não existe referência nula), não pode ser mudada para apontar para outra coisa e se usa sem `*`. Use referência quando o argumento é obrigatório, e ponteiro quando "nenhum" é uma resposta válida.
+
+Para objetos grandes que a função só lê, a forma comum é `const T &`: passa o endereço (barato) e promete não mudar.
+
+## O destrutor e a ideia de RAII
+
+O **destrutor** é a função com o nome da classe precedido de `~`, chamada sozinha quando o objeto deixa de existir. Para uma variável local, isso acontece no `}` que fecha o bloco, **por qualquer caminho**: no fim normal, num `return` no meio, num `break` ou num `continue`.
+
+Essa garantia tem um nome estranho: <Term id="raii">RAII</Term>, de *Resource Acquisition Is Initialization* (pegar o recurso é inicializar o objeto). A ideia é simples: **quem pega um recurso no construtor devolve no destrutor**. O recurso pode ser qualquer coisa que precisa ser "desfeita" depois:
+
+| Recurso | Construtor | Destrutor |
+| --- | --- | --- |
+| Seção crítica | Desliga as interrupções | Religa |
+| Mutex de um RTOS (M42) | Trava | Destrava |
+| Chip select de um SPI (40.4) | Põe o CS em nível baixo | Põe de volta em nível alto |
+| Pino de depuração para o osciloscópio (39.5) | Sobe o pino | Desce |
+| Clock de um periférico | Liga | Desliga, para economizar energia |
+
+A seção crítica em C++ fica assim:
+
+```cpp
+class SecaoCritica {
+public:
+    SecaoCritica()  { __disable_irq(); }
+    ~SecaoCritica() { __enable_irq(); }
+
+    SecaoCritica(const SecaoCritica &) = delete;             // proíbe copiar
+    SecaoCritica &operator=(const SecaoCritica &) = delete;
+};
+```
+
+E quem usa só declara um objeto:
+
+```cpp
+bool fila_colocar(uint32_t v) {
+    SecaoCritica trava;          // desliga aqui
+    if (tam >= 16) return false; // religa aqui
+    fila[tam++] = v;
+    return true;                 // e aqui
+}
+```
+
+## Explore: a trava que não dá para esquecer
+
+<TravaRaii client:visible />
+
+<Steps>
+  <Step title="O caminho feliz">
+    Na versão em C, execute o caminho "Valor 42". As interrupções voltam? E no caminho "Fila cheia"?
+  </Step>
+  <Step title="O retorno novo">
+    Ainda em C, execute "Valor 0 (inválido)". Em que estado a função deixa as interrupções?
+  </Step>
+  <Step title="A mesma mudança com RAII">
+    Troque para a versão C++ e repita os três caminhos. Em que linha as interrupções são religadas em cada um?
+  </Step>
+</Steps>
+
+Repare que o defeito da versão em C não está em nenhuma linha que **existe**: está na linha que faltou. Testes do caminho feliz nunca o encontram. Com RAII, quem acrescentar um `return` amanhã não tem como esquecer, porque não há nada para lembrar.
+
+## Quanto custa
+
+Nada. Compilada com `-Os` para Cortex-M4, a função com RAII ocupa **34 bytes**; a versão em C escrita certo, com `__enable_irq()` em cada saída, ocupa **36**. O compilador encaixa o construtor e o destrutor no lugar (eles viram as próprias instruções `cpsid i` e `cpsie i`) e, como sabe que todas as saídas terminam igual, junta tudo num ponto só:
+
+```text
+colocar_raii:
+    cpsid   i               @ construtor
+    ...                     @ a fila
+    cpsie   i               @ destrutor, um só para todos os caminhos
+    bx      lr
+```
+
+<Callout type="atencao" title="Desligar e religar não aninha">
+  Esta `SecaoCritica` religa as interrupções no destrutor mesmo que elas já estivessem desligadas
+  quando ela começou. Se uma função com trava chamar outra função com trava, a de dentro religa cedo
+  demais. A versão profissional guarda o estado anterior (o registrador PRIMASK) no construtor e o
+  restaura no destrutor. O M38 mostra esse registrador.
+</Callout>
+
+```cpp
+class SecaoCritica {
+public:
+    SecaoCritica() : primask_(__get_PRIMASK()) { __disable_irq(); }
+    ~SecaoCritica() { __set_PRIMASK(primask_); }     // volta como estava
+    SecaoCritica(const SecaoCritica &) = delete;
+    SecaoCritica &operator=(const SecaoCritica &) = delete;
+private:
+    uint32_t primask_;
+};
+```
+
+## Por que proibir a cópia
+
+Se `SecaoCritica` pudesse ser copiada, cada cópia chamaria o destrutor ao sair de cena, e as interrupções seriam religadas duas vezes, a primeira cedo demais. O mesmo vale para qualquer objeto que **representa** um pedaço de hardware: duas cópias de um objeto `Uart1` dariam a impressão de duas seriais, mas o registrador é um só.
+
+O `= delete` diz ao compilador: "esta função não existe". Se alguém tentar copiar, o erro aparece na compilação, não na bancada. É um hábito bom para todo objeto de driver.
+
+## Exemplo resolvido: o chip select que ficava baixo
+
+Um driver de memória flash SPI (40.4) lê um bloco assim:
+
+```c
+int flash_ler(uint32_t end, uint8_t *dest, size_t n) {
+    cs_baixo();
+    spi_enviar(CMD_READ);
+    if (!spi_enviar_endereco(end)) return -1;   /* erro: CS fica baixo! */
+    spi_receber(dest, n);
+    cs_alto();
+    return 0;
+}
+```
+
+No caminho de erro, o CS fica em nível baixo. A memória continua selecionada e interpreta o próximo comando, de outro chip no mesmo barramento, como parte da leitura anterior. Com RAII:
+
+```cpp
+class Selecao {                           // um "guarda" do chip select
+public:
+    explicit Selecao(Pino &cs) : cs_(cs) { cs_.desligar(); }   // CS ativo em baixo
+    ~Selecao() { cs_.ligar(); }
+    Selecao(const Selecao &) = delete;
+    Selecao &operator=(const Selecao &) = delete;
+private:
+    Pino &cs_;                            // referência: sempre existe
+};
+
+int flash_ler(uint32_t end, uint8_t *dest, size_t n) {
+    Selecao sel(cs_flash);
+    spi_enviar(CMD_READ);
+    if (!spi_enviar_endereco(end)) return -1;   // o destrutor sobe o CS
+    spi_receber(dest, n);
+    return 0;                                   // aqui também
+}
+```
+
+O driver ficou **menor** e não dá mais para errar a saída. O mesmo padrão resolve o mutex do RTOS: a biblioteca padrão tem `std::lock_guard`, que faz exatamente isso com qualquer tipo que tenha `lock()` e `unlock()`.
+
+<RealCase title="O guarda de escopo nos RTOS e nas bibliotecas">
+  Quase toda biblioteca de C++ embarcado tem o seu guarda de escopo. O Zephyr, no M49, oferece
+  mutex e spinlock com a mesma ideia. A ETL (Embedded Template Library), muito usada em projetos
+  comerciais, traz travas no estilo da biblioteca padrão sem usar o heap. E o `std::lock_guard` e o
+  `std::scoped_lock` da biblioteca padrão funcionam com os mutex do FreeRTOS se você escrever uma
+  classe de 10 linhas com `lock()` e `unlock()`. Reconhecer esse padrão num código que você acabou
+  de receber é meio caminho para entender como ele se protege.
+</RealCase>
+
+## Erros comuns
+
+- **Dar nome ao objeto errado, ou não dar nome.** `SecaoCritica();` sem nome cria um objeto temporário que morre no `;` da mesma linha: as interrupções são religadas na hora. Escreva `SecaoCritica trava;`.
+- **Esquecer o `= delete`** da cópia num objeto que representa hardware.
+- **Guardar uma referência para um objeto que já morreu**, por exemplo devolvendo uma referência para uma variável local.
+- **Trava que não aninha** religando as interrupções no meio de outra seção crítica.
+- **Fazer trabalho demais dentro da seção crítica.** Enquanto ela dura, nenhuma interrupção é atendida. Pegue a trava, copie o que precisa e solte.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Quando o destrutor de uma variável local é chamado?', options: [
+      { text: 'Quando a execução sai do bloco onde ela foi declarada, por qualquer caminho', correct: true, feedback: 'No fim normal, num return, num break ou num continue.' },
+      { text: 'Só quando a função chega ao último }', feedback: 'Um return no meio também sai do bloco e chama o destrutor.' },
+      { text: 'Quando o programa termina', feedback: 'Isso vale para objetos globais, e firmware quase nunca termina.' },
+    ] },
+    { type: 'multipla', prompt: 'O que faz a linha SecaoCritica(); sem nome de variável?', options: [
+      { text: 'Cria um objeto temporário que é destruído no fim da mesma linha: desliga e já religa', correct: true, feedback: 'Um clássico. Dê nome ao objeto para ele durar até o fim do bloco.' },
+      { text: 'Declara uma função chamada SecaoCritica', feedback: 'Aqui é uma expressão que cria um temporário.' },
+      { text: 'Desliga as interrupções até o fim da função', feedback: 'Só um objeto com nome dura até o fim do bloco.' },
+    ] },
+    { type: 'vf', prompt: 'Uma seção crítica com RAII gera mais código que a mesma seção escrita à mão em C.', answer: false, explanation: 'O construtor e o destrutor viram as instruções cpsid e cpsie. Na medição da aula, a versão RAII ficou com 34 bytes e a manual com 36.' },
+    { type: 'multipla', prompt: 'Por que uma classe que representa a UART1 deve proibir a cópia com = delete?', options: [
+      { text: 'Porque o hardware é um só; duas cópias brigariam pelo mesmo registrador e desfariam o trabalho uma da outra no destrutor', correct: true, feedback: 'O objeto representa um recurso único.' },
+      { text: 'Porque copiar objetos é proibido em firmware', feedback: 'Copiar valores pequenos é ótimo; o problema é copiar o dono de um recurso.' },
+      { text: 'Para economizar flash', feedback: 'O = delete não muda o tamanho; ele transforma um erro de lógica em erro de compilação.' },
+    ] },
+    { type: 'multipla', prompt: 'Quando preferir uma referência a um ponteiro num parâmetro?', options: [
+      { text: 'Quando o argumento é obrigatório e nunca pode ser nulo', correct: true, feedback: 'Uma referência sempre aponta para alguma coisa.' },
+      { text: 'Quando a função precisa aceitar "nenhum valor"', feedback: 'Aí o ponteiro (ou std::optional, 48.5) expressa melhor.' },
+      { text: 'Sempre, porque referências são mais rápidas', feedback: 'Por dentro são o mesmo endereço; a diferença está nas regras.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma função com trava chama outra função que também usa SecaoCritica simples (desliga no construtor, liga no destrutor). O que acontece?', options: [
+      { text: 'A de dentro religa as interrupções ao sair, e o resto da função de fora fica desprotegido', correct: true, feedback: 'Por isso a versão profissional guarda o PRIMASK e o restaura.' },
+      { text: 'Nada de especial; cada uma cuida da sua parte', feedback: 'A de dentro não sabe que a de fora ainda precisa das interrupções desligadas.' },
+      { text: 'O compilador recusa', feedback: 'Compila sem erro; é um problema de lógica.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Uma classe junta dados e funções e esconde o que é interno com `private`, sem custo.
+- O construtor garante que o objeto nasce pronto; `explicit` evita conversões escondidas.
+- Referências são endereços que nunca são nulos; use `const T &` para ler objetos grandes.
+- RAII: pegar o recurso no construtor e devolver no destrutor, que roda por qualquer caminho de saída.
+- Seção crítica, mutex, chip select e pino de depuração ficam impossíveis de esquecer, e o código não cresce.
+- Proíba a cópia (`= delete`) de objetos que representam hardware.
+
+Agora que o compilador trabalha a seu favor na hora de sair das funções, vamos fazê-lo trabalhar antes mesmo de o programa rodar: <LinkAula id="m48-cpp-para-embarcados/03-templates-e-constexpr" />.

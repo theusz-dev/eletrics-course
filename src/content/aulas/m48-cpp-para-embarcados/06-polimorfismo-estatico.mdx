@@ -1,0 +1,256 @@
+---
+titulo: Polimorfismo estático
+modulo: m48-cpp-para-embarcados
+ordem: 6
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Explicar como uma função virtual funciona por dentro e quanto ela custa
+  - Escrever uma interface de driver com template e com CRTP, sem vtable
+  - Trocar o hardware por um dublê de teste e testar o driver no computador
+  - Escolher entre polimorfismo dinâmico e estático para cada situação
+prerequisitos:
+  - m48-cpp-para-embarcados/03-templates-e-constexpr
+  - m48-cpp-para-embarcados/05-sem-heap-e-sem-excecoes
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+tags: [C++, polimorfismo, virtual, vtable, CRTP, template, dublê de teste, testes unitários, driver, I2C]
+seguranca: nenhum
+---
+
+import DubleDeTeste from '../../../lessons/m48/DubleDeTeste.tsx';
+
+Um termômetro de freezer industrial passou em todos os testes da bancada, feitos a 25 °C na sala. Instalado, mostrava 246 °C assim que a temperatura caía abaixo de zero, e o alarme disparava toda madrugada. O defeito cabia numa palavra (`uint16_t` onde devia estar `int16_t`) e teria sido pego por um teste de 5 linhas rodando no computador, se o driver pudesse rodar sem o sensor. Nesta aula você vai separar o driver do hardware de um jeito que não custa nada na placa e permite testar tudo, inclusive 10 graus negativos, numa mesa a 25 °C.
+
+## Polimorfismo: uma interface, vários comportamentos
+
+Na aula <LinkAula id="m37-c-para-embarcados/09-ponteiros-para-funcao" /> você fez um driver que recebia uma struct de ponteiros para função: quem chama não sabe qual serial está do outro lado. Essa ideia, **um jeito de chamar e vários comportamentos possíveis**, se chama **polimorfismo**. O C++ oferece duas formas.
+
+### Dinâmico: funções virtuais
+
+```cpp
+struct BarramentoI2C {                              // a interface
+    virtual bool ler(uint8_t end, uint8_t reg, uint8_t *dados, size_t n) = 0;
+};
+
+struct I2cDoChip : BarramentoI2C {                  // a implementação da placa
+    bool ler(uint8_t end, uint8_t reg, uint8_t *d, size_t n) override { ... }
+};
+
+class Termometro {
+public:
+    explicit Termometro(BarramentoI2C &bus) : bus_(bus) {}
+    std::optional<int32_t> centesimos();
+private:
+    BarramentoI2C &bus_;
+};
+```
+
+O `= 0` diz que `BarramentoI2C` não tem implementação: é só um contrato. Quem herda escreve o corpo, e o `override` pede ao compilador para conferir que a assinatura bate.
+
+Por dentro, é exatamente a struct de ponteiros do C. Cada classe com funções <Term id="funcao-virtual">virtuais</Term> ganha uma **vtable**, uma tabela na flash com o endereço de cada função, e cada objeto ganha um ponteiro escondido de 4 bytes para a tabela da sua classe. Chamar `bus_.ler(...)` vira três passos:
+
+```text
+ldr   r3, [r0]          @ pega o ponteiro da vtable dentro do objeto
+ldr   r5, [r3]          @ pega o endereço de ler() na tabela
+blx   r5                @ chama esse endereço
+```
+
+O custo é pequeno: alguns bytes de flash, 4 bytes de RAM por objeto e uma chamada indireta. O problema maior é outro: como o compilador não sabe qual função será chamada, **não consegue encaixá-la no lugar da chamada** nem otimizar através dela.
+
+### Estático: o tipo decidido na compilação
+
+Quase sempre, num firmware, você já sabe na compilação qual barramento o termômetro usa: na placa é o I2C do chip, no teste é o dublê. Não há escolha a fazer enquanto o programa roda. Então a escolha pode ir para um parâmetro de template:
+
+```cpp
+template <typename Barramento>                      // qualquer tipo que tenha ler()
+class Termometro {
+public:
+    std::optional<int32_t> centesimos() {
+        uint8_t b[2];
+        if (!bus_.ler(0x48, 0x00, b, 2)) return std::nullopt;
+        int16_t bruto = (b[0] << 8) | b[1];
+        return (bruto >> 4) * 625 / 100;              // 0,0625 °C = 6,25 centésimos
+    }
+    Barramento &barramento() { return bus_; }
+private:
+    [[no_unique_address]] Barramento bus_;
+};
+
+Termometro<I2cDoChip> termo;                         // na placa
+Termometro<BarramentoFalso> termo_teste;             // no teste
+```
+
+Isso é o <Term id="polimorfismo-estatico">polimorfismo estático</Term>. O compilador gera uma versão do termômetro para cada barramento e, como sabe exatamente qual `ler()` é chamado, encaixa o código do barramento dentro do driver. Sem vtable, sem ponteiro escondido, sem chamada indireta.
+
+O `[[no_unique_address]]` (C++20) diz que, se `Barramento` não tiver dados (o `I2cDoChip` só acessa registradores), ele pode ocupar **zero bytes** dentro do termômetro.
+
+## CRTP: quando a base precisa chamar a derivada
+
+Às vezes a interface quer oferecer funções prontas que usam as funções de quem a implementa. Com `virtual`, a base chama a derivada pela vtable. Sem `virtual`, há um truque clássico chamado **CRTP** (*curiously recurring template pattern*, o padrão do template curiosamente recorrente): a classe derivada se passa como parâmetro da base.
+
+```cpp
+template <typename Derivado>
+struct BarramentoBase {
+    // função pronta que todo barramento ganha: ler um registrador de 16 bits
+    std::optional<uint16_t> ler16(uint8_t end, uint8_t reg) {
+        uint8_t b[2];
+        if (!self().ler(end, reg, b, 2)) return std::nullopt;
+        return uint16_t((b[0] << 8) | b[1]);
+    }
+private:
+    Derivado &self() { return static_cast<Derivado &>(*this); }
+};
+
+struct I2cDoChip : BarramentoBase<I2cDoChip> {       // passa a si mesmo
+    bool ler(uint8_t end, uint8_t reg, uint8_t *d, size_t n) { ... }
+};
+
+I2cDoChip i2c;
+auto v = i2c.ler16(0x48, 0x00);                      // função da base, sem virtual
+```
+
+O `static_cast<Derivado &>(*this)` é resolvido na compilação: a base sabe quem é a derivada porque ela veio no template. É o mesmo efeito da função virtual, com custo zero. Bibliotecas de drivers em C++ usam muito esse padrão.
+
+## Dublês de teste
+
+Um <Term id="duble-de-teste">dublê de teste</Term> é um objeto que se passa pelo hardware durante um teste, como o dublê de um ator numa cena perigosa. Ele devolve o que o teste mandar e registra o que recebeu:
+
+```cpp
+struct BarramentoFalso {
+    std::array<uint8_t, 2> resposta{};
+    bool responde = true;
+    uint8_t ultimo_reg = 0xFF;
+
+    bool ler(uint8_t, uint8_t reg, uint8_t *d, size_t n) {
+        ultimo_reg = reg;
+        if (!responde) return false;
+        std::copy_n(resposta.begin(), n, d);
+        return true;
+    }
+};
+```
+
+O teste monta o cenário, chama o driver e confere o resultado. Ele roda no computador, compilado com o GCC normal, em milissegundos:
+
+```cpp
+void le_temperatura_negativa() {
+    Termometro<BarramentoFalso> t;
+    t.barramento().resposta = {0xF6, 0x00};           // −10,00 °C no formato do sensor
+    auto c = t.centesimos();
+    assert(c && *c == -1000);
+}
+```
+
+Com frameworks como GoogleTest, Catch2 ou CppUTest, esses testes viram uma lista que roda a cada commit (o M45 monta isso no CI).
+
+## Explore: driver trocado por um dublê de teste
+
+<DubleDeTeste client:visible />
+
+<Steps>
+  <Step title="O custo da interface">
+    Alterne entre "Interface virtual" e "Parâmetro de template". Quanto de flash o template economizou? Compare também o assembly da chamada.
+  </Step>
+  <Step title="Os testes passando">
+    Rode os testes sem defeito. Repare que nenhum deles precisou de placa, sensor ou freezer.
+  </Step>
+  <Step title="O defeito do freezer">
+    Plante o defeito e rode de novo. Qual teste falhou, e que temperatura o driver devolveu?
+  </Step>
+</Steps>
+
+Os tamanhos são do firmware completo do termômetro, compilado para Cortex-M4 com `-Os` (o driver medido devolve `bool` e o valor por referência, mas a comparação entre as formas é a mesma). Com template, o compilador encaixou a leitura do barramento dentro do driver, e o laço de dois bytes virou duas leituras seguidas do registrador.
+
+## Exemplo resolvido: por que 246 °C?
+
+O sensor manda a leitura de 12 bits alinhada à esquerda em dois bytes, em complemento de dois (aula 37.2), com 0,0625 °C por passo. Para −10 °C:
+
+$$
+\begin{aligned}
+\text{passos} &= \frac{-10\ \text{°C}}{0{,}0625\ \text{°C/passo}} = -160 \\
+-160 \text{ em 12 bits} &= \texttt{0xF60} \;\Rightarrow\; \text{bytes } \texttt{0xF6}, \texttt{0x00}
+\end{aligned}
+$$
+
+Juntando os bytes, `(0xF6 << 8) | 0x00 = 0xF600`.
+
+- Em `int16_t`, `0xF600` vale −2.560. Deslocando 4 bits à direita com sinal: −160. Vezes 6,25: **−1.000 centésimos = −10,00 °C**. Certo.
+- Em `uint16_t`, `0xF600` vale 62.976. Deslocando: 3.936. Vezes 6,25: **24.600 centésimos = 246,00 °C**. É o número do freezer.
+
+O teste da temperatura negativa existe exatamente para isso: **testar os limites e os sinais**, não só o caso comum. No computador, custa 5 linhas. Na placa, custaria um freezer e uma madrugada.
+
+## Quando usar cada forma
+
+| Situação | Escolha |
+| --- | --- |
+| O hardware é decidido na compilação (o caso mais comum) | Template ou CRTP |
+| Teste com dublê | Template: a placa usa um tipo, o teste outro |
+| O firmware escolhe ao rodar entre vários sensores, lidos de uma configuração | `virtual`: é para isso que ele existe |
+| Uma lista de dispositivos diferentes percorrida num laço | `virtual`, ou `std::variant` (48.7) |
+| Biblioteca que outros vão estender sem recompilar a sua | `virtual` |
+
+O `virtual` não é proibido: é a ferramenta certa quando a escolha acontece ao rodar. O erro é usá-lo por hábito quando a escolha é fixa.
+
+<DeepDive title="E os templates não espalham o código por todo lado?">
+  Um driver em template precisa ficar inteiro no cabeçalho (`.hpp`), porque o compilador precisa do
+  corpo para gerar cada versão. Em projetos grandes, isso deixa a compilação mais lenta e espalha
+  detalhes de implementação. Duas saídas comuns: declarar no `.cpp` só as versões que existem
+  (`template class Termometro<I2cDoChip>;`, a chamada instanciação explícita) ou usar os concepts da
+  aula 48.7 para pelo menos deixar claro, no cabeçalho, o que o parâmetro precisa ter.
+</DeepDive>
+
+<RealCase title="Testar firmware sem placa">
+  Empresas que fazem firmware para aparelhos médicos, automotivos e de medição de energia rodam a
+  maior parte dos testes no computador, no CI, a cada commit, com dublês no lugar do hardware. A
+  placa entra só nos testes de integração. É o que permite mudar um driver com segurança anos depois
+  de lançado. "Como você testa código que depende de hardware?" é uma pergunta clássica de
+  entrevista, e "o driver recebe o barramento como parâmetro de template e, no teste, eu passo um
+  dublê" é uma resposta que mostra que você já fez.
+</RealCase>
+
+## Erros comuns
+
+- **`virtual` por hábito** em drivers cujo hardware é fixo.
+- **Esquecer o `override`**: se a assinatura não bater (um `uint8_t` virou `int`), você cria uma função nova em vez de substituir a da interface, e o compilador não avisa.
+- **Destrutor não virtual numa base com `virtual`**, quando objetos são destruídos pela base. Em firmware sem heap isso é raro, mas o compilador avisa com `-Wall`; siga o aviso.
+- **Dublê que faz coisa demais.** Ele deve devolver o que o teste mandar e registrar o que recebeu, nada mais. Um dublê com lógica própria precisa dos próprios testes.
+- **Testar só o caso feliz.** Teste zero, negativos, o máximo, o mínimo e cada erro do barramento.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que cada objeto de uma classe com funções virtuais guarda a mais?', options: [
+      { text: 'Um ponteiro para a vtable da sua classe', correct: true, feedback: '4 bytes num processador de 32 bits.' },
+      { text: 'Uma cópia da vtable', feedback: 'A tabela é uma só por classe, na flash; o objeto guarda só o ponteiro.' },
+      { text: 'O código das funções virtuais', feedback: 'O código fica na flash, uma vez só.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que o driver em template ficou menor que o driver com interface virtual?', options: [
+      { text: 'Porque o compilador sabe qual ler() é chamado e o encaixa dentro do driver, sem vtable', correct: true, feedback: 'A chamada indireta impede essa otimização.' },
+      { text: 'Porque templates comprimem o código', feedback: 'Não há compressão; há informação a mais para o otimizador.' },
+      { text: 'Porque o template não lê o barramento', feedback: 'Lê: o código do barramento foi encaixado no driver.' },
+    ] },
+    { type: 'numerica', prompt: 'O sensor manda 0xFF 0x00. Em int16_t, deslocando 4 bits com sinal e multiplicando por 0,0625 °C, qual a temperatura em °C?', answer: -1, tolerance: 0.001, unit: '°C', explanation: '0xFF00 = −256; −256 >> 4 = −16; −16 × 0,0625 = −1,0 °C.' },
+    { type: 'multipla', prompt: 'Num firmware que lê de um cartão SD qual de cinco modelos de sensor está instalado e escolhe o driver ao ligar, o que usar?', options: [
+      { text: 'Interface virtual, porque a escolha só acontece ao rodar', correct: true, feedback: 'É exatamente o caso do polimorfismo dinâmico.' },
+      { text: 'Template, porque é sempre mais barato', feedback: 'Template exige saber o tipo na compilação, e aqui ele vem do cartão.' },
+      { text: 'CRTP, porque dispensa a vtable', feedback: 'CRTP também resolve na compilação.' },
+    ] },
+    { type: 'vf', prompt: 'Com CRTP, a classe base chama funções da classe derivada sem funções virtuais, porque sabe o tipo da derivada pelo parâmetro do template.', answer: true, explanation: 'O static_cast para Derivado é resolvido na compilação.' },
+    { type: 'multipla', prompt: 'Qual teste pegaria o defeito do uint16_t no lugar de int16_t?', options: [
+      { text: 'Um teste com uma temperatura negativa', correct: true, feedback: 'Acima de zero, os dois tipos dão o mesmo resultado.' },
+      { text: 'Um teste a 25 °C', feedback: 'A 25 °C o bit de sinal é zero e os dois tipos concordam.' },
+      { text: 'Um teste de NACK do barramento', feedback: 'Testa o caminho de erro, não a conversão.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Funções virtuais usam uma vtable na flash e um ponteiro por objeto; custam pouco, mas impedem o compilador de otimizar através da chamada.
+- Quando o hardware é decidido na compilação, passe-o como parâmetro de template: mesmo efeito, custo zero.
+- CRTP deixa a base chamar a derivada sem `virtual`.
+- Um dublê de teste substitui o hardware e deixa testar o driver no computador, inclusive os limites e os erros.
+- Use `virtual` quando a escolha acontece ao rodar; nos outros casos, polimorfismo estático.
+
+O C++ moderno tem mais ferramentas prontas para os padrões que você viu até aqui: <LinkAula id="m48-cpp-para-embarcados/07-cpp-moderno-na-pratica" />.

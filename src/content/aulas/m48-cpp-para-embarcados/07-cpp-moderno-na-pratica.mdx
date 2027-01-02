@@ -1,0 +1,232 @@
+---
+titulo: C++17 e C++20 na prática
+modulo: m48-cpp-para-embarcados
+ordem: 7
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Usar std::span, std::optional e std::variant no lugar de ponteiro com tamanho, valor mágico e union com etiqueta
+  - Restringir templates com concepts e ler mensagens de erro curtas
+  - Reconhecer recursos menores que deixam o código de firmware mais claro, como if constexpr e inicializadores designados
+  - Saber o que cada compilador para ARM suporta antes de escolher o padrão do projeto
+prerequisitos:
+  - m48-cpp-para-embarcados/05-sem-heap-e-sem-excecoes
+  - m48-cpp-para-embarcados/06-polimorfismo-estatico
+tags: [C++17, C++20, C++23, std::span, std::optional, std::variant, concepts, if constexpr, compiladores, GCC, Clang, IAR]
+seguranca: nenhum
+---
+
+import CppModerno from '../../../lessons/m48/CppModerno.tsx';
+
+Quando você abrir o firmware de uma empresa pela primeira vez, vai encontrar um pouco de tudo: C de 1995, C++ de 2003 e, nos arquivos mais novos, coisas como `std::span` e `requires`. Esta aula é um mapa dos recursos de C++17 e C++20 que mais aparecem em firmware, cada um ligado a um problema que você já conhece do C. Ela é avançada no sentido de juntar peças: nenhum recurso é difícil sozinho, e todos saem de graça na placa.
+
+## O padrão da linguagem muda de três em três anos
+
+O C++ ganha uma versão nova a cada três anos: C++11, 14, 17, 20, 23, e o C++26 está sendo finalizado. Cada uma acrescenta ferramentas sem tirar as antigas, e o compilador escolhe qual aceitar pela opção `-std=`. Para firmware, as que mais importam:
+
+- **C++11**: `constexpr`, `enum class`, `static_assert`, `override`, `nullptr`, `std::array`. É o mínimo para chamar de "C++ moderno".
+- **C++17**: `std::optional`, `std::variant`, `std::string_view`, `if constexpr`, `[[nodiscard]]`, variáveis `inline` em cabeçalhos.
+- **C++20**: `std::span`, concepts, `consteval`, `constinit`, inicializadores designados, `[[no_unique_address]]`, `std::bit_cast`.
+- **C++23**: `std::expected`, `std::byteswap`, `std::to_underlying`.
+
+## `std::span`: o vetor e o tamanho juntos
+
+Em C, uma função que recebe um vetor recebe duas coisas separadas: o ponteiro e o tamanho. Nada garante que as duas combinam. O `std::span<T>` (C++20) é uma "janela" sobre memória que já existe: guarda o ponteiro e o tamanho juntos, sem copiar nada e sem heap.
+
+```cpp
+uint16_t media(std::span<const uint16_t> v) {
+    uint32_t soma = 0;
+    for (auto x : v) soma += x;
+    return v.empty() ? 0 : soma / v.size();
+}
+
+std::array<uint16_t, 32> adc{};
+uint16_t bruto[8];
+
+media(adc);                         // 32, sem escrever
+media(bruto);                       // 8, deduzido do vetor
+media(std::span(adc).first(16));    // só os 16 primeiros
+```
+
+Um `span` de tamanho dinâmico tem dois registradores, ponteiro e tamanho, exatamente o que a versão em C passaria. E `std::span<const uint8_t>` é o tipo natural para "bytes que chegaram pela serial" ou "o buffer que vou enviar pelo SPI".
+
+## `std::optional` e `std::variant`: o tipo diz o que pode acontecer
+
+Você já viu o `std::optional` na aula 48.5. Ele também resolve o **valor mágico**: em vez de `-1` querer dizer "ainda não leu", o tipo `std::optional<int16_t>` diz que o valor pode faltar, e nenhum valor da faixa é sacrificado.
+
+O `std::variant<A, B, C>` (C++17) guarda **um** de vários tipos, e sabe qual. É a union com etiqueta do C, com a etiqueta cuidada pelo compilador:
+
+```cpp
+struct Temperatura { int16_t centesimos; };
+struct Umidade     { uint8_t porcento; };
+struct Bateria     { uint16_t milivolts; };
+
+using Medida = std::variant<Temperatura, Umidade, Bateria>;
+
+void enviar(const Medida &m) {
+    std::visit([](const auto &x) { codificar(x); }, m);   // chama a versão certa de codificar()
+}
+```
+
+Se alguém acrescentar um quarto tipo ao `variant` e esquecer de escrever o `codificar()` dele, o programa não compila. Em C, o `switch` da etiqueta ganharia um caso sem tratamento, e o `default` mandaria lixo.
+
+## Concepts: dizer o que o template precisa
+
+Na aula 48.6, o `Termometro<Barramento>` aceita qualquer tipo. Se você passar um tipo sem `ler()`, o erro aparece lá dentro do template, numa mensagem comprida. Um **concept** (C++20) escreve o requisito no cabeçalho:
+
+```cpp
+template <typename B>
+concept BarramentoI2C = requires(B b, uint8_t end, uint8_t reg, uint8_t *d, size_t n) {
+    { b.ler(end, reg, d, n) } -> std::same_as<bool>;
+};
+
+template <BarramentoI2C Barramento>           // no lugar de typename
+class Termometro { ... };
+```
+
+Agora `Termometro<int>` dá um erro curto: "constraints not satisfied", seguido da regra que falhou. E quem lê o cabeçalho sabe o que um barramento precisa ter sem abrir o código. A biblioteca padrão já traz vários prontos, como `std::integral`, `std::unsigned_integral` e `std::floating_point`.
+
+## Explore: trechos em C reescritos em C++ moderno
+
+<CppModerno client:visible />
+
+<Steps>
+  <Step title="O tamanho errado">
+    Em std::span, cometa o erro. Quantos elementos a função em C lê além do fim do vetor?
+  </Step>
+  <Step title="A etiqueta trocada">
+    Em std::variant, veja o que a versão em C devolve ao ler o campo errado.
+  </Step>
+  <Step title="A macro">
+    Em concepts, conte quantas vezes leitura++ pode rodar na macro. E na função?
+  </Step>
+</Steps>
+
+## Outros recursos pequenos que aparecem muito
+
+**`if constexpr`** (C++17) escolhe um ramo na compilação. O ramo que não vale nem é gerado:
+
+```cpp
+template <Porta P>
+void ligar_clock() {
+    if constexpr (P == Porta::A) RCC->AHB1ENR |= RCC_GPIOAEN;
+    else if constexpr (P == Porta::B) RCC->AHB1ENR |= RCC_GPIOBEN;
+}
+```
+
+É o `#ifdef` do C, só que com tipos e conferido pelo compilador.
+
+**Inicializadores designados** (C++20), que o C tem desde 1999, deixam claro qual campo recebe qual valor:
+
+```cpp
+const ConfigUart cfg = { .baud = 115'200, .paridade = Paridade::Nenhuma, .bits_parada = 1 };
+```
+
+**`std::bit_cast`** (C++20) copia os bytes de um tipo para outro do mesmo tamanho sem comportamento indefinido, no lugar da union ou do cast de ponteiro da aula 37.7. E **`std::byteswap`** (C++23) inverte a ordem dos bytes, o que resolve o endianness dos protocolos numa linha.
+
+**`std::to_underlying`** (C++23) transforma um `enum class` no número por dentro, no lugar de `static_cast<uint32_t>(m)`, e deixa claro na revisão que é isso que você quer.
+
+## O que cada compilador suporta
+
+Antes de escolher o padrão de um projeto, confira o compilador que a empresa usa. O resumo abaixo segue a documentação de cada fabricante:
+
+| Compilador | C++17 | C++20 |
+| --- | --- | --- |
+| GCC (Arm GNU Toolchain) 10 ou mais novo | completo | quase completo |
+| Clang / LLVM Embedded Toolchain for Arm | completo | quase completo |
+| Arm Compiler 6 (Keil MDK, baseado no Clang) | completo | parcial |
+| IAR Embedded Workbench for Arm 9.x | completo | parcial |
+| IAR Embedded Workbench for Arm 10.x | completo | padrão, exceto módulos e corrotinas |
+
+Dois cuidados. O suporte da **linguagem** e o da **biblioteca** são coisas diferentes: o `std::expected`, por exemplo, depende da versão da biblioteca que vem com o compilador. E "quase completo" quer dizer que os recursos que faltam (módulos, em geral) quase nunca aparecem em firmware. Na dúvida, C++17 roda em qualquer compilador atual para ARM; C++20 é uma boa escolha para projetos novos com GCC ou Clang.
+
+<Callout type="dica" title="Teste no Compiler Explorer">
+  O site Compiler Explorer (godbolt.org) compila um trecho com vários compiladores, inclusive o GCC
+  para ARM, e mostra o assembly ao lado. É o jeito mais rápido de conferir se um recurso novo é de
+  graça: escreva a versão em C e a versão em C++ e compare as instruções. O M46 usa a ferramenta
+  para ler assembly.
+</Callout>
+
+## Exemplo resolvido: um pacote recebido pela serial
+
+Um sensor manda, pela serial, pacotes com um byte de tipo e o valor em big endian. Em C:
+
+```c
+void tratar(const uint8_t *p, size_t n) {
+    if (p[0] == 1) temperatura = (int16_t)((p[1] << 8) | p[2]);   /* e se n < 3? */
+    else if (p[0] == 2) umidade = p[1];
+}
+```
+
+Três problemas: nada confere o tamanho, o tipo do pacote é um número mágico e a conversão de endianness é feita à mão. Em C++20:
+
+```cpp
+enum class TipoPacote : uint8_t { Temperatura = 1, Umidade = 2 };
+
+[[nodiscard]] std::optional<Medida> decodificar(std::span<const uint8_t> p) {
+    if (p.size() < 2) return std::nullopt;
+    switch (TipoPacote(p[0])) {
+    case TipoPacote::Temperatura:
+        if (p.size() < 3) return std::nullopt;
+        return Temperatura{ int16_t((p[1] << 8) | p[2]) };
+    case TipoPacote::Umidade:
+        return Umidade{ p[1] };
+    }
+    return std::nullopt;                           // tipo desconhecido
+}
+```
+
+O tamanho vem junto com os bytes, cada caminho confere o que lê, o tipo do pacote tem nome e o resultado diz exatamente o que chegou, ou que nada de útil chegou. Com `-Wall`, o compilador ainda avisa se um novo `TipoPacote` for acrescentado sem `case`.
+
+<RealCase title="O C++ moderno nas bibliotecas do mercado">
+  O ESP-IDF, o SDK dos chips ESP32, compila C++ por padrão com o padrão mais novo que o GCC dele
+  aceita (C++26 com extensões GNU, segundo a documentação das versões 6.x), e a Espressif mantém
+  exemplos em C++ com classes e RAII. A biblioteca de rede e de protocolos de muitas empresas de IoT usa
+  `std::span` para buffers e `std::variant` para mensagens. E guias de codificação como a MISRA
+  C++:2023 foram escritos já pensando em C++17, o que mudou a visão de "C++ moderno é arriscado"
+  para "C++ moderno bem usado é mais seguro que C".
+</RealCase>
+
+## Erros comuns
+
+- **`std::span` para memória que morreu.** Ele não é dono dos dados: um `span` de uma variável local que saiu de escopo aponta para lixo, como um ponteiro.
+- **`std::get<Tipo>` no `variant` sem conferir**, que com `-fno-exceptions` aborta se o tipo for outro. Prefira `std::visit` ou `std::get_if`.
+- **Escolher C++20 sem conferir o compilador** da empresa ou da plataforma.
+- **Usar um recurso novo só porque é novo.** Cada um aqui resolve um problema concreto; se o problema não existe, o código antigo serve.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que um std::span<const uint8_t> guarda?', options: [
+      { text: 'Um ponteiro para os bytes e a quantidade, sem copiar nada', correct: true, feedback: 'É uma janela sobre memória que já existe.' },
+      { text: 'Uma cópia dos bytes no heap', feedback: 'Não copia e não usa heap.' },
+      { text: 'Só o ponteiro', feedback: 'O tamanho vai junto; é o ponto principal.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual o substituto do C++17 para uma union com um campo de etiqueta?', options: [
+      { text: 'std::variant', correct: true, feedback: 'Guarda um de vários tipos e sabe qual.' },
+      { text: 'std::optional', feedback: 'optional é "tem ou não tem", de um tipo só.' },
+      { text: 'std::span', feedback: 'span é uma janela sobre um vetor.' },
+    ] },
+    { type: 'multipla', prompt: 'Para que serve um concept como template <std::integral T>?', options: [
+      { text: 'Recusar na compilação tipos que não atendem ao requisito, com uma mensagem curta', correct: true, feedback: 'E documenta no cabeçalho o que o template precisa.' },
+      { text: 'Converter o argumento para inteiro ao rodar', feedback: 'Concepts não convertem nada; conferem.' },
+      { text: 'Deixar o código mais rápido', feedback: 'O código gerado é o mesmo.' },
+    ] },
+    { type: 'vf', prompt: 'Com if constexpr, o ramo que não vale não é gerado no binário.', answer: true, explanation: 'É decidido na compilação, como um #ifdef com tipos.' },
+    { type: 'multipla', prompt: 'Um projeto novo em C++ vai usar o IAR Embedded Workbench for Arm 9.x. Qual padrão é a escolha segura?', options: [
+      { text: 'C++17, completo nessa versão', correct: true, feedback: 'O C++20 ali é parcial; a versão 10.x já usa C++20 como padrão.' },
+      { text: 'C++23', feedback: 'Não é suportado nessa versão.' },
+      { text: 'C++98, para garantir', feedback: 'Perde ferramentas de graça sem motivo.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- `std::span` junta ponteiro e tamanho; `std::optional` elimina valores mágicos; `std::variant` é a union com etiqueta cuidada pelo compilador.
+- Concepts escrevem no cabeçalho o que um template precisa e encurtam as mensagens de erro.
+- `if constexpr`, inicializadores designados, `std::bit_cast`, `std::byteswap` e `std::to_underlying` trocam truques do C por código claro.
+- Confira o suporte do compilador da empresa: C++17 roda em todos os atuais; C++20 é ótimo com GCC e Clang.
+
+Com as ferramentas na mão, falta o projeto: reescrever um driver de sensor inteiro em C++, com testes, e provar que ele não ficou maior que o C. <LinkAula id="m48-cpp-para-embarcados/08-oficina-driver-em-cpp" />.
