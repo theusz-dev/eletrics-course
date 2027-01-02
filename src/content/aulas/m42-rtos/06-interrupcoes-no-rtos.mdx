@@ -1,0 +1,150 @@
+---
+titulo: Interrupções num RTOS
+modulo: m42-rtos
+ordem: 6
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Dividir o tratamento de uma interrupção entre a rotina curta e uma tarefa
+  - Usar as funções FromISR e portYIELD_FROM_ISR corretamente
+  - Configurar as prioridades do NVIC em relação a configMAX_SYSCALL_INTERRUPT_PRIORITY
+  - Escolher entre notificação de tarefa, semáforo e fila para acordar uma tarefa
+prerequisitos:
+  - m42-rtos/05-semaforos-e-mutex
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+tags: [FreeRTOS, interrupção, ISR, FromISR, portYIELD_FROM_ISR, notificação de tarefa, NVIC, configMAX_SYSCALL_INTERRUPT_PRIORITY, processamento adiado]
+seguranca: nenhum
+---
+
+import InterrupcaoAcorda from '../../../lessons/m42/InterrupcaoAcorda.tsx';
+
+No módulo de Cortex-M, a regra era: **a interrupção faz o mínimo e volta**. Num superloop, o "resto" ficava para o laço principal, que conferia uma flag. Num RTOS, o resto vai para uma **tarefa**, que a interrupção acorda. É o **processamento adiado**, e fazê-lo direito tem três detalhes que derrubam firmwares reais: as funções `FromISR`, o pedido de troca ao sair, e as prioridades do NVIC.
+
+## O padrão
+
+```c
+static TaskHandle_t tarefa_radio;
+
+void EXTI4_IRQHandler(void) {                      /* o rádio puxou o pino IRQ */
+    EXTI->PR = EXTI_PR_PR4;                          /* limpa a flag primeiro */
+    BaseType_t acordou_mais_alta = pdFALSE;
+    vTaskNotifyGiveFromISR(tarefa_radio, &acordou_mais_alta);
+    portYIELD_FROM_ISR(acordou_mais_alta);          /* troca na saída, se preciso */
+}
+
+void tarefa_radio_fn(void *arg) {
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(2000));   /* dorme até a interrupção */
+        radio_ler_pacote_por_spi();                      /* o trabalho longo, aqui */
+        processar();
+    }
+}
+```
+
+A interrupção dura microssegundos. Ler o pacote por SPI, conferir o CRC, decodificar: tudo na tarefa, que pode bloquear, usar mutex e chamar o que quiser.
+
+## As funções FromISR
+
+Dentro de uma interrupção, **nenhuma função do FreeRTOS que possa bloquear** pode ser chamada. Por isso existem as versões `FromISR`:
+
+| Numa tarefa | Numa interrupção |
+| --- | --- |
+| `xQueueSend` | `xQueueSendFromISR` |
+| `xSemaphoreGive` | `xSemaphoreGiveFromISR` |
+| `xTaskNotifyGive` | `vTaskNotifyGiveFromISR` |
+| `xTimerStart` | `xTimerStartFromISR` |
+| `xSemaphoreTake` com espera | não existe: interrupção não espera |
+
+Elas não bloqueiam, e recebem um ponteiro `pxHigherPriorityTaskWoken` que o FreeRTOS põe em `pdTRUE` se a operação acordou uma tarefa de prioridade **maior** que a que foi interrompida.
+
+## portYIELD_FROM_ISR
+
+Esse é o detalhe mais esquecido. Sem `portYIELD_FROM_ISR(acordou_mais_alta)` no fim, a interrupção volta para a tarefa que estava rodando, **mesmo que tenha acordado uma mais importante**. A tarefa acordada só roda no próximo tique, ou quando a atual bloquear: até 1 ms de atraso, ou muito mais. Com a chamada, a troca acontece na saída da interrupção, e a tarefa acordada roda microssegundos depois.
+
+## Explore: quanto a tarefa demora a rodar
+
+<InterrupcaoAcorda client:visible />
+
+<Steps>
+  <Step title="Tratador no topo">Com prioridade 3, acima do cálculo e da tela, o tratador roda no mesmo milissegundo de cada interrupção. Atraso de 0 ms.</Step>
+  <Step title="Tratador no fundo">Passe para prioridade 1. A interrupção acorda o tratador, mas ele espera o cálculo e divide a vez com a tela: o pior atraso passa de 5 ms.</Step>
+  <Step title="Semáforo em vez de notificação">Troque para semáforo, nas duas prioridades. O atraso não muda: aqui, a diferença entre os dois é de custo (RAM e tempo de CPU), não de latência. O que decide a latência é a prioridade.</Step>
+</Steps>
+
+O que fica: **a prioridade da tarefa que trata a interrupção define a latência**, não a interrupção. Uma interrupção de microssegundos que acorda uma tarefa de prioridade baixa dá uma resposta de milissegundos.
+
+## Notificação, semáforo ou fila
+
+- **Notificação de tarefa** (`vTaskNotifyGiveFromISR`): a mais leve, sem objeto extra, até 45 % mais rápida que um semáforo, segundo a documentação do FreeRTOS. Um destinatário só, que você precisa conhecer. É a escolha padrão.
+- **Semáforo binário**: quando mais de uma tarefa pode esperar, ou o código que espera não conhece quem avisa.
+- **Fila** (`xQueueSendFromISR`): quando a interrupção tem **dado** para entregar, como um byte recebido ou uma medida do ADC.
+
+Uma notificação funciona como um contador: se a interrupção avisar três vezes antes de a tarefa rodar, `ulTaskNotifyTake(pdFALSE, ...)` devolve um por vez, e `pdTRUE` zera e devolve 3. Um semáforo binário guardaria só um aviso.
+
+## As prioridades do NVIC
+
+O FreeRTOS para Cortex-M divide as interrupções em duas faixas, com `configMAX_SYSCALL_INTERRUPT_PRIORITY` (em algumas portas, `configMAX_API_CALL_INTERRUPT_PRIORITY`):
+
+```text
+ prioridade NVIC   0  1  2  3 │ 4  5  6 ... 15
+                  ────────────┼─────────────────
+                 nunca chama  │ pode chamar funções FromISR
+                 o FreeRTOS;  │ do FreeRTOS; é bloqueada
+                 nunca é      │ durante as seções críticas
+                 bloqueada    │ do núcleo
+```
+
+- Interrupções **acima** da linha (número menor) nunca são atrasadas pelo RTOS, e por isso **não podem chamar nenhuma função do FreeRTOS**. Use-as para o que precisa de latência mínima e não conversa com tarefas, como um corte de proteção de motor.
+- Interrupções **abaixo** da linha podem chamar as `FromISR`.
+- **O erro clássico**: no Cortex-M, toda interrupção começa com prioridade 0, a mais alta. Se você habilita uma interrupção que chama `xQueueSendFromISR` sem mudar a prioridade, ela fica acima da linha, e o núcleo se corrompe de formas aleatórias. Com `configASSERT` ligado, o FreeRTOS detecta e para num `assert`. Deixe-o ligado sempre durante o desenvolvimento.
+
+<DeepDive title="Temporizadores de software e o daemon">
+  O FreeRTOS tem temporizadores de software (`xTimerCreate`), que chamam uma função depois de um
+  tempo, uma vez ou periodicamente. As funções rodam numa tarefa do próprio FreeRTOS, a *timer
+  service task* ou *daemon*, com prioridade `configTIMER_TASK_PRIORITY`. Portanto elas não podem
+  bloquear, e atrasam umas às outras. E existe `xTimerPendFunctionCallFromISR`, que manda o daemon
+  rodar uma função sua: um jeito de adiar trabalho de uma interrupção sem criar uma tarefa.
+</DeepDive>
+
+<RealCase title="O travamento de uma vez por semana">
+  Um controlador de bombas travava cerca de uma vez por semana, sem padrão. O rastreio não mostrava
+  nada de especial antes do travamento. A causa: uma interrupção de um encoder, adicionada tarde no
+  projeto, chamava `xQueueSendFromISR` e tinha ficado com prioridade 0 no NVIC. Quase sempre, ela
+  chegava fora das seções críticas do núcleo; uma vez em milhões, chegava dentro, e corrompia a
+  lista de tarefas prontas. Ligar `configASSERT` mostrou o problema na primeira hora de teste.
+</RealCase>
+
+## Erros comuns
+
+- **Função sem FromISR numa interrupção.** Trava ou corrompe o núcleo.
+- **Esquecer portYIELD_FROM_ISR.** A tarefa acordada espera até o próximo tique.
+- **Interrupção que chama o FreeRTOS com prioridade NVIC acima da linha.** Corrupção rara e aleatória.
+- **Tarefa tratadora com prioridade baixa.** A latência vira a da tarefa.
+- **Trabalho longo na interrupção.** Adie para a tarefa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Coloque em ordem o caminho de um pacote do rádio.', items: ['O rádio puxa o pino de interrupção', 'A rotina limpa a flag e chama vTaskNotifyGiveFromISR', 'portYIELD_FROM_ISR pede a troca na saída', 'A tarefa do rádio volta de ulTaskNotifyTake', 'A tarefa lê o pacote por SPI e processa'] },
+    { type: 'multipla', prompt: 'Com configMAX_SYSCALL_INTERRUPT_PRIORITY igual a 5, qual destas interrupções pode chamar xQueueSendFromISR?', options: [
+      { text: 'Uma com prioridade NVIC 7', correct: true, feedback: 'Número maior que a linha: prioridade menor, pode chamar.' },
+      { text: 'Uma com prioridade NVIC 2', feedback: 'Acima da linha: não pode chamar o FreeRTOS.' },
+      { text: 'Qualquer uma', feedback: 'As de número menor que 5 não podem.' },
+    ] },
+    { type: 'vf', prompt: 'Sem portYIELD_FROM_ISR, a tarefa acordada pela interrupção pode esperar até o próximo tique para rodar.', answer: true, explanation: 'A interrupção volta para a tarefa interrompida, e a troca só acontece no próximo ponto de decisão do escalonador.' },
+    { type: 'multipla', prompt: 'A interrupção do ADC tem uma medida de 16 bits para entregar a uma tarefa. O que usar?', options: [
+      { text: 'xQueueSendFromISR', correct: true, feedback: 'Há um dado a entregar: fila.' },
+      { text: 'vTaskNotifyGiveFromISR', feedback: 'A notificação simples avisa, mas não leva o dado.' },
+      { text: 'xSemaphoreTake', feedback: 'Não existe espera em interrupção.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A interrupção faz o mínimo e acorda uma tarefa; a tarefa faz o trabalho.
+- Dentro da interrupção, só funções FromISR. No fim, portYIELD_FROM_ISR.
+- A prioridade da tarefa tratadora define a latência da resposta.
+- Notificação para avisar uma tarefa; semáforo para avisar quem não se conhece; fila para entregar dado.
+- Interrupções que chamam o FreeRTOS ficam abaixo de configMAX_SYSCALL_INTERRUPT_PRIORITY. Deixe configASSERT ligado.

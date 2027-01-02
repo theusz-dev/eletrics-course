@@ -1,0 +1,163 @@
+---
+titulo: Tarefas e escalonador
+modulo: m42-rtos
+ordem: 2
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Criar tarefas no FreeRTOS e escolher prioridade e tamanho de pilha
+  - Explicar os estados de uma tarefa e as transições entre eles
+  - Prever a linha do tempo de um escalonador preemptivo por prioridade, com e sem fatia de tempo
+  - Explicar o tique, a troca de contexto e a tarefa ociosa
+prerequisitos:
+  - m42-rtos/01-superloop-ou-rtos
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+tags: [FreeRTOS, tarefa, escalonador, prioridade, preempção, fatia de tempo, tique, troca de contexto, tarefa ociosa, xTaskCreate]
+seguranca: nenhum
+---
+
+import EscalonadorAoVivo from '../../../lessons/m42/EscalonadorAoVivo.tsx';
+
+O coração de um RTOS é uma regra curta: **a tarefa pronta de maior prioridade é a que roda**. Quase tudo que se precisa saber de RTOS, inclusive os defeitos das próximas aulas, sai dessa regra e de três detalhes: o que é "pronta", quando o escalonador decide, e o que acontece entre tarefas de mesma prioridade.
+
+## Criar uma tarefa
+
+```c
+#include "FreeRTOS.h"
+#include "task.h"
+
+static void tarefa_led(void *arg) {
+    const TickType_t periodo = pdMS_TO_TICKS(500);
+    for (;;) {                              /* uma tarefa nunca retorna */
+        led_alternar();
+        vTaskDelay(periodo);
+    }
+}
+
+int main(void) {
+    bsp_iniciar();
+    xTaskCreate(tarefa_led,      /* a função */
+                "led",           /* um nome, para depuração */
+                128,             /* pilha, em palavras de 4 bytes: 512 bytes */
+                NULL,            /* argumento */
+                1,               /* prioridade: maior número, mais importante */
+                NULL);           /* handle, se precisar referir-se a ela depois */
+    vTaskStartScheduler();       /* não volta mais */
+    for (;;) {}
+}
+```
+
+Três detalhes que pegam iniciantes:
+
+- **No FreeRTOS, número maior é prioridade maior.** (No NVIC do Cortex-M é o contrário. Não confunda as duas.)
+- **A pilha é em palavras**, não em bytes, na maioria das portas do FreeRTOS para 32 bits.
+- **Uma tarefa nunca retorna.** Se precisar acabar, ela chama `vTaskDelete(NULL)`.
+
+## Os estados de uma tarefa
+
+```text
+          vTaskResume                     evento chegou
+ Suspensa ───────────► Pronta ◄──────────────────────── Bloqueada
+    ▲                  │   ▲                                ▲
+    │ vTaskSuspend     │   │ preemptada, ou                 │ vTaskDelay, esperar
+    │                  ▼   │ fim da fatia                   │ fila, semáforo...
+    └──────────────── Rodando ──────────────────────────────┘
+```
+
+- **Rodando**: tem a CPU. Num núcleo só, há exatamente uma.
+- **Pronta**: poderia rodar, mas há outra de prioridade maior (ou igual, na vez dela) rodando.
+- **Bloqueada**: esperando algo: um tempo passar, um item numa fila, um semáforo, uma notificação. Não consome CPU nenhuma.
+- **Suspensa**: tirada do jogo explicitamente. Pouco usada.
+
+A maior parte do tempo, num firmware bem feito, quase todas as tarefas estão **bloqueadas**. Se sobra tempo sem ninguém pronto, roda a **tarefa ociosa** (*idle*), de prioridade 0, que o próprio FreeRTOS cria. Ela é o lugar natural para pôr o microcontrolador para dormir (`__WFI()` pelo gancho `vApplicationIdleHook`, ou o modo *tickless*).
+
+## Quando o escalonador decide
+
+O escalonador roda em três momentos:
+
+1. **A cada tique.** Um timer (no Cortex-M, o SysTick) gera uma interrupção periódica, tipicamente a cada 1 ms (`configTICK_RATE_HZ = 1000`). Nela, o FreeRTOS confere se alguma tarefa em `vTaskDelay` deve acordar.
+2. **Quando uma tarefa bloqueia.** Ela chamou `vTaskDelay`, ou pediu um item de uma fila vazia: o escalonador escolhe a próxima.
+3. **Quando algo desbloqueia uma tarefa de prioridade maior.** Uma tarefa mandou um item para a fila que outra esperava, ou uma interrupção deu um semáforo. Se a acordada tem prioridade maior que a atual, há **<Term id="preempcao">preempção</Term>**: a atual é interrompida na hora.
+
+A troca em si, a **troca de contexto**, salva os registradores da tarefa que sai na pilha dela e carrega os da que entra. No Cortex-M, o FreeRTOS faz isso na exceção **PendSV**, com a prioridade mais baixa do NVIC, para nunca atrapalhar uma interrupção de verdade. Leva de 1 a 5 µs, conforme o microcontrolador.
+
+## Mesma prioridade
+
+Se duas tarefas de **mesma** prioridade estão prontas, o FreeRTOS, por padrão (`configUSE_TIME_SLICING = 1`), as alterna **a cada tique**: é a fatia de tempo, ou *round-robin*. Sem fatia de tempo, a que está rodando continua até bloquear.
+
+Na prática, tarefas de mesma prioridade quase sempre bloqueiam antes do tique acabar, e a fatia de tempo raramente entra em jogo. Ela importa num caso: quando uma tarefa **nunca bloqueia**.
+
+## Explore: o escalonador ao vivo
+
+<EscalonadorAoVivo client:visible />
+
+<Steps>
+  <Step title="Leia a linha do tempo">No começo, as três ficam prontas juntas. Controle (3) roda 2 ms, Sensor (2) roda 5, Display (1) roda o que der até o Controle voltar em 10 ms.</Step>
+  <Step title="Preempção">Veja o Display sendo interrompido em 10 ms e em 20 ms. O amarelo é o tempo que ele passa pronto, esperando.</Step>
+  <Step title="Inverta">Dê prioridade 1 ao Controle e 3 ao Display. Com o Display levando 10 ms, o Controle perde o prazo.</Step>
+  <Step title="A tarefa que nunca bloqueia">Volte as prioridades e ligue a tarefa de log sem pausa, de prioridade 1, a mesma do Display. Com fatia de tempo, as duas alternam a cada tique, e o Display ainda termina duas vezes. Desligue a fatia: quando o log pega a CPU, não solta mais, e o Display termina uma vez só.</Step>
+</Steps>
+
+## A tarefa que nunca bloqueia
+
+Uma tarefa que não bloqueia nunca, como `for (;;) { if (uart_tem_byte()) tratar(); }`, ocupa a CPU sempre que estiver na maior prioridade entre as prontas. Todas as tarefas de prioridade **menor** ficam sem rodar, inclusive a ociosa. É um defeito tão comum que tem nome, **fome** (*starvation*), e volta na aula 8. A regra: **toda tarefa precisa bloquear em algum ponto do laço**.
+
+## Escolhendo prioridades
+
+Um roteiro inicial, que a próxima aula fundamenta:
+
+- Quem tem **prazo mais curto** fica mais alto (controle de motor, resposta a comunicação).
+- Quem faz **trabalho longo e sem pressa** fica mais baixo (gravação em lote, interface gráfica, log).
+- Use **poucos níveis**: 3 a 5 bastam para a maioria dos produtos. `configMAX_PRIORITIES` alto só gasta RAM.
+- Tarefas de mesma função podem dividir um nível.
+
+<DeepDive title="Dois núcleos">
+  Microcontroladores de dois núcleos, como vários usados em IoT, rodam versões do FreeRTOS com
+  escalonamento simétrico (SMP): duas tarefas rodam de verdade ao mesmo tempo. A regra "a pronta de
+  maior prioridade roda" vira "as duas prontas de maior prioridade rodam", e as condições de corrida
+  ficam ainda mais fáceis de acontecer, porque uma seção crítica que só desliga interrupções não
+  segura o outro núcleo.
+</DeepDive>
+
+<RealCase title="A tarefa que dormia com a CPU ligada">
+  Um sensor de vibração industrial com bateria durava três meses em vez dos dois anos do projeto. O
+  rastreio mostrou que a tarefa ociosa quase nunca rodava: uma tarefa de diagnóstico conferia uma
+  flag num laço sem bloquear, e o microcontrolador nunca dormia. Trocar o laço por uma notificação
+  de tarefa fez a ociosa rodar 97 % do tempo, com o núcleo parado em `__WFI()`.
+</RealCase>
+
+## Erros comuns
+
+- **Confundir as prioridades do FreeRTOS com as do NVIC.** No FreeRTOS, maior é mais importante; no NVIC, menor.
+- **Pilha em bytes onde se esperava palavras.** 512 vira 2 KB.
+- **Tarefa que retorna.** Trava ou cai num gancho de erro.
+- **Tarefa sem bloqueio.** Mata de fome as de prioridade menor e impede o sono.
+- **Prioridades demais.** Poucas, bem pensadas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Duas tarefas estão prontas: A com prioridade 2 e B com prioridade 4. Qual roda no FreeRTOS?', options: [
+      { text: 'B', correct: true, feedback: 'No FreeRTOS, número maior é prioridade maior.' },
+      { text: 'A', feedback: 'Seria assim no NVIC, não no FreeRTOS.' },
+      { text: 'As duas alternam a cada tique', feedback: 'A fatia de tempo só vale para prioridades iguais.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma tarefa é criada com pilha de 256 numa porta de 32 bits. Quantos bytes de RAM a pilha ocupa?', answer: 1024, tolerance: 0, unit: 'bytes', explanation: '256 palavras × 4 bytes.' },
+    { type: 'ordenar', prompt: 'A tarefa de prioridade 3 está rodando. Uma interrupção dá um semáforo que a tarefa de prioridade 5 esperava. Coloque em ordem.', items: ['A interrupção chama xSemaphoreGiveFromISR', 'A tarefa 5 passa de bloqueada a pronta', 'A interrupção pede a troca com portYIELD_FROM_ISR', 'A PendSV salva o contexto da tarefa 3', 'A tarefa 5 roda'] },
+    { type: 'vf', prompt: 'Uma tarefa bloqueada em xQueueReceive consome CPU enquanto espera.', answer: false, explanation: 'Bloqueada não roda. Ela só volta a ser pronta quando chega um item ou o tempo limite acaba.' },
+    { type: 'multipla', prompt: 'Em qual destes lugares faz sentido pôr o microcontrolador para dormir num firmware com FreeRTOS?', options: [
+      { text: 'No gancho da tarefa ociosa', correct: true, feedback: 'Ela só roda quando nenhuma outra está pronta.' },
+      { text: 'No fim de cada tarefa', feedback: 'As outras tarefas podem estar prontas.' },
+      { text: 'Na interrupção do tique', feedback: 'O tique precisa voltar rápido.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Roda a tarefa pronta de maior prioridade. No FreeRTOS, maior número é mais importante.
+- Estados: rodando, pronta, bloqueada, suspensa. Um firmware saudável passa quase todo o tempo com tudo bloqueado.
+- O escalonador decide a cada tique, quando uma tarefa bloqueia e quando uma de prioridade maior desbloqueia.
+- Entre tarefas de mesma prioridade, a fatia de tempo alterna a cada tique.
+- Toda tarefa precisa bloquear em algum ponto, senão mata de fome as de baixo.

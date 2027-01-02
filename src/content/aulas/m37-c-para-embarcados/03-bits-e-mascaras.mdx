@@ -1,0 +1,200 @@
+---
+titulo: Bits, máscaras e registradores
+modulo: m37-c-para-embarcados
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Converter entre binário, hexadecimal e decimal de cabeça nos casos que o firmware usa
+  - Usar os operadores &, |, ^, ~, << e >> para ligar, desligar, inverter e testar bits
+  - Escrever um campo de vários bits num registrador sem mudar os outros bits
+  - Explicar o que é ler-modificar-escrever e por que ele pode dar errado
+prerequisitos:
+  - m37-c-para-embarcados/02-tipos-de-tamanho-fixo
+  - m11-digital/02-portas-logicas
+tags: [bits, máscara, operadores bit a bit, registrador, hexadecimal, deslocamento, GPIO, ler-modificar-escrever]
+seguranca: nenhum
+---
+
+import RegistradorVivo from '../../../lessons/m37/RegistradorVivo.tsx';
+
+Abra o manual de qualquer microcontrolador na parte dos pinos e você vai ver tabelas assim: "bits 11:10, MODER5: 00 entrada, 01 saída, 10 função alternativa, 11 analógico". Cada periférico do chip (pinos, timers, serial, conversor) é comandado por <Term id="registrador">registradores</Term>: palavras de 32 bits em endereços fixos, em que cada bit ou grupo de bits liga, desliga ou configura alguma coisa. Firmware é, em boa parte, escrever os bits certos sem estragar os outros. Esta aula é a ferramenta para isso.
+
+## Hexadecimal: o binário em tamanho legível
+
+Um registrador de 32 bits escrito em binário tem 32 dígitos: impossível de ler. Em decimal, a relação com os bits some. O **hexadecimal** (base 16) resolve: cada dígito hexadecimal é exatamente **4 bits** (um *nibble*).
+
+| Hex | Binário | Decimal | Hex | Binário | Decimal |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 0000 | 0 | 8 | 1000 | 8 |
+| 1 | 0001 | 1 | 9 | 1001 | 9 |
+| 2 | 0010 | 2 | A | 1010 | 10 |
+| 3 | 0011 | 3 | B | 1011 | 11 |
+| 4 | 0100 | 4 | C | 1100 | 12 |
+| 5 | 0101 | 5 | D | 1101 | 13 |
+| 6 | 0110 | 6 | E | 1110 | 14 |
+| 7 | 0111 | 7 | F | 1111 | 15 |
+
+Em C, hexadecimal começa com `0x`. Para converter, troque cada dígito pelos seus 4 bits: `0x2C` é `0010 1100`; `0x80000000` é um 1 seguido de 31 zeros, o bit 31 ligado. Vale decorar a tabela: com prática, você lê `0x30` como "bits 5 e 4" sem pensar.
+
+Os bits são numerados da direita para a esquerda, começando em **0**. O bit $n$ vale $2^n$: bit 0 vale 1, bit 5 vale 32, bit 10 vale 1.024.
+
+## Os seis operadores
+
+| Operador | Nome | Exemplo (8 bits) | Resultado |
+| --- | --- | --- | --- |
+| `a & b` | E bit a bit | `1100 1010 & 0000 1111` | `0000 1010` |
+| `a \| b` | OU bit a bit | `1100 1010 \| 0000 1111` | `1100 1111` |
+| `a ^ b` | OU exclusivo | `1100 1010 ^ 0000 1111` | `1100 0101` |
+| `~a` | Inversão | `~1100 1010` | `0011 0101` |
+| `a << n` | Deslocar à esquerda | `0000 0001 << 5` | `0010 0000` |
+| `a >> n` | Deslocar à direita | `1100 0000 >> 6` | `0000 0011` |
+
+São as portas lógicas da aula <LinkAula id="m11-digital/02-portas-logicas" />, aplicadas aos 32 bits ao mesmo tempo. Não confunda com os operadores lógicos `&&`, `||` e `!`, que tratam o número inteiro como verdadeiro ou falso.
+
+Deslocar à esquerda por $n$ multiplica por $2^n$. A expressão `1u << n` é o jeito padrão de criar um número com **só o bit $n$ ligado**. Esse número se chama <Term id="mascara-de-bits">máscara</Term>.
+
+## As quatro receitas
+
+Com a máscara `(1u << n)`, quatro operações cobrem quase tudo:
+
+```c
+REG |=  (1u << n);    // liga o bit n   (OU com 1 liga; OU com 0 não muda)
+REG &= ~(1u << n);    // desliga o bit n (E com 0 desliga; E com 1 não muda)
+REG ^=  (1u << n);    // inverte o bit n (OU exclusivo com 1 inverte)
+if (REG & (1u << n))  // testa o bit n  (diferente de zero se estiver ligado)
+```
+
+O segredo das três primeiras está no parêntese: cada operação tem um valor que **não muda** o bit. OU com 0, E com 1 e OU exclusivo com 0 deixam o bit como estava. A máscara tem esse valor neutro em todos os bits, menos no que você quer mexer.
+
+<Callout type="atencao" title="Nunca use = para mudar um bit">
+  `REG = (1u << 5);` liga o bit 5 e **desliga todos os outros 31**. Se o registrador controlava outros
+  pinos, eles mudaram junto. É o erro mais comum de quem começa.
+</Callout>
+
+## Campos de vários bits
+
+Muitas configurações usam mais de um bit. No registrador de modo dos pinos, cada pino tem um **campo de 2 bits**: o pino 5 usa os bits 11 e 10. Para escrever o valor `01` (saída) nesse campo, faça em duas etapas, limpar e depois ligar:
+
+```c
+#define MODER_MASCARA(p)  (0x3u << ((p) * 2u))   // dois bits 1 na posição do pino p
+#define MODER_SAIDA(p)    (0x1u << ((p) * 2u))   // o valor 01 na posição do pino p
+
+GPIOA->MODER = (GPIOA->MODER & ~MODER_MASCARA(5)) | MODER_SAIDA(5);
+```
+
+O `& ~MODER_MASCARA(5)` zera os bits 11 e 10 e deixa os outros 30 como estavam; o `| MODER_SAIDA(5)` liga o que precisa. Se você pular a limpeza e o campo tinha `10`, o OU com `01` dá `11`: analógico em vez de saída.
+
+Para **ler** um campo, desloque para a direita e use uma máscara do tamanho do campo:
+
+```c
+uint32_t modo = (GPIOA->MODER >> 10) & 0x3u;   // 0, 1, 2 ou 3
+```
+
+## Explore: o registrador vivo
+
+<RegistradorVivo client:visible />
+
+<Steps>
+  <Step title="Acenda o LED">
+    No ODR, ligue o bit 5. O LED acende? Leia a mensagem: o pino ainda não está configurado como saída.
+  </Step>
+  <Step title="Configure o pino">
+    Vá ao MODER, escolha o PA5 e o modo 01 (saída) e execute. Veja quais bits mudaram e quais ficaram. Volte ao ODR: agora o LED acende.
+  </Step>
+  <Step title="Pisque">
+    Inverta o bit 5 várias vezes. É isso que um programa de piscar faz dentro do laço.
+  </Step>
+  <Step title="Estrague de propósito">
+    No MODER, clique à mão em bits de outros pinos. Depois escreva o PA5 de novo: os outros pinos sobrevivem à operação?
+  </Step>
+</Steps>
+
+É assim em todo chip: primeiro se liga o clock da porta, depois se configura o modo do pino, e só então o bit de saída aparece no pino. O M38 faz essa sequência numa placa, pelos registradores.
+
+## Ler-modificar-escrever
+
+Todas as receitas acima fazem três coisas em sequência: **ler** o registrador, **modificar** o valor num registrador do processador, e **escrever** de volta. O compilador transforma `GPIOA->ODR |= (1u << 5);` em três instruções:
+
+```text
+ldr  r3, [r2]        @ lê
+orr  r3, r3, #32     @ modifica
+str  r3, [r2]        @ escreve
+```
+
+Se uma <Term id="interrupcao">interrupção</Term> chegar entre o `ldr` e o `str` e mudar outro bit do mesmo registrador, o `str` escreve de volta o valor antigo e **apaga** o que a interrupção fez. É um bug raro, difícil de reproduzir, e clássico em entrevista. Duas soluções aparecem no M38:
+
+- Registradores de **set e reset** separados (em muitos chips, `BSRR`): escrever 1 num bit liga ou desliga só aquele pino, sem ler nada. Escrever 0 não faz nada, então não há vizinho para estragar.
+- Desligar as interrupções durante a sequência, numa **seção crítica**.
+
+## Exemplo resolvido: configurar a velocidade de um sinal
+
+Um registrador de configuração de uma serial tem o campo de divisão de clock nos bits 7 a 4 (4 bits) e o bit de habilitação no bit 0. O valor atual é `0x00000051`. Queremos divisão 12 e a serial habilitada, sem mexer nos outros bits.
+
+**1. Máscara do campo:** 4 bits a partir do bit 4: `0xFu << 4` = `0x000000F0`.
+
+**2. Limpar o campo:** `0x51 & ~0xF0` = `0x01`. O bit 0 continuou ligado; os bits 7 a 4 zeraram.
+
+**3. Escrever 12 no campo:** 12 é `0xC`; `0xCu << 4` = `0xC0`. Então `0x01 | 0xC0` = `0xC1`.
+
+**4. Garantir o bit 0:** `0xC1 | 0x01` = `0xC1` (já estava ligado).
+
+Resultado: `0x000000C1`. Em C, numa linha:
+
+```c
+UART->CFG = (UART->CFG & ~(0xFu << 4)) | (12u << 4) | (1u << 0);
+```
+
+<RealCase title="O registrador que desligou a bomba">
+  Numa estação de tratamento, um controlador comandava quatro bombas por quatro bits do mesmo
+  registrador de saída. Um técnico acrescentou ao firmware um alarme luminoso no bit 6 com
+  `SAIDAS = (1u << 6);`. Ao primeiro alarme, as quatro bombas desligaram, porque a linha zerou os
+  outros bits. A correção foi uma letra, `|=`, e um teste automatizado que verifica que escrever um
+  bit não muda os outros. Esse tipo de teste aparece no M45.
+</RealCase>
+
+## Erros comuns
+
+- **Usar `=` em vez de `|=`** e apagar os outros bits.
+- **Esquecer de limpar o campo** antes de escrever um valor de vários bits.
+- **Esquecer o `u`:** `1 << 31` é `int` com sinal e estoura; `1u << 31` está certo.
+- **Confundir `&` com `&&`:** `if (REG && MASCARA)` é verdadeiro sempre que os dois não forem zero, não importa o bit.
+- **Testar igualdade com a máscara errada:** `if (REG & (1u << 3) == 1)` nunca é verdadeiro, por dois motivos: o `==` é avaliado antes do `&`, e o resultado do `&` é 8, não 1. Escreva `if ((REG & (1u << 3)) != 0)`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual linha liga o bit 3 de REG sem mudar os outros?', options: [
+      { text: 'REG |= (1u << 3);', correct: true, feedback: 'OU com 1 liga; OU com 0 mantém.' },
+      { text: 'REG = (1u << 3);', feedback: 'Liga o bit 3 e zera todos os outros.' },
+      { text: 'REG &= (1u << 3);', feedback: 'Zera todos os bits menos o 3, e o 3 só fica ligado se já estava.' },
+      { text: 'REG ^= (1u << 3);', feedback: 'Inverte o bit 3: se estava ligado, desliga.' },
+    ] },
+    { type: 'numerica', prompt: 'Quanto vale 1u << 10 em decimal?', answer: 1024, tolerance: 0, explanation: '2^10 = 1.024.' },
+    { type: 'multipla', prompt: 'REG vale 0xF0. Quanto vale depois de REG &= ~(1u << 5)?', options: [
+      { text: '0xD0', correct: true, feedback: '0xF0 é 1111 0000; desligando o bit 5 fica 1101 0000 = 0xD0.' },
+      { text: '0x20', feedback: '0x20 é só o bit 5; a operação desliga esse bit e mantém os outros.' },
+      { text: '0xF0', feedback: 'O bit 5 estava ligado em 0xF0 e foi desligado.' },
+      { text: '0x10', feedback: 'Os bits 7, 6 e 4 continuam ligados.' },
+    ] },
+    { type: 'multipla', prompt: 'O campo MODER do pino 7 ocupa quais bits?', options: [
+      { text: 'Bits 15 e 14', correct: true, feedback: 'Cada pino usa 2 bits a partir de 2 × 7 = 14.' },
+      { text: 'Bits 7 e 6', feedback: 'Seria verdade se cada pino tivesse 1 bit. Com 2 bits por pino, começa em 2 × 7.' },
+      { text: 'Bit 7', feedback: 'O campo tem 2 bits.' },
+      { text: 'Bits 14 e 13', feedback: 'O campo começa no bit 14 e vai até o 15.' },
+    ] },
+    { type: 'vf', prompt: 'A linha GPIOA->ODR ^= (1u << 5); é executada pelo processador numa única instrução, e por isso uma interrupção nunca atrapalha.', answer: false, explanation: 'São três instruções: ler, modificar e escrever. Uma interrupção no meio pode ter o trabalho desfeito.' },
+    { type: 'numerica', prompt: 'REG vale 0x000000A5. Quanto vale o campo de 3 bits que começa no bit 4, lido com (REG >> 4) & 0x7?', answer: 2, tolerance: 0, explanation: '0xA5 >> 4 = 0xA = 1010; 1010 & 0111 = 010 = 2.' },
+  ]}
+/>
+
+## Resumo
+
+- Registradores comandam o hardware; cada bit ou campo de bits tem uma função descrita no manual.
+- Um dígito hexadecimal é 4 bits; o bit $n$ vale $2^n$ e `1u << n` é a máscara dele.
+- Ligar: `|= m`. Desligar: `&= ~m`. Inverter: `^= m`. Testar: `& m`.
+- Para campos, limpe com a máscara do campo e depois escreva o valor deslocado.
+- Essas operações leem, modificam e escrevem: uma interrupção no meio pode perder uma mudança.
+
+Um registrador tem um endereço, e em C o jeito de falar de um endereço é um ponteiro: <LinkAula id="m37-c-para-embarcados/04-ponteiros" />.

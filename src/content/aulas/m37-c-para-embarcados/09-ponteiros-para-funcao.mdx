@@ -1,0 +1,237 @@
+---
+titulo: Ponteiros para função, callbacks e máquinas de estado
+modulo: m37-c-para-embarcados
+ordem: 9
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Declarar, guardar e chamar ponteiros para função, usando typedef para deixar legível
+  - Usar callbacks para um driver avisar a aplicação sem depender dela
+  - Montar uma tabela de despacho que liga nomes ou eventos a funções
+  - Escrever uma máquina de estados em C com switch e com tabela de transições, e escolher entre as duas
+prerequisitos:
+  - m37-c-para-embarcados/08-arrays-strings-e-buffer-circular
+  - m12-microcontroladores/02-maquinas-de-estado
+tags: [ponteiro para função, callback, typedef, tabela de despacho, máquina de estados, switch, tabela de transições, eventos]
+seguranca: nenhum
+---
+
+import MaquinaEmC from '../../../lessons/m37/MaquinaEmC.tsx';
+
+Na aula <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" /> você viu a central do portão como um diagrama: estados em círculos, setas com os eventos. Agora é hora de transformar o diagrama em C de um jeito que outra pessoa da equipe consiga ler, testar e mudar sem medo. A ferramenta que torna isso elegante é uma das mais temidas da linguagem, e uma das mais usadas em drivers: o ponteiro para função.
+
+## Uma função também tem endereço
+
+O código de cada função fica na flash, num endereço (aula 37.5). Um **ponteiro para função** guarda esse endereço e permite chamar a função por ele. A sintaxe crua assusta:
+
+```c
+void (*ao_receber)(uint8_t byte);   // ponteiro para uma função que recebe um uint8_t e não devolve nada
+```
+
+Leia de dentro para fora: `ao_receber` é um ponteiro (`*ao_receber`, entre parênteses), para uma função que recebe `uint8_t` e devolve `void`. Sem os parênteses, `void *ao_receber(uint8_t)` declara uma função que devolve `void *`, outra coisa.
+
+Com `typedef`, fica legível, e é assim que todo código profissional faz:
+
+```c
+typedef void (*callback_byte_t)(uint8_t byte);
+
+static void mostrar(uint8_t b) { /* ... */ }
+
+callback_byte_t cb = mostrar;   // o nome da função é o endereço dela
+cb(0x41);                       // chama mostrar(0x41)
+```
+
+Antes de chamar um ponteiro para função que pode não ter sido configurado, teste `NULL`: chamar o endereço 0 num Cortex-M leva a uma falha.
+
+## Callbacks: o driver avisa sem conhecer quem ouve
+
+Imagine o driver da serial. Ele recebe bytes na interrupção, mas não sabe o que a aplicação quer fazer com eles: montar comandos, gravar num cartão, repassar para o Wi-Fi. Se o driver chamar diretamente `processar_comando()`, ele fica preso àquela aplicação e não serve para o próximo projeto.
+
+A solução é o <Term id="callback">callback</Term>: a aplicação entrega ao driver um ponteiro para a função que quer que seja chamada.
+
+```c
+/* uart.h: a interface do driver */
+typedef void (*uart_rx_cb_t)(uint8_t byte);
+void uart_iniciar(uint32_t baud, uart_rx_cb_t ao_receber);
+
+/* uart.c */
+static uart_rx_cb_t rx_cb = NULL;
+
+void uart_iniciar(uint32_t baud, uart_rx_cb_t ao_receber) {
+    rx_cb = ao_receber;
+    /* ...configura o hardware... */
+}
+
+void USART1_IRQHandler(void) {
+    uint8_t b = (uint8_t)USART1->DR;
+    if (rx_cb != NULL) {
+        rx_cb(b);          /* avisa quem pediu, seja quem for */
+    }
+}
+
+/* main.c: a aplicação */
+static void guardar_byte(uint8_t b) { fila_colocar(b); }
+
+int main(void) {
+    uart_iniciar(115200u, guardar_byte);
+    /* ... */
+}
+```
+
+O driver depende só do tipo `uart_rx_cb_t`, nunca da aplicação. Esse desacoplamento é a base da arquitetura de firmware do M41. Cuidado: o callback roda **dentro da interrupção**, então precisa ser curto, como o `guardar_byte` do exemplo.
+
+## Tabela de despacho
+
+Um vetor de structs com um nome (ou código) e um ponteiro para função substitui longas sequências de `if`. É assim que um parser de comandos sabe o que fazer com cada palavra:
+
+```c
+typedef void (*cmd_fn_t)(const char *args);
+
+typedef struct {
+    const char *nome;
+    cmd_fn_t    fn;
+} comando_t;
+
+static const comando_t comandos[] = {
+    { "LIGA",    cmd_liga    },
+    { "DESLIGA", cmd_desliga },
+    { "STATUS",  cmd_status  },
+};
+
+void executar(const char *nome, const char *args) {
+    for (size_t i = 0; i < N_ELEMENTOS(comandos); i++) {
+        if (strcmp(nome, comandos[i].nome) == 0) {
+            comandos[i].fn(args);
+            return;
+        }
+    }
+    uart_enviar_texto("ERRO comando desconhecido\n");
+}
+```
+
+Acrescentar um comando é acrescentar uma linha. A tabela é `const`, então fica na flash. É o núcleo da oficina deste módulo, <LinkAula id="m37-c-para-embarcados/11-oficina-parser-de-comandos" />.
+
+## Máquina de estados com `switch`
+
+O jeito mais direto de escrever uma máquina de estados em C é um `switch` pelo estado atual, com outro teste pelo evento:
+
+```c
+typedef enum { FECHADO, ABRINDO, ABERTO, FECHANDO, PARADO } estado_t;
+static estado_t estado = FECHADO;
+
+void maquina_tratar(evento_t ev) {
+    switch (estado) {
+    case FECHADO:
+        if (ev == EV_COMANDO) { motor_abrir(); estado = ABRINDO; }
+        break;
+    case ABRINDO:
+        if (ev == EV_FIM_ABERTO)   { motor_parar(); estado = ABERTO; }
+        else if (ev == EV_COMANDO) { motor_parar(); estado = PARADO; }
+        break;
+    /* ... */
+    default:
+        motor_parar();          /* estado impossível: pare tudo */
+        estado = PARADO;
+        break;
+    }
+}
+```
+
+Funciona bem para máquinas pequenas, é fácil de depurar e o compilador avisa (com `-Wswitch`) se um valor do `enum` ficou sem `case`. O `default` trata o que "não pode acontecer", como uma variável de estado corrompida: em firmware, o estado impossível acontece, e a reação deve ser segura.
+
+## Máquina de estados com tabela
+
+Quando a máquina cresce, o `switch` vira uma parede de código onde as transições ficam espalhadas. A alternativa é uma **tabela de transições**: cada linha diz "neste estado, com este evento, chame esta ação", e a ação devolve o próximo estado.
+
+## Explore: a central em tabela
+
+<MaquinaEmC client:visible />
+
+<Steps>
+  <Step title="Um ciclo completo">
+    Abra o portão, deixe chegar ao fim de curso, espere a pausa e deixe fechar. Siga a linha destacada na tabela a cada evento.
+  </Step>
+  <Step title="Evento sem linha">
+    Com o portão fechado, mande "Pausa terminou". O que a máquina faz? Onde isso está no código?
+  </Step>
+  <Step title="A fotocélula">
+    Marque o carro na frente da fotocélula e tente fechar o portão aberto. Qual função decide que ele continua aberto?
+  </Step>
+  <Step title="Parar no meio">
+    Abra e aperte o botão no meio do caminho. O portão para. Aperte de novo: para que lado ele vai, e por quê?
+  </Step>
+</Steps>
+
+A tabela é o diagrama da aula 12.2 escrito como dado. Três vantagens:
+
+- **Dá para ler a lógica inteira num lugar só**, e comparar com o diagrama linha a linha. Revisões e auditorias (M53) gostam disso.
+- **Mudar uma transição é mudar uma linha**, sem tocar no código que percorre a tabela.
+- **Dá para testar no computador**: um teste manda uma sequência de eventos e confere o estado final, sem motor nem placa (M45).
+
+A desvantagem é uma indireção a mais para depurar. Para máquinas de até uns cinco estados e poucos eventos, o `switch` costuma ser mais claro; acima disso, a tabela vence. No M41 você vai ver as máquinas hierárquicas, para quando nem a tabela dá conta.
+
+## Exemplo resolvido: acrescentar a luz de garagem
+
+O cliente quer que a luz da garagem acenda ao abrir e apague 60 s depois de fechar. Na versão em tabela:
+
+1. Acrescente a chamada `luz_acender()` dentro da ação `abrir()`, que já é chamada em todas as transições que abrem o portão.
+2. Acrescente um evento `EV_TEMPO_LUZ` e, no estado `FECHADO`, uma linha `{ FECHADO, EV_TEMPO_LUZ, apagar_luz }`, em que `apagar_luz()` apaga a luz e devolve `FECHADO`.
+3. Na ação `parar_fechado()`, dispare o temporizador de 60 s que vai gerar `EV_TEMPO_LUZ`.
+
+Nenhuma linha existente mudou de lugar, e o código que percorre a tabela ficou intacto. No `switch`, seria preciso achar cada `case` que abre o portão, e é fácil esquecer um (o `FECHANDO` com fotocélula, por exemplo).
+
+<RealCase title="O elevador que voltava ao térreo">
+  Um fabricante de controladores de elevador recebia reclamações raras: às vezes, o elevador
+  ignorava a chamada de um andar e voltava ao térreo. O firmware tinha a lógica de portas e de
+  movimento espalhada por dezenas de `if` em funções diferentes. Ao reescrever a lógica como tabela
+  de transições, a equipe achou a combinação esquecida, "porta reabrindo por obstáculo enquanto chega
+  uma chamada", que caía num caminho de emergência. Além de consertar, passou a gerar o diagrama de
+  estados automaticamente a partir da tabela, para a documentação nunca mais ficar diferente do código.
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer os parênteses** na declaração: `void *f(void)` não é ponteiro para função.
+- **Chamar um callback `NULL`.** Teste antes, ou inicialize com uma função que não faz nada.
+- **Fazer trabalho pesado num callback** chamado de dentro da interrupção.
+- **Esquecer o `default`** no `switch` de estados, ou não tratar eventos inesperados.
+- **Tabela de transições fora da flash.** Declare `static const`: uma tabela em RAM pode ser corrompida por um estouro.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que declara typedef int32_t (*filtro_t)(int32_t amostra);?', options: [
+      { text: 'Um tipo de ponteiro para função que recebe um int32_t e devolve um int32_t', correct: true, feedback: 'Variáveis do tipo filtro_t podem guardar qualquer função com essa assinatura.' },
+      { text: 'Uma função chamada filtro_t', feedback: 'O typedef cria um nome de tipo, e o (*...) diz que é ponteiro.' },
+      { text: 'Um ponteiro para int32_t', feedback: 'Os parênteses com a lista de parâmetros mostram que é ponteiro para função.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que o driver da serial recebe um callback em vez de chamar processar_comando() diretamente?', options: [
+      { text: 'Para não depender da aplicação e poder ser usado em outros projetos', correct: true, feedback: 'O driver só conhece o tipo do callback; quem usa decide o que fazer com os bytes.' },
+      { text: 'Porque ponteiros para função são mais rápidos', feedback: 'Uma chamada por ponteiro custa quase o mesmo; o ganho é de organização.' },
+      { text: 'Porque interrupções não podem chamar funções', feedback: 'Podem, desde que sejam curtas.' },
+    ] },
+    { type: 'vf', prompt: 'Uma função chamada por callback de dentro de uma interrupção pode demorar o quanto precisar, porque o processador espera.', answer: false, explanation: 'Enquanto ela roda, outras interrupções de mesma prioridade e o programa principal ficam parados. Callbacks de interrupção devem ser curtos.' },
+    { type: 'multipla', prompt: 'Na central em tabela, o portão está ABERTO e chega EV_FIM_FECHADO (por um defeito no sensor). O que acontece?', options: [
+      { text: 'Nada: não há linha para esse par, e o evento é ignorado', correct: true, feedback: 'É uma das vantagens da tabela: o que não está listado não muda o estado.' },
+      { text: 'O portão passa para FECHADO', feedback: 'Só a linha FECHANDO + EV_FIM_FECHADO leva a FECHADO.' },
+      { text: 'O programa trava', feedback: 'O laço percorre a tabela, não acha e retorna.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que declarar a tabela de transições como static const?', options: [
+      { text: 'Fica na flash, não gasta RAM e não pode ser corrompida por um estouro de memória', correct: true, feedback: 'E o static a esconde dentro do arquivo.' },
+      { text: 'Para a tabela ser copiada para a pilha a cada chamada', feedback: 'static const faz o contrário: ela existe uma vez só, na flash.' },
+      { text: 'Porque o C não aceita ponteiros para função em RAM', feedback: 'Aceita; a razão é segurança e economia de RAM.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene o que maquina_tratar(ev) faz na versão com tabela.', items: ['Percorre as linhas da tabela', 'Acha a linha com o estado atual e o evento recebido', 'Chama a função de ação pelo ponteiro', 'Guarda o estado que a ação devolveu'] },
+  ]}
+/>
+
+## Resumo
+
+- Uma função tem endereço; um ponteiro para função guarda esse endereço e permite chamá-la. Use `typedef` para ficar legível.
+- Callbacks deixam um driver avisar a aplicação sem depender dela; se rodam numa interrupção, devem ser curtos.
+- Tabelas de despacho ligam nomes ou eventos a funções e substituem cadeias de `if`.
+- Máquinas de estado pequenas ficam claras com `switch`; as maiores ficam melhores como tabela de transições `static const`.
+- Trate o estado impossível e os eventos inesperados de forma segura.
+
+Antes da oficina, falta um assunto que separa o firmware que "funciona na minha mesa" do que funciona em campo: <LinkAula id="m37-c-para-embarcados/10-comportamento-indefinido" />.

@@ -1,0 +1,212 @@
+---
+titulo: volatile, const e static
+modulo: m37-c-para-embarcados
+ordem: 6
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar o que o otimizador faz com leituras e escritas repetidas
+  - Usar volatile em registradores e em variáveis compartilhadas com interrupções, e saber o que ele não resolve
+  - Usar const para pôr dados na flash e proteger parâmetros de ponteiro
+  - Usar static para esconder funções e variáveis dentro de um arquivo e para guardar estado numa função
+prerequisitos:
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [volatile, const, static, otimização, compilador, interrupção, encapsulamento, escopo]
+seguranca: nenhum
+---
+
+import OtimizadorVolatile from '../../../lessons/m37/OtimizadorVolatile.tsx';
+
+"O firmware funciona no modo Debug e trava no Release." Essa frase aparece toda semana em fóruns de firmware, e a resposta quase sempre é a mesma: faltou um `volatile`. Esta aula explica as três palavras que mais aparecem em código embarcado, e a que mais cai em entrevista. Elas não mudam o que o programa faz quando você o lê: mudam o que o **compilador** tem permissão de fazer com ele.
+
+## O compilador tem direito de reescrever seu código
+
+O compilador não traduz linha por linha. Com otimização ligada (`-O1`, `-O2`, `-Os`), ele pode apagar, juntar e mudar a ordem de instruções, **desde que o resultado visível do programa seja o mesmo**. Para ele, "resultado visível" é o que o próprio programa faz. Ele não sabe que:
+
+- um registrador de hardware muda sozinho (a serial recebeu um byte, o timer andou);
+- uma interrupção pode rodar no meio do laço e mudar uma variável;
+- escrever num endereço liga um motor, mesmo que ninguém leia o que foi escrito.
+
+Então, num laço como este:
+
+```c
+bool pronto = false;          // a interrupção põe true
+
+while (!pronto) { }           // espera
+```
+
+o compilador raciocina: "nada dentro do laço muda `pronto`; se era falso na entrada, é falso para sempre". Ele lê a variável uma vez e transforma o laço num salto para o mesmo lugar. Para o C, isso é correto.
+
+## Explore: o laço que trava
+
+<OtimizadorVolatile client:visible />
+
+<Steps>
+  <Step title="O teste de bancada">
+    Sem volatile e com -O0, mande um byte. Funciona.
+  </Step>
+  <Step title="O build de produção">
+    Troque para -O2 e mande de novo. Compare o assembly: onde foi parar a leitura de `pronto`?
+  </Step>
+  <Step title="A correção">
+    Marque volatile e volte a -O2. O que mudou no assembly?
+  </Step>
+</Steps>
+
+Com -O0 funciona por sorte: sem otimização, o compilador lê a RAM a cada volta porque nem tenta ser esperto. O erro estava lá o tempo todo.
+
+## `volatile`: cada acesso acontece de verdade
+
+<Term id="volatile">volatile</Term> diz ao compilador: "este valor pode mudar por fora do programa, e cada leitura e escrita que eu escrevi precisa acontecer, na ordem, sem ser guardada em registrador nem apagada". Use em três casos:
+
+1. **Registradores de periféricos.** Todo ponteiro para registrador é `volatile`, como em `(*(volatile uint32_t *)0x40020014u)`. Sem ele, duas escritas seguidas no mesmo registrador (comuns ao configurar um periférico) podem virar uma só.
+2. **Variáveis compartilhadas entre uma interrupção e o resto do programa**, como o `pronto` acima.
+3. **Variáveis compartilhadas entre tarefas** de um sistema operacional de tempo real (M42), quando não são protegidas por um mecanismo do próprio sistema.
+
+### O que o `volatile` não resolve
+
+Aqui está a pegadinha das entrevistas. `volatile` garante que o acesso acontece, **não** que ele é indivisível. Um `volatile uint32_t contador;` incrementado no `main` e numa interrupção ainda perde contagens:
+
+```c
+volatile uint32_t eventos;
+
+void TIM2_IRQHandler(void) { eventos++; }   // interrupção
+
+void main_loop(void) {
+    eventos++;         // ler, somar, escrever: a interrupção pode cair no meio
+}
+```
+
+É o problema de ler-modificar-escrever da aula 37.3. A solução é uma **seção crítica** (desligar a interrupção durante o acesso) ou uma instrução atômica, que o M38 mostra. E um `uint32_t` só é lido numa instrução num processador de 32 bits: num AVR de 8 bits, ler um `volatile uint32_t` leva quatro leituras, e a interrupção pode mudar o valor entre elas.
+
+<Callout type="atencao" title="volatile não é um remendo">
+  Declarar tudo como `volatile` "por segurança" deixa o código lento e esconde o problema real. Use
+  onde há um motivo: hardware, interrupção ou outra tarefa.
+</Callout>
+
+## `const`: só leitura
+
+<Term id="const">const</Term> diz que um valor não vai ser mudado pelo programa. Tem dois efeitos importantes em firmware.
+
+**Põe dados na flash.** Uma tabela global `const` vai para a `.rodata`, na flash, e não gasta RAM (aula 37.5). Tabelas de calibração, fontes de display, textos de menu e tabelas de seno devem ser `const`.
+
+```c
+static const uint8_t fonte_5x7[96][5] = { /* ... */ };   // 480 bytes na flash
+```
+
+**Protege parâmetros.** Um ponteiro para `const` promete que a função só lê:
+
+```c
+size_t uart_enviar(const uint8_t *dados, size_t n);   // não vai mudar seus dados
+```
+
+Se alguém escrever `dados[0] = 0;` dentro da função, o compilador recusa. Quem chama ganha uma garantia, e quem lê o protótipo entende o contrato sem abrir o código.
+
+A posição do `const` importa, e cai em entrevista:
+
+| Declaração | O que não pode mudar |
+| --- | --- |
+| `const uint8_t *p` | Os dados apontados (o ponteiro pode andar) |
+| `uint8_t *const p` | O ponteiro (os dados podem mudar) |
+| `const uint8_t *const p` | Nenhum dos dois |
+
+Leia da direita para a esquerda: `uint8_t *const p` é "p é um ponteiro constante para `uint8_t`".
+
+**`const` e `volatile` juntos** fazem sentido: um registrador de status só de leitura é `const volatile uint32_t`: o programa não escreve nele (`const`), mas o hardware muda o valor (`volatile`).
+
+## `static`: dois significados
+
+`static` é uma palavra com dois papéis, dependendo de onde aparece.
+
+**Fora de uma função, esconde.** Uma variável ou função global `static` só é visível dentro do próprio arquivo `.c`. É o jeito de o C fazer **encapsulamento**: o arquivo `uart.c` pode ter um `static uint8_t buffer_rx[256];` que nenhum outro arquivo consegue mexer por engano, e funções auxiliares `static` que não poluem o projeto.
+
+```c
+/* uart.c */
+static uint8_t buffer_rx[256];           // só este arquivo enxerga
+static void limpar_erros(void) { ... }   // função interna
+
+void uart_iniciar(void) { limpar_erros(); }   // a única porta de entrada
+```
+
+Em projetos grandes, tudo que não precisa ser público deve ser `static`. Isso evita conflitos de nome entre arquivos e deixa claro o que é a interface do módulo. O M41 constrói a arquitetura de um firmware em cima disso.
+
+**Dentro de uma função, guarda estado.** Uma variável local `static` não vai para a pilha: vive na `.data` ou `.bss` o programa todo, e guarda o valor entre chamadas.
+
+```c
+uint32_t proximo_id(void) {
+    static uint32_t id = 0;   // inicializado uma vez, antes do main
+    return ++id;              // 1, 2, 3...
+}
+```
+
+É útil para contadores e máquinas de estado pequenas, mas esconde estado: a função deixa de dar o mesmo resultado para os mesmos argumentos, o que complica testes e é perigoso se ela puder ser chamada de uma interrupção e do `main` ao mesmo tempo.
+
+## Exemplo resolvido: o registrador que precisa ser lido
+
+Numa serial comum, para limpar um erro de *overrun*, o manual diz: "leia o registrador de status e depois o registrador de dados". O código é:
+
+```c
+(void)UART1->SR;   // lê e descarta
+(void)UART1->DR;   // lê e descarta
+```
+
+Sem `volatile` na definição dos registradores, o compilador veria duas leituras cujo resultado ninguém usa e apagaria as duas: o erro nunca seria limpo, e a serial pararia de receber. O `(void)` na frente diz a quem lê "estou descartando de propósito", e cala o aviso do compilador. Com `volatile` nos registradores (como todo cabeçalho de fabricante faz), as duas leituras acontecem, na ordem.
+
+<RealCase title="O Release que não recebia dados">
+  Uma equipe que fazia um coletor de dados de sensores de solo passou duas semanas caçando um bug: a
+  versão de teste funcionava, a de produção perdia a primeira leitura depois de acordar. A flag que a
+  interrupção do conversor AD usava para avisar "terminei" não era `volatile`. O otimizador tinha
+  transformado a espera numa leitura só, feita antes de a conversão acabar. Quem já viu isso uma vez
+  reconhece na hora: é por isso que a pergunta "para que serve volatile?" aparece em quase toda
+  entrevista de firmware.
+</RealCase>
+
+## Erros comuns
+
+- **Faltar `volatile`** numa variável que uma interrupção muda.
+- **Achar que `volatile` torna o acesso atômico.** Não torna.
+- **Tabela fixa sem `const`**, gastando RAM.
+- **Globais sem `static`** que outro arquivo altera por engano, ou que dão conflito de nome no ligador (`multiple definition of 'buffer'`).
+- **Tirar o `const` com cast** para escrever num dado que está na flash. A escrita falha ou gera uma falha de acesso.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Uma flag é posta em true por uma interrupção e o main espera por ela num while. Com -O2, o main trava. Qual a causa mais provável?', options: [
+      { text: 'A flag não é volatile, e o compilador leu o valor uma vez só', correct: true, feedback: 'É o caso clássico. volatile obriga a ler a memória a cada volta.' },
+      { text: 'A interrupção não está habilitada', feedback: 'Possível, mas aí também travaria com -O0. O sinal de "só quebra com otimização" aponta para volatile.' },
+      { text: 'A pilha estourou', feedback: 'Um laço vazio não usa pilha.' },
+    ] },
+    { type: 'vf', prompt: 'Declarar um contador como volatile garante que o incremento feito no main e numa interrupção nunca perde uma contagem.', answer: false, explanation: 'volatile garante o acesso, não a atomicidade. O incremento continua sendo ler, somar e escrever.' },
+    { type: 'multipla', prompt: 'Qual declaração impede a função de alterar os bytes apontados, mas deixa o ponteiro andar?', options: [
+      { text: 'const uint8_t *p', correct: true, feedback: 'Os dados são const; o ponteiro não.' },
+      { text: 'uint8_t *const p', feedback: 'Aqui o ponteiro é const e os dados podem mudar.' },
+      { text: 'static uint8_t *p', feedback: 'static muda a visibilidade ou a duração, não a permissão de escrita.' },
+    ] },
+    { type: 'multipla', prompt: 'O que faz static numa função declarada fora de qualquer outra, num arquivo .c?', options: [
+      { text: 'Deixa a função visível só dentro daquele arquivo', correct: true, feedback: 'É o encapsulamento do C.' },
+      { text: 'Faz a função rodar mais rápido', feedback: 'Às vezes o compilador otimiza melhor, mas o papel é a visibilidade.' },
+      { text: 'Faz a função guardar o valor das variáveis locais', feedback: 'Isso é static numa variável dentro da função.' },
+    ] },
+    { type: 'multipla', prompt: 'Como declarar um registrador de status que o programa só lê e o hardware muda?', options: [
+      { text: 'const volatile uint32_t', correct: true, feedback: 'const: o programa não escreve. volatile: o valor muda por fora.' },
+      { text: 'const uint32_t', feedback: 'Sem volatile, o compilador pode ler uma vez só.' },
+      { text: 'static uint32_t', feedback: 'static não diz nada sobre o hardware mudar o valor.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma tabela de 1.024 bytes com valores fixos está declarada como uint8_t tabela[1024] = { ... }; global. O que muda ao acrescentar const?', options: [
+      { text: 'Ela passa a ocupar só flash, liberando 1.024 bytes de RAM', correct: true, feedback: 'Sai da .data (RAM e flash) e vai para a .rodata (só flash).' },
+      { text: 'Nada, const é só documentação', feedback: 'Em globais, const muda a seção onde a tabela fica.' },
+      { text: 'Ela passa a ocupar o dobro de flash', feedback: 'Na .data já ocupava flash para o valor inicial; com const, continua na flash e sai da RAM.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Com otimização, o compilador pode apagar e juntar leituras e escritas que não mudam o resultado do programa.
+- `volatile` obriga cada acesso a acontecer: use em registradores e em variáveis compartilhadas com interrupções ou tarefas. Não torna o acesso atômico.
+- `const` em globais põe os dados na flash; em parâmetros de ponteiro, promete que a função só lê.
+- `static` fora de funções esconde a variável ou função dentro do arquivo; dentro de uma função, guarda o valor entre chamadas.
+
+Com essas ferramentas, dá para descrever um periférico inteiro como uma estrutura de dados, do jeito que os fabricantes fazem: <LinkAula id="m37-c-para-embarcados/07-structs-unions-e-alinhamento" />.

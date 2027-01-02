@@ -1,0 +1,110 @@
+---
+titulo: Como um processador executa instruções
+modulo: m46-assembly-arm
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Descrever o ciclo de busca, decodificação e execução e o papel do contador de programa
+  - Listar os registradores de um Cortex-M e o uso especial de sp, lr e pc
+  - Explicar como o pipeline de três estágios sobrepõe instruções
+  - Calcular o custo de um desvio tomado num laço
+prerequisitos:
+  - m38-firmware-cortex-m/01-por-dentro-de-um-cortex-m
+tags: [processador, Cortex-M, pipeline, contador de programa, registradores, busca, decodificação, execução, desvio]
+seguranca: nenhum
+---
+
+import ProcessadorPorDentro from '../../../lessons/m46/ProcessadorPorDentro.tsx';
+
+No módulo 38 você programou um Cortex-M pelos registradores dos periféricos. Agora a lupa desce mais um nível, para dentro do núcleo: o que ele faz, ciclo a ciclo, com as instruções que o compilador gerou do seu C. Nas vagas de firmware, isso aparece de três formas: depurar um HardFault olhando registradores e pilha, entender por que um trecho está lento, e responder em entrevista o que acontece quando uma interrupção chega. As três dependem do que está neste módulo.
+
+## O ciclo básico
+
+Um processador faz sempre a mesma coisa, bilhões de vezes:
+
+1. **Busca**: lê da memória a instrução no endereço guardado no **<Term id="contador-de-programa">contador de programa</Term>** (pc).
+2. **Decodifica**: descobre que instrução é, quais registradores ela usa, que operação a unidade lógica e aritmética vai fazer.
+3. **Executa**: faz a operação, escreve o resultado, e avança o pc para a próxima instrução. Ou, se for um desvio, põe no pc o endereço do destino.
+
+Não há mais nada. Um `if` do C vira uma comparação e um desvio. Um laço vira um desvio para trás. Uma chamada de função vira um desvio que guarda o endereço de volta. Tudo é busca, decodificação e execução.
+
+## Os registradores
+
+O Cortex-M tem 16 registradores de 32 bits visíveis ao programa, mais um de estado:
+
+| Registrador | Uso |
+| --- | --- |
+| r0 a r3 | Argumentos e resultado de funções; rascunho |
+| r4 a r11 | Variáveis que sobrevivem a chamadas de função |
+| r12 | Rascunho entre funções |
+| r13, o **sp** | Ponteiro da pilha (há dois: MSP e PSP, aula 5) |
+| r14, o **lr** | Endereço de retorno da última chamada |
+| r15, o **pc** | Contador de programa |
+| xPSR | Flags (N, Z, C, V), número da exceção em curso, estado Thumb |
+
+Registradores são a memória mais rápida que existe: o processador lê dois e escreve um no mesmo ciclo. Quase tudo que o compilador otimiza é manter valores em registradores em vez de ir à memória.
+
+## O pipeline
+
+Fazer as três etapas em sequência, uma instrução de cada vez, desperdiçaria o hardware: a parte que busca ficaria parada enquanto a que executa trabalha. O Cortex-M3 e o M4 usam um **<Term id="pipeline">pipeline</Term>** de três estágios: enquanto a instrução 1 executa, a 2 é decodificada e a 3 é buscada. Com o pipeline cheio, **termina uma instrução por ciclo**, mesmo cada uma levando três.
+
+O problema são os desvios. Quando um desvio é tomado, as duas instruções que já estavam no pipeline (buscadas em sequência, depois do desvio) estão erradas. O processador as joga fora e recomeça a busca no destino. Isso custa **dois ciclos a mais** por desvio tomado.
+
+## Explore: um laço no pipeline
+
+<ProcessadorPorDentro client:visible />
+
+<Steps>
+  <Step title="Passo a passo">Execute uma instrução por vez e veja r0 acumular 3 + 2 + 1 = 6 e r1 descer até zero. O pc avança 2 bytes por instrução: todas aqui têm 16 bits.</Step>
+  <Step title="A tabela">As 12 instruções executadas levam 18 ciclos. Cada bne tomado aparece seguido de duas instruções buscadas à toa, em vermelho.</Step>
+  <Step title="O último bne">No terceiro bne, r1 já é zero, o desvio não é tomado, e custa só 1 ciclo: o pipeline já estava buscando a instrução certa.</Step>
+</Steps>
+
+Daí vêm algumas otimizações que você vai ver o compilador fazer: **desenrolar laços** (menos desvios por trabalho útil), **instruções condicionais** (o Thumb-2 tem o bloco `IT`, que executa até 4 instruções condicionalmente sem desviar) e **arrumar o código para o caminho comum não desviar**.
+
+<DeepDive title="Pipelines maiores">
+  O Cortex-M7 tem um pipeline de seis estágios e executa até duas instruções por ciclo, com previsão
+  de desvios: ele tenta adivinhar para onde o desvio vai e começa a buscar lá. Quando acerta, o
+  desvio sai quase de graça; quando erra, custa mais que num M4. Os processadores de celular e de
+  computador levam isso muito mais longe, com dezenas de estágios e execução fora de ordem. Nos
+  Cortex-M0 e M0+, o pipeline tem dois estágios, mais simples e de menor consumo.
+</DeepDive>
+
+<RealCase title="O laço que ficou mais rápido ao crescer">
+  Um firmware de controle de motor tinha um laço curto que copiava amostras do ADC, quatro
+  instruções úteis por volta. Medindo com o contador de ciclos, a equipe viu que o laço gastava
+  quase metade do tempo no desvio de volta. Desenrolar o laço por quatro, com dezesseis instruções
+  úteis e um desvio só, reduziu o tempo em mais de 30 %, com o código ficando maior. É o tipo de
+  ganho que só aparece quando se sabe o que o pipeline faz com um desvio.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que cada instrução leva três ciclos** por ter três estágios. Com o pipeline cheio, sai uma por ciclo.
+- **Esquecer o custo dos desvios** em laços muito curtos.
+- **Confundir lr e pc.** O lr guarda para onde voltar; o pc, onde está agora.
+- **Supor que um Cortex-M7 se comporta como um M4.** Pipeline e cache mudam a conta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Coloque em ordem o que acontece com uma instrução.', items: ['Lida da memória no endereço do pc', 'Decodificada: operação e registradores', 'Executada: resultado escrito', 'pc avança para a próxima'] },
+    { type: 'numerica', prompt: 'Um laço tem 3 instruções de 1 ciclo e um desvio, que custa 1 ciclo quando não é tomado e 3 quando é. Ele roda 100 voltas, e o desvio é tomado nas 99 primeiras. Quantos ciclos ao todo?', answer: 598, tolerance: 0, unit: 'ciclos', explanation: '100 × 4 = 400, mais 2 ciclos em 99 desvios tomados: 400 + 198 = 598.' },
+    { type: 'multipla', prompt: 'Qual registrador guarda o endereço para onde uma função volta?', options: [
+      { text: 'lr (r14)', correct: true, feedback: 'bl escreve nele; bx lr volta.' },
+      { text: 'sp (r13)', feedback: 'O sp aponta para o topo da pilha.' },
+      { text: 'pc (r15)', feedback: 'O pc é onde o processador está agora.' },
+    ] },
+    { type: 'vf', prompt: 'Um desvio que não é tomado custa os mesmos ciclos extras que um tomado.', answer: false, explanation: 'Não tomado, as instruções já buscadas são as certas, e o pipeline segue cheio.' },
+  ]}
+/>
+
+## Resumo
+
+- Busca, decodifica, executa: tudo, inclusive if, laço e chamada, se reduz a isso.
+- 16 registradores de 32 bits; sp, lr e pc têm papéis especiais.
+- O pipeline de três estágios entrega uma instrução por ciclo quando está cheio.
+- Cada desvio tomado esvazia o pipeline e custa dois ciclos a mais num Cortex-M4.
+- Desenrolar laços e evitar desvios no caminho comum são otimizações que nascem daí.

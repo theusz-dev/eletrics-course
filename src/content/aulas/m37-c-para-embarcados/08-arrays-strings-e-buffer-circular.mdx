@@ -1,0 +1,178 @@
+---
+titulo: Arrays, strings e buffer circular
+modulo: m37-c-para-embarcados
+ordem: 8
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Usar vetores sabendo que o C não confere limites, e passar o tamanho junto
+  - Trabalhar com strings terminadas em zero e formatar texto com snprintf sem estourar
+  - Implementar um buffer circular com índices de escrita e leitura, cheio e vazio
+  - Dimensionar um buffer pela velocidade da comunicação e pelo tempo que o programa demora para ler
+prerequisitos:
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+  - m37-c-para-embarcados/04-ponteiros
+tags: [vetor, array, string, snprintf, strlen, buffer circular, ring buffer, fila, UART, interrupção]
+seguranca: nenhum
+---
+
+import BufferCircular from '../../../lessons/m37/BufferCircular.tsx';
+
+Um módulo GPS manda uma linha de texto por segundo pela serial, a 9.600 bit/s. O firmware de um rastreador lia essa serial dentro do laço principal, entre outras tarefas. Quando a tela demorava para atualizar, pedaços das linhas sumiam e a posição ficava errada. A serial do chip guarda só um byte: se o programa não lê antes do próximo chegar, o anterior se perde. A solução é uma peça que aparece em praticamente todo driver de comunicação: o **buffer circular**. Antes dele, duas bases: vetores e strings em C.
+
+## Vetores não sabem o próprio tamanho
+
+Um vetor em C é um bloco de elementos lado a lado. Quando você o passa para uma função, ela recebe só um ponteiro para o primeiro elemento (aula 37.4), e **perde o tamanho**:
+
+```c
+uint16_t leituras[64];
+
+void zerar(uint16_t *v, size_t n) {   // o tamanho vai junto, sempre
+    for (size_t i = 0; i < n; i++) {
+        v[i] = 0;
+    }
+}
+
+zerar(leituras, sizeof(leituras) / sizeof(leituras[0]));   // 64
+```
+
+O truque `sizeof(v) / sizeof(v[0])` dá o número de elementos, mas só onde o vetor foi declarado. Dentro da função, `sizeof(v)` é o tamanho do ponteiro (4 bytes no Cortex-M). Muitos projetos definem uma macro `#define N_ELEMENTOS(v) (sizeof(v) / sizeof((v)[0]))`.
+
+`size_t` é o tipo sem sinal que o C usa para tamanhos e índices; no Cortex-M, tem 32 bits.
+
+## Strings: vetores de `char` com um zero no fim
+
+Em C, uma string é um vetor de `char` terminado pelo byte **zero** (`'\0'`). Não existe tipo "texto"; as funções da biblioteca andam pelo vetor até achar o zero.
+
+```c
+char nome[8] = "SENSOR";   // S E N S O R \0 e mais um byte sobrando
+size_t n = strlen(nome);   // 6: não conta o zero
+```
+
+Três consequências que causam bugs:
+
+- O vetor precisa de **um byte a mais** que o texto, para o zero.
+- Se o zero faltar, `strlen`, `printf` e companhia continuam lendo a memória vizinha até achar um zero por acaso.
+- `strcpy` e `sprintf` escrevem quanto for preciso, sem olhar o tamanho do destino.
+
+Por isso, em firmware, use sempre as versões que recebem o tamanho:
+
+```c
+char linha[32];
+int n = snprintf(linha, sizeof(linha), "T=%d.%02d C", t / 100, t % 100);
+if (n < 0 || (size_t)n >= sizeof(linha)) {
+    // não coube: o texto foi cortado, mas o zero final está garantido
+}
+```
+
+`snprintf` nunca escreve mais que o tamanho dado e sempre termina com zero. Repare também no `%d.%02d` com ponto fixo (aula 37.2): imprimir `float` exige uma versão maior da biblioteca, que muitos projetos deixam de fora para economizar flash.
+
+## O problema: dados chegam quando querem
+
+A serial de um microcontrolador tem um registrador de dados que guarda **um** byte recebido (alguns chips têm uma pequena fila em hardware, de 4 a 16 bytes). A 115.200 bit/s, com 10 bits por byte (início, 8 dados, parada), chega um byte a cada:
+
+$$
+t_{byte} = \frac{10}{115.200} \approx 87\,\mu\text{s}
+$$
+
+Se o programa não ler o byte nesses 87 µs, o próximo escreve por cima: é o erro de *overrun*. O laço principal raramente consegue garantir isso. A saída é ler o byte numa <Term id="interrupcao">interrupção</Term>, que roda assim que ele chega, e **guardar** o byte numa fila. O programa principal tira da fila quando tiver tempo.
+
+## O buffer circular
+
+Um <Term id="buffer-circular">buffer circular</Term> é um vetor de tamanho fixo usado como fila, com dois índices:
+
+- **escrita:** onde entra o próximo byte (só a interrupção mexe);
+- **leitura:** de onde sai o próximo byte (só o programa principal mexe).
+
+Quando um índice chega ao fim do vetor, volta para o começo: por isso "circular". A quantidade de bytes esperando é a diferença entre os dois. Não é preciso mover nada: a memória fica parada e os índices andam.
+
+## Explore: a fila da serial
+
+<BufferCircular client:visible />
+
+<Steps>
+  <Step title="Encha e esvazie">
+    Mande três bytes e leia dois. Onde estão os índices? Quanto vale escrita − leitura?
+  </Step>
+  <Step title="Dê a volta">
+    Continue mandando e lendo até a escrita passar da posição 7 e voltar para a 0. Os dados continuam saindo na ordem?
+  </Step>
+  <Step title="Transborde">
+    Mande duas rajadas de 6 bytes sem ler. Quantos se perderam? Que texto o programa vai montar depois?
+  </Step>
+</Steps>
+
+## Por que tamanho potência de 2
+
+O código do widget tem três detalhes que valem em qualquer implementação profissional.
+
+**1. Índices que correm livres.** `escrita` e `leitura` são `uint8_t` que só aumentam e dão a volta sozinhos em 256. A posição no vetor é `indice & (TAM - 1)`: com `TAM` = 8, `TAM - 1` = 7 = `0b111`, e o E bit a bit pega só os 3 bits de baixo, o mesmo que o resto da divisão por 8, numa instrução. Isso só funciona se `TAM` for **potência de 2**.
+
+**2. Cheio e vazio sem ambiguidade.** A conta `(uint8_t)(escrita - leitura)` dá quantos bytes há na fila, mesmo quando `escrita` já deu a volta em 256 e é menor que `leitura`: é a subtração sem sinal da aula 37.2. Zero é vazia; `TAM` é cheia. Implementações que guardam só a posição (0 a 7) não conseguem distinguir cheia de vazia e sacrificam uma posição.
+
+**3. Cada índice tem um dono.** Só a interrupção escreve `escrita`, só o main escreve `leitura`. Como cada variável de 8 bits é lida e escrita numa instrução, não há ler-modificar-escrever compartilhado e não é preciso desligar interrupções. Os dois índices são `volatile` (aula 37.6). Em processadores com vários núcleos ou cache, é preciso mais cuidado (barreiras de memória, M46), mas num Cortex-M de um núcleo isso basta.
+
+### Quando encher: descartar o novo ou o velho?
+
+O exemplo descarta o byte novo e conta a perda, o que é o certo para comandos (melhor perder o fim de uma linha que misturar duas). Para dados de sensor em que só importa o mais recente, como amostras de áudio para mostrar num gráfico, pode ser melhor sobrescrever o mais antigo. O importante é decidir, **contar as perdas** e expor o contador: é ele que mostra em campo que o buffer está pequeno.
+
+## Exemplo resolvido: de que tamanho fazer o buffer
+
+O rastreador recebe do GPS a 9.600 bit/s. O pior atraso do laço principal, quando a tela atualiza, é de 60 ms. Quantos bytes podem chegar nesse tempo?
+
+$$
+\text{bytes/s} = \frac{9.600}{10} = 960 \qquad \text{em 60 ms: } 960 \times 0{,}060 = 57{,}6
+$$
+
+São até 58 bytes. Com folga e potência de 2, o buffer fica com **64** bytes. Uma linha de GPS completa tem até 82 caracteres, mas o programa não precisa guardar uma linha inteira na fila: ele tira os bytes e monta a linha no próprio ritmo.
+
+Para conferir ao contrário: 64 bytes a 115.200 bit/s enchem em $64 \times 10 / 115.200 = 5{,}6$ ms. Se o mesmo firmware mudasse para uma serial de 115.200, o laço de 60 ms perderia dados de novo.
+
+<RealCase title="O terminal de pagamento que perdia o fim da resposta">
+  Um terminal de pagamento falava com o modem celular pela serial. Na maioria das vezes, tudo bem; em
+  horários de pico, a resposta do servidor chegava maior, em rajada, e o terminal acusava "resposta
+  inválida". O buffer de recepção tinha 128 bytes, e a rajada passava de 300 enquanto o processador
+  desenhava a tela. O contador de bytes perdidos, que existia no código mas não era mostrado em
+  lugar nenhum, tinha milhares de perdas. Dobrar o buffer para 512 bytes e registrar o contador no log
+  de diagnóstico resolveu e deixou o problema visível para a próxima vez.
+</RealCase>
+
+## Erros comuns
+
+- **Passar vetor para função sem o tamanho**, ou usar `sizeof` dentro da função.
+- **Esquecer o byte do zero** no fim da string, ou usar `strcpy` e `sprintf`.
+- **Tamanho de buffer que não é potência de 2** com o truque do `&`: o índice pula posições.
+- **Os dois lados mexendo no mesmo índice**, ou índices sem `volatile`.
+- **Não contar as perdas**: o buffer enche em campo e ninguém fica sabendo.
+- **Processar a linha dentro da interrupção**: a interrupção deve só guardar o byte e sair rápido.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quantos bytes ocupa o vetor declarado como char msg[] = "LIGA";?', answer: 5, tolerance: 0, unit: 'B', explanation: 'Quatro letras e o zero que termina a string.' },
+    { type: 'multipla', prompt: 'Dentro de void f(uint8_t *v), quanto vale sizeof(v) num Cortex-M?', options: [
+      { text: '4, o tamanho de um ponteiro', correct: true, feedback: 'A função recebe só o endereço; o tamanho do vetor se perde.' },
+      { text: 'O tamanho do vetor que foi passado', feedback: 'Só onde o vetor foi declarado. Por isso se passa o tamanho como argumento.' },
+      { text: '1, o tamanho de um uint8_t', feedback: 'Isso seria sizeof(*v).' },
+    ] },
+    { type: 'numerica', prompt: 'Num buffer circular de 16 posições com índices uint8_t, escrita = 3 e leitura = 250. Quantos bytes há na fila?', answer: 9, tolerance: 0, explanation: '(uint8_t)(3 − 250) = 3 − 250 + 256 = 9. A escrita deu a volta em 256 e a subtração sem sinal acerta.' },
+    { type: 'multipla', prompt: 'Por que o tamanho do buffer deve ser potência de 2 quando a posição é calculada com indice & (TAM − 1)?', options: [
+      { text: 'Porque só aí TAM − 1 tem todos os bits de baixo em 1, e o E equivale ao resto da divisão', correct: true, feedback: 'Com TAM = 10, TAM − 1 = 9 = 1001, e o E pularia posições.' },
+      { text: 'Porque a memória do chip só aceita vetores com tamanho potência de 2', feedback: 'Vetores podem ter qualquer tamanho; a restrição é do truque do &.' },
+      { text: 'Para o buffer ficar alinhado', feedback: 'Alinhamento não depende do número de elementos.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma serial a 57.600 bit/s (10 bits por byte) recebe dados sem parar, e o laço principal pode demorar até 20 ms para ler. Quantos bytes, no mínimo, o buffer precisa?', answer: 115.2, tolerance: 0.01, unit: 'B', explanation: '57.600 / 10 = 5.760 bytes/s; em 0,020 s, 115,2 bytes. Com folga e potência de 2, use 128 ou 256.' },
+    { type: 'vf', prompt: 'Como snprintf recebe o tamanho do destino, o texto nunca passa do vetor e sempre termina com zero.', answer: true, explanation: 'Se não couber, o texto é cortado e o valor de retorno mostra quantos caracteres seriam necessários.' },
+  ]}
+/>
+
+## Resumo
+
+- Vetores em C não guardam o tamanho: passe `n` junto e nunca confie em `sizeof` dentro da função.
+- Strings são vetores de `char` terminados em zero; use `snprintf` e funções que recebem o tamanho.
+- Dados de comunicação chegam quando querem: a interrupção guarda cada byte numa fila e o programa principal lê no seu ritmo.
+- O buffer circular usa índices que correm livres, tamanho potência de 2, posição com `& (TAM − 1)` e quantidade com subtração sem sinal.
+- Dimensione pelo pior atraso do programa e pela velocidade da comunicação, e conte as perdas.
+
+Com a fila pronta, falta decidir o que fazer com cada comando que chega. Tabelas de funções e máquinas de estado fazem isso: <LinkAula id="m37-c-para-embarcados/09-ponteiros-para-funcao" />.

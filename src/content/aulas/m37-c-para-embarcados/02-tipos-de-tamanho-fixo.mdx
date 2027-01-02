@@ -1,0 +1,220 @@
+---
+titulo: Tipos de tamanho fixo, estouro e conversões
+modulo: m37-c-para-embarcados
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Usar os tipos de stdint.h e saber a faixa de cada um
+  - Explicar complemento de dois e o que acontece quando uma conta estoura
+  - Reconhecer as conversões implícitas que causam bugs (promoção inteira e comparação com e sem sinal)
+  - Trocar float por ponto fixo quando o chip não tem unidade de ponto flutuante
+prerequisitos:
+  - m37-c-para-embarcados/01-do-codigo-ao-chip
+  - m11-digital/01-analogico-e-digital
+tags: [stdint, uint8_t, uint32_t, int, estouro, overflow, complemento de dois, promoção inteira, ponto fixo]
+seguranca: nenhum
+---
+
+import CalculadoraDeTipos from '../../../lessons/m37/CalculadoraDeTipos.tsx';
+
+Um medidor de vazão funcionava perfeitamente na bancada e, depois de instalado, zerava sozinho a cada pouco mais de um minuto. O culpado era uma linha: `unsigned int tempo_ms;`. No computador do desenvolvedor, `unsigned int` tem 32 bits. No microcontrolador de 8 bits do produto, tem 16, e um contador de 16 bits em milissegundos dá a volta em 65,5 segundos. Esta aula é sobre escolher o tamanho certo de cada número, e sobre o que o C faz escondido quando os tamanhos se misturam.
+
+## `int` não tem tamanho fixo
+
+O C só garante tamanhos mínimos: `int` tem pelo menos 16 bits, `long` pelo menos 32. O tamanho real depende do compilador e do chip:
+
+| Tipo | Arduino Uno (AVR, 8 bits) | Cortex-M e ESP32 (32 bits) | PC de 64 bits |
+| --- | --- | --- | --- |
+| `char` | 8 | 8 | 8 |
+| `int` | 16 | 32 | 32 |
+| `long` | 32 | 32 | 64 (Linux) ou 32 (Windows) |
+
+Para firmware, isso é inaceitável: um registrador de 32 bits é de 32 bits em qualquer compilador. Por isso o código profissional usa os tipos de `stdint.h`, que dizem o tamanho no nome:
+
+| Tipo | Bits | Faixa |
+| --- | --- | --- |
+| `uint8_t` | 8 | 0 a 255 |
+| `int8_t` | 8 | −128 a 127 |
+| `uint16_t` | 16 | 0 a 65.535 |
+| `int16_t` | 16 | −32.768 a 32.767 |
+| `uint32_t` | 32 | 0 a 4.294.967.295 |
+| `int32_t` | 32 | −2.147.483.648 a 2.147.483.647 |
+
+A regra: com $n$ bits **sem sinal** (`u`), a faixa vai de $0$ a $2^n - 1$. **Com sinal**, vai de $-2^{n-1}$ a $2^{n-1} - 1$. Um bit a mais dobra a faixa.
+
+<Callout type="dica" title="Regra de bolso">
+  Use `uint8_t`, `uint16_t` e `uint32_t` para tudo que é contagem, tamanho, endereço, registrador e
+  dado de protocolo. Use os tipos com sinal só quando o valor pode ser negativo, como uma temperatura
+  ou uma corrente que muda de sentido. Use `bool` (de `stdbool.h`) para verdadeiro ou falso.
+</Callout>
+
+## Como o chip guarda um número negativo
+
+A memória só tem bits. Para números com sinal, praticamente todo processador usa o <Term id="complemento-de-dois">complemento de dois</Term>: o bit mais alto vale **negativo**. Num `int8_t`, os pesos dos bits são:
+
+$$
+-128 \quad 64 \quad 32 \quad 16 \quad 8 \quad 4 \quad 2 \quad 1
+$$
+
+Então `1111 1111` vale $-128 + 127 = -1$, e `1000 0000` vale $-128$. A vantagem é que o mesmo circuito de soma serve para números com e sem sinal: o hardware não sabe a diferença, quem sabe é o tipo da variável. Os mesmos oito bits `1100 1000` são 200 num `uint8_t` e −56 num `int8_t`.
+
+Para trocar o sinal de um número em complemento de dois, inverta todos os bits e some 1. Confira: $5$ é `0000 0101`; invertendo, `1111 1010`; somando 1, `1111 1011`, que vale $-128 + 123 = -5$.
+
+## Estouro: quando o resultado não cabe
+
+Se o resultado de uma conta passa do maior valor do tipo, sobram só os bits que cabem. Isso é o <Term id="estouro-de-inteiro">estouro</Term> (*overflow*).
+
+- **Sem sinal**, o C define o comportamento: o resultado dá a volta, como um hodômetro. `uint8_t` com 255 + 1 vira 0. Matematicamente, o resultado é o resto da divisão por $2^n$.
+- **Com sinal**, o C diz que o estouro é **comportamento indefinido**. O chip costuma dar a volta (127 + 1 vira −128), mas o compilador tem o direito de supor que isso nunca acontece e otimizar o código com essa suposição. A aula <LinkAula id="m37-c-para-embarcados/10-comportamento-indefinido" /> mostra programas que quebram por isso.
+
+## Explore: a calculadora de bits
+
+<CalculadoraDeTipos client:visible />
+
+Faça os cinco exemplos, na ordem, e depois teste os seus:
+
+<Steps>
+  <Step title="200 + 100 num uint8_t">
+    Por que sobra 44? Confira: 300 − 256.
+  </Step>
+  <Step title="127 + 1 num int8_t">
+    Veja os bits antes e depois. Qual bit mudou de significado?
+  </Step>
+  <Step title="0 − 1 num uint16_t">
+    Sem sinal, −1 vira o maior número do tipo. Isso é um bug clássico em laços que contam para baixo.
+  </Step>
+  <Step title="A conversão do ADC">
+    Compare a mesma conta em `uint16_t` e em `uint32_t`. Qual o menor tipo que aguenta 4.095 × 3.300?
+  </Step>
+</Steps>
+
+## O contador que dá a volta
+
+Quase todo firmware tem um contador de tempo, como o `millis()` do Arduino, que soma 1 a cada milissegundo. O tempo até ele dar a volta é:
+
+$$
+t = \frac{2^n}{f}
+$$
+
+em que $n$ é o número de bits e $f$ quantas vezes por segundo ele conta. Com 16 bits, $2^{16} / 1.000 = 65{,}5\,\text{s}$: é o medidor de vazão do começo da aula. Com 32 bits, $2^{32} / 1.000 = 4.294.967\,\text{s}$, cerca de **49,7 dias**. Um aparelho que fica ligado meses vai passar por isso.
+
+A boa notícia: com tipos sem sinal, a subtração também dá a volta e acerta a diferença, desde que o intervalo medido seja menor que o período do contador. Por isso o jeito certo de esperar é:
+
+```c
+uint32_t inicio = millis();
+while ((uint32_t)(millis() - inicio) < 500u) {
+    // espera 500 ms, mesmo se millis() der a volta no meio
+}
+```
+
+E o jeito errado, que trava quando o contador volta a zero, é comparar com um tempo futuro: `if (millis() > inicio + 500)`.
+
+## Conversões que o C faz sem avisar
+
+O C converte tipos sozinho em duas situações que pegam muita gente.
+
+**1. Promoção inteira.** Antes de qualquer conta, valores menores que `int` (`uint8_t`, `int16_t` e afins) viram `int`. No Cortex-M, `int` tem 32 bits, então:
+
+```c
+uint8_t a = 200, b = 100;
+uint16_t soma = a + b;   // 300: a conta foi feita em int, e 300 cabe em uint16_t
+uint8_t  s8   = a + b;   // 44: a conta deu 300, mas ao guardar sobram 8 bits
+if (a + b > 255) { }     // verdadeiro! A comparação também é feita em int
+```
+
+**2. Com sinal contra sem sinal.** Quando uma conta mistura `int` e `unsigned int`, o `int` vira `unsigned`. O resultado é surpreendente:
+
+```c
+int32_t  t = -1;
+uint32_t limite = 1u;
+if (t < limite) {
+    // nunca entra: -1 virou 4.294.967.295
+}
+```
+
+O compilador avisa os dois casos com `-Wall -Wextra` (o aviso se chama `-Wsign-compare`, comparação entre com e sem sinal). Leve esses avisos a sério.
+
+<Callout type="atencao" title="Conversão explícita não conserta a lógica">
+  Escrever `(uint8_t)(a + b)` cala o aviso, mas o valor continua sendo cortado. Um *cast*
+  (conversão explícita) diz ao compilador "eu sei o que estou fazendo". Use só quando souber.
+</Callout>
+
+## Ponto fixo: números com vírgula sem `float`
+
+Muitos microcontroladores (Cortex-M0, M0+ e M3, a maioria dos AVR) não têm unidade de ponto flutuante. Cada conta com `float` vira uma chamada de biblioteca de dezenas de instruções, e a biblioteca ocupa flash. A alternativa é o **ponto fixo**: guardar o número multiplicado por uma escala combinada.
+
+Um sensor de temperatura de 12 bits, típico, mede em passos de 0,0625 °C. Em vez de calcular `leitura * 0.0625f`, guarde a temperatura em **centésimos de grau**:
+
+```c
+int32_t temperatura_cc(int16_t leitura) {
+    return ((int32_t)leitura * 625) / 100;   // 0,0625 °C = 6,25 centésimos
+}
+```
+
+Com `leitura = 400`, o resultado é $400 \times 625 / 100 = 2.500$, ou seja, 25,00 °C. Só inteiros, e exato até o centésimo. Para mostrar, divida por 100 e use o resto para as casas decimais.
+
+<DeepDive title="Notação Q">
+
+Quando a escala é uma potência de 2, a divisão vira deslocamento de bits, ainda mais rápido. Na notação **Q**, `Q15` é um `int16_t` em que o valor real é o inteiro dividido por $2^{15} = 32.768$: vai de −1 a quase +1, com resolução de $1/32.768$. Processamento digital de sinais (filtros, áudio, controle) usa muito Q15 e Q31, e os Cortex-M4 e M7 têm instruções que multiplicam dois Q15 e já ajustam a escala. O M46 mostra essas instruções.
+
+</DeepDive>
+
+## Exemplo resolvido: escolher os tipos de um sensor
+
+Um firmware lê um ADC de 12 bits a cada 10 ms, guarda a média das últimas 64 leituras e conta há quantos segundos o aparelho está ligado. Que tipos usar?
+
+- **Leitura do ADC:** 0 a 4.095 precisa de 12 bits. `uint16_t` é o menor que cabe.
+- **Soma de 64 leituras:** no pior caso, $64 \times 4.095 = 262.080$. Passa de 65.535, então `uint32_t`.
+- **Média:** soma dividida por 64 volta para 0 a 4.095: `uint16_t`.
+- **Segundos ligado:** em `uint16_t` daria a volta em 65.536 s, pouco mais de 18 horas. `uint32_t` aguenta 136 anos.
+
+<RealCase title="O foguete que tentou guardar 64 bits em 16">
+  Em 1996, o primeiro voo do foguete Ariane 5 terminou numa explosão 37 segundos depois do
+  lançamento. O software de navegação, reaproveitado do Ariane 4, convertia uma velocidade horizontal
+  de ponto flutuante de 64 bits para um inteiro com sinal de 16 bits. No Ariane 4 o valor sempre
+  cabia; no Ariane 5, mais rápido, não. A conversão gerou uma exceção, o computador de navegação
+  parou, e o reserva, com o mesmo software, também. O caso é estudado até hoje em cursos de
+  sistemas críticos, e volta no M53.
+</RealCase>
+
+## Erros comuns
+
+- **Usar `int` e `long` em firmware.** O tamanho muda de chip para chip. Use `stdint.h`.
+- **Contar para baixo com sem sinal:** `for (uint8_t i = 10; i >= 0; i--)` nunca termina, porque `i >= 0` é sempre verdadeiro para sem sinal.
+- **Multiplicar antes de converter:** `uint32_t mv = leitura * 3300;` com `leitura` de 16 bits funciona no Cortex-M (promoção para `int` de 32 bits), mas estoura num AVR, onde `int` tem 16. Escreva `(uint32_t)leitura * 3300u` para funcionar em qualquer chip.
+- **Esquecer o `u` nas constantes de bits:** `1 << 31` é um `int` com sinal e estoura. `1u << 31` está certo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Qual o maior valor de um uint16_t?', answer: 65535, tolerance: 0, explanation: '2^16 − 1 = 65.535.' },
+    { type: 'numerica', prompt: 'Um uint8_t vale 250. Quanto ele vale depois de somar 10?', answer: 4, tolerance: 0, explanation: '260 não cabe em 8 bits: 260 − 256 = 4.' },
+    { type: 'multipla', prompt: 'Os bits 1111 1110 guardados num int8_t valem quanto?', options: [
+      { text: '−2', correct: true, feedback: '−128 + 64 + 32 + 16 + 8 + 4 + 2 = −2.' },
+      { text: '254', feedback: 'Seria 254 num uint8_t. Num int8_t, o bit mais alto vale −128.' },
+      { text: '−126', feedback: 'Confira os pesos: −128 + 126 = −2.' },
+      { text: '−1', feedback: '−1 é 1111 1111.' },
+    ] },
+    { type: 'numerica', prompt: 'Um contador de 32 bits é incrementado a cada 10 µs (100.000 vezes por segundo). Em quantas horas ele dá a volta?', answer: 11.93, tolerance: 0.01, unit: 'h', explanation: '2^32 / 100.000 = 42.949,7 s, que dividido por 3.600 dá 11,93 horas.' },
+    { type: 'vf', prompt: 'Em C, o estouro de um int32_t é definido pela linguagem e sempre dá a volta para o menor valor.', answer: false, explanation: 'Com sinal, o estouro é comportamento indefinido. Só os tipos sem sinal dão a volta por regra da linguagem.' },
+    { type: 'multipla', prompt: 'int32_t t = -5; uint32_t z = 0u; O que faz if (t < z)?', options: [
+      { text: 'Não entra, porque t vira um número sem sinal enorme antes de comparar', correct: true, feedback: 'É a conversão de com sinal para sem sinal. O aviso -Wsign-compare pega esse caso.' },
+      { text: 'Entra, porque −5 é menor que 0', feedback: 'Na matemática sim; em C, o int é convertido para unsigned antes.' },
+      { text: 'Dá erro de compilação', feedback: 'Compila, no máximo com um aviso.' },
+    ] },
+    { type: 'numerica', prompt: 'Um sensor mede em passos de 0,0625 °C e devolve a leitura 368. Qual a temperatura em centésimos de grau, calculada como leitura × 625 / 100?', answer: 2300, tolerance: 0, explanation: '368 × 625 = 230.000; dividido por 100, 2.300 centésimos, ou 23,00 °C.' },
+  ]}
+/>
+
+## Resumo
+
+- `int` e `long` mudam de tamanho entre chips; em firmware, use `uint8_t`, `uint16_t`, `uint32_t` e seus pares com sinal.
+- $n$ bits sem sinal vão de $0$ a $2^n - 1$; com sinal, de $-2^{n-1}$ a $2^{n-1} - 1$, em complemento de dois.
+- Sem sinal, o estouro dá a volta por regra; com sinal, é comportamento indefinido.
+- Contadores de tempo dão a volta: meça intervalos com subtração sem sinal, nunca comparando com um tempo futuro.
+- O C promove tipos pequenos para `int` e converte com sinal em sem sinal ao misturar; os avisos do compilador pegam esses casos.
+- Sem unidade de ponto flutuante, use ponto fixo: inteiros com uma escala combinada.
+
+Com os tipos no lugar, a próxima aula mexe nos bits um a um, do jeito que o firmware conversa com o hardware: <LinkAula id="m37-c-para-embarcados/03-bits-e-mascaras" />.
