@@ -1,0 +1,174 @@
+/*
+ * Module 49 widgets: file tree, build steps, LEDs, thread timeline, chirps
+ * and the LoRaWAN message lanes. Built on widget.css and embarcados.css.
+ */
+
+.z49__tree {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.z49__file {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.z49__file small {
+  color: var(--fg-muted);
+  font-size: 0.75rem;
+}
+
+.z49__steps {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: z49;
+}
+
+.z49__steps > li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.875rem;
+}
+
+.z49__steps > li > span {
+  color: var(--fg-muted);
+}
+
+.z49__steps--row {
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+}
+
+.z49__steps > li.z49__step--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.z49__steps > li.z49__step--done {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
+.z49__leds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.6rem;
+}
+
+.z49__timeline {
+  display: block;
+  width: 100%;
+  min-width: 36rem;
+  height: 7.5rem;
+}
+
+.z49__lane {
+  fill: var(--surface);
+  stroke: var(--border);
+}
+
+.z49__idle {
+  fill: var(--border);
+  background: var(--border);
+}
+
+.z49__timeline .emb__seg-a {
+  fill: #4f86e8;
+}
+
+.z49__timeline .emb__seg-b {
+  fill: #36a873;
+}
+
+.z49__timeline .emb__seg-c {
+  fill: #d99a2b;
+}
+
+.emb__legend i.z49__idle {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 0.2rem;
+  vertical-align: -0.1rem;
+}
+
+.z49__chirp {
+  display: block;
+  width: 100%;
+  min-width: 30rem;
+  height: 4rem;
+}
+
+.z49__chirp-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.z49__axis {
+  stroke: var(--border-strong);
+}
+
+.z49__lanes {
+  display: grid;
+  min-width: 36rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.z49__node {
+  padding: 0.4rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.z49__node--on {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.z49__msg {
+  position: relative;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--success-border);
+  border-radius: 0.4rem;
+  background: var(--success-soft);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.z49__msg::after {
+  content: ' →';
+}
+
+.z49__msg--back::after {
+  content: '';
+}
+
+.z49__msg--back::before {
+  content: '← ';
+}
+
+.z49__msg--bad {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}

@@ -1,0 +1,210 @@
+---
+titulo: LoRa por dentro
+modulo: m49-zephyr-e-lorawan
+ordem: 5
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar como a modulação chirp do LoRa troca velocidade por alcance
+  - Relacionar fator de espalhamento, largura de banda, taxa de bits e sensibilidade
+  - Calcular o tempo no ar de um pacote e o efeito dele na bateria e nas regras da faixa
+  - Fazer o orçamento de enlace de um sensor LoRa e estimar o alcance
+prerequisitos:
+  - m28-radio-e-telecomunicacoes/08-propagacao-e-alcance
+  - m49-zephyr-e-lorawan/04-drivers-e-subsistemas
+tags: [LoRa, chirp, fator de espalhamento, largura de banda, tempo no ar, sensibilidade, orçamento de enlace, 915 MHz, AU915, Okumura-Hata]
+seguranca: nenhum
+---
+
+import TempoNoAr from '../../../lessons/m49/TempoNoAr.tsx';
+
+Numa fazenda de cana, um sensor de umidade do solo fica a 8 km da sede, no meio do canavial. Não há Wi-Fi, o sinal de celular vai e volta, e trocar a pilha custa uma viagem de caminhonete. O sensor manda 4 bytes a cada 15 minutos, com um rádio que gasta menos que um LED aceso enquanto transmite, e dura anos. Esse rádio é o <Term id="lora">LoRa</Term>. Nesta aula você abre a modulação e entende de onde vem esse alcance, e quanto ele custa.
+
+## A ideia: falar devagar para ser ouvido longe
+
+Numa festa barulhenta, para alguém do outro lado do salão entender você, não adianta falar rápido. Você fala devagar, repete cada sílaba, estica as palavras. O LoRa faz isso com rádio: gasta **mais tempo** em cada pedaço de informação para o receptor conseguir tirá-lo do meio do ruído.
+
+A analogia para quando: no rádio, "falar mais alto" (mais potência) também ajuda, mas a lei limita a potência. O LoRa ganha alcance sem aumentar a potência, só com tempo.
+
+### O chirp
+
+O LoRa transmite **chirps**: rampas de frequência que começam embaixo da banda e sobem até o topo, varrendo toda a largura do canal (125 kHz, tipicamente). Um chirp puro, que começa do fundo, é o "zero". Para mandar um valor, o transmissor começa a rampa **num ponto diferente** da banda e, ao chegar no topo, volta para baixo e continua subindo. O ponto de partida é o símbolo.
+
+No receptor, um truque matemático (multiplicar pelo chirp ao contrário e fazer uma transformada de Fourier) junta toda a energia do chirp num único pico, cuja posição revela o símbolo. O ruído, espalhado, não se junta. É por isso que o LoRa decodifica sinais **abaixo do nível do ruído**: com SF12, até 20 dB abaixo.
+
+## Fator de espalhamento
+
+O <Term id="fator-de-espalhamento">fator de espalhamento</Term> (SF, de *spreading factor*) diz quantos bits cada chirp carrega. Com SF7, há $2^7 = 128$ pontos de partida possíveis, e cada chirp leva 7 bits. Com SF12, são $2^{12} = 4.096$ pontos e 12 bits por chirp.
+
+Mais pontos numa mesma banda quer dizer uma rampa mais lenta. O tempo de um símbolo é:
+
+$$
+T_s = \frac{2^{SF}}{BW}
+$$
+
+em que $BW$ é a largura de banda em hertz. Com 125 kHz: SF7 dá $128 / 125.000 = 1{,}024$ ms; SF12 dá $4.096 / 125.000 = 32{,}768$ ms. Cada passo de SF **dobra** o tempo do símbolo, e o receptor ganha uns 2,5 dB de sensibilidade.
+
+| SF (125 kHz) | Símbolo | Taxa útil | SNR mínimo | Sensibilidade típica |
+| --- | --- | --- | --- | --- |
+| SF7 | 1,02 ms | 5.469 bit/s | −7,5 dB | −124,5 dBm |
+| SF8 | 2,05 ms | 3.125 bit/s | −10 dB | −127 dBm |
+| SF9 | 4,10 ms | 1.758 bit/s | −12,5 dB | −129,5 dBm |
+| SF10 | 8,19 ms | 977 bit/s | −15 dB | −132 dBm |
+| SF11 | 16,38 ms | 537 bit/s | −17,5 dB | −134,5 dBm |
+| SF12 | 32,77 ms | 293 bit/s | −20 dB | −137 dBm |
+
+A sensibilidade vem da conta do ruído térmico (aula 28.8): $-174\,\text{dBm/Hz} + 10 \log_{10}(BW) + NF + SNR_{min}$, com uma figura de ruído $NF$ de 6 dB, típica. A <Term id="sensibilidade-do-receptor">sensibilidade</Term> de um rádio LoRa real, nas folhas de dados, fica perto desses valores.
+
+A **taxa de codificação** (CR, de *coding rate*) acrescenta bits de correção de erro: em 4/5, o padrão do LoRaWAN, cada 4 bits viram 5. A taxa útil da tabela já desconta isso.
+
+## Tempo no ar
+
+O <Term id="tempo-no-ar">tempo no ar</Term> de um pacote é o que mais pesa nas decisões de projeto: define a energia gasta, quanto o canal fica ocupado e se o pacote cabe nas regras da faixa. Um pacote LoRa tem um **preâmbulo** (8 símbolos no LoRaWAN, mais 4,25 de sincronismo), um cabeçalho e a carga.
+
+<DeepDive title="A fórmula completa do tempo no ar">
+
+Com $PL$ bytes de carga, cabeçalho explícito e CRC (como no LoRaWAN):
+
+$$
+\begin{aligned}
+T_{pre} &= (n_{pre} + 4{,}25)\,T_s \\
+N_{carga} &= 8 + \max\!\left(\left\lceil \frac{8 PL - 4 SF + 28 + 16}{4\,(SF - 2 DE)} \right\rceil (CR + 4),\; 0\right) \\
+T_{ar} &= T_{pre} + N_{carga}\,T_s
+\end{aligned}
+$$
+
+$DE$ vale 1 quando o símbolo passa de 16 ms (SF11 e SF12 em 125 kHz), a otimização para taxa baixa; senão, 0. $CR$ vale 1 para 4/5. O $\lceil\,\rceil$ arredonda para cima: a carga ocupa blocos inteiros de símbolos, e por isso o tempo no ar sobe em degraus conforme os bytes aumentam.
+
+</DeepDive>
+
+O LoRaWAN acrescenta **13 bytes** a qualquer mensagem (cabeçalho, endereço, contador, porta e o código de integridade). Uma leitura de 4 bytes vira 17 bytes no ar:
+
+| 17 bytes no ar | SF7 | SF9 | SF10 | SF12 |
+| --- | --- | --- | --- | --- |
+| Tempo no ar | 51,5 ms | 164,9 ms | 329,7 ms | 1.318,9 ms |
+
+SF12 leva 25 vezes mais tempo que SF7 para a mesma mensagem. Com o rádio puxando 45 mA para transmitir, é 25 vezes mais carga da bateria.
+
+## A faixa no Brasil
+
+No Brasil, os rádios LoRa usam a faixa de **915 a 928 MHz**, e o LoRaWAN segue o plano de frequências **AU915**. Os equipamentos precisam de homologação da Anatel, como qualquer transmissor. Duas regras do plano AU915 afetam o firmware:
+
+- **Limite de permanência** (*dwell time*): cada transmissão de subida pode ficar até **400 ms** no ar quando o limite está ligado. O padrão do AU915 é considerar o limite ligado até a rede dizer o contrário. Na prática, SF11 e SF12 em 125 kHz ficam fora da subida, e SF10 só leva até 11 bytes de aplicação.
+- **Canais**: 64 canais de 125 kHz a partir de 915,2 MHz, espaçados de 200 kHz, e 8 canais de 500 kHz. Um gateway comum escuta 8 canais de cada vez, uma **sub-banda**. Redes públicas no Brasil costumam usar a sub-banda 2 (916,8 a 918,2 MHz).
+
+<Callout type="atencao" title="Frequências de outros países">
+  Módulos e exemplos da internet muitas vezes vêm configurados para 868 MHz (Europa) ou US915
+  (Estados Unidos). Um módulo de 868 MHz não funciona aqui, e transmitir fora da faixa autorizada é
+  irregular. Confira a faixa do módulo na compra e a região no firmware.
+</Callout>
+
+## Orçamento de enlace
+
+O orçamento de enlace da aula <LinkAula id="m28-radio-e-telecomunicacoes/08-propagacao-e-alcance" /> diz quanto de perda o caminho pode ter:
+
+$$
+L_{max} = P_{tx} + G_{tx} + G_{rx} - S - M
+$$
+
+$P_{tx}$ é a potência do transmissor em <Term id="dbm">dBm</Term>, $G$ são os ganhos das antenas em dBi, $S$ é a sensibilidade e $M$ é a margem para chuva, folhas e o sinal que varia. Para saber a que distância essa perda acontece, o explorador usa o modelo de **Okumura-Hata**, feito a partir de medições reais em cidades, com o gateway a 30 m de altura e o sensor a 1,5 m. Ele vale de 1 a 20 km; fora disso, é só uma indicação.
+
+## Explore: tempo no ar e alcance
+
+<TempoNoAr client:visible />
+
+<Steps>
+  <Step title="Do SF7 ao SF12">
+    Com 4 bytes, no bairro de casas, passe de SF7 a SF12. Anote o tempo no ar e o alcance. O alcance dobrou? E o tempo no ar?
+  </Step>
+  <Step title="Bata no limite">
+    Em SF10, aumente os bytes até passar dos 400 ms. Quantos bytes cabem? Confira com o limite de 11 bytes do texto.
+  </Step>
+  <Step title="Troque o ambiente">
+    Em SF7, compare a cidade com o campo aberto. O que muda mais o alcance: o SF ou o ambiente?
+  </Step>
+  <Step title="Banda larga">
+    Passe para 500 kHz. O tempo no ar cai a um quarto. O que acontece com a sensibilidade?
+  </Step>
+</Steps>
+
+O alcance cresce bem menos que o tempo no ar: de SF7 a SF12, o tempo no ar fica 25 vezes maior e o alcance só cresce umas 2 vezes. Cada metro a mais custa caro, e é por isso que o LoRaWAN tenta usar o menor SF possível (a próxima aula mostra como).
+
+## Exemplo resolvido: o sensor a 4,6 km
+
+Um sensor num bairro de casas manda 4 bytes para um gateway na caixa d'água do bairro, a 30 m de altura. Vamos conferir se SF10 chega a 4,6 km.
+
+**1. Sensibilidade em SF10, 125 kHz.**
+
+$$
+S = -174 + 10\log_{10}(125.000) + 6 - 15 = -174 + 51 + 6 - 15 = -132\ \text{dBm}
+$$
+
+**2. Orçamento.** Rádio de 14 dBm, antenas de 2 dBi dos dois lados, margem de 10 dB:
+
+$$
+L_{max} = 14 + 2 + 2 - (-132) - 10 = 140\ \text{dB}
+$$
+
+**3. A perda a 4,6 km.** Para o bairro de casas em 915 MHz, o modelo de Hata dá $L(d) \approx 116{,}7 + 35{,}2 \log_{10}(d_{km})$. Com $d = 4{,}6$: $\log_{10}(4{,}6) = 0{,}663$, e $L = 116{,}7 + 23{,}3 = 140$ dB. Exatamente o limite.
+
+**4. Tempo no ar.** 17 bytes em SF10: 329,7 ms, abaixo dos 400 ms. Cabe.
+
+**5. No explorador.** SF10, 125 kHz, 4 bytes, bairro de casas: 329,7 ms, −132 dBm e 4,6 km. A conta bate.
+
+Repare que o modelo é uma estimativa. Um prédio no caminho, uma antena mal posicionada ou um sensor dentro de uma caixa metálica tiram 10 a 20 dB fácil. Por isso, no campo, você mede o RSSI e o SNR que o gateway relata antes de decidir.
+
+<RealCase title="O pluviômetro que só funcionava no inverno">
+  Uma empresa de monitoramento instalou pluviômetros LoRaWAN em propriedades rurais, testados no
+  inverno seco com folga de uns 5 dB. No verão, com a mata fechada e as folhas molhadas de chuva, a
+  perda subiu e parte dos sensores sumiu justamente nos dias de chuva, quando o dado mais importava.
+  A correção foi levantar as antenas de 1 m para 3 m num poste e adotar margem mínima de 10 dB no
+  projeto. A lição: a margem existe para o pior dia, não para o dia do teste.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que SF12 resolve tudo.** Ele gasta muito mais bateria, ocupa o canal por mais tempo (atrapalhando os outros sensores) e nem pode ser usado na subida com o limite de 400 ms.
+- **Comparar só a potência.** Dois rádios de 14 dBm com antenas diferentes podem ter 10 dB de diferença no enlace. A antena e a altura valem mais que a potência.
+- **Esquecer os 13 bytes do LoRaWAN** no cálculo do tempo no ar.
+- **Usar módulo ou firmware de 868 MHz no Brasil.**
+- **Confiar no alcance "de catálogo"** (15 km, 20 km). Esses números são de visada direta, com antena alta. No mundo real, meça.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que acontece quando o fator de espalhamento sobe de SF7 para SF8, na mesma banda?', options: [
+      { text: 'O símbolo dura o dobro e a sensibilidade melhora uns 2,5 dB', correct: true, feedback: 'Cada passo dobra o tempo do símbolo.' },
+      { text: 'A potência do transmissor dobra', feedback: 'A potência não muda com o SF.' },
+      { text: 'A taxa de bits dobra', feedback: 'Ela cai quase pela metade.' },
+    ] },
+    { type: 'numerica', prompt: 'Qual o tempo de um símbolo em SF9 com 125 kHz, em milissegundos?', answer: 4.096, tolerance: 0.01, unit: 'ms', explanation: '2^9 / 125.000 = 512 / 125.000 = 4,096 ms.' },
+    { type: 'vf', prompt: 'O LoRa consegue decodificar sinais abaixo do nível do ruído.', answer: true, explanation: 'A transformada concentra a energia do chirp num pico. Em SF12, o SNR mínimo é −20 dB.' },
+    { type: 'multipla', prompt: 'Uma mensagem de 4 bytes de aplicação ocupa quantos bytes no ar em LoRaWAN?', options: [
+      { text: '17', correct: true, feedback: '4 + 13 bytes de cabeçalho, contador, porta e MIC.' },
+      { text: '4', feedback: 'O LoRaWAN acrescenta 13 bytes.' },
+      { text: '8', feedback: 'São 13 bytes de acréscimo.' },
+    ] },
+    { type: 'numerica', prompt: 'Rádio de 14 dBm, antenas de 3 dBi dos dois lados, sensibilidade −129,5 dBm e margem de 10 dB. Qual a perda máxima do caminho, em dB?', answer: 139.5, tolerance: 0.005, unit: 'dB', explanation: '14 + 3 + 3 + 129,5 − 10 = 139,5 dB.' },
+    { type: 'multipla', prompt: 'Por que SF12 em 125 kHz não é usado na subida na AU915 com o limite de permanência ligado?', options: [
+      { text: 'Qualquer pacote LoRaWAN em SF12 passa de 400 ms no ar', correct: true, feedback: 'Só o preâmbulo já leva 401 ms.' },
+      { text: 'Os gateways não decodificam SF12', feedback: 'Decodificam; a regra é de tempo no ar.' },
+      { text: 'SF12 é proibido no Brasil', feedback: 'A limitação vem do tempo de permanência, que o SF12 estoura.' },
+    ] },
+    { type: 'multipla', prompt: 'O explorador mostra 2 km em SF7 e você precisa de 4 km. O que tentar primeiro?', options: [
+      { text: 'Levantar e melhorar as antenas antes de subir o SF', correct: true, feedback: 'Ganho de antena não custa bateria; SF custa.' },
+      { text: 'Ir direto para SF12', feedback: 'Custa 25 vezes mais energia por mensagem e pode estourar o limite de permanência.' },
+      { text: 'Aumentar a carga da mensagem', feedback: 'Mais bytes só aumentam o tempo no ar.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O LoRa transmite chirps; o ponto de partida da rampa é o símbolo, e o receptor decodifica abaixo do ruído.
+- Cada passo de SF dobra o tempo do símbolo e ganha uns 2,5 dB de sensibilidade.
+- O tempo no ar define bateria, ocupação do canal e o que as regras permitem; o LoRaWAN soma 13 bytes.
+- No Brasil: 915 a 928 MHz, plano AU915, limite de 400 ms por subida e sub-bandas de 8 canais.
+- O orçamento de enlace diz a perda que cabe; antena, altura e margem pesam mais que o SF.
+
+O LoRa é só o rádio. Para milhares de sensores dividirem gateways, com segurança e sem se atropelar, existe o protocolo de rede: <LinkAula id="m49-zephyr-e-lorawan/06-lorawan" />.
