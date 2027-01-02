@@ -59,8 +59,8 @@ dump_config  abrir  apagar_usuarios  gravar_serie`,
     area: 'Segredos no binário',
     pergunta: 'O arquivo de atualização está livre de segredos?',
     evidencia: `$ strings fechadura-1.4.0.bin | grep -iE "key|senha|token"
-API_KEY=fch_live_8d2f0c91a7
-senha_suporte=Suporte@2026`,
+API_KEY=EXEMPLO-DA-AULA-NAO-E-REAL
+senha_suporte=suporte123`,
     certo: 'problema',
     gravidade: 'alta',
     porque:
