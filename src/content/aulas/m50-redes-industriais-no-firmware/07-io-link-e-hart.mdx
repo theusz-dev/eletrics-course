@@ -1,0 +1,188 @@
+---
+titulo: IO-Link e 4 a 20 mA com HART
+modulo: m50-redes-industriais-no-firmware
+ordem: 7
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Descrever como um sensor IO-Link acorda, negocia a velocidade e é validado pelo mestre
+  - Usar dados de processo, parâmetros por índice (ISDU) e o Data Storage para trocar um sensor sem reconfigurar
+  - Explicar como o HART sobrepõe dados digitais ao laço de 4 a 20 mA sem mudar a medida
+  - Projetar o comportamento de falha de um transmissor de 4 a 20 mA e o orçamento de corrente do firmware
+prerequisitos:
+  - m50-redes-industriais-no-firmware/06-ethernet-industrial
+  - m29-automacao-industrial/02-sinais-analogicos
+tags: [IO-Link, IODD, ISDU, Data Storage, SIO, COM2, HART, 4 a 20 mA, FSK, NAMUR NE 43, transmissor, laço de corrente, sensor inteligente]
+seguranca: baixa-tensao
+---
+
+import MestreIoLink from '../../../lessons/m50/MestreIoLink.tsx';
+
+Numa linha de envase, um sensor de distância que conferia a altura das garrafas quebrou numa madrugada. O eletricista de plantão trocou por um novo, do mesmo modelo, e a linha voltou a andar. De manhã havia três mil garrafas mal cheias no estoque: o sensor novo veio com o ponto de comutação de fábrica, e não com o que tinha sido ajustado na instalação. Se o sensor fosse IO-Link com o recurso certo ligado, o mestre teria regravado o ajuste sozinho no momento da troca. Nesta aula você vê o lado do sensor de duas tecnologias que levam inteligência até o último metro de fio.
+
+## IO-Link: o cabo comum, com dados
+
+O <Term id="io-link">IO-Link</Term> não é uma rede: é uma ligação **ponto a ponto** entre um sensor (ou atuador) e uma porta de um **mestre IO-Link**, que por sua vez fala com o CLP por PROFINET, EtherNet/IP, EtherCAT ou outra rede. O cabo é o de sempre, de três fios, com o conector M12 comum, até 20 m:
+
+| Pino | Função |
+| --- | --- |
+| 1 (L+) | 24 V |
+| 3 (L−) | 0 V |
+| 4 (C/Q) | Saída comutada (modo SIO) ou comunicação IO-Link |
+
+O truque é o pino 4. Ligado numa entrada comum de CLP, o sensor funciona como qualquer sensor de saída PNP (aula 19.6): liga e desliga. Esse é o **modo SIO**. Ligado numa porta de mestre IO-Link, o mestre manda um **pulso de wake-up** nesse pino e, se o sensor responde, os dois passam a conversar pelo mesmo fio, numa serial meio-duplex a 24 V.
+
+### Acordar, negociar, validar
+
+1. **Wake-up.** O mestre força o pino 4 por cerca de 80 µs, um pulso de corrente que nenhum sensor comum interpreta como nada.
+2. **Velocidade.** O mestre tenta **COM3** (230,4 kbit/s), depois **COM2** (38,4 kbit/s), depois **COM1** (4,8 kbit/s). O sensor responde só na dele.
+3. **Identidade.** O mestre lê a página de parâmetros diretos: fabricante (*Vendor ID*), aparelho (*Device ID*), tempo mínimo de ciclo, versão do protocolo.
+4. **Validação.** A porta pode estar configurada para aceitar qualquer sensor, um compatível ou só o idêntico. Se o sensor não bate, a porta não entra em operação e avisa o CLP.
+5. **Data Storage** (você já vai ver) e **Operate**: dados de processo a cada ciclo.
+
+### Três tipos de dado
+
+- **Dados de processo**, cíclicos: até 32 bytes em cada sentido, a cada ciclo de poucos milissegundos. No sensor de distância, a distância medida e o bit da saída.
+- **Parâmetros**, sob pedido, pelo serviço **ISDU**: cada parâmetro tem um **índice** (16 bits) e um subíndice. Os índices de identificação são padronizados pela especificação: `0010h` nome do fabricante, `0012h` nome do produto, `0015h` número de série, entre outros. Os do aparelho (ponto de comutação, filtro, unidade) são do fabricante.
+- **Eventos**: o sensor avisa sozinho "lente suja", "temperatura interna alta".
+
+Tudo isso é descrito num arquivo **IODD**, um XML que o fabricante publica e que a ferramenta do mestre lê para mostrar nomes, unidades e faixas em vez de números de índice.
+
+### Data Storage: trocar o sensor sem reconfigurar
+
+O mestre guarda uma **cópia dos parâmetros** de cada porta. Quando alguém muda um parâmetro, o sensor avisa e o mestre atualiza a cópia. Quando um sensor **novo e igual** é conectado, o mestre percebe que os parâmetros dele são diferentes da cópia e **grava a cópia nele**. É o fim da história do gancho.
+
+## Explore: o mestre configura o sensor
+
+<MestreIoLink client:visible />
+
+<Steps>
+  <Step title="Conecte e leia">
+    Conecte o sensor e acompanhe o que o mestre faz. Em que velocidade a comunicação acontece? Leia o nome do produto e o número de série.
+  </Step>
+  <Step title="Ajuste o ponto">
+    A peça está a 142 mm. Com o ponto de fábrica, a saída liga? Escreva 150 mm e confira de novo. Depois tente 500 mm.
+  </Step>
+  <Step title="Troque o sensor">
+    Troque por um novo igual, de fábrica. Qual ponto ele ficou? E a saída? Compare o número de série.
+  </Step>
+  <Step title="Sem Data Storage">
+    Desmarque o Data Storage, conecte, escreva 150 mm e troque o sensor de novo. O que muda na saída para o CLP?
+  </Step>
+  <Step title="O modelo errado">
+    Troque por outro modelo. O que a porta faz?
+  </Step>
+</Steps>
+
+**O que você deve ter visto.** O mestre tenta COM3, não tem resposta, e o sensor responde em COM2. Com 100 mm de fábrica, a peça a 142 mm fica fora e a saída fica desligada; com 150 mm, liga. 500 mm é recusado (fora de 30 a 300 mm). O sensor novo chega com 100 mm, mas o mestre regrava os 150 mm da cópia, e a saída continua ligada; só o número de série mudou. Sem Data Storage, o sensor novo fica com 100 mm e a saída desliga em silêncio: é a linha de envase do gancho. O modelo errado falha na validação e a porta não opera.
+
+### O firmware de um sensor IO-Link
+
+Do lado do sensor, o hardware é um **transceptor IO-Link** (chips como L6362A, MAX14827A ou TIOL111) ligado à UART do microcontrolador, e o protocolo é uma **pilha pronta**, normalmente comercial e certificável. O que fica com o firmware:
+
+- **Funcionar sem mestre.** No modo SIO, o sensor é um sensor comum: a saída comutada precisa funcionar do mesmo jeito, com os mesmos parâmetros salvos.
+- **Responder no tempo do ciclo.** A pilha impõe prazos curtos para cada resposta; a medida e a aplicação não podem atrasá-la (aula 50.1).
+- **Os parâmetros do aparelho**: ligar cada índice da IODD a uma variável, conferir a faixa, recusar o que está fora, salvar na memória não volátil e **avisar o mestre** quando um parâmetro mudar, para ele atualizar a cópia do Data Storage.
+- **Empacotar os dados de processo** conforme a IODD: no simulador, 15 bits de distância e 1 bit de saída em 2 bytes.
+- **Eventos** para cada diagnóstico que o usuário precisa ver.
+
+## 4 a 20 mA: o sinal que não morre
+
+O <Term id="sinal-4-20-ma">laço de 4 a 20 mA</Term>, que você viu na <LinkAula id="m29-automacao-industrial/02-sinais-analogicos">aula de sinais analógicos</LinkAula>, ainda é a forma mais comum de levar uma medida de processo ao controle, principalmente em química, petróleo, papel e saneamento. A corrente representa o valor na faixa configurada:
+
+$$
+I = 4\,\text{mA} + 16\,\text{mA} \cdot \frac{v - v_{min}}{v_{max} - v_{min}}
+$$
+
+- $v$ é o valor medido; $v_{min}$ e $v_{max}$, a faixa configurada no transmissor.
+
+Um transmissor de −50 a 150 °C, medindo 50 °C, manda $4 + 16 \times 100/200 = 12$ mA.
+
+### Como o firmware diz "falhei"
+
+O 4 mA no zero da escala permite uma coisa que o 0 a 20 mA não permite: mandar corrente **abaixo** da faixa. A recomendação NAMUR NE 43, seguida por muitos fabricantes, organiza isso:
+
+| Corrente | Significado |
+| --- | --- |
+| 3,8 a 20,5 mA | Medida (um pouco além da faixa, para mostrar que passou dos limites) |
+| até 3,6 mA | Falha, alarme baixo |
+| a partir de 21 mA | Falha, alarme alto |
+
+O firmware decide **qual** alarme usar em cada falha (sensor aberto, em curto, erro interno), e isso é configurável: num forno, é mais seguro que a falha pareça temperatura alta, para o controle desligar o aquecimento.
+
+### O orçamento de corrente
+
+Muitos transmissores são **alimentados pelo próprio laço**, com dois fios. Tudo o que a eletrônica consome sai dos 4 a 20 mA, e a corrente do laço tem de representar a medida. Então o microcontrolador, o sensor, o conversor e o modem precisam funcionar com **menos de 3,6 mA** ao todo, senão o transmissor não consegue mandar o alarme baixo. Sobram, tipicamente, de 2 a 3 mA para a eletrônica inteira. É um projeto de baixo consumo (aula 38.9) com um limite rígido.
+
+## HART: dados digitais dentro do laço
+
+O <Term id="hart">HART</Term> permite conversar com um transmissor de 4 a 20 mA **pelo mesmo par de fios**, sem interromper a medida. Ele sobrepõe à corrente um sinal de **±0,5 mA**, modulado em frequência (FSK, no padrão Bell 202): **1.200 Hz para o bit 1, 2.200 Hz para o bit 0**, a 1.200 bit/s.
+
+Por que não estraga a medida? Porque a média de uma senoide é zero. O cartão de entrada do CLP filtra o sinal e vê só a média, que é a corrente da medida. O comunicador HART, ligado em paralelo ao laço, vê os tons.
+
+O HART funciona por pergunta e resposta, com **comandos numerados**. Os universais existem em todo aparelho: o comando 0 lê a identificação, o 1 lê a variável primária, o 3 lê a corrente e as variáveis dinâmicas. Outros mudam a faixa, fazem o ajuste de zero, leem o diagnóstico. Com isso, um técnico com um comunicador portátil (ou o sistema de gestão de ativos da planta) configura e diagnostica centenas de transmissores sem subir em nenhum.
+
+No firmware, o hardware é um **modem HART** (chips como AD5700 ou DS8500) ligado a uma UART de 1.200 bit/s, e a parte de protocolo costuma ser uma pilha licenciada. O cuidado maior é de novo o orçamento de corrente: o modem também sai dos poucos miliampères que sobram.
+
+## Exemplo resolvido: o transmissor de −50 a 150 °C
+
+**Situação.** Um transmissor com faixa de −50 a 150 °C, alimentado pelo laço, com alarme alto em caso de sensor aberto.
+
+1. **Medindo 25 °C:** $4 + 16 \times (25 + 50)/200 = 4 + 6 = 10$ mA.
+2. **O CLP recebe 17,2 mA.** Valor: $-50 + (17{,}2 - 4) \times 200/16 = -50 + 165 = 115$ °C.
+3. **Temperatura sobe até 160 °C**, acima da faixa. O firmware manda até 20,5 mA (que corresponderia a 156,25 °C) e para ali: o CLP vê "acima da faixa", mas ainda como medida.
+4. **O sensor abre.** O firmware detecta a resistência infinita e manda 21,5 mA, por exemplo. O CLP vê corrente acima de 21 mA: **falha**, não temperatura.
+5. **Pelo HART**, o técnico lê o diagnóstico "sensor aberto" e a temperatura interna do transmissor, sem desligar nada.
+
+<RealCase title="O transmissor que não conseguia pedir socorro">
+  Uma empresa fez a primeira versão de um transmissor alimentado pelo laço com um microcontrolador
+  sem modos de baixo consumo bem usados: a eletrônica gastava 3,9 mA. Na bancada, tudo funcionava.
+  No campo, quando o sensor abria, o firmware mandava o alarme baixo, mas a corrente não descia de
+  3,9 mA: o CLP via uma medida perto do zero da escala, e não uma falha. A segunda versão dormia entre
+  as medidas e usava um conversor mais econômico, baixando o consumo para 2,8 mA, e passou a mandar
+  3,5 mA de verdade nas falhas. É por isso que o orçamento de corrente é um requisito, e não um detalhe.
+</RealCase>
+
+## Erros comuns
+
+- **Sensor IO-Link que não funciona em modo SIO**, ou que perde os parâmetros quando usado sem mestre.
+- **Parâmetro mudado sem avisar o mestre**: o Data Storage fica com a cópia velha e a próxima troca desfaz o ajuste.
+- **Recusar um valor fora da faixa sem erro**, ou aceitar e "corrigir" em silêncio.
+- **Transmissor de dois fios que consome mais de 3,6 mA**: não consegue indicar falha baixa.
+- **Alarme que parece medida**: usar a mesma corrente para "falha" e para "zero da escala".
+- **Comunicador HART ligado num laço sem resistência**: o HART precisa de uma carga no laço (tipicamente 250 Ω) para os tons aparecerem como tensão.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um sensor IO-Link é ligado numa entrada digital comum de CLP, sem mestre. O que acontece?', options: [
+      { text: 'Funciona como sensor comum, no modo SIO, ligando e desligando a saída', correct: true, feedback: 'Sem o wake-up do mestre, ele é um sensor de saída comutada.' },
+      { text: 'Não funciona, porque precisa de um mestre', feedback: 'Um sensor IO-Link bem feito funciona nos dois casos.' },
+      { text: 'Manda os dados de processo para o CLP pelo pino 4', feedback: 'Só com um mestre IO-Link há comunicação.' },
+    ] },
+    { type: 'multipla', prompt: 'O que o Data Storage faz quando um sensor novo e igual é conectado?', options: [
+      { text: 'Grava nele a cópia dos parâmetros que o mestre guardou do sensor anterior', correct: true, feedback: 'O sensor novo assume os ajustes da instalação.' },
+      { text: 'Apaga os parâmetros do mestre e usa os de fábrica', feedback: 'Isso desfaria o ajuste da instalação.' },
+      { text: 'Recusa o sensor, porque o número de série é outro', feedback: 'A validação olha fabricante e modelo, não o número de série.' },
+    ] },
+    { type: 'numerica', prompt: 'Um transmissor de 0 a 10 bar manda 14 mA. Qual é a pressão?', answer: 6.25, tolerance: 0.01, unit: 'bar', explanation: '(14 − 4) / 16 × 10 = 6,25 bar.' },
+    { type: 'numerica', prompt: 'Qual corrente um transmissor de −50 a 150 °C manda a 100 °C?', answer: 16, tolerance: 0.01, unit: 'mA', explanation: '4 + 16 × 150/200 = 16 mA.' },
+    { type: 'multipla', prompt: 'Por que o sinal HART não altera a medida de 4 a 20 mA?', options: [
+      { text: 'É uma senoide de média zero, e o cartão do CLP vê a média', correct: true, feedback: 'Os tons de 1.200 e 2.200 Hz somem no filtro da entrada analógica.' },
+      { text: 'Só é enviado quando a medida está parada', feedback: 'É enviado a qualquer momento.' },
+      { text: 'Usa outro par de fios', feedback: 'Usa o mesmo par do laço.' },
+    ] },
+    { type: 'vf', prompt: 'Num transmissor alimentado pelo laço, a eletrônica precisa consumir menos de 3,6 mA para conseguir indicar o alarme baixo.', answer: true, explanation: 'Toda a corrente da eletrônica passa pelo laço; se ela já consome mais que isso, a corrente não desce até o alarme.' },
+  ]}
+/>
+
+## Resumo
+
+- **IO-Link**: ponto a ponto no cabo de três fios; wake-up, COM1/COM2/COM3, validação pela identidade e **Operate**. Sem mestre, modo SIO.
+- Dados de processo cíclicos, parâmetros por **índice** (ISDU), eventos e a **IODD** que descreve tudo.
+- **Data Storage** regrava os parâmetros num sensor de troca; o firmware precisa avisar o mestre a cada mudança.
+- **4 a 20 mA**: escala linear, alarmes **abaixo de 3,6 mA e acima de 21 mA** (NAMUR NE 43), e um **orçamento de corrente** rígido para a eletrônica.
+- **HART**: FSK de ±0,5 mA a 1.200 bit/s sobre o laço, com comandos universais para identificar, ler e configurar.
+
+Hora de juntar o módulo num projeto seu: <LinkAula id="m50-redes-industriais-no-firmware/08-oficina-transmissor-modbus" />.
