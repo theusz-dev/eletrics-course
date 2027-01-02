@@ -1,0 +1,141 @@
+---
+titulo: Atualização remota (OTA) com rollback
+modulo: m43-iot-profissional
+ordem: 7
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Projetar a tabela de partições para atualização com duas imagens
+  - Implementar o fluxo de download, verificação, troca, autoteste e confirmação
+  - Explicar como o rollback salva a frota de uma versão que trava
+  - Planejar uma atualização em etapas, com parada automática ao primeiro sinal de problema
+prerequisitos:
+  - m43-iot-profissional/06-tls-e-certificados
+  - m38-firmware-cortex-m/03-do-reset-ao-main
+tags: [OTA, atualização remota, rollback, partições, bootloader, assinatura, autoteste, esp_https_ota, implantação em etapas]
+seguranca: nenhum
+---
+
+import AtualizacaoOta from '../../../lessons/m43/AtualizacaoOta.tsx';
+
+Todo firmware tem defeitos que só aparecem em campo. A **<Term id="ota">atualização remota</Term>** é o que transforma um defeito em campo de um recall numa terça-feira normal. Mas ela também é a função mais perigosa do firmware: uma atualização mal feita pode desligar a frota inteira de uma vez. Nenhuma outra parte do código tem esse poder, e nenhuma merece tanto cuidado.
+
+## Duas partições
+
+O desenho seguro usa **duas partições de aplicação** na flash:
+
+```text
+# Nome,    Tipo, Subtipo, Endereço,  Tamanho
+nvs,       data, nvs,     0x9000,    0x6000
+otadata,   data, ota,     0xf000,    0x2000
+phy_init,  data, phy,     0x11000,   0x1000
+ota_0,     app,  ota_0,   0x20000,   0x180000
+ota_1,     app,  ota_1,   0x1a0000,  0x180000
+```
+
+Uma roda; a outra recebe a próxima versão. A pequena partição `otadata` diz ao **bootloader** qual das duas ligar e em que estado ela está. A atualização nunca mexe na imagem que está rodando: se qualquer coisa der errado antes do fim, a antiga continua lá, inteira. O custo é ter o dobro de flash para a aplicação, e vale cada byte.
+
+## O fluxo
+
+1. **Descobrir** que há versão nova: um anúncio no tópico `ota` do MQTT, com a versão, o tamanho, o hash SHA-256 e o endereço da imagem.
+2. **Baixar** por HTTPS para a partição inativa, em blocos, verificando o TLS como na aula anterior.
+3. **Verificar** a imagem inteira: o hash confere com o anunciado, e a **assinatura** digital confere com a chave pública gravada no firmware. Só o fabricante, com a chave privada, consegue assinar.
+4. **Trocar**: gravar no `otadata` que o próximo boot é na partição nova, em estado "pendente de verificação".
+5. **Reiniciar** na versão nova.
+6. **Autoteste**: a versão nova confere que consegue fazer o essencial. Conecta ao Wi-Fi? Ao broker? Lê o sensor? E, principalmente, consegue receber **a próxima** atualização?
+7. **Confirmar**: só então se marca como válida. Se não conseguir, ou se travar antes, o bootloader volta para a anterior: é o **<Term id="rollback">rollback</Term>**.
+
+```c
+void app_main(void) {
+    const esp_partition_t *rodando = esp_ota_get_running_partition();
+    esp_ota_img_states_t estado;
+    if (esp_ota_get_state_partition(rodando, &estado) == ESP_OK &&
+        estado == ESP_OTA_IMG_PENDING_VERIFY) {
+        if (autoteste_passou()) {                  /* Wi-Fi, broker, sensor, em até 60 s */
+            esp_ota_mark_app_valid_cancel_rollback();
+        } else {
+            esp_ota_mark_app_invalid_rollback_and_reboot();
+        }
+    }
+    /* ... resto do firmware */
+}
+```
+
+No ESP-IDF, o rollback é ligado por uma opção do bootloader (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`). Se a versão nova travar e reiniciar antes de se confirmar, o bootloader vê que ela ainda está pendente e volta sozinho.
+
+## Explore: o que pode dar errado
+
+<AtualizacaoOta client:visible />
+
+<Steps>
+  <Step title="O caminho feliz">Siga o registro do começo ao fim: download em ota_1, hash, assinatura, troca, autoteste, confirmação.</Step>
+  <Step title="Energia e corrupção">Falta de energia no meio e imagem corrompida terminam do mesmo jeito: a placa continua na v1.4.0, em ota_0, porque a antiga nunca foi tocada.</Step>
+  <Step title="A versão que trava">Com rollback, a placa volta sozinha para a v1.4.0 e avisa o servidor. Desligue o rollback: a placa reinicia sem parar, e só alguém indo até ela resolve.</Step>
+  <Step title="Imagem de outra pessoa">Com a assinatura verificada, a imagem é recusada. Sem verificação, a placa passa a rodar o firmware de quem trocou a imagem.</Step>
+</Steps>
+
+## Atualizar a frota em etapas
+
+Mesmo com rollback, não se atualiza uma frota inteira de uma vez. O padrão:
+
+1. **Aparelhos da própria equipe**, por alguns dias.
+2. **1 % da frota**, escolhido ao acaso. Acompanhe: quantos confirmaram? Quantos voltaram pelo rollback? Subiram os reinícios, os erros de conexão, o consumo de bateria?
+3. **10 %, 50 %, 100 %**, cada etapa só depois de a anterior estar limpa.
+4. **Parada automática**: se a taxa de rollback ou de reinícios passar de um limite, a implantação para sozinha.
+
+Para isso, o dispositivo precisa **contar ao servidor** o que aconteceu: versão atual, resultado da última atualização, motivo do último reinício. É o diagnóstico do módulo 41 trabalhando para a OTA.
+
+## Cuidados que não aparecem no exemplo
+
+- **Bateria**: não comece uma atualização com a bateria fraca. Uma queda no meio não estraga nada (a antiga está lá), mas gasta a bateria que restava.
+- **Versão mínima**: o servidor não deve mandar uma versão **mais antiga** que a atual, a não ser que você queira. Um atacante com uma versão antiga e vulnerável, mas assinada, poderia usá-la. Guarde um contador de versão mínima aceita (o módulo 51 mostra como fazer isso no hardware).
+- **Migração de dados**: a versão nova pode precisar converter a configuração na NVS. Faça a conversão de forma que a versão antiga ainda consiga ler, para o rollback não a deixar perdida.
+- **O bootloader também pode precisar de atualização**, e ele não tem rollback. Trate como uma operação à parte, muito mais rara e mais cuidadosa.
+
+<DeepDive title="Atualização por diferença">
+  Numa rede lenta ou cara, baixar 1,5 MB a cada correção pesa. A **atualização por diferença** manda
+  só o que mudou entre a versão instalada e a nova, e o dispositivo reconstrói a imagem completa na
+  partição inativa. O resultado pode ser dez vezes menor. O preço: o servidor precisa gerar uma
+  diferença para cada versão de origem, e o dispositivo precisa de memória e tempo para reconstruir.
+  O resto do fluxo (hash, assinatura, autoteste, rollback) é o mesmo.
+</DeepDive>
+
+<RealCase title="A versão que não sabia se atualizar">
+  Uma equipe lançou uma versão que funcionava perfeitamente: lia os sensores, publicava, respondia
+  aos comandos. O autoteste passou em toda a frota. Duas semanas depois, foram mandar a correção
+  seguinte e nenhum aparelho aceitou: a versão nova tinha um defeito justamente no cliente de OTA,
+  numa biblioteca atualizada junto. O autoteste não conferia a capacidade de receber uma nova
+  atualização. Foram meses de visitas técnicas. Desde então, a equipe faz o autoteste incluir o
+  download de um arquivo pequeno pelo mesmo caminho da OTA.
+</RealCase>
+
+## Erros comuns
+
+- **Uma partição só**, gravando por cima da imagem que roda.
+- **Sem verificação de assinatura.** Qualquer um que chegue ao servidor ou à rede instala o que quiser.
+- **Marcar como válida logo no boot**, antes de testar.
+- **Autoteste que não testa a próxima atualização.**
+- **Atualizar a frota toda de uma vez.**
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'ordenar', prompt: 'Coloque em ordem o fluxo de uma atualização segura.', items: ['Baixar a imagem por HTTPS para a partição inativa', 'Conferir o hash e a assinatura', 'Gravar no otadata o boot na partição nova, pendente', 'Reiniciar e rodar o autoteste', 'Marcar a imagem como válida'] },
+    { type: 'multipla', prompt: 'A versão nova trava antes do autoteste, e o rollback está ligado. O que acontece?', options: [
+      { text: 'O watchdog reinicia, o bootloader vê a imagem ainda pendente e volta para a anterior', correct: true, feedback: 'É exatamente para isso que o estado "pendente" existe.' },
+      { text: 'A placa fica reiniciando na versão nova', feedback: 'Isso acontece sem rollback.' },
+      { text: 'A placa baixa a versão de novo', feedback: 'Ela nem chega a conversar com o servidor.' },
+    ] },
+    { type: 'vf', prompt: 'Com duas partições, uma queda de energia no meio do download deixa a placa sem firmware.', answer: false, explanation: 'A imagem em uso nunca é tocada; o otadata ainda aponta para ela.' },
+    { type: 'numerica', prompt: 'Uma frota de 20.000 aparelhos recebe a atualização na etapa de 1 %. Cinco aparelhos voltam pelo rollback. Qual a taxa de rollback nessa etapa, em %?', answer: 2.5, tolerance: 0.001, unit: '%', explanation: '1 % são 200 aparelhos; 5 ÷ 200 = 2,5 %. Bem acima do aceitável: pare a implantação.' },
+  ]}
+/>
+
+## Resumo
+
+- Duas partições de aplicação; a atualização nunca mexe na imagem que roda.
+- Baixar, verificar hash e assinatura, trocar, reiniciar, autotestar, confirmar.
+- Rollback: se a nova não se confirmar, o bootloader volta para a anterior.
+- O autoteste inclui a capacidade de receber a próxima atualização.
+- Atualize em etapas, com parada automática, e cuide de bateria, versão mínima e migração de dados.

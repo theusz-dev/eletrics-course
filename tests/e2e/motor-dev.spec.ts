@@ -34,26 +34,32 @@ test('a circuit runs in the Web Worker and reacts to a switch', async ({ page })
   errors.expectClean();
 });
 
-test('50 nodes run above 1.000 steps/s at 60 frames/s with the CPU 4× slower', async ({ page }) => {
-  test.slow();
-  const errors = watchErrors(page);
-  await page.goto(PAGE);
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  await page.getByRole('button', { name: 'Medir desempenho' }).click();
-  const result = page.locator('#resultado');
-  await expect(result).toHaveAttribute('data-raw', /\d+/, { timeout: 30_000 });
-  const raw = Number(await result.getAttribute('data-raw'));
-  const nonlinear = Number(await result.getAttribute('data-nonlinear'));
-  const worker = Number(await result.getAttribute('data-worker'));
-  const fps = Number(await result.getAttribute('data-fps'));
-  test.info().annotations.push({
-    type: 'desempenho',
-    description: `página ${raw} passos/s (não linear ${nonlinear}); worker ${worker} passos/s a ${fps} quadros/s`,
-  });
-  expect(raw).toBeGreaterThan(1000);
-  expect(nonlinear).toBeGreaterThan(1000);
-  expect(worker).toBeGreaterThan(1000);
-  expect(fps).toBeGreaterThan(50);
-  errors.expectClean();
-});
+// Tagged so CI can run it alone: with other workers in parallel it gets less
+// CPU and measures the machine, not the engine.
+test(
+  '50 nodes run above 1.000 steps/s at 60 frames/s with the CPU 4× slower',
+  { tag: '@desempenho' },
+  async ({ page }) => {
+    test.slow();
+    const errors = watchErrors(page);
+    await page.goto(PAGE);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await page.getByRole('button', { name: 'Medir desempenho' }).click();
+    const result = page.locator('#resultado');
+    await expect(result).toHaveAttribute('data-raw', /\d+/, { timeout: 30_000 });
+    const raw = Number(await result.getAttribute('data-raw'));
+    const nonlinear = Number(await result.getAttribute('data-nonlinear'));
+    const worker = Number(await result.getAttribute('data-worker'));
+    const fps = Number(await result.getAttribute('data-fps'));
+    test.info().annotations.push({
+      type: 'desempenho',
+      description: `página ${raw} passos/s (não linear ${nonlinear}); worker ${worker} passos/s a ${fps} quadros/s`,
+    });
+    expect(raw).toBeGreaterThan(1000);
+    expect(nonlinear).toBeGreaterThan(1000);
+    expect(worker).toBeGreaterThan(1000);
+    expect(fps).toBeGreaterThan(50);
+    errors.expectClean();
+  },
+);

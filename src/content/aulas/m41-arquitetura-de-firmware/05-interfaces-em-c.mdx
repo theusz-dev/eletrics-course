@@ -1,0 +1,191 @@
+---
+titulo: Interfaces e inversão de dependência em C
+modulo: m41-arquitetura-de-firmware
+ordem: 5
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Declarar uma interface em C com uma struct de ponteiros para função e um contexto
+  - Esconder os detalhes de um módulo com tipos opacos
+  - Aplicar a inversão de dependência para que a aplicação não dependa de drivers concretos
+  - Montar o sistema num único ponto de composição e trocar implementações para testes
+prerequisitos:
+  - m41-arquitetura-de-firmware/02-camadas
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+tags: [interface, ponteiro para função, tipo opaco, inversão de dependência, injeção de dependência, composição, teste, simulação]
+seguranca: nenhum
+---
+
+import TrocarOSensor from '../../../lessons/m41/TrocarOSensor.tsx';
+
+C não tem `interface`, `class` nem `virtual`. Mesmo assim, o kernel do Linux, o Zephyr e praticamente todo firmware profissional de médio porte usam interfaces o tempo todo. A técnica é sempre a mesma: **uma struct com ponteiros para funções**. Nesta aula, ela ganha o nome que tem em arquitetura, **inversão de dependência**, e vira a ferramenta que permite testar a aplicação sem a placa.
+
+## O problema
+
+Na aula de camadas, a aplicação chama o driver: `termostato.c` inclui `sht.h` e chama `sht_ler`. A dependência aponta para baixo, como deve. Mas ela aponta para um **driver concreto**. Consequências:
+
+- Trocar o sensor obriga a mudar o termostato.
+- Testar o termostato no computador exige compilar o driver, que exige o I2C, que exige os registradores.
+- Um sensor simulado, para demonstrar o produto numa feira, exige `#ifdef` no termostato.
+
+## A interface
+
+A saída é a aplicação depender de uma **interface**, não de um driver:
+
+```c
+/* sensor.h: a interface, escrita do ponto de vista de quem usa */
+typedef enum { SENSOR_OK, SENSOR_ERRO_NACK, SENSOR_ERRO_CRC, SENSOR_ERRO_TEMPO } sensor_status_t;
+
+typedef struct {
+    sensor_status_t (*ler)(void *ctx, int16_t *centi_c);
+    void *ctx;                       /* o estado de cada implementação */
+} sensor_t;
+```
+
+O termostato só conhece `sensor_t`:
+
+```c
+typedef struct { sensor_t *sensor; int16_t alvo; uint8_t falhas; } termostato_t;
+
+void termostato_passo(termostato_t *t) {
+    int16_t c;
+    if (t->sensor->ler(t->sensor->ctx, &c) != SENSOR_OK) { /* ... */ }
+    /* ... */
+}
+```
+
+E cada implementação **preenche** a interface:
+
+```c
+/* sht.c: o driver real */
+static sensor_status_t sht_ler_iface(void *ctx, int16_t *c) {
+    sht_t *s = ctx;
+    sht_medida_t m;
+    sht_status_t st = sht_ler(s, &m);
+    if (st != SHT_OK) return st == SHT_ERRO_CRC ? SENSOR_ERRO_CRC : SENSOR_ERRO_NACK;
+    *c = m.centi_celsius;
+    return SENSOR_OK;
+}
+
+sensor_t *sht_criar(i2c_bus_t *bus, uint8_t endereco) {
+    static sht_t estado;               /* sem malloc: memória estática */
+    static sensor_t iface;
+    sht_iniciar(&estado, bus, endereco);
+    iface = (sensor_t){ .ler = sht_ler_iface, .ctx = &estado };
+    return &iface;
+}
+```
+
+Repare para onde apontam as dependências agora. O termostato depende de `sensor.h`. O driver **também** depende de `sensor.h`, porque a implementa. Ninguém depende do driver, exceto quem monta o sistema. A seta que ia da aplicação para o driver **se inverteu**: é isso que o nome "inversão de dependência" quer dizer.
+
+## O ponto de composição
+
+Alguém precisa escolher qual implementação usar. Esse lugar é **um só**, e normalmente é o `main.c` (ou uma função `sistema_montar()`):
+
+```c
+int main(void) {
+    bsp_iniciar();
+    sensor_t *s = sht_criar(bsp_i2c_sensor(), 0x44);
+    termostato_t t = { .sensor = s, .alvo = 2000 };
+    for (;;) { termostato_passo(&t); espera_ms(1000); }
+}
+```
+
+O `main.c` é o único arquivo que conhece tudo. Ele passa cada dependência para quem precisa: isso é a **<Term id="injecao-de-dependencia">injeção de dependência</Term>**. Nenhum módulo escolhe sozinho de quem depende.
+
+## Explore: três sensores, um termostato
+
+<TrocarOSensor client:visible />
+
+<Steps>
+  <Step title="O real">Com o sensor real, a temperatura chega a 20,60 °C no passo 5, passa da faixa, e o aquecedor desliga.</Step>
+  <Step title="O simulado">Troque para a rampa. Só a linha 2 do main.c mudou. O termostato se comporta do mesmo jeito, e agora roda no computador.</Step>
+  <Step title="O que falha">Troque para o sensor que falha. Nas duas primeiras falhas, o aquecedor segue ligado; na terceira, o termostato vai para o estado seguro. Esse caminho, difícil de provocar na bancada, agora é um teste de um segundo.</Step>
+</Steps>
+
+## Tipos opacos
+
+Há um segundo recurso que completa as interfaces: esconder os campos de uma struct de quem não precisa deles. No cabeçalho, só a **declaração**:
+
+```c
+/* fila.h */
+typedef struct fila fila_t;                      /* ninguém vê os campos */
+fila_t *fila_criar(void *buffer, size_t n, size_t tam_item);
+bool    fila_por(fila_t *f, const void *item);
+bool    fila_tirar(fila_t *f, void *item);
+```
+
+Os campos só existem em `fila.c`. Quem usa não consegue mexer em `f->cabeca` por engano, e o autor pode mudar a implementação sem quebrar ninguém. Em firmware, a limitação é a memória: sem `malloc`, quem cria precisa saber o tamanho. As saídas comuns são um *pool* estático dentro do `.c` (como o `static sht_t estado` acima) ou expor só o tamanho (`FILA_TAM_BYTES`) num cabeçalho.
+
+## Custo
+
+Chamar uma função por ponteiro custa alguns ciclos a mais que uma chamada direta, e impede o compilador de expandir a função no lugar (*inline*). Para uma leitura de sensor a cada segundo, isso é irrelevante. Para uma função chamada 100 mil vezes por segundo numa interrupção de controle de motor, pode importar. Use interfaces nas fronteiras entre módulos, não em cada operação de bit.
+
+## Quando vale a pena
+
+Use uma interface quando:
+
+- há (ou certamente haverá) **mais de uma implementação**: dois sensores, duas placas, real e simulado;
+- você quer **testar** a camada de cima no computador;
+- a camada de baixo é de **outra equipe** ou de um fornecedor, e pode mudar.
+
+Não use quando só existe e só vai existir uma implementação, e a camada de cima é testada de outra forma. A interface é um custo de leitura: o leitor precisa descobrir qual implementação está ligada.
+
+<DeepDive title="Vtables, como em C++">
+  Quando uma interface tem várias funções, é comum separar as funções (iguais para todas as
+  instâncias) do estado (um por instância): `typedef struct { const sensor_ops_t *ops; } sensor_t;`,
+  com `ops` apontando para uma tabela constante na flash. Economiza RAM quando há muitos objetos
+  iguais, e é exatamente o que um compilador de C++ gera para métodos virtuais. O módulo de C++ para
+  embarcados mostra a versão da linguagem.
+</DeepDive>
+
+<RealCase title="A demonstração na feira">
+  Uma empresa de sensores agrícolas precisava demonstrar o painel de um produto numa feira, num
+  pavilhão sem terra nem plantas. O firmware tinha o sensor de umidade do solo atrás de uma
+  interface. Um sensor simulado, que reproduzia um dia real gravado no campo, foi escrito em uma tarde
+  e trocado numa linha do main.c. O mesmo simulado virou depois a base dos testes automáticos da
+  aplicação.
+</RealCase>
+
+## Erros comuns
+
+- **Interface escrita do ponto de vista do driver.** Escreva do ponto de vista de quem usa: o termostato quer "centésimos de grau", não "bytes do registrador 0x2C".
+- **Vários pontos de composição.** Cada módulo escolhendo seu driver espalha a decisão. Monte tudo num lugar.
+- **Esquecer o contexto.** Sem `void *ctx`, a interface só serve para uma instância.
+- **Interfaces para tudo.** Nas fronteiras, sim; em cada função, não.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Depois da inversão de dependência, de quem o termostato depende?', options: [
+      { text: 'Só da interface sensor.h', correct: true, feedback: 'O driver também depende de sensor.h, porque a implementa.' },
+      { text: 'Do driver sht.c', feedback: 'Essa era a dependência antes da inversão.' },
+      { text: 'Do main.c', feedback: 'É o main.c que depende de todos, não o contrário.' },
+    ] },
+    { type: 'vf', prompt: 'Com o sensor atrás de uma interface, trocar o sensor real por um simulado exige mudar o código do termostato.', answer: false, explanation: 'Muda só o ponto de composição, no main.c.' },
+    { type: 'multipla', prompt: 'Para que serve o campo void *ctx na struct sensor_t?', options: [
+      { text: 'Para cada instância levar o próprio estado, como o barramento e o endereço', correct: true, feedback: 'Permite dois sensores do mesmo tipo em endereços diferentes.' },
+      { text: 'Para guardar a última leitura', feedback: 'Ela pode estar dentro do estado, mas não é esse o propósito.' },
+      { text: 'Para o compilador otimizar a chamada', feedback: 'Não tem relação com otimização.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual o benefício principal de um tipo opaco (typedef struct fila fila_t; sem os campos no .h)?', options: [
+      { text: 'Quem usa não mexe nos campos por engano, e a implementação pode mudar sem quebrar ninguém', correct: true, feedback: 'É encapsulamento em C.' },
+      { text: 'O código fica mais rápido', feedback: 'Não há ganho de velocidade.' },
+      { text: 'Permite usar malloc', feedback: 'Na verdade complica a alocação estática.' },
+    ] },
+    { type: 'multipla', prompt: 'Em qual destes casos uma interface provavelmente não compensa?', options: [
+      { text: 'A função que escreve um bit no registrador do PWM, chamada 40 mil vezes por segundo numa interrupção', correct: true, feedback: 'O custo por chamada importa e não há outra implementação.' },
+      { text: 'O sensor de temperatura, que terá versão simulada', feedback: 'Aqui a interface paga a si mesma.' },
+      { text: 'O transporte de dados, que pode ser serial ou rede', feedback: 'Duas implementações: interface é o certo.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Em C, uma interface é uma struct de ponteiros para função mais um contexto.
+- Inversão de dependência: a aplicação e o driver dependem da interface; ninguém depende do driver, exceto o ponto de composição.
+- O main.c monta o sistema e injeta as dependências. Trocar o real pelo simulado é uma linha.
+- Tipos opacos escondem os campos de uma struct.
+- Use interfaces nas fronteiras entre módulos, onde há mais de uma implementação ou onde se quer testar.

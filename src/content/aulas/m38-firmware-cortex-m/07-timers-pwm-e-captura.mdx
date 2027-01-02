@@ -1,0 +1,175 @@
+---
+titulo: 'Timers: base de tempo, PWM e captura'
+modulo: m38-firmware-cortex-m
+ordem: 7
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Calcular prescaler e auto-reload para uma frequência, com a maior resolução possível
+  - Gerar um tick de sistema com o SysTick e uma interrupção periódica com um timer
+  - Configurar PWM por hardware e mudar o duty sem interromper o sinal
+  - Medir a frequência de um sinal por captura de entrada e estimar o erro
+prerequisitos:
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+  - m12-microcontroladores/04-atuadores
+tags: [timer, prescaler, ARR, CCR, PWM, SysTick, captura de entrada, base de tempo, frequência]
+seguranca: baixa-tensao
+---
+
+import TimerPWM from '../../../lessons/m38/TimerPWM.tsx';
+
+Um timer é um contador que anda sozinho, no ritmo de um clock, sem ocupar o processador. Parece pouco, mas quase tudo em firmware que tem a ver com tempo passa por ele: o tick que conta milissegundos, o PWM que controla motores e LEDs, a medida da rotação de uma ventoinha, o sinal de um servo, o disparo do ADC. E os timers de um Cortex-M são muito mais poderosos que o `millis()` e o `analogWrite()` do Arduino: geram sinais exatos em hardware, com o processador livre para outra coisa.
+
+## O contador, o prescaler e o auto-reload
+
+Um timer de uso geral tem três registradores principais:
+
+- **PSC** (<Term id="prescaler">prescaler</Term>): divide o clock de entrada por PSC + 1. É o ritmo do contador.
+- **CNT**: o contador. Sobe de 0 até o valor do ARR.
+- **ARR** (auto-reload): o teto. Quando CNT chega ao ARR, volta a 0 e gera um evento de atualização (que pode virar interrupção ou disparar o ADC).
+
+A frequência dos eventos:
+
+**f = f<sub>timer</sub> ÷ (PSC + 1) ÷ (ARR + 1)**
+
+O "+ 1" aparece nos dois: com PSC = 0, o clock passa direto; com ARR = 9, o contador conta 0, 1, ..., 9: dez passos. Esquecer o +1 é o erro mais comum de cálculo de timer, e dá erros de 1 % a 10 % que parecem "imprecisão do cristal".
+
+**Exemplo**: um evento a cada 1 ms (1 kHz) com o timer a 84 MHz. Com PSC = 83, o contador anda a 84 MHz ÷ 84 = 1 MHz (um tique por microssegundo). Com ARR = 999, conta 1.000 tiques: 1 kHz exato.
+
+## O SysTick: o relógio do núcleo
+
+Todo Cortex-M tem um timer de 24 bits no próprio núcleo, o **SysTick**, igual em todos os fabricantes. É o tick padrão de sistemas operacionais de tempo real e do `HAL_GetTick()`. Configurar para 1 ms a 168 MHz:
+
+```c
+volatile uint32_t ms = 0;
+
+void SysTick_Handler(void) { ms++; }
+
+SysTick_Config(168000000u / 1000u);   /* CMSIS: carrega, liga e habilita a interrupção */
+```
+
+Com um contador de milissegundos de 32 bits, você mede intervalos com uma subtração, e a subtração sem sinal funciona mesmo quando o contador dá a volta, a cada 49,7 dias:
+
+```c
+uint32_t inicio = ms;
+/* ... */
+if ((uint32_t)(ms - inicio) >= 500u) { /* passaram 500 ms */ }
+```
+
+Nunca compare `ms >= inicio + 500`: na volta do contador, a conta quebra. Foi exatamente esse o bug que fazia alguns produtos travarem depois de 49 dias ligados.
+
+## PWM por hardware
+
+Cada timer tem canais de comparação, com um registrador **CCR** cada. No modo PWM 1, o pino do canal fica em 1 enquanto CNT é menor que CCR, e em 0 depois. O hardware faz isso sozinho, a cada período:
+
+- **Frequência** = a do timer, definida por PSC e ARR.
+- **Duty** = CCR ÷ (ARR + 1).
+- **Resolução** = ARR + 1 passos. Com ARR = 999, o duty anda de 0,1 % em 0,1 %.
+
+Aí aparece o compromisso do PWM: **frequência alta ou resolução alta**. A 84 MHz, um PWM de 25 kHz (o padrão de ventoinhas de computador) tem ARR + 1 = 3.360 passos. A 1 MHz, só 84 passos. Para a maior resolução numa frequência, use **o menor prescaler** com que o período cabe nos 16 bits do ARR.
+
+```c
+/* TIM2 canal 1 no PA5 (AF1), PWM de 25 kHz com o timer a 84 MHz */
+RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;
+TIM2->PSC  = 0;
+TIM2->ARR  = 3359;                                  /* 84 MHz / 3.360 = 25 kHz */
+TIM2->CCR1 = 840;                                   /* 25 % */
+TIM2->CCMR1 = (6u << TIM_CCMR1_OC1M_Pos)           /* modo PWM 1 */
+            | TIM_CCMR1_OC1PE;                      /* pré-carga do CCR1 */
+TIM2->CCER |= TIM_CCER_CC1E;                        /* liga a saída do canal */
+TIM2->EGR   = TIM_EGR_UG;                           /* carrega PSC e ARR agora */
+TIM2->CR1  |= TIM_CR1_ARPE | TIM_CR1_CEN;          /* pré-carga do ARR e liga */
+```
+
+A **pré-carga** (OC1PE e ARPE) faz o novo valor do CCR ou do ARR valer só no começo do próximo período. Sem ela, mudar o duty no meio de um período pode gerar um pulso de largura errada, que num motor vira um tranco e num LED vira uma piscada.
+
+## Explore: o timer por dentro
+
+<TimerPWM client:visible />
+
+<Steps>
+  <Step title="25 kHz">Os valores iniciais dão 25 kHz e 25 %. Mexa no CCR e veja o duty mudar sem mudar a frequência.</Step>
+  <Step title="O +1">Mude o ARR para 3360 (em vez de 3359). A frequência cai para 24,99 kHz. Pouco aqui; grave num relógio.</Step>
+  <Step title="Resolução">Digite 50 Hz (servo) no campo de frequência e use os valores sugeridos. Repare no PSC maior. Depois tente 1 MHz e veja a resolução cair para 84 passos.</Step>
+  <Step title="Captura">Com o PSC da sugestão de 50 Hz, meça um sinal de 100 Hz. Depois, de 1 Hz: o contador estoura antes da segunda borda.</Step>
+</Steps>
+
+## Captura de entrada: medir um sinal
+
+O mesmo timer pode **medir**. Na <Term id="captura-de-entrada">captura de entrada</Term>, a cada borda num pino, o hardware copia o valor de CNT para o CCR do canal e pode gerar uma interrupção. A diferença entre duas capturas é o período do sinal, em tiques:
+
+```c
+volatile uint32_t periodo_tiques;
+
+void TIM2_IRQHandler(void) {
+    static uint32_t anterior;
+    if (TIM2->SR & TIM_SR_CC1IF) {          /* ler o CCR1 apaga a flag */
+        uint32_t agora = TIM2->CCR1;
+        periodo_tiques = agora - anterior;  /* sem sinal: funciona na volta do contador */
+        anterior = agora;
+    }
+}
+/* no main: frequência = tique_hz / periodo_tiques */
+```
+
+Dois cuidados:
+
+- **A resolução** é de um tique. Se o período tem 100 tiques, o erro é de 1 %. Com 10.000 tiques, 0,01 %. Escolha o PSC para ter muitos tiques por período.
+- **O estouro**: se o período tem mais tiques do que o contador comporta, ele dá a volta e a subtração erra. Conte os estouros numa variável ou use um PSC maior. O TIM2 da placa de estudo é de 32 bits, o que quase elimina o problema; os outros são de 16.
+
+## Exemplo resolvido: o tacômetro da ventoinha
+
+Uma ventoinha de computador dá **2 pulsos por volta** no fio do tacômetro. A 3.000 rpm, são 50 voltas por segundo, 100 pulsos por segundo: 100 Hz.
+
+1. Timer a 84 MHz com PSC = 83: 1 MHz, um tique por microssegundo.
+2. A 100 Hz, o período tem 10.000 tiques. Resolução de 0,01 %.
+3. A 300 rpm (a ventoinha quase parada), são 10 Hz: 100.000 tiques. Num timer de 16 bits (até 65.536), estoura. Use o TIM2 de 32 bits, ou PSC = 839 (100 kHz, 10.000 tiques a 10 Hz).
+4. rpm = 60 × f ÷ 2 = 30 × 1.000.000 ÷ período_tiques.
+
+Se a ventoinha parar, nenhuma borda chega e `periodo_tiques` fica com o último valor. O firmware precisa de um tempo limite: se não houve captura em 500 ms, rpm = 0. Este detalhe separa um firmware de bancada de um firmware de produto.
+
+<RealCase title="O servo que tremia">
+  Um braço robótico de uma feira de ciências tremia parado. O PWM de 50 Hz dos servos era gerado por
+  software, com um laço e `delay`, e a interrupção da serial atrasava o pulso de vez em quando em
+  algumas dezenas de microssegundos. Para um servo, 20 µs de diferença na largura do pulso já é um
+  movimento visível. Trocar para PWM por hardware, com o timer gerando o pulso sozinho, acabou com o
+  tremor. É o motivo de nenhum produto sério gerar PWM "na mão".
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer o +1** no PSC ou no ARR.
+- **Usar o clock do barramento em vez do clock do timer.** Com o divisor do APB diferente de 1, o timer conta no dobro (aula 38.4).
+- **Esquecer o `EGR = UG`.** O PSC só vale no próximo evento de atualização; o primeiro período sai com o valor antigo.
+- **Mudar o CCR sem pré-carga.** Um pulso de largura errada a cada mudança.
+- **Comparar tempos com `>=` em vez de subtrair.** Quebra na volta do contador.
+- **Captura sem tempo limite.** Um sinal que para congela a última leitura.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Timer a 84 MHz, PSC = 839 e ARR = 99. Qual a frequência dos eventos, em Hz?', answer: 1000, tolerance: 0, unit: 'Hz', explanation: '84.000.000 ÷ 840 ÷ 100 = 1.000 Hz.' },
+    { type: 'numerica', prompt: 'Com ARR = 3359, que valor de CCR dá 50 % de duty?', answer: 1680, tolerance: 0, explanation: '(3.359 + 1) × 0,5 = 1.680.' },
+    { type: 'multipla', prompt: 'Você precisa de PWM a 20 kHz com a maior resolução possível, e o timer roda a 84 MHz. Qual PSC usar?', options: [
+      { text: '0', correct: true, feedback: '84 MHz ÷ 20 kHz = 4.200 passos, que cabem em 16 bits.' },
+      { text: '83', feedback: 'Com 1 MHz sobram só 50 passos.' },
+      { text: '4199', feedback: 'Aí o ARR ficaria 0: nenhuma resolução.' },
+    ] },
+    { type: 'multipla', prompt: 'Um contador de milissegundos de 32 bits dá a volta em quantos dias?', options: [
+      { text: 'Cerca de 49,7 dias', correct: true, feedback: '2^32 ms = 4.294.967 s = 49,7 dias.' },
+      { text: 'Cerca de 1 ano', feedback: 'Bem menos.' },
+      { text: 'Nunca, 32 bits é muito', feedback: 'Vários produtos travaram exatamente aí.' },
+    ] },
+    { type: 'vf', prompt: 'Com a subtração sem sinal (uint32_t)(agora - inicio), medir um intervalo funciona mesmo quando o contador dá a volta no meio.', answer: true, explanation: 'A aritmética sem sinal é módulo 2^32: a diferença sai certa enquanto o intervalo for menor que a volta inteira.' },
+    { type: 'numerica', prompt: 'A captura de um tacômetro de 2 pulsos por volta mede 20.000 tiques entre bordas, com o timer a 1 MHz. Quantos rpm?', answer: 1500, tolerance: 0, unit: 'rpm', explanation: 'f = 1.000.000 ÷ 20.000 = 50 Hz. rpm = 60 × 50 ÷ 2 = 1.500.' },
+  ]}
+/>
+
+## Resumo
+
+- f = f<sub>timer</sub> ÷ (PSC + 1) ÷ (ARR + 1). Os dois "+1" importam.
+- O SysTick é o tick do núcleo, igual em todo Cortex-M. Meça intervalos subtraindo, com tipos sem sinal.
+- PWM por hardware: frequência pelo PSC e ARR, duty = CCR ÷ (ARR + 1). Menor prescaler, maior resolução.
+- Ligue a pré-carga para mudar o duty sem pulsos errados, e use `EGR = UG` para carregar os valores.
+- Captura de entrada mede períodos em tiques. Garanta muitos tiques por período, trate o estouro e tenha um tempo limite.

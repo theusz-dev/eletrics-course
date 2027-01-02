@@ -1,0 +1,170 @@
+---
+titulo: O analisador lógico
+modulo: m40-protocolos-e-drivers
+ordem: 7
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Ligar um analisador lógico a uma placa com o GND e a taxa de amostragem certos
+  - Configurar gatilhos e decodificadores de protocolo para pegar o momento do defeito
+  - Diagnosticar falhas de UART, I2C e SPI a partir de capturas reais
+  - Usar pinos de depuração para medir o tempo do próprio firmware
+prerequisitos:
+  - m40-protocolos-e-drivers/02-uart-e-rs485
+  - m40-protocolos-e-drivers/03-i2c-a-fundo
+  - m40-protocolos-e-drivers/04-spi-a-fundo
+tags: [analisador lógico, taxa de amostragem, gatilho, decodificador, captura, pino de depuração, osciloscópio, depuração]
+seguranca: baixa-tensao
+---
+
+import CincoCapturas from '../../../lessons/m40/CincoCapturas.tsx';
+
+Quando um protocolo não funciona, o firmware costuma mentir por omissão: a função devolve um erro genérico, ou devolve sucesso com dados errados. O **<Term id="analisador-logico">analisador lógico</Term>** mostra o que de fato passou pelos fios. Com ele, "o sensor não funciona" vira "o endereço saiu 0x08 e ninguém respondeu", e a causa aparece em minutos. É a ferramenta que separa quem depura firmware de quem adivinha, e analisadores de 8 canais custam menos que um multímetro bom.
+
+## O que ele é
+
+Um analisador lógico é um aparelho com vários canais (8, 16 ou mais) que lê cada fio como **0 ou 1**, milhões de vezes por segundo, e manda tudo para um programa no computador. O programa desenha as ondas, mede tempos e, o mais importante, **decodifica protocolos**: mostra "START, 0x44 escrita, ACK" em vez de bordas.
+
+Ele é diferente do osciloscópio (módulo de instrumentos):
+
+| | Analisador lógico | Osciloscópio |
+| --- | --- | --- |
+| Canais | 8 a 16, ou mais | 2 a 4 |
+| O que vê | Só 0 ou 1 | A tensão real, com a forma da borda |
+| Tempo de captura | Segundos ou minutos | Milissegundos, tipicamente |
+| Decodifica protocolos | Sempre | Em modelos melhores |
+| Bom para | "O que foi dito?" | "O sinal está bom?" |
+
+Use o analisador para saber **o que** foi transmitido; use o osciloscópio quando suspeitar do **sinal** em si (borda lenta de pull-up, oscilação, ruído, nível baixo que não desce o bastante). Alguns analisadores têm canais analógicos lentos, úteis para uma primeira olhada.
+
+## Ligando na placa
+
+1. **GND primeiro.** Pelo menos um fio de GND do analisador no GND da placa, perto dos sinais. Sem GND, o analisador mede ruído.
+2. **Um canal por sinal.** Para I2C, SCL e SDA. Para SPI, CS, SCK, MOSI e MISO. Para UART, TX e RX.
+3. **Confira o limiar.** Analisadores baratos têm limiar fixo perto de 1,4 V, que serve para 3,3 V e 5 V. Alguns deixam escolher. Para 1,8 V, confira se o modelo aceita.
+4. **Não sobrecarregue o sinal.** A entrada do analisador soma alguns pF. Em SPI a 40 MHz, pode mudar o comportamento; em I2C, não.
+
+## A taxa de amostragem
+
+O analisador lê o fio em instantes fixos. Se amostra devagar demais, **perde bordas** ou as coloca no lugar errado. A regra prática:
+
+- **Pelo menos 4 vezes** mais rápido que o sinal mais rápido, para decodificar.
+- **10 vezes ou mais** para medir tempos com confiança.
+
+Exemplos: UART a 115.200 bit/s tem bits de 8,7 µs; 1 MHz de amostragem já dá 8 amostras por bit. SPI a 8 MHz pede 32 MHz no mínimo, melhor 100 MHz. Analisadores baratos chegam a 24 MHz, o que limita o SPI que eles conseguem acompanhar.
+
+Tempo de captura e memória andam juntos: 24 MHz durante 10 s dá 240 milhões de amostras por canal. Os programas comprimem (guardam só as bordas), mas ainda vale capturar só o necessário. É aí que entra o gatilho.
+
+## Gatilho: pegar o momento certo
+
+Um defeito que acontece uma vez por hora não se acha rolando a tela. O **gatilho** (*trigger*) diz ao analisador quando começar a guardar:
+
+- **Borda**: "quando o CS descer". O mais simples.
+- **Padrão**: "quando SDA e SCL estiverem em 0 ao mesmo tempo por mais de 1 ms" (barramento travado).
+- **Protocolo**: "quando o decodificador de I2C vir um NACK". Nem todo programa tem.
+- **Pino de depuração**: o próprio firmware avisa. Veja a próxima seção.
+
+Com um **pré-gatilho** de, por exemplo, 10 %, o analisador mostra também o que aconteceu um pouco **antes** do evento, que muitas vezes é onde está a causa.
+
+## O pino de depuração
+
+O truque mais útil do ofício: reserve um ou dois GPIOs livres na placa para depuração e ligue o analisador neles. No firmware:
+
+```c
+#define DBG_ALTO()  (GPIOB->BSRR = (1u << 12))
+#define DBG_BAIXO() (GPIOB->BSRR = (1u << (12 + 16)))
+
+void TIM2_IRQHandler(void) {
+    DBG_ALTO();
+    /* ... controle ... */
+    DBG_BAIXO();
+}
+```
+
+Agora o analisador mostra **quanto tempo a interrupção leva** (a largura do pulso) e **com que regularidade ela acontece** (a distância entre pulsos), lado a lado com o I2C e o SPI. Um `printf` não serve para isso: ele mesmo leva centenas de microssegundos e muda o que está medindo. Escrever num registrador BSRR leva poucos ciclos.
+
+Outros usos: subir o pino quando um erro for detectado e usar isso como gatilho; gerar um pulso por estado da máquina de estados; marcar o início e o fim de uma transferência por DMA.
+
+## Explore: cinco capturas
+
+Cada captura abaixo veio de um defeito real de bancada. Leia o contexto, olhe a captura e escolha o diagnóstico.
+
+<CincoCapturas client:visible />
+
+<Steps>
+  <Step title="Meça antes de concluir">Na captura de UART, compare a largura de um bit com o esperado: a 115.200 bit/s, 8,7 µs.</Step>
+  <Step title="Leia o decodificador">Na captura de I2C, olhe o byte que saiu no fio e o nono bit.</Step>
+  <Step title="Siga o CS">Na captura de SPI com 0xFF, acompanhe o CS durante o comando inteiro.</Step>
+  <Step title="Desconfie do próprio instrumento">Na última, o terminal está certo e o analisador está errado. Por quê?</Step>
+</Steps>
+
+## Um método
+
+Depurar protocolo com analisador segue quase sempre a mesma sequência:
+
+1. **Reproduza o defeito** com a captura rodando (gatilho no erro, se der).
+2. **Confira o nível físico**: as linhas ficam em 1 paradas? Os pulsos têm a largura esperada? Nada de oscilações estranhas?
+3. **Confira o enquadramento**: START e STOP no I2C, o CS cobrindo o comando no SPI, start e stop bits na UART.
+4. **Leia os bytes decodificados** e compare com o datasheet, byte a byte.
+5. **Compare com uma captura boa**, se tiver. Guardar uma captura de referência de cada barramento, do dia em que tudo funcionou, economiza horas depois.
+
+Se o passo 2 parece estranho (bordas lentas, níveis intermediários), troque o analisador pelo osciloscópio.
+
+<DeepDive title="Decodificadores próprios">
+  Os programas de analisador mais usados, comerciais ou livres (como o PulseView, do projeto sigrok),
+  aceitam decodificadores escritos em Python. Um decodificador de protocolo próprio da empresa, que
+  transforma bytes em "comando LIGAR_MOTOR, velocidade 1200", vale muito numa equipe e é um ótimo
+  projeto de portfólio.
+</DeepDive>
+
+<RealCase title="Três dias de suposições, dez minutos de captura">
+  Um time de firmware passou três dias trocando sensores, placas e cabos porque a leitura de
+  pressão às vezes vinha errada. O analisador, quando finalmente ligaram, mostrou a causa na
+  primeira captura com gatilho no erro: uma interrupção de outro periférico, mais longa que o
+  esperado, atrasava o meio de uma transação feita por software (bit-banging), e o sensor entendia
+  um STOP fora de hora. O pino de depuração na interrupção mostrou a sobreposição na mesma tela.
+  Passar a transação para o periférico I2C de hardware resolveu.
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer o GND** do analisador.
+- **Amostrar devagar demais** e acreditar no decodificador.
+- **Configurar o decodificador com parâmetros errados** (taxa, modo SPI, bits por palavra) e achar que o defeito é da placa.
+- **Rolar a tela atrás do defeito** em vez de usar gatilho.
+- **Usar `printf` para medir tempo.** Use um pino de depuração.
+- **Querer ver borda lenta no analisador.** Isso é trabalho para o osciloscópio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um SPI roda a 6 MHz. Qual a menor taxa de amostragem, em MHz, pela regra de 4 vezes?', answer: 24, tolerance: 0, unit: 'MHz', explanation: '4 × 6 MHz = 24 MHz, o limite dos analisadores baratos.' },
+    { type: 'multipla', prompt: 'Você quer saber quanto tempo uma interrupção leva. Qual a melhor forma?', options: [
+      { text: 'Subir um GPIO no começo e descer no fim, e medir o pulso com o analisador', correct: true, feedback: 'Custa poucos ciclos e mostra também a regularidade.' },
+      { text: 'Imprimir o tempo com printf no fim da interrupção', feedback: 'O printf leva mais tempo que a própria interrupção e atrapalha a medida.' },
+      { text: 'Contar quantas vezes ela roda por segundo', feedback: 'Isso dá a frequência, não a duração.' },
+    ] },
+    { type: 'associar', prompt: 'Associe o sintoma à ferramenta que mostra a causa.', pairs: [
+      ['O byte de endereço sai errado', 'Analisador lógico com decodificador de I2C'],
+      ['A borda de SDA sobe devagar', 'Osciloscópio'],
+      ['Um erro acontece uma vez por hora', 'Gatilho no analisador'],
+      ['A interrupção atrasa a transação', 'Pino de depuração'],
+    ] },
+    { type: 'vf', prompt: 'Sem o fio de GND, o analisador lógico ainda mede corretamente, porque só lê 0 e 1.', answer: false, explanation: 'Sem referência comum, a tensão que ele vê não tem relação com o sinal.' },
+    { type: 'multipla', prompt: 'O terminal mostra os dados certos e o analisador decodifica lixo. O que conferir primeiro?', options: [
+      { text: 'A taxa de amostragem e os parâmetros do decodificador', correct: true, feedback: 'Se o receptor real entende, o sinal está bom; o instrumento está mal configurado.' },
+      { text: 'O firmware da placa', feedback: 'O receptor real está recebendo certo.' },
+      { text: 'O cabo USB do terminal', feedback: 'O terminal está funcionando.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O analisador lógico mostra o que passou nos fios, decodificado. O osciloscópio mostra a qualidade do sinal.
+- GND primeiro, um canal por sinal, limiar compatível.
+- Amostre pelo menos 4 vezes (melhor 10) mais rápido que o sinal.
+- Use gatilhos e pré-gatilho para pegar o momento do defeito.
+- Pinos de depuração medem o tempo do firmware sem atrapalhá-lo.
+- Método: reproduzir, nível físico, enquadramento, bytes, comparar com uma captura boa.

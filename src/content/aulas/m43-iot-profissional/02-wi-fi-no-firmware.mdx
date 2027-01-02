@@ -1,0 +1,153 @@
+---
+titulo: Wi-Fi no firmware
+modulo: m43-iot-profissional
+ordem: 2
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Tratar a conexão Wi-Fi como uma máquina de estados dirigida por eventos
+  - Reconectar com espera exponencial e sorteio, e explicar por que isso importa numa frota
+  - Guardar as medidas enquanto a rede não volta, com limite e política de descarte
+  - Escolher uma forma de provisionamento (BLE ou ponto de acesso) para o cliente configurar a rede
+prerequisitos:
+  - m43-iot-profissional/01-arquitetura-de-um-produto-iot
+  - m42-rtos/04-filas
+tags: [ESP32, ESP-IDF, Wi-Fi, reconexão, espera exponencial, backoff, provisionamento, eventos, DHCP]
+seguranca: nenhum
+---
+
+import ReconexaoWiFi from '../../../lessons/m43/ReconexaoWiFi.tsx';
+
+O exemplo de Wi-Fi de qualquer placa tem dez linhas: põe o nome e a senha da rede, chama "conectar", espera. Em produção, esse código é a causa número um de chamados de suporte. O roteador reinicia de madrugada, a senha muda, o sinal oscila, o DHCP demora, e o aparelho precisa **sempre** voltar sozinho, sem gastar a bateria e sem derrubar a rede do prédio.
+
+## A conexão é uma máquina de estados
+
+No ESP-IDF, o Wi-Fi roda numa tarefa própria e avisa o seu firmware por **eventos**:
+
+```c
+static void ao_evento(void *arg, esp_event_base_t base, int32_t id, void *dados) {
+    if (base == WIFI_EVENT && id == WIFI_EVENT_STA_START) {
+        esp_wifi_connect();
+    } else if (base == WIFI_EVENT && id == WIFI_EVENT_STA_DISCONNECTED) {
+        wifi_event_sta_disconnected_t *d = dados;
+        log_aviso("wifi caiu, motivo %d", d->reason);
+        conexao_agendar_nova_tentativa();          /* não reconecta aqui direto */
+    } else if (base == IP_EVENT && id == IP_EVENT_STA_GOT_IP) {
+        conexao_sucesso();                          /* zera a espera, avisa o MQTT */
+    }
+}
+
+esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, ao_evento, NULL);
+esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, ao_evento, NULL);
+```
+
+Repare em três coisas:
+
+- **Conectado ao roteador não é conectado à internet.** O aparelho só pode usar a rede depois de `IP_EVENT_STA_GOT_IP`, quando o DHCP entregou um endereço. E mesmo assim, o broker pode estar inalcançável.
+- **O motivo da desconexão importa.** Senha errada (`WIFI_REASON_AUTH_FAIL` e parentes) não se resolve tentando de novo a cada segundo; é hora de avisar o usuário. Sinal fraco e roteador reiniciando, sim.
+- **O tratador de evento não espera nem reconecta em laço.** Ele agenda. Quem decide quando tentar é uma máquina de estados, do jeito do módulo 41: `desconectado → conectando → com IP → com broker`, com um temporizador para a próxima tentativa.
+
+## Tentar de novo: quando e quanto
+
+A pergunta é quanto esperar entre uma tentativa e a próxima. As duas respostas ingênuas:
+
+- **Tentar sem parar.** Reconecta no primeiro segundo em que o roteador volta. Mas cada tentativa liga o rádio a mais de 100 mA, e num aparelho a bateria isso é dramático. E há um efeito pior, que só aparece com muitos aparelhos.
+- **Esperar sempre o mesmo tempo longo**, como 5 minutos. Economiza, mas o aparelho fica minutos fora depois de uma queda de segundos.
+
+A resposta profissional é a **<Term id="espera-exponencial">espera exponencial com sorteio</Term>**: 1 s, 2 s, 4 s, 8 s... até um teto (30 s, 60 s, 5 min, conforme o produto), e cada espera multiplicada por um fator sorteado, por exemplo entre 0,5 e 1,5.
+
+```c
+static uint32_t espera_ms = 1000;
+
+void conexao_agendar_nova_tentativa(void) {
+    uint32_t sorteio = espera_ms / 2 + esp_random() % espera_ms;   /* 50 % a 150 % */
+    xTimerChangePeriod(timer_reconexao, pdMS_TO_TICKS(sorteio), 0);
+    espera_ms = MIN(espera_ms * 2, 60000);
+}
+
+void conexao_sucesso(void) {
+    espera_ms = 1000;
+}
+```
+
+## Explore: um roteador que some
+
+<ReconexaoWiFi client:visible />
+
+<Steps>
+  <Step title="Três minutos, tentando sem parar">181 tentativas, mais de 4 minutos de rádio ligado. Reconecta no segundo em que o roteador volta. E os 500 aparelhos do prédio batem no roteador no mesmo segundo.</Step>
+  <Step title="Espera crescente">Troque a estratégia. São 8 tentativas e 12 s de rádio. O aparelho demora uns 26 s a mais para reconectar, e os 500 chegam espalhados: no pior segundo, 15.</Step>
+  <Step title="O buffer">Com 8 posições, 3 minutos sem rede perdem mais da metade das medidas. Com 32, nada se perde. Com 20 minutos fora, nem 128 bastam.</Step>
+</Steps>
+
+O número do pico é o que derruba produtos. Quando a energia volta num bairro, ou quando o servidor volta depois de uma manutenção, **todos** os aparelhos tentam ao mesmo tempo. Sem sorteio, eles continuam sincronizados a cada nova tentativa, e o servidor cai de novo. É a **manada trovejante** (*thundering herd*), e é por isso que o sorteio não é opcional.
+
+## Guardar enquanto não volta
+
+As medidas feitas sem rede vão para uma fila, como na aula de filas do RTOS, mas com duas diferenças:
+
+- **Onde guardar.** Na RAM, as medidas se perdem num reinício. Na flash, sobrevivem, mas cada escrita desgasta (módulo 40). Um meio-termo comum: RAM para as últimas, e flash em lotes.
+- **O que fazer quando enche.** Descartar a mais nova, a mais antiga, ou uma sim, uma não (reduzindo a resolução)? Para um registrador de temperatura, descartar a mais antiga costuma ser o certo: o cliente quer saber como está agora. Para um medidor cobrado por consumo, nada pode ser descartado: o contador acumulado resolve, porque a próxima leitura contém a soma.
+
+## Provisionamento
+
+O cliente tira o aparelho da caixa. Como ele diz ao aparelho o nome e a senha da rede da casa? As duas formas mais comuns:
+
+- **Por BLE.** O aplicativo do celular encontra o aparelho por Bluetooth e manda as credenciais por um canal seguro. É o jeito mais fluido e o que os grandes fabricantes usam.
+- **Por ponto de acesso.** O aparelho cria uma rede Wi-Fi própria; o cliente conecta o celular nela e abre uma página. Funciona sem aplicativo, mas o celular desconecta da internet no meio, e muitos usuários se perdem.
+
+O ESP-IDF tem um componente de provisionamento que faz os dois, com troca de chaves para a senha não passar em texto aberto. Use-o, em vez de inventar o seu.
+
+Depois de provisionado, guarde as credenciais na **NVS** (a partição de configuração da flash), e tenha um jeito de **voltar ao modo de provisionamento**: segurar um botão por 10 s, por exemplo. Sem isso, trocar de roteador vira chamado de suporte.
+
+<DeepDive title="Conectar mais rápido">
+  Cada segundo de conexão pesa num aparelho a bateria (aula 8). Três atalhos: **IP fixo** ou
+  reaproveitar o último endereço do DHCP, que economiza a negociação; **guardar o canal e o BSSID**
+  do roteador, para pular a varredura de canais; e manter o rádio em **modem sleep** entre
+  transmissões, em vez de desconectar, quando o aparelho fica ligado na tomada. Com os dois
+  primeiros, uma conexão que levava 3 s cai para menos de 1 s.
+</DeepDive>
+
+<RealCase title="A manada das 3 da manhã">
+  Uma fabricante de lâmpadas conectadas viu o seu broker cair toda madrugada às 3h05, por alguns
+  minutos. A causa era o próprio firmware: os roteadores de muitos clientes reiniciavam às 3h por
+  agendamento da operadora, e as lâmpadas tentavam reconectar ao broker a cada 2 segundos, sem
+  sorteio. Quando os roteadores voltavam, centenas de milhares de lâmpadas chegavam juntas, o broker
+  recusava, e elas tentavam de novo 2 s depois, juntas outra vez. Uma atualização com espera
+  exponencial e sorteio acabou com as quedas na primeira noite.
+</RealCase>
+
+## Erros comuns
+
+- **Reconectar direto no tratador de desconexão, em laço.**
+- **Sem sorteio na espera.** A frota inteira fica sincronizada.
+- **Tratar senha errada como sinal fraco.** Avise o usuário em vez de tentar para sempre.
+- **Considerar conectado antes do IP.** Ou antes do broker.
+- **Nenhum jeito de refazer o provisionamento.**
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Com espera exponencial começando em 1 s e teto de 60 s, sem sorteio, qual é a espera antes da oitava tentativa, em segundos?', answer: 60, tolerance: 0, unit: 's', explanation: '1, 2, 4, 8, 16, 32, 64: a sétima espera já passaria do teto, então fica em 60 s.' },
+    { type: 'multipla', prompt: 'Por que o sorteio na espera é importante numa frota?', options: [
+      { text: 'Sem ele, os aparelhos que caíram juntos continuam tentando juntos e derrubam o servidor na volta', correct: true, feedback: 'É a manada trovejante.' },
+      { text: 'Porque economiza bateria', feedback: 'Quem economiza é a espera crescer; o sorteio espalha.' },
+      { text: 'Porque o Wi-Fi exige', feedback: 'Não exige; é uma decisão do firmware.' },
+    ] },
+    { type: 'vf', prompt: 'O evento WIFI_EVENT_STA_CONNECTED garante que o aparelho já pode falar com o broker.', answer: false, explanation: 'Ainda falta o IP (IP_EVENT_STA_GOT_IP) e a conexão com o broker em si.' },
+    { type: 'multipla', prompt: 'O aparelho recebe "senha incorreta" ao conectar. O que fazer?', options: [
+      { text: 'Parar de tentar com essa senha e sinalizar ao usuário que precisa reconfigurar', correct: true, feedback: 'Tentar de novo não muda a senha.' },
+      { text: 'Tentar a cada segundo até funcionar', feedback: 'Nunca vai funcionar, e gasta energia.' },
+      { text: 'Apagar a configuração e reiniciar', feedback: 'Pode ser uma troca de senha temporária; e o usuário perde tudo.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O Wi-Fi é uma máquina de estados dirigida por eventos; só está pronto com IP e broker.
+- Reconecte com espera exponencial, teto e sorteio. O sorteio evita a manada trovejante.
+- Trate cada motivo de desconexão: senha errada não é sinal fraco.
+- Guarde as medidas enquanto não volta, com limite e política de descarte pensada.
+- Provisione por BLE ou ponto de acesso com o componente oficial, e deixe um jeito de refazer.

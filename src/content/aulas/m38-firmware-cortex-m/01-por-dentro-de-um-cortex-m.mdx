@@ -1,0 +1,195 @@
+---
+titulo: Por dentro de um Cortex-M
+modulo: m38-firmware-cortex-m
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Dizer o que é o núcleo Cortex-M e o que é do fabricante dentro de um microcontrolador
+  - Nomear os registradores do processador que aparecem na depuração (R0 a R12, SP, LR, PC, xPSR)
+  - Localizar qualquer endereço no mapa de memória de 4 GB e dizer se é flash, RAM, periférico ou núcleo
+  - Escolher entre M0+, M3, M4, M7 e M33 para um projeto
+prerequisitos:
+  - m37-c-para-embarcados/03-bits-e-mascaras
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [Cortex-M, ARM, núcleo, mapa de memória, barramento, registradores, STM32, nRF52, RP2040]
+seguranca: nenhum
+---
+
+import MapaCortexM from '../../../lessons/m38/MapaCortexM.tsx';
+
+Abra a vaga de firmware de qualquer empresa brasileira de automação, agro, medição ou eletrodomésticos e é bem provável que apareça "ARM Cortex-M", às vezes com "STM32" do lado. É a família de processadores mais usada em microcontroladores de 32 bits no mundo: está em medidores de energia, fechaduras, drones, marcapassos, mouses e no controle do motor da sua máquina de lavar. Este módulo ensina a programar um Cortex-M do jeito que as vagas pedem: **pelos registradores**, entendendo o que cada linha faz no chip, sem depender de uma biblioteca que esconde tudo.
+
+Nesta aula você monta o mapa mental do chip. Nas próximas, usa esse mapa em cada periférico.
+
+## Quem faz o quê: a ARM e o fabricante
+
+A ARM não fabrica chips. Ela projeta o **núcleo** (o processador propriamente dito) e vende a licença. Empresas como ST, NXP, Nordic, Raspberry Pi, Microchip, Renesas e Espressif (nos modelos com ARM) compram a licença, juntam o núcleo com memória e periféricos e vendem o **microcontrolador**.
+
+Isso explica uma coisa que confunde muita gente no começo:
+
+- **Tudo o que é do núcleo é igual em todos os Cortex-M** da mesma versão: os registradores do processador, o conjunto de instruções, o controlador de interrupções (<Term id="nvic">NVIC</Term>), o timer SysTick e o mapa de memória em grandes regiões.
+- **Tudo o que é do fabricante muda de chip para chip**: quantos pinos, quais timers, como se configura o clock, onde fica cada periférico, quanto de flash e RAM.
+
+Por isso existem **dois documentos** para programar um Cortex-M: o manual genérico do núcleo, da ARM, e o manual de referência do chip, do fabricante. Você vai aprender a usar os dois na próxima aula.
+
+## O que há dentro do chip
+
+Pense no microcontrolador como uma pequena cidade:
+
+- **O núcleo** executa as instruções. Tem 16 registradores de 32 bits e uma unidade de ponto flutuante (FPU) nos M4F, M7 e M33.
+- **A flash** guarda o programa. Fica de 16 KB a 2 MB, conforme o chip. Não se perde quando a placa desliga.
+- **A SRAM** guarda as variáveis, a pilha e o heap. De 4 KB a 1 MB. Some quando desliga.
+- **Os periféricos** fazem o trabalho com o mundo de fora: GPIO (pinos), timers, serial (UART), I2C, SPI, conversor AD, DMA, USB, CAN.
+- **Os barramentos** ligam tudo. O principal (AHB) é rápido e liga núcleo, memórias e DMA. Dele saem barramentos mais lentos (APB) para os periféricos. É por isso que cada periférico tem "seu" barramento, e na aula <LinkAula id="m38-firmware-cortex-m/04-arvore-de-clock" /> você vai ver que cada barramento tem seu clock.
+
+Para o firmware, a ideia mais importante é esta: **todo periférico é um conjunto de <Term id="registrador">registradores</Term> em endereços fixos**. Ligar um LED é escrever num endereço. Ler um botão é ler um endereço. Configurar a serial é escrever meia dúzia de endereços. Não há instruções especiais para periféricos: o processador usa os mesmos `LDR` e `STR` com que lê e grava variáveis.
+
+## Os registradores do processador
+
+Ao pausar um programa no depurador, a janela de registradores mostra isto:
+
+| Registrador | Para que serve |
+| --- | --- |
+| R0 a R3 | Argumentos e retorno de funções, contas rápidas |
+| R4 a R11 | Variáveis locais que a função precisa guardar |
+| R12 | Rascunho |
+| SP (R13) | Ponteiro da pilha: endereço do topo da pilha |
+| LR (R14) | Endereço de volta: para onde a função retorna |
+| PC (R15) | Endereço da próxima instrução |
+| xPSR | Flags (zero, negativo, carry, estouro) e o número da exceção em andamento |
+
+Você não escreve nesses registradores em C; o compilador cuida deles. Mas lê o tempo todo na depuração. Quando o programa cai num <Term id="hardfault">HardFault</Term>, o PC e o LR empilhados dizem qual instrução causou o problema. O módulo de Assembly ARM, mais adiante na trilha, entra em cada instrução. Aqui basta saber o que cada um é.
+
+## O mapa de memória de 4 GB
+
+Com endereços de 32 bits, o Cortex-M enxerga 4 GB de endereços (de `0x0000_0000` a `0xFFFF_FFFF`). Nenhum microcontrolador tem 4 GB de nada. O que a ARM faz é **dividir esse espaço em regiões fixas**, e o fabricante põe as coisas dentro delas:
+
+| Região | Endereços | O que tem |
+| --- | --- | --- |
+| Código | `0x0000_0000` a `0x1FFF_FFFF` | Flash, com a tabela de vetores no começo |
+| SRAM | `0x2000_0000` a `0x3FFF_FFFF` | RAM interna |
+| Periféricos | `0x4000_0000` a `0x5FFF_FFFF` | Registradores dos periféricos do fabricante |
+| RAM externa | `0x6000_0000` a `0x9FFF_FFFF` | Memória ligada por fora |
+| Dispositivos externos | `0xA000_0000` a `0xDFFF_FFFF` | Periféricos externos |
+| Periféricos do núcleo | `0xE000_0000` a `0xE00F_FFFF` | NVIC, SysTick, SCB, depuração |
+| Fabricante | `0xE010_0000` em diante | Quase sempre vazio |
+
+A regra prática que você usa todo dia: **endereço começando com `0x08` é flash, com `0x20` é RAM, com `0x40` ou `0x50` é periférico, com `0xE0` é o núcleo**. Ao ver um ponteiro com valor `0x2000_1A3C` na depuração, você já sabe que ele aponta para a RAM. Se vê `0x0000_0000` onde devia haver um endereço de RAM, sabe que é um ponteiro nulo.
+
+Dentro de cada região, **a maior parte é buraco**. A placa de estudo deste módulo tem 512 KB de flash e 128 KB de RAM. A região de SRAM tem 512 MB de endereços; só os primeiros 128 KB existem. Ler ou escrever num endereço que não existe gera uma falha de barramento (BusFault), que normalmente vira HardFault.
+
+## Explore: onde cai cada endereço
+
+<MapaCortexM client:visible />
+
+<Steps>
+  <Step title="Os exemplos">Clique em cada exemplo e leia a região e o bloco. Repare que `GPIOA->ODR` é só um endereço dentro da região de periféricos.</Step>
+  <Step title="O fim da RAM">Escolha "Depois do fim da RAM". O endereço `0x2002_0000` está na região certa, mas a placa não tem memória ali. É o tipo de endereço que um ponteiro que passou do fim de um vetor acaba acessando.</Step>
+  <Step title="Seu palpite">Digite `0x4002_3830`. Antes de olhar, diga em voz alta: periférico, e de qual bloco? É um registrador do RCC, o bloco que liga o clock de cada periférico. Você vai usá-lo em toda aula deste módulo.</Step>
+  <Step title="O endereço zero">Digite `0`. A placa espelha a flash no endereço 0. É ali que o núcleo procura a tabela de vetores quando liga, assunto da aula 38.3.</Step>
+</Steps>
+
+## Como o C chega a um registrador
+
+Na aula <LinkAula id="m37-c-para-embarcados/07-structs-unions-e-alinhamento" /> você viu que os fabricantes descrevem cada periférico com uma struct cujos campos caem exatamente nos offsets dos registradores. O arquivo de cabeçalho do fabricante (no STM32, um arquivo como `stm32f4xx.h`; o padrão se chama CMSIS) faz isto:
+
+```c
+typedef struct {
+    volatile uint32_t MODER;    /* offset 0x00 */
+    volatile uint32_t OTYPER;   /* offset 0x04 */
+    volatile uint32_t OSPEEDR;  /* offset 0x08 */
+    volatile uint32_t PUPDR;    /* offset 0x0C */
+    volatile uint32_t IDR;      /* offset 0x10 */
+    volatile uint32_t ODR;      /* offset 0x14 */
+    volatile uint32_t BSRR;     /* offset 0x18 */
+    /* ... */
+} GPIO_TypeDef;
+
+#define GPIOA ((GPIO_TypeDef *) 0x40020000u)
+```
+
+`GPIOA->ODR` vira "a palavra de 32 bits no endereço `0x4002_0000 + 0x14`". Nada de mágico: é um ponteiro para struct, como você viu no módulo de C. O `volatile` em cada campo garante que o compilador faça cada acesso de verdade.
+
+Neste módulo, você vai usar essas structs diretamente. Não vai usar a HAL (a biblioteca de funções prontas do fabricante). A HAL é boa e muito usada no mercado, mas quem só sabe a HAL trava quando ela não cobre o caso, quando há um bug nela ou na hora da entrevista técnica. Quem sabe os registradores usa a HAL com consciência e sabe abrir o código dela quando precisa.
+
+## As famílias: M0+, M3, M4, M7, M33
+
+| Núcleo | Perfil | Exemplos de uso |
+| --- | --- | --- |
+| Cortex-M0+ | O menor e mais econômico. Sem divisão em hardware, sem FPU | Sensores simples, controle remoto, a família RP2040 |
+| Cortex-M3 | O clássico de 32 bits. Divisão em hardware | Controle industrial, muitos projetos legados |
+| Cortex-M4 | M3 com instruções de DSP e, no M4F, FPU de precisão simples | Controle de motor, áudio, a maioria dos STM32 intermediários e o nRF52 |
+| Cortex-M7 | Muito mais rápido, com cache. Até centenas de MHz | Interface gráfica, processamento de sinais pesado |
+| Cortex-M33 | Sucessor do M4, com TrustZone (separação entre código seguro e não seguro) | IoT com segurança, nRF53, STM32U5 |
+
+A placa de estudo deste módulo é um **Cortex-M4F genérico** a até 168 MHz, com periféricos nos endereços e no estilo dos chips mais comuns do mercado. O que você aprender vale quase sem mudanças para um STM32F4 e, com pequenas adaptações, para qualquer Cortex-M.
+
+<DeepDive title="E o RISC-V?">
+  O RISC-V é um conjunto de instruções aberto, sem licença a pagar, e está crescendo rápido: o ESP32-C3 e o ESP32-C6 usam RISC-V, e vários fabricantes chineses também. Os nomes mudam (o controlador de interrupções se chama PLIC ou CLIC, por exemplo), mas a lógica é a mesma: registradores em endereços fixos, tabela de vetores, pilha, interrupções com prioridade. Quem entende Cortex-M a fundo aprende RISC-V em semanas.
+</DeepDive>
+
+## Exemplo resolvido: um endereço na janela de memória
+
+Você está depurando uma placa e, na janela de memória, aparece um ponteiro `p` com valor `0x4002_0418`. O programa deveria estar escrevendo numa variável. O que está acontecendo?
+
+1. `0x40` no começo: região de periféricos. `p` não aponta para a RAM.
+2. Na tabela do fabricante, GPIOB começa em `0x4002_0400`. `0x418 - 0x400 = 0x18`.
+3. O offset `0x18` do GPIO é o BSRR, o registrador que liga e desliga pinos.
+
+Conclusão: `p` foi inicializado com o endereço errado (talvez um `#define` trocado), e o programa está ligando e desligando pinos do GPIOB em vez de escrever na variável. Sem conhecer o mapa, esse bug leva horas. Com o mapa, leva um minuto.
+
+<RealCase title="A placa que só travava com o sensor novo">
+  Numa empresa de equipamentos agrícolas, um controlador de pulverização começou a reiniciar sozinho
+  depois de uma troca de sensor. O registro de falhas gravado na flash mostrava sempre um HardFault com
+  o endereço `0x2002_0004`. Um engenheiro olhou e disse na hora: "isso é 4 bytes depois do fim da
+  RAM". O driver do sensor novo enviava um pacote maior, e o buffer de recepção, no fim da RAM,
+  estourava. Saber que aquele número era "logo depois do último byte de RAM" transformou um bug
+  intermitente num conserto de uma linha.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que a HAL é o chip.** `HAL_GPIO_WritePin` é uma função que escreve no BSRR. Quando ela não faz o que você espera, o chip está fazendo exatamente o que o registrador manda.
+- **Confundir o núcleo com o chip.** "O Cortex-M4 tem 3 UARTs" não faz sentido: quem tem UART é o chip. O núcleo tem o NVIC e o SysTick.
+- **Esquecer que a maior parte do mapa é buraco.** Um ponteiro com lixo quase sempre aponta para um buraco e gera um HardFault. Isso é bom: falha logo, perto da causa.
+- **Usar o manual de outro chip da mesma família.** Dois STM32 com nomes parecidos podem ter o mesmo periférico em endereços diferentes. Use o manual do chip exato.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual destas coisas é igual em todo Cortex-M4, de qualquer fabricante?', options: [
+      { text: 'O controlador de interrupções (NVIC) e o timer SysTick', correct: true, feedback: 'São parte do núcleo, que a ARM projeta.' },
+      { text: 'O endereço do GPIOA', feedback: 'Cada fabricante põe os periféricos onde quiser, dentro da região de periféricos.' },
+      { text: 'O número de UARTs', feedback: 'UART é periférico do fabricante.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada endereço ao que ele provavelmente é.', pairs: [
+      ['0x0800_1F40', 'Uma função ou constante na flash'],
+      ['0x2000_0A10', 'Uma variável na RAM'],
+      ['0x4002_0014', 'Um registrador de periférico'],
+      ['0xE000_E100', 'Um registrador do NVIC'],
+    ] },
+    { type: 'multipla', prompt: 'Na depuração, qual registrador do processador diz o endereço da próxima instrução?', options: [
+      { text: 'PC', correct: true, feedback: 'Program counter: o endereço da próxima instrução.' },
+      { text: 'SP', feedback: 'SP é o topo da pilha.' },
+      { text: 'LR', feedback: 'LR é o endereço para onde a função vai voltar.' },
+    ] },
+    { type: 'numerica', prompt: 'O GPIOC começa em 0x4002_0800 e o ODR fica no offset 0x14. Qual o endereço do GPIOC->ODR, em decimal? (Dica: 0x4002_0814.)', answer: 1073874964, tolerance: 0, explanation: '0x4002_0814 = 1.073.874.964. Ninguém escreve isso em decimal: é por isso que firmware usa hexadecimal.' },
+    { type: 'vf', prompt: 'Ler um endereço da região de SRAM sempre funciona, porque a região inteira é RAM.', answer: false, explanation: 'A região tem 512 MB de endereços, mas o chip só tem alguns KB ou MB de RAM. O resto é buraco e gera falha.' },
+    { type: 'multipla', prompt: 'Um projeto precisa de uma tela gráfica colorida a 60 quadros por segundo. Qual núcleo faz mais sentido?', options: [
+      { text: 'Cortex-M7', correct: true, feedback: 'Frequência alta, cache e, em muitos chips, aceleradores gráficos.' },
+      { text: 'Cortex-M0+', feedback: 'Econômico demais para isso.' },
+      { text: 'Tanto faz, todos rodam igual', feedback: 'A diferença de desempenho entre M0+ e M7 passa de dez vezes.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A ARM projeta o núcleo; o fabricante põe memória e periféricos em volta e vende o microcontrolador.
+- Núcleo, NVIC, SysTick e o mapa em regiões são iguais em todo Cortex-M. Periféricos, clock e endereços mudam de chip para chip.
+- Todo periférico é um conjunto de registradores em endereços fixos, lidos e escritos como memória.
+- `0x08…` é flash, `0x20…` é RAM, `0x40…` é periférico, `0xE0…` é o núcleo. Quase todo o mapa é buraco.
+- O cabeçalho do fabricante descreve cada periférico como uma struct de campos `volatile` num endereço fixo.
+- M0+ para economia, M4 para a maioria dos projetos, M7 para desempenho, M33 para segurança.

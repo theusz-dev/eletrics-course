@@ -1,0 +1,114 @@
+---
+titulo: 'Oficina: sensor a bateria que não perde dados'
+modulo: m43-iot-profissional
+ordem: 10
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Combinar buffer, QoS 1, espera crescente, rollback e gravação atômica num mesmo firmware
+  - Prever e medir o que cada defesa salva num dia com falhas
+  - Construir um sensor a bateria com MQTT sobre TLS, OTA com rollback e sono profundo
+  - Publicar o projeto com as falhas provocadas, o orçamento de energia e os resultados medidos
+prerequisitos:
+  - m43-iot-profissional/07-atualizacao-ota
+  - m43-iot-profissional/08-bateria-e-sono-profundo
+tags: [oficina, portfólio, ESP32, MQTT, TLS, OTA, rollback, sono profundo, bateria, falhas]
+seguranca: baixa-tensao
+---
+
+import UmDiaDoSensor from '../../../lessons/m43/UmDiaDoSensor.tsx';
+
+Esta oficina junta o módulo inteiro num produto pequeno e completo: um sensor de temperatura e umidade a bateria, que acorda, mede, guarda, envia por MQTT sobre TLS, recebe atualizações, e **não perde dados** quando o mundo real acontece. É o projeto que mais se parece com o trabalho de uma vaga de IoT, e o que mais rende numa entrevista, porque mostra as falhas que você provocou e como o firmware sobreviveu a cada uma.
+
+## Explore: um dia ruim
+
+Antes da bancada, a mesma ideia em simulação. O sensor mede a cada 5 minutos, 288 vezes por dia. Quatro coisas dão errado: o roteador desliga de madrugada, a bateria fraqueja no meio de uma gravação, o broker reinicia de manhã, e à tarde chega uma atualização que trava.
+
+<UmDiaDoSensor client:visible />
+
+<Steps>
+  <Step title="Sem defesa nenhuma">139 medidas perdidas: as 18 da madrugada, a do broker e as 120 da tarde inteira, com a placa reiniciando sem parar. E 16,5 mAh gastos tentando conectar durante a queda, tanto quanto dias inteiros de uso normal.</Step>
+  <Step title="Ligue uma por uma">O buffer salva a madrugada, mas, sem gravação atômica, o brownout leva 12 medidas junto. O QoS 1 com o buffer salva a do broker e traz uma repetida. O rollback salva a tarde.</Step>
+  <Step title="Todas juntas">Uma medida perdida no dia, a do reinício da atualização. A placa termina na versão anterior, e o servidor fica sabendo que a nova falhou.</Step>
+</Steps>
+
+Repare que **nenhuma defesa sozinha resolve**, e que algumas dependem de outras: o QoS 1 só salva a medida se houver um buffer onde ela espere o PUBACK. É assim no produto real.
+
+## Gravar sem medo de faltar energia
+
+Uma gravação na flash leva milissegundos, e apagar um setor, dezenas. Se a energia cai no meio, o setor fica pela metade: parte nova, parte velha, parte apagada. Uma estrutura gravada assim não serve para nada, e leva junto tudo que estava nela. A técnica mais simples para evitar isso usa **duas cópias**:
+
+```c
+typedef struct {
+    uint32_t seq;               /* cresce a cada gravação */
+    uint16_t n;
+    medida_t m[64];
+    uint32_t crc;               /* CRC-32 de tudo acima */
+} buffer_flash_t;
+
+/* grava sempre na cópia mais velha; a mais nova fica intacta até o fim */
+void buffer_salvar(const buffer_flash_t *b) {
+    int alvo = (copia_valida(0) && copia_valida(1))
+                   ? (seq_de(0) < seq_de(1) ? 0 : 1)
+                   : (copia_valida(0) ? 1 : 0);
+    flash_apagar_setor(SETOR_BUFFER[alvo]);
+    flash_gravar(SETOR_BUFFER[alvo], b, sizeof *b);   /* o CRC vai no fim */
+}
+
+/* na partida: usa a cópia válida de maior seq */
+```
+
+Se a energia cai durante a gravação da cópia A, o CRC de A não confere, e a leitura usa a cópia B, que é a anterior, inteira. Perde-se no máximo a última atualização, nunca o buffer inteiro. A NVS do ESP-IDF já faz algo parecido internamente; para dados seus em setores próprios, a responsabilidade é sua.
+
+## O plano
+
+| Falha | Defesa | Aula |
+| --- | --- | --- |
+| Roteador desligado | Buffer até o PUBACK; desistir rápido e tentar no próximo despertar | 2 e 8 |
+| Energia cai numa gravação | Duas cópias com CRC na flash | Esta aula |
+| Broker reinicia | QoS 1, sessão persistente, apagar só com PUBACK | 4 |
+| Atualização que trava | Duas partições, autoteste, rollback | 7 |
+| Servidor falso na rede | TLS com verificação e TLS mútuo | 6 |
+| Bateria acaba em semanas | Placa própria, lotes, conexão rápida | 8 |
+
+## Da simulação à placa
+
+<Workshop id="sensor-a-bateria" />
+
+## Exemplo resolvido: as medidas repetidas do início do mês
+
+Depois de tudo funcionando, um aluno viu que o CSV tinha, no primeiro dia de cada mês, dezenas de medidas repetidas com horários idênticos. Nenhuma se perdia, mas o gráfico ficava estranho.
+
+O raciocínio: repetidas com o **mesmo horário** são reenvios do QoS 1, e o servidor deveria descartá-las. Por que não descartou? Porque o script do servidor guardava os horários já vistos só do dia corrente, para economizar memória, e no primeiro dia do mês ele também rodava uma rotina de arquivamento que o reiniciava. Depois do reinício, o servidor esquecia o que tinha visto, e o broker, com a sessão persistente, reentregava as mensagens que não tinham sido confirmadas antes da queda.
+
+A correção foi no servidor: a deduplicação passou a usar o próprio arquivo CSV (a chave "dispositivo + horário"), que sobrevive ao reinício. O firmware estava certo. Saber onde fica cada garantia é metade do trabalho.
+
+## Erros comuns
+
+- **Testar só o caminho feliz** e publicar.
+- **Chaves privadas no repositório.**
+- **Medir consumo na placa de desenvolvimento** e prometer a duração da placa final.
+- **Defesas que dependem umas das outras ligadas pela metade.** Buffer sem QoS 1, ou QoS 1 sem buffer.
+- **Deduplicação no servidor que esquece num reinício.**
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O firmware usa QoS 1, mas apaga a medida do buffer logo depois de chamar a função de publicar. O que acontece quando o broker cai nesse instante?', options: [
+      { text: 'A medida se perde, porque saiu do buffer antes da confirmação', correct: true, feedback: 'O QoS 1 só protege se a medida esperar o PUBACK.' },
+      { text: 'O QoS 1 garante a entrega', feedback: 'A caixa de saída do cliente fica na RAM; um reinício, ou um sono profundo, a apaga.' },
+      { text: 'A medida chega repetida', feedback: 'Repetida seria o caso contrário: reenviar sem necessidade.' },
+    ] },
+    { type: 'numerica', prompt: 'Num dia com 288 medidas, o sensor perde 18 numa queda do roteador e 1 numa atualização. Quantas chegam ao servidor?', answer: 269, tolerance: 0, explanation: '288 − 18 − 1 = 269.' },
+    { type: 'ordenar', prompt: 'Coloque em ordem o que o firmware faz num despertar com envio.', items: ['Ler o sensor e guardar a medida', 'Conectar ao Wi-Fi com o canal e o IP guardados', 'Acertar a hora e abrir o TLS com retomada de sessão', 'Publicar em QoS 1 e esperar cada PUBACK', 'Apagar do buffer as confirmadas e dormir'] },
+  ]}
+/>
+
+## Resumo
+
+- Cada falha do mundo real tem uma defesa, e as defesas dependem umas das outras.
+- Buffer até o PUBACK, gravação atômica, QoS 1 com sessão persistente, rollback e TLS verificado.
+- Meça: medidas perdidas por falha e a energia de um ciclo, no caso bom e no ruim.
+- A deduplicação e outras garantias também vivem no servidor; saiba onde fica cada uma.
+- Publique as falhas provocadas, com os números antes e depois de cada defesa.

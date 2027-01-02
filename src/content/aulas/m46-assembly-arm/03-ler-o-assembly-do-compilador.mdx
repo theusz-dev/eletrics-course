@@ -1,0 +1,116 @@
+---
+titulo: Ler o assembly que o compilador gera
+modulo: m46-assembly-arm
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Obter o assembly de uma função com o compilador, com o desmontador e com o Compiler Explorer
+  - Relacionar cada instrução à linha do C que a gerou, em -O0 e em -O2
+  - Reconhecer as transformações comuns do otimizador
+  - Usar o assembly para achar defeitos de volatile, de sinal e de aliasing
+prerequisitos:
+  - m46-assembly-arm/02-instrucoes-thumb-2
+  - m37-c-para-embarcados/06-volatile-const-e-static
+tags: [compilador, GCC, assembly, otimização, -O0, -O2, objdump, Compiler Explorer, volatile, desmontagem]
+seguranca: nenhum
+---
+
+import CeAssembly from '../../../lessons/m46/CeAssembly.tsx';
+
+Saber ler o assembly que o compilador gera é a habilidade de assembly mais útil no dia a dia. Com ela, você confere se um `volatile` está funcionando, descobre por que um trecho ficou lento, entende um HardFault a partir do endereço da instrução e para de adivinhar o que o otimizador fez.
+
+## Três formas de ver
+
+- **Pedir ao compilador**: `arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -O2 -S arquivo.c` gera `arquivo.s`. Com `-fverbose-asm`, ele comenta cada linha com o nome das variáveis.
+- **Desmontar o binário**: `arm-none-eabi-objdump -d -S firmware.elf` mostra o assembly de **tudo** que foi para a flash, intercalado com o C (se compilou com `-g`). É o que está de fato na placa, depois do linker.
+- **Compiler Explorer**: um site gratuito em que você cola o C, escolhe o compilador e as opções, e vê o assembly ao lado, com cores ligando cada linha do C às instruções. É a ferramenta perfeita para experimentar.
+
+O depurador também mostra a desmontagem, com a instrução atual marcada. Quando o firmware para num HardFault, o endereço guardado na pilha (aula 5) aponta para a instrução culpada; a desmontagem diz qual linha do C é.
+
+## -O0 e -O2
+
+- **-O0**: sem otimização. Cada variável mora na pilha, cada linha do C vira um bloco de instruções independente. O assembly é fácil de seguir e o depurador mostra tudo, mas o código é grande e lento.
+- **-O2** (ou **-Os**, que otimiza tamanho): variáveis em registradores, instruções reordenadas, laços transformados, funções pequenas embutidas. Rápido e compacto, mas uma linha do C pode virar instruções espalhadas, ou desaparecer.
+
+Firmware de produto sai com -O2 ou -Os. Por isso é preciso saber ler as duas.
+
+## Explore: o C e o assembly lado a lado
+
+<CeAssembly client:visible />
+
+<Steps>
+  <Step title="Somar um vetor, -O0">Escolha a linha 4, s += v[i]. São 8 instruções: ler i, multiplicar por 4, ler v, somar, ler v[i], ler s, somar, escrever s. Com o incremento e a comparação, o laço tem 15 instruções por volta.</Step>
+  <Step title="Somar um vetor, -O2">A mesma linha vira 2 instruções: um ldr com pós-incremento e um add. O laço inteiro tem 4, e o i desapareceu: o compilador trocou o índice por um ponteiro que anda.</Step>
+  <Step title="O volatile">Compare com e sem volatile. Sem ele, o registrador é lido uma vez só, e o laço vira um "b .": o firmware trava para sempre se o bit estiver em zero na primeira leitura.</Step>
+  <Step title="Divisão">x / 10 virou uma multiplicação por 0xCCCCCCCD. E (a + b) / 2 com sinal precisou de uma instrução a mais que um simples deslocamento.</Step>
+</Steps>
+
+## O que o otimizador costuma fazer
+
+- **Tirar variáveis da memória**: tudo que pode ficar em registrador fica.
+- **Trocar índice por ponteiro** e **contar para baixo**, porque `subs` + `bne` é mais barato que comparar com o limite.
+- **Trocar operações caras por baratas**: multiplicar por constante vira deslocamentos e somas; dividir por constante vira multiplicar pelo inverso.
+- **Embutir funções pequenas** (*inline*): a chamada desaparece.
+- **Remover o que não tem efeito**: um laço de atraso `for (i = 0; i < 1000; i++);` some inteiro, porque não produz nada.
+- **Supor que a memória só muda quando o programa escreve**: é por isso que registradores de periférico e variáveis compartilhadas com interrupções precisam de `volatile`.
+
+## Quando o assembly acha o defeito
+
+O assembly não mente. Três perguntas que ele responde:
+
+- **O volatile funcionou?** Procure o `ldr` dentro do laço. Se ele está fora, o valor é lido uma vez.
+- **A comparação é com ou sem sinal?** Procure bge/blt ou bhs/blo (aula 2).
+- **O compilador achou que dois ponteiros não se sobrepõem?** Se uma escrita por um ponteiro não é seguida de uma nova leitura pelo outro, ele supôs que são diferentes. Às vezes está certo (e `restrict` ajuda a dizer isso); às vezes a violação de *aliasing* estrito é um defeito seu (módulo 37).
+
+<DeepDive title="Ler o mapa e o tamanho">
+  Além do assembly, o compilador e o linker dizem onde cada coisa foi parar. `arm-none-eabi-nm
+  --size-sort -S firmware.elf` lista os símbolos do maior para o menor: é o primeiro lugar para
+  procurar quando a flash acaba. E o arquivo `.map` (opção `-Wl,-Map=firmware.map`) mostra em que
+  seção e em que endereço está cada função e variável, e de qual arquivo objeto ela veio.
+</DeepDive>
+
+<RealCase title="O atraso que sumiu na versão de produção">
+  Um firmware de um leitor de cartões funcionava na versão de depuração e falhava na de produção.
+  O driver do leitor tinha um atraso feito com um laço `for` vazio, esperando o chip estabilizar.
+  Com -O2, o laço desapareceu do assembly: o compilador provou que ele não fazia nada. A correção
+  foi usar um timer de verdade. Dez segundos no Compiler Explorer mostrariam o problema; levou uma
+  semana de bancada.
+</RealCase>
+
+## Erros comuns
+
+- **Depurar só em -O0** e estranhar a versão de produção.
+- **Laço vazio como atraso.** O otimizador o remove.
+- **Esquecer volatile** e culpar o hardware.
+- **Ler o .s em vez do .elf** quando o problema pode estar no linker ou numa biblioteca.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Com -O2, um laço for (i = 0; i < 100000; i++) {} para gerar atraso:', options: [
+      { text: 'Some do código, porque não tem efeito observável', correct: true, feedback: 'Use um timer.' },
+      { text: 'Roda mais rápido', feedback: 'Ele nem roda.' },
+      { text: 'Vira um laço de 100.000 instruções nop', feedback: 'O compilador não tem por que gerar isso.' },
+    ] },
+    { type: 'vf', prompt: 'No assembly de espera por um bit de registrador, um ldr fora do laço indica que falta volatile.', answer: true, explanation: 'Sem volatile, o compilador lê uma vez e reaproveita o valor.' },
+    { type: 'associar', prompt: 'Associe a transformação ao que você vê no assembly.', pairs: [
+      ['Índice trocado por ponteiro', 'ldr r2, [r0], #4 dentro do laço'],
+      ['Divisão por constante', 'umull seguido de deslocamento'],
+      ['Função embutida', 'Nenhum bl onde o C chama a função'],
+    ] },
+    { type: 'multipla', prompt: 'Qual comando mostra o assembly do firmware que foi de fato para a flash, intercalado com o C?', options: [
+      { text: 'arm-none-eabi-objdump -d -S firmware.elf', correct: true, feedback: 'É o binário final, depois do linker.' },
+      { text: 'arm-none-eabi-gcc -S arquivo.c', feedback: 'Mostra um arquivo só, antes do linker.' },
+      { text: 'arm-none-eabi-size firmware.elf', feedback: 'Mostra só os tamanhos das seções.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Veja o assembly com -S, com objdump -d -S no .elf, no depurador ou no Compiler Explorer.
+- -O0 é literal e lento; -O2 e -Os transformam muito. O produto sai otimizado.
+- O otimizador tira variáveis da memória, troca índices por ponteiros e remove o que não tem efeito.
+- O assembly responde se o volatile funcionou, se a comparação tem sinal e o que o compilador supôs.
