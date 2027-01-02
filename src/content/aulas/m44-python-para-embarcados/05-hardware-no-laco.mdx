@@ -1,0 +1,189 @@
+---
+titulo: Hardware no laço
+modulo: m44-python-para-embarcados
+ordem: 5
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Controlar uma fonte programável e um multímetro por SCPI a partir de um script
+  - Usar um relé para apertar botões e cortar a alimentação da placa no teste
+  - Montar um teste com limites, que desliga tudo no fim mesmo se algo falhar
+  - Diagnosticar uma placa pelo relatório da bancada automatizada
+prerequisitos:
+  - m44-python-para-embarcados/04-pytest
+  - m03-medicoes/06-protoboard-e-fonte-de-bancada
+tags: [hardware no laço, HIL, SCPI, VISA, pyvisa, fonte programável, multímetro, relé, bancada de teste, limite de corrente]
+seguranca: baixa-tensao
+---
+
+import BancadaAutomatizada from '../../../lessons/m44/BancadaAutomatizada.tsx';
+
+A bateria da aula anterior falava com a placa pela serial. Só que muitos defeitos não aparecem na serial: a placa que gasta 18 mA em vez de 4 e esvazia a pilha em uma semana, o botão que não funciona por falta de um resistor, o curto que esquenta o regulador. Para pegá-los, o script precisa **medir** e **agir** no mundo físico: ligar a fonte, ler a corrente, apertar o botão. Quando o teste manda no hardware e lê o hardware, chama-se <Term id="hardware-no-laco">hardware no laço</Term> (HIL, do inglês *hardware in the loop*).
+
+## A bancada
+
+Uma bancada automatizada típica tem quatro peças em volta da placa, todas ligadas ao computador:
+
+| Peça | O que faz no teste | Como o script fala com ela |
+| --- | --- | --- |
+| <Term id="fonte-de-bancada">Fonte</Term> programável | Liga e desliga a placa, ajusta a tensão, limita a corrente e mede o consumo | SCPI por USB, rede ou serial |
+| <Term id="multimetro">Multímetro</Term> de bancada | Mede tensões internas, como o trilho de 3,3 V | SCPI por USB ou rede |
+| Módulo de <Term id="rele">relé</Term> | Fecha o contato de um botão, corta a alimentação, troca um sensor | Serial, USB ou um pino de outra placa |
+| A placa | O firmware responde pela serial | pyserial (aula 44.2) |
+
+Não precisa ser caro. Um módulo de relés USB custa pouco; um sensor de corrente como o INA219, lido por uma segunda placa barata, substitui a medida de consumo da fonte; uma placa de desenvolvimento de sobra vira um "instrumento" que conta pulsos ou mede um pino. O que importa é que **nada dependa de uma pessoa** olhando e anotando.
+
+## SCPI: a língua dos instrumentos
+
+<Term id="scpi">SCPI</Term> (diz-se "skipi") é um padrão de comandos de texto que a maioria dos instrumentos de bancada entende, de marcas diferentes. É parecido com o parser da aula 37.11: uma linha por comando, e os que terminam em `?` devolvem uma resposta.
+
+```text
+*IDN?              → FONTE-LAB,FL-3005,SN0417,1.08   (quem é você?)
+*RST                 volta à configuração de fábrica
+VOLT 5.0             ajusta a saída para 5,0 V
+CURR 0.1             limita a corrente em 0,1 A
+OUTP ON              liga a saída
+MEAS:CURR?         → 0.0041                          (corrente medida, em A)
+MEAS:VOLT:DC?      → 3.297                           (no multímetro)
+```
+
+Os comandos que começam com `*` são comuns a todos os instrumentos. Os outros seguem a árvore do padrão, mas cada fabricante tem variações: **o manual de programação do instrumento é a folha de dados** dessa conversa, do mesmo jeito que o manual de referência é a do microcontrolador (aula 38.2). Algumas fontes baratas usam um protocolo próprio pela serial, não SCPI; a ideia do script é a mesma.
+
+Em Python, a biblioteca **pyvisa** fala com instrumentos por USB, rede ou serial com a mesma interface (`pip install pyvisa pyvisa-py`; o `pyvisa-py` é um backend em Python puro, sem instalar drivers de fabricante):
+
+```python
+import pyvisa
+
+rm = pyvisa.ResourceManager()
+print(rm.list_resources())      # ('USB0::0x1234::0x5678::MM0001::INSTR', 'ASRL/dev/ttyUSB0::INSTR')
+fonte = rm.open_resource("ASRL/dev/ttyUSB0::INSTR")
+print(fonte.query("*IDN?"))     # query = write + read
+fonte.write("VOLT 5.0")
+```
+
+## O relé no lugar do dedo
+
+Para "apertar" um botão, ligue o contato seco do relé em paralelo com o botão da placa: fechar o relé é o mesmo que apertar. Para cortar a alimentação, o contato do relé vai em série com o fio positivo. Dois cuidados:
+
+- O relé tem um **tempo de fechamento** de alguns milissegundos e o contato **quica** (aula 11.3): o firmware precisa do mesmo debounce que usa com o botão de verdade.
+- Um relé comum de 5 V de bobina precisa de um driver (transistor e diodo de roda livre) para ser acionado por um pino; os módulos prontos já têm isso.
+
+## O script da bancada
+
+```python
+try:
+    fonte.write("VOLT 5.0")
+    fonte.write("CURR 0.1")             # limite: protege a placa com curto
+    fonte.write("OUTP ON")
+    ...
+    i = float(fonte.query("MEAS:CURR?"))
+    assert 0.002 <= i <= 0.008, f"consumo {i * 1000:.1f} mA"
+    ...
+finally:
+    fonte.write("OUTP OFF")             # desliga mesmo se algo falhar
+```
+
+Três decisões de projeto, que valem para qualquer bancada:
+
+1. **O limite de corrente vem antes do `OUTP ON`.** Uma placa nova pode ter um curto. Com 100 mA de limite, a fonte segura a corrente e a tensão cai; sem limite, a fonte entrega ampères e queima a trilha ou o regulador. É a mesma regra da aula 39.7, automatizada.
+2. **Cada medida tem limite mínimo e máximo**, e não só máximo: consumo baixo demais também é defeito (o microcontrolador nem ligou).
+3. **`finally` desliga tudo.** Se um `assert` falha no meio, a fonte continua ligada sem o `finally`, e a placa com defeito fica esquentando na bancada.
+
+Numa bateria do pytest, a fonte e o multímetro viram fixtures de sessão, e o `OUTP OFF` fica depois do `yield`.
+
+## Explore: quatro placas na bancada
+
+<BancadaAutomatizada client:visible />
+
+<Steps>
+  <Step title="Teste a placa 2">
+    Rode o teste e leia o tráfego: cada linha com &lt;&lt; é um comando para um instrumento, e cada
+    linha com &gt;&gt; é a resposta. Quais comandos SCPI o script mandou à fonte?
+  </Step>
+  <Step title="Teste as outras três">
+    Para cada placa reprovada, ache no relatório o passo que falhou e o valor medido.
+  </Step>
+  <Step title="Diagnostique">
+    Escolha o diagnóstico de cada placa. Na placa 3, por que o script parou no primeiro passo?
+  </Step>
+  <Step title="Confira o fim">
+    Em todas as placas, qual é o último comando enviado à fonte, mesmo nas reprovadas?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: escolher os limites do consumo
+
+A placa tem um microcontrolador que, parado esperando comandos, gasta 2,8 mA (folha de dados, valor típico), um regulador com 0,1 mA de corrente própria e um LED de alimentação com resistor de 1 kΩ em 3,3 V. Qual faixa de consumo usar no teste?
+
+**1. O LED.** Com um LED vermelho de uns 2 V:
+
+$$
+I_{LED} = \frac{3{,}3 - 2{,}0}{1.000} = 1{,}3\ \text{mA}
+$$
+
+**2. Total típico.** 2,8 + 0,1 + 1,3 = 4,2 mA. A placa boa da bancada mediu 4,1 mA.
+
+**3. A faixa.** Componentes variam de uma peça para outra, e o "típico" da folha de dados não é garantia. Meça 10 a 20 placas boas, veja o espalhamento e ponha os limites com folga em volta. Aqui, **2 a 8 mA** separa bem: abaixo de 2 mA o microcontrolador nem ligou; acima de 8, há algo a mais consumindo, como o LED de depuração aceso ou o firmware que não para (a placa 1 mediu 18,3 mA).
+
+**4. Por que não só "menor que 8 mA"?** Uma placa com o microcontrolador mal soldado consome quase só o LED, 1,4 mA, e passaria num limite só de máximo.
+
+<RealCase title="A bancada que substituiu a planilha">
+  Um caso típico: uma pequena empresa de rastreadores testava cada lote à mão: fonte ajustada a olho, multímetro na
+  ponta de prova, resultado anotado numa planilha. Um técnico levava 6 minutos por placa e, no fim
+  do dia, as anotações tinham vírgulas e pontos misturados. A bancada automatizada que substituiu o
+  processo custou uma fonte com interface USB, um módulo de relés e um computador que já existia. O
+  teste caiu para 40 segundos por placa, com relatório em arquivo, e a primeira semana revelou que
+  um fornecedor mandava reguladores no limite da tolerância. É um projeto que aparece muito em
+  vagas de "engenheiro de validação" e de "teste de produção".
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Ligar a saída antes de ajustar o limite de corrente.** Sempre `CURR` antes de `OUTP ON`.
+- **Esquecer o `finally`** e deixar a fonte ligada quando o teste quebra.
+- **Confiar no valor ajustado em vez do medido.** `VOLT 5.0` pede 5 V; `MEAS:VOLT?` diz se chegou.
+- **Terra de instrumentos diferentes**: todos os instrumentos e a placa precisam de uma referência comum; a ponta de terra de um osciloscópio ligado à rede é terra da tomada (aula 03.5).
+- **Relé sem debounce no firmware**, ou sem diodo na bobina quando acionado por um transistor.
+- **Esperar um tempo fixo** (`sleep(5)`) em vez de esperar a mensagem de início da placa: fica lento quando sobra e falha quando falta.
+- **Fios finos e longos da fonte** até a placa: a queda de tensão no fio muda a tensão que a placa recebe. Meça na placa.
+
+Esta aula é toda em baixa tensão. Uma bancada que testa equipamentos ligados na rede elétrica precisa de proteções que não cabem aqui: transformador isolador, caixa fechada com intertravamento e as regras da NR-10.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o script manda CURR 0.1 antes de OUTP ON?', options: [
+      { text: 'Para que, se a placa tiver um curto, a fonte limite a corrente desde o primeiro instante', correct: true, feedback: 'Depois de ligar, o curto já teria passado a corrente toda.' },
+      { text: 'Porque a fonte não aceita comandos depois de ligada', feedback: 'Aceita, mas aí pode ser tarde demais.' },
+      { text: 'Para medir a corrente com mais precisão', feedback: 'O limite protege; a precisão da medida não muda.' },
+    ] },
+    { type: 'multipla', prompt: 'O que fonte.query("MEAS:CURR?") devolve?', options: [
+      { text: 'Um texto como "0.0041", que o script converte com float()', correct: true, feedback: 'SCPI é texto. O valor vem em ampères, no formato com ponto.' },
+      { text: 'Um número float pronto', feedback: 'query devolve str; a conversão é com você.' },
+      { text: 'Nada; MEAS só mede', feedback: 'O ? no fim pede resposta.' },
+    ] },
+    { type: 'numerica', prompt: 'Um LED com 2,1 V de queda e resistor de 680 Ω, em 3,3 V. Quantos mA ele soma ao consumo da placa?', answer: 1.76, tolerance: 0.02, unit: 'mA', explanation: '(3,3 − 2,1) / 680 = 0,00176 A = 1,76 mA.' },
+    { type: 'multipla', prompt: 'A placa 4 passou em tudo, mas não mandou BOTAO 1 quando o relé fechou. Qual medida confirma a falta do pull-up?', options: [
+      { text: 'A tensão no pino do botão com o relé aberto, que deveria ser 3,3 V e está flutuando', correct: true, feedback: 'Sem o pull-up, o pino não tem nível definido quando o botão está solto.' },
+      { text: 'A corrente da fonte com o relé fechado', feedback: 'A corrente de um pull-up é de microampères: não aparece na fonte.' },
+      { text: 'O trilho de 3,3 V', feedback: 'Já mediu 3,297 V; o regulador está bom.' },
+    ] },
+    { type: 'vf', prompt: 'Um limite só de máximo no consumo é suficiente para achar placas com defeito.', answer: false, explanation: 'Consumo baixo demais também é defeito, como um microcontrolador que não ligou.' },
+    { type: 'multipla', prompt: 'Por que o OUTP OFF fica num bloco finally?', options: [
+      { text: 'Porque roda mesmo quando um assert falha no meio do teste', correct: true, feedback: 'A placa com defeito não fica ligada na bancada.' },
+      { text: 'Porque assim o comando é mais rápido', feedback: 'A velocidade é a mesma.' },
+      { text: 'Porque a fonte exige', feedback: 'É uma decisão do script, para a segurança da bancada.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Hardware no laço é o teste que age no hardware e mede o hardware, além de falar pela serial.
+- SCPI é texto: `*IDN?`, `VOLT`, `CURR`, `OUTP ON`, `MEAS:CURR?`. O pyvisa fala com instrumentos por USB, rede ou serial.
+- Um relé em paralelo com o botão aperta o botão; em série com a alimentação, corta a energia.
+- Limite de corrente antes de ligar, faixa com mínimo e máximo em cada medida, e `finally` para desligar.
+- Instrumentos caros ajudam, mas uma bancada simples com módulo de relés e sensor de corrente já tira a pessoa do caminho.
+
+Os scripts também trabalham antes de o firmware chegar à placa, no próprio build: <LinkAula id="m44-python-para-embarcados/06-scripts-no-build" />.

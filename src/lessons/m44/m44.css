@@ -1,0 +1,91 @@
+/*
+ * Extra pieces of the M44 widgets (Python for tests and automation): the
+ * command box, the readings chart and the pass/fail marks of the reports.
+ */
+
+.m44__textarea {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.625rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  resize: vertical;
+}
+
+.m44__textarea:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.m44__chart {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m44__chart text {
+  fill: var(--fg-muted);
+  font-size: 11px;
+}
+
+.m44__chart .m44__grid {
+  stroke: var(--border);
+}
+
+.m44__chart .m44__line {
+  fill: none;
+  stroke: #4f86e8;
+  stroke-width: 2;
+}
+
+.m44__chart .m44__dot {
+  fill: #4f86e8;
+}
+
+.m44__chart .m44__dot--bad {
+  fill: #d9483b;
+}
+
+.m44__pass {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.m44__fail {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.m44__bytes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+.m44__bytes span {
+  padding: 0.15rem 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 0.3rem;
+  background: var(--surface);
+}
+
+.m44__bytes .m44__b-head {
+  border-color: #d99a2b;
+}
+
+.m44__bytes .m44__b-crc {
+  border-color: #b770d4;
+}
+
+.m44__bytes .m44__b-bad {
+  border-color: #d9483b;
+  background: var(--danger-soft);
+}
