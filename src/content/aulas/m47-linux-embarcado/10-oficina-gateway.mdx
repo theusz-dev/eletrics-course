@@ -1,0 +1,177 @@
+---
+titulo: 'Oficina: gateway Linux para sensores'
+modulo: m47-linux-embarcado
+ordem: 10
+nivel: I
+duracaoMin: 150
+objetivos:
+  - Projetar um gateway de sensores com Linux, do hardware à atualização remota
+  - Gerar a imagem com Buildroot, ligar RS-485 e Bluetooth pelo device tree e escrever o serviço que publica em MQTT
+  - Diagnosticar falhas de boot, de device tree, de serviço e de sistema de arquivos pelo console e pelos logs
+  - Publicar o projeto no GitHub como peça de portfólio
+prerequisitos:
+  - m47-linux-embarcado/06-device-tree
+  - m47-linux-embarcado/07-gpio-i2c-e-spi-no-linux
+  - m47-linux-embarcado/09-servicos-e-atualizacao
+tags: [oficina, portfólio, gateway, Modbus, RS-485, Bluetooth, BLE, MQTT, Buildroot, systemd, device tree, atualização A/B, diagnóstico]
+seguranca: baixa-tensao
+---
+
+import GatewayComFalhas from '../../../lessons/m47/GatewayComFalhas.tsx';
+
+Um gateway de sensores é o produto mais comum de Linux embarcado na indústria brasileira: fica no quadro de uma fábrica, de uma fazenda ou de um prédio, conversa com medidores e sensores pelos protocolos que eles falam e manda tudo para a nuvem. Nesta oficina você constrói um, com a qualidade de um produto: imagem reproduzível, raiz somente leitura, serviço que se recupera sozinho, dados que sobrevivem à queda da internet e atualização que não vira tijolo. Antes, você vai treinar o diagnóstico em seis placas que voltaram do campo com defeito.
+
+## O projeto
+
+```text
+   medidores Modbus RTU                sensor BLE
+   (RS-485, 9.600 bit/s)             (temperatura)
+          │                                 │
+   ┌──────┴─────────────────────────────────┴──────┐
+   │  Placa Linux                                  │
+   │  UART + transceptor RS-485   Bluetooth (BlueZ)│
+   │        └──── gateway.service ─────┘           │
+   │              fila em /data/gateway            │
+   └───────────────────────┬───────────────────────┘
+                           │ Ethernet ou Wi-Fi
+                      broker MQTT
+```
+
+**Critérios de "pronto":**
+
+- A imagem sai do zero com um comando, a partir do repositório.
+- A raiz é somente leitura; dados em `/data`.
+- O serviço sobe depois da rede, roda sem root, reinicia em 5 s se cair e tem watchdog.
+- Com a rede fora por uma hora, nenhuma leitura se perde.
+- O boot até o serviço publicando leva menos de 15 s.
+- (Avançado) A atualização A/B volta sozinha para a versão anterior quando a nova não sobe.
+
+## A arquitetura do software
+
+A aplicação pode ser em C, C++ ou Python; as três são comuns em gateways. O que importa é a estrutura:
+
+```text
+app/
+├── src/
+│   ├── main.c            # laço principal, sd_notify, sinais
+│   ├── modbus_leitor.c   # pergunta cada medidor; timeout e repetição
+│   ├── ble_leitor.c      # anúncios do sensor pelo BlueZ (D-Bus)
+│   ├── fila.c            # fila em arquivo, com fsync, em /data/gateway
+│   └── mqtt_pub.c        # conexão, reconexão e publicação
+├── test/                 # testes que rodam no computador (fila, formatos)
+└── CMakeLists.txt
+```
+
+Três decisões que fazem a diferença no campo:
+
+1. **Cada leitura vira uma mensagem com carimbo de tempo, antes de tentar publicar.** Ela entra na fila; o publicador tira da fila só depois que o broker confirmou (QoS 1). Se a rede cair, a fila cresce; quando volta, esvazia.
+2. **A fila grava com `fsync` e em blocos.** Sem `fsync`, uma queda de energia perde o que estava no cache. Gravar cada leitura sozinha desgasta a flash; junte algumas.
+3. **O relógio.** Placas sem RTC (o chip de relógio com bateria) voltam para 1970 a cada queda de energia. Os carimbos de tempo ficam errados e o TLS recusa os certificados. Use um RTC com bateria no I2C ou espere a sincronização de hora (`systemd-time-wait-sync`) antes de publicar.
+
+O MQTT em si você viu na aula <LinkAula id="m21-casa-inteligente/02-mqtt" />; a aula <LinkAula id="m43-iot-profissional/04-mqtt-em-producao" /> aprofunda sessões, QoS e tópicos em produção.
+
+## Explore: seis gateways com defeito
+
+Antes de montar o seu, treine o olho. Cada placa abaixo voltou do campo com uma queixa. Duas nem chegam ao Linux, e você só tem o prompt do U-Boot; as outras sobem, e você investiga pelo shell.
+
+<GatewayComFalhas client:visible />
+
+Um método que vale para todas:
+
+1. **Até onde chegou o boot?** Leia o console. Parou no U-Boot, no kernel, na raiz ou no serviço? (Aula <LinkAula id="m47-linux-embarcado/02-do-boot-ao-shell" />.)
+2. **O hardware existe para o kernel?** `ls /dev`, `dmesg`, `/sys/bus/*/devices`. (Aula <LinkAula id="m47-linux-embarcado/06-device-tree" />.)
+3. **O que o serviço diz?** `systemctl status` e `journalctl -u ... -b`. (Aula <LinkAula id="m47-linux-embarcado/09-servicos-e-atualizacao" />.)
+4. **Só então** mexa no código.
+
+## Exemplo resolvido: a placa 4
+
+A queixa: o gateway pergunta, o LED TX do conversor pisca, mas nenhum medidor responde. O journal mostra `timeout lendo o escravo 1, 2, 3...`, todos.
+
+- **Todos falham ao mesmo tempo**: o problema é do gateway ou do barramento, não de um medidor.
+- **O TX pisca**: a UART funciona e os bytes saem.
+- **`gpioinfo` mostra o pino RS485_DE preso em 1**: o transceptor está sempre transmitindo. O RS-485 é meio-duplex (aula <LinkAula id="m40-protocolos-e-drivers/02-uart-e-rs485" />): depois de mandar a pergunta, o gateway precisa soltar a linha para ouvir a resposta. Com o DE sempre em 1, a resposta do medidor bate no próprio transmissor do gateway e some.
+
+**Conserto:** deixar o kernel controlar o pino de direção. No device tree da UART:
+
+```text
+&uart2 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&uart2_pins>;
+    rts-gpios = <&pio 22 GPIO_ACTIVE_HIGH>;
+    linux,rs485-enabled-at-boot-time;
+    rs485-rts-delay = <0 0>;
+    status = "okay";
+};
+```
+
+Com isso, o driver da serial liga o DE antes do primeiro bit e desliga depois do último, no tempo certo, sem depender da aplicação. Outra opção é a aplicação ligar o modo com `ioctl(fd, TIOCSRS485, &conf)`. Um adaptador USB-RS485 faz isso no próprio hardware.
+
+## Agora é com você
+
+O passo a passo completo, com ferramentas, materiais e as medições que entram no README:
+
+<Workshop id="gateway-linux" />
+
+<Callout type="atencao">
+  Trabalhe só com baixa tensão: a placa, fontes de 5 V ou 12 V e medidores ou microcontroladores de bancada. Não
+  ligue o RS-485 da bancada a um medidor instalado num quadro energizado; esse trabalho é de eletricista habilitado,
+  com o quadro desligado e sinalizado (NR-10).
+</Callout>
+
+## Como apresentar no portfólio
+
+Recrutadores de Linux embarcado procuram quatro coisas num projeto. Deixe cada uma visível no README:
+
+- **Reprodutibilidade**: "para gerar a imagem, `git clone --recursive` e `make gateway_defconfig all`". Se alguém clonar e o build sair, você já está na frente.
+- **Robustez**: uma tabela com cada falha testada (processo morto, rede caída, energia cortada no meio de uma gravação, versão quebrada) e o que aconteceu.
+- **Medições**: tempo de boot, tamanho da imagem, memória usada, consumo.
+- **Decisões**: por que Buildroot e não Yocto, por que musl ou glibc, por que a fila em arquivo, por que raiz somente leitura. Duas ou três frases cada.
+
+Um vídeo curto puxando o cabo de rede, esperando e religando, com as leituras chegando ao painel MQTT, vale mais que qualquer parágrafo.
+
+<RealCase title="O gateway da fazenda">
+  Uma cooperativa instalou gateways para ler medidores de energia de pivôs de irrigação. A internet rural caía por
+  horas, e a primeira versão descartava as leituras quando o broker não respondia: os relatórios de consumo tinham
+  buracos justo nos dias de maior uso. A segunda versão guardava uma fila em arquivo na partição de dados, com `fsync`,
+  e mandava tudo quando a conexão voltava. Junto, a equipe descobriu que os carimbos de tempo estavam em 1970 depois de
+  cada queda de energia: os gateways não tinham RTC. Um chip de relógio de poucos reais no I2C, descrito no device
+  tree, resolveu. É exatamente o tipo de problema que esta oficina ensina a prever.
+</RealCase>
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O console mostra "Starting kernel ..." e depois nada, mas o LED de atividade pisca. Qual é o primeiro comando a rodar?', options: [
+      { text: 'printenv bootargs no U-Boot, para conferir o console=', correct: true, feedback: 'O sistema provavelmente está rodando e escrevendo em outra UART.' },
+      { text: 'Regravar o cartão', feedback: 'Antes de regravar, descubra o que está errado. O LED piscando indica que o sistema está vivo.' },
+      { text: 'Trocar a DRAM', feedback: 'O U-Boot rodou da DRAM; ela funciona.' },
+    ] },
+    { type: 'multipla', prompt: 'Todos os 30 medidores Modbus dão timeout ao mesmo tempo, e o LED TX do conversor pisca. Onde está o problema mais provável?', options: [
+      { text: 'No controle de direção do RS-485 do gateway, que nunca volta para recepção', correct: true, feedback: 'O TX sai, mas o gateway não ouve a resposta. Ative o modo RS-485 no device tree ou no driver.' },
+      { text: 'Em cada um dos medidores', feedback: 'Trinta defeitos ao mesmo tempo é improvável. O comum a todos é o gateway.' },
+      { text: 'No broker MQTT', feedback: 'O timeout é do Modbus, antes de qualquer coisa chegar ao MQTT.' },
+    ] },
+    { type: 'vf', prompt: 'Para não perder leituras quando a internet cai, basta publicar com QoS 1 no MQTT.', answer: false, explanation: 'O QoS 1 cuida da entrega enquanto há conexão. Sem conexão, a leitura precisa estar guardada em algum lugar que sobreviva, como uma fila em /data com fsync.' },
+    { type: 'numerica', prompt: 'O gateway lê 30 medidores a cada 10 s, e cada leitura vira uma mensagem de 120 bytes na fila. Quantos KB a fila acumula em 1 hora sem internet (1 KB = 1.000 bytes)?', answer: 1296, tolerance: 0.001, unit: 'KB', explanation: 'Em 1 h há 3.600 / 10 = 360 ciclos. 360 × 30 = 10.800 mensagens. 10.800 × 120 = 1.296.000 bytes = 1.296 KB, cerca de 1,3 MB.' },
+    { type: 'multipla', prompt: 'Depois de cada queda de energia, os carimbos de tempo das leituras mostram 1970. O que falta?', options: [
+      { text: 'Um RTC com bateria, ou esperar a sincronização de hora antes de gravar as leituras', correct: true, feedback: 'Sem RTC, o relógio do sistema começa do zero até o NTP sincronizar.' },
+      { text: 'Configurar o fuso horário', feedback: 'Fuso errado daria horas de diferença, não décadas.' },
+      { text: 'Um kernel mais novo', feedback: 'O kernel não tem como saber a hora sem um relógio ou a rede.' },
+    ] },
+    { type: 'multipla', prompt: 'O que mais pesa para um recrutador num projeto de portfólio de Linux embarcado?', options: [
+      { text: 'Que a imagem saia do zero a partir do repositório e que as falhas testadas estejam documentadas', correct: true, feedback: 'Reprodutibilidade e robustez são o que separa um produto de um protótipo.' },
+      { text: 'Que a placa seja a mais cara do mercado', feedback: 'A placa importa pouco. O processo importa muito.' },
+      { text: 'Que o código tenha muitas linhas', feedback: 'Menos código, bem testado e explicado, vale mais.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um gateway junta tudo do módulo: imagem Buildroot, device tree para UART e Bluetooth, serviço systemd, raiz somente leitura, dados em `/data` e atualização A/B.
+- A leitura entra numa fila com `fsync` antes de ser publicada; a fila esvazia quando a rede volta.
+- O diagnóstico vai do boot para o hardware, do hardware para o serviço, e só então para o código.
+- No portfólio, mostre reprodutibilidade, falhas testadas, medições e as decisões.
+
+Com o Linux embarcado, você cobre os dois lados do produto. O próximo módulo volta ao microcontrolador, agora com C++ moderno: <LinkAula id="m48-cpp-para-embarcados" />.

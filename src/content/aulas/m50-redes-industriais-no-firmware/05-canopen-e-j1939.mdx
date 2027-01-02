@@ -1,0 +1,220 @@
+---
+titulo: CANopen e J1939
+modulo: m50-redes-industriais-no-firmware
+ordem: 5
+nivel: A
+duracaoMin: 65
+objetivos:
+  - Explicar o que o CANopen acrescenta à rede CAN, e montar os identificadores de cada serviço a partir do número do nó
+  - Ler e escrever no dicionário de objetos por SDO, e reconhecer os códigos de aborto
+  - Conduzir um nó pelos estados NMT e dizer o que ele pode fazer em cada um
+  - Configurar PDOs e heartbeat, e dizer por que eles são a parte rápida da rede
+  - Decodificar um identificador J1939 e um sinal, como a rotação do motor
+prerequisitos:
+  - m50-redes-industriais-no-firmware/04-modbus-mestre-e-tcp
+  - m40-protocolos-e-drivers/05-can-no-firmware
+  - m22-automotiva/07-rede-can
+tags: [CANopen, CiA 301, dicionário de objetos, SDO, PDO, NMT, heartbeat, EDS, J1939, PGN, SPN, ISOBUS, rede CAN, máquinas agrícolas]
+seguranca: nenhum
+---
+
+import NoCanopen from '../../../lessons/m50/NoCanopen.tsx';
+
+Uma fabricante de plantadeiras precisa trocar o módulo que controla as sementes em cada linha da máquina. O módulo antigo era de um fornecedor; o novo vai ser feito em casa, e você vai escrever o firmware. O trator, o monitor da cabine e os outros módulos já conversam numa rede CAN, e o seu módulo tem que entrar nela falando exatamente a mesma língua. A <Term id="rede-can">rede CAN</Term> você conhece da <LinkAula id="m22-automotiva/07-rede-can">aula do carro</LinkAula> e da aula 40.5. O que falta é a língua: nas máquinas industriais, quase sempre **CANopen**; em caminhões, ônibus e máquinas agrícolas, **J1939**.
+
+## O que falta na rede CAN
+
+A CAN entrega quadros: um identificador de 11 bits (ou 29, no formato estendido) e até 8 bytes de dados, com arbitragem, CRC e retransmissão em hardware. Ela não diz **o que** o identificador `0x185` quer dizer, quem pode mandar o quê, nem como configurar um nó novo. Cada fabricante poderia inventar a sua tabela, e nenhum aparelho falaria com o de outro.
+
+O <Term id="canopen">CANopen</Term> (especificação CiA 301, da associação CAN in Automation) padroniza isso. Cada nó tem um **número de 1 a 127**, e os identificadores saem de uma conta fixa: um código de função mais o número do nó.
+
+| Serviço | Identificador (COB-ID) | Nó 5 | Para quê |
+| --- | --- | --- | --- |
+| NMT | `000h` | `000h` | Comandos de estado do mestre para os nós |
+| Emergência | `080h` + nó | `085h` | Alarme de falha do nó |
+| TPDO1 | `180h` + nó | `185h` | Dados que o nó envia |
+| RPDO1 | `200h` + nó | `205h` | Dados que o nó recebe |
+| SDO, resposta | `580h` + nó | `585h` | Respostas do nó à configuração |
+| SDO, pedido | `600h` + nó | `605h` | Pedidos de configuração ao nó |
+| Heartbeat | `700h` + nó | `705h` | "Estou vivo, e neste estado" |
+
+Como na arbitragem da CAN o identificador menor ganha, o NMT tem a maior prioridade, as emergências vêm logo depois, e a configuração fica por último.
+
+## O dicionário de objetos
+
+Tudo o que um nó CANopen sabe e faz está no <Term id="dicionario-de-objetos">dicionário de objetos</Term>: uma tabela em que cada item tem **índice** (16 bits), **subíndice** (8 bits), tipo, acesso e valor. É o equivalente do mapa de registradores do Modbus, só que padronizado por faixas:
+
+| Índices | O que tem |
+| --- | --- |
+| `1000h` a `1FFFh` | Comunicação, igual em todo aparelho: tipo (`1000h`), erros (`1001h`), heartbeat (`1017h`), identidade (`1018h`), PDOs (`1400h` a `1BFFh`) |
+| `2000h` a `5FFFh` | Do fabricante |
+| `6000h` a `9FFFh` | Do **perfil** do tipo de aparelho: CiA 401 para entradas e saídas, CiA 402 para acionamentos de motor, e outros |
+
+O perfil é o que permite trocar um servoacionamento de uma marca pelo de outra: a velocidade-alvo fica no mesmo índice nos dois. O arquivo **EDS** descreve o dicionário do aparelho para as ferramentas de configuração, como o GSDML do PROFINET ou a IODD do IO-Link.
+
+No firmware, o dicionário costuma ser uma tabela em C gerada a partir do EDS por uma ferramenta: cada entrada aponta para uma variável da aplicação, com tipo, limites e uma função chamada quando alguém escreve nela (um callback, aula 37.9).
+
+## SDO: configurar sob pedido
+
+O **SDO** é o serviço de configuração: o mestre pede "leia o objeto `1017h`:0" ou "escreva 1.000 nele", e o nó responde. Para valores de até 4 bytes, a transferência **expedita** cabe num quadro de 8 bytes:
+
+| Byte 0 | Bytes 1 e 2 | Byte 3 | Bytes 4 a 7 |
+| --- | --- | --- | --- |
+| Comando | Índice, byte baixo primeiro | Subíndice | Valor, byte baixo primeiro |
+
+Os comandos mais comuns: `40h` pede uma leitura; `2Fh`, `2Bh` e `23h` escrevem 1, 2 ou 4 bytes; `60h` confirma uma escrita; `4Fh`, `4Bh` e `43h` respondem a leitura com 1, 2 ou 4 bytes. Repare que, ao contrário do Modbus, o CANopen é **little-endian** em tudo.
+
+Quando não dá, o nó responde com **aborto** (`80h`) e um código de 32 bits:
+
+| Código | Significado |
+| --- | --- |
+| `0602 0000h` | O objeto não existe no dicionário |
+| `0601 0002h` | Tentativa de escrever num objeto só de leitura |
+| `0609 0030h` | Valor fora da faixa do parâmetro |
+| `0800 0022h` | Não é possível alterar no estado atual do aparelho |
+
+## NMT: os estados do nó
+
+Todo nó CANopen passa pela mesma máquina de estados, controlada pelo mestre da rede:
+
+- **Inicializando.** Ao ligar, o nó se configura e manda o **boot-up**: o identificador do heartbeat (`700h` + nó) com um byte `00`. Aí entra em pré-operacional sozinho.
+- **Pré-operacional.** Aceita SDO (configuração), heartbeat e emergências, mas **não troca PDOs**. É onde o mestre configura o nó.
+- **Operacional.** Tudo funciona, inclusive os PDOs. Alguns parâmetros de comunicação não podem mais ser mudados aqui.
+- **Parado.** Só NMT e heartbeat. O nó não responde SDO nem envia PDO.
+
+O mestre muda o estado com um quadro NMT de 2 bytes no identificador `000h`: o comando e o número do nó (0 para todos). `01h` inicia (vai para operacional), `02h` para, `80h` volta para pré-operacional, `81h` reinicia o nó e `82h` reinicia só a comunicação.
+
+O heartbeat repete o estado, num byte: `7Fh` pré-operacional, `05h` operacional, `04h` parado. Se o mestre para de ouvir o heartbeat de um nó dentro do prazo, sabe que ele caiu.
+
+## PDO: a parte rápida
+
+O SDO é uma conversa de pedido e resposta, com 4 bytes de cabeçalho em cada quadro. Para dados de processo, isso desperdiça a rede. O **PDO** é o contrário: o nó envia os dados **sem ninguém perguntar**, com até 8 bytes de dados puros, sem cabeçalho nenhum. O significado de cada byte foi combinado antes, pelo **mapeamento** (objetos `1600h` e `1A00h`): "os bytes 0 e 1 do TPDO1 são o objeto `6000h`:1".
+
+Quando enviar também é configurável (objeto `1800h` para o TPDO1): a cada mudança de valor, a cada tanto tempo (o *event timer*, subíndice 5, em milissegundos) ou em sincronia com uma mensagem SYNC do mestre. Um PDO com 8 bytes a 500 kbit/s ocupa o barramento por cerca de 0,25 ms; dezenas de nós trocando dados a cada 10 ms cabem com folga.
+
+## Explore: um nó entrando em operação
+
+<NoCanopen client:visible />
+
+<Steps>
+  <Step title="Ligue o nó">
+    Clique em "Ligar o nó" e leia o primeiro quadro. Depois passe 1 segundo. Aparece alguma coisa no barramento? Por quê?
+  </Step>
+  <Step title="Configure no pré-operacional">
+    Escreva 1.000 ms no heartbeat e 500 ms no TPDO1, e passe 1 segundo. O que aparece, e o que não aparece?
+  </Step>
+  <Step title="Coloque em operação">
+    Mande o NMT de iniciar e passe 1 segundo. Quantos TPDOs chegaram? Que byte o heartbeat traz agora?
+  </Step>
+  <Step title="Tente o que não pode">
+    Ainda em operacional, escreva 500 ms no TPDO1 de novo, escreva no 1000h e leia o 2000h. Compare os três códigos de aborto.
+  </Step>
+  <Step title="Pare o nó">
+    Mande o NMT de parar, tente ler a temperatura por SDO e passe 1 segundo. O que o nó ainda faz?
+  </Step>
+</Steps>
+
+**O que você deve ter visto.** O boot-up é `705h` com `00`; depois, silêncio, porque o heartbeat sai de fábrica desligado (0 ms). Configurado, o heartbeat aparece com `7F` (pré-operacional), mas o TPDO não, porque PDOs só andam em operacional. Iniciado, chegam dois TPDOs por segundo com `EB 00` (235 = 23,5 °C, byte baixo primeiro) e o heartbeat passa a `05`. Em operacional, mudar o TPDO1 aborta com `0800 0022h`; o `1000h` é só de leitura (`0601 0002h`) e o `2000h` não existe (`0602 0000h`). Parado, o nó ignora o SDO, não manda PDO e continua mandando o heartbeat com `04`.
+
+## Exemplo resolvido: o quadro de configuração do heartbeat
+
+**Pedido:** escrever 1.000 ms no objeto `1017h`:0, que tem 2 bytes, no nó 5.
+
+1. **Identificador:** SDO pedido, $600h + 5 = 605h$.
+2. **Comando:** escrita expedita de 2 bytes, `2Bh`.
+3. **Índice `1017h`, byte baixo primeiro:** `17 10`. Subíndice: `00`.
+4. **Valor:** $1.000 = 03E8h$, byte baixo primeiro: `E8 03`, completando com `00 00`.
+5. **Quadro:** `605h  2B 17 10 00 E8 03 00 00`.
+6. **Resposta esperada:** `585h  60 17 10 00 00 00 00 00`. O nó repete o índice e o subíndice, para o mestre saber a que pedido ela se refere.
+
+Para que a configuração sobreviva a um desligamento, o mestre escreve a assinatura "save" (`65766173h`, os caracteres s, a, v, e, byte baixo primeiro) no objeto `1010h`. No firmware, isso dispara a gravação na flash, fora do caminho das respostas, como na aula 50.3.
+
+## O firmware de um nó CANopen
+
+Poucas empresas escrevem a pilha CANopen do zero. O trabalho é integrar uma: **CANopenNode**, de código aberto, é a mais usada em projetos próprios; há pilhas comerciais certificadas. O que fica com você:
+
+- **O driver CAN** (aula 40.5): bit timing igual ao da rede (125, 250, 500 kbit/s ou 1 Mbit/s), filtros de aceitação para receber só os identificadores que interessam ao seu nó, e recuperação de bus-off.
+- **O dicionário de objetos**, gerado do EDS, ligado às variáveis da aplicação.
+- **Os callbacks**: o que fazer quando o mestre escreve um parâmetro, quando um RPDO chega, quando o estado NMT muda (desligar as saídas ao sair de operacional, por exemplo).
+- **O tempo**: a pilha precisa de um "tique" regular (1 ms é comum) para heartbeat, event timers e prazos.
+- **Emergências**: quando o sensor abre, um quadro `080h` + nó com o código do erro e o registro em `1001h`.
+
+## J1939: a CAN dos veículos pesados
+
+Em caminhões, ônibus, tratores, colheitadeiras e máquinas de construção, a língua é o <Term id="j1939">J1939</Term> (norma SAE). O ISOBUS das máquinas agrícolas (ISO 11783), que permite um implemento de uma marca funcionar com o trator de outra, é construído sobre ele. A rede costuma rodar a 250 kbit/s, com identificadores **estendidos de 29 bits** que carregam significado:
+
+| Bits | Campo | O que é |
+| --- | --- | --- |
+| 28 a 26 | Prioridade | 0 é a mais alta; mensagens de controle usam 3, informação 6 |
+| 25 e 24 | Reservado e página de dados | Estendem a numeração |
+| 23 a 16 | PF (formato da PDU) | Abaixo de 240: mensagem para um destino; a partir de 240: difusão |
+| 15 a 8 | PS | Endereço de destino, ou parte do número da mensagem |
+| 7 a 0 | Endereço de origem | Quem mandou (o motor costuma ser 0) |
+
+PF, PS (quando é difusão) e a página formam o **PGN**, o número do grupo de parâmetros: o "nome" da mensagem. Dentro dela, cada sinal é um **SPN**, com posição, tamanho, escala e unidade fixos na norma. Como o motor de qualquer fabricante manda a rotação no mesmo lugar, o painel de qualquer fabricante consegue mostrá-la.
+
+### Exemplo resolvido: a rotação do motor
+
+**Quadro:** identificador `0CF00400h`, dados `xx xx xx 40 1F xx xx xx`.
+
+1. **Prioridade:** os 3 bits de cima de `0CF00400h` são `011` = 3.
+2. **PF** = `F0h` = 240 (difusão), **PS** = `04h`. PGN = `F004h` = **61.444**: é a mensagem EEC1, controle eletrônico do motor 1.
+3. **Origem:** `00h`, o motor.
+4. **SPN 190, rotação do motor:** bytes 4 e 5 (contando do 1), little-endian, 0,125 rpm por bit. `40 1F` = `1F40h` = 8.000.
+5. **Rotação:** $8.000 \times 0{,}125 =$ **1.000 rpm**.
+
+No firmware, a parte nova em relação ao CANopen é o **address claim**: ao ligar, cada nó anuncia o endereço que quer usar e um nome de 64 bits; se dois disputam o mesmo endereço, o nome de menor valor fica com ele, e o outro precisa procurar outro ou se calar. Mensagens maiores que 8 bytes usam um protocolo de transporte que divide os dados em vários quadros.
+
+<RealCase title="O implemento que o trator não reconhecia">
+  Um fabricante brasileiro de pulverizadores desenvolveu um controlador ISOBUS próprio, testado com o
+  monitor de um fabricante de tratores. No campo, com o trator de outra marca, o implemento às vezes
+  não aparecia no monitor. O firmware usava um endereço fixo e não tratava a disputa do address
+  claim: quando outro módulo do trator reivindicava o mesmo endereço com um nome de prioridade maior,
+  o controlador continuava falando com o endereço perdido, e as mensagens dele eram ignoradas.
+  Implementar a disputa e testar nos encontros de conformidade de ISOBUS, onde fabricantes levam as
+  máquinas para testar umas com as outras, resolveu.
+</RealCase>
+
+## Erros comuns
+
+- **Dois nós com o mesmo número** na rede CANopen: os identificadores colidem e a rede fica cheia de erros.
+- **Bit timing diferente** do resto da rede (aula 40.5): o nó derruba a rede ao entrar.
+- **Enviar PDO em pré-operacional**, ou continuar mandando depois do NMT de parar.
+- **Esquecer a ordem dos bytes**: o CANopen e o J1939 são little-endian, o Modbus é big-endian.
+- **Mudar um parâmetro de comunicação com o nó operacional**, sem voltar antes para pré-operacional.
+- **Endereço J1939 fixo sem address claim** em máquinas que recebem módulos de vários fabricantes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Qual é o identificador, em decimal, do TPDO1 do nó 12? (180h = 384)', answer: 396, tolerance: 0, explanation: '180h + 12 = 384 + 12 = 396 (18Ch).' },
+    { type: 'multipla', prompt: 'Um nó está em pré-operacional. O que ele pode fazer?', options: [
+      { text: 'Responder SDO e mandar heartbeat, mas não trocar PDOs', correct: true, feedback: 'O pré-operacional é o estado de configuração.' },
+      { text: 'Trocar PDOs, mas não responder SDO', feedback: 'É o contrário.' },
+      { text: 'Só receber comandos NMT', feedback: 'Isso é o estado parado (que ainda manda heartbeat).' },
+    ] },
+    { type: 'multipla', prompt: 'O nó responde a um SDO com 80 00 10 00 02 00 01 06. O que aconteceu?', options: [
+      { text: 'Aborto 0601 0002h: tentaram escrever no objeto 1000h, que é só de leitura', correct: true, feedback: 'O código vem little-endian: 02 00 01 06 = 0601 0002h.' },
+      { text: 'A escrita no 1000h foi confirmada', feedback: 'A confirmação começa com 60h, não 80h.' },
+      { text: 'O objeto 0010h não existe', feedback: 'O índice vem byte baixo primeiro: 00 10 = 1000h.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que os PDOs são mais eficientes que os SDOs para dados de processo?', options: [
+      { text: 'Não têm pedido nem cabeçalho: os 8 bytes são dados, com significado combinado no mapeamento', correct: true, feedback: 'O SDO gasta um pedido, uma resposta e 4 bytes de cabeçalho por valor.' },
+      { text: 'Usam outra camada física, mais rápida', feedback: 'É a mesma rede CAN.' },
+      { text: 'Têm CRC mais curto', feedback: 'O CRC é da CAN, igual para todos os quadros.' },
+    ] },
+    { type: 'numerica', prompt: 'Num quadro EEC1, os bytes 4 e 5 são 80 0C. Qual é a rotação do motor, com 0,125 rpm por bit?', answer: 400, tolerance: 0, unit: 'rpm', explanation: 'Little-endian: 0C80h = 3.200; × 0,125 = 400 rpm.' },
+    { type: 'vf', prompt: 'No J1939, quando dois nós querem o mesmo endereço, fica com ele o que tem o nome de 64 bits de menor valor.', answer: true, explanation: 'É a disputa do address claim; o outro precisa procurar outro endereço ou se calar.' },
+  ]}
+/>
+
+## Resumo
+
+- O **CANopen** dá significado à CAN: número do nó de 1 a 127, identificadores = função + nó, e o **dicionário de objetos** com índice e subíndice.
+- **SDO** configura sob pedido, com comandos `40h`, `2Bh`, `60h` e abortos de 32 bits; **PDO** manda dados puros, sem pergunta, com o mapeamento combinado antes.
+- **NMT**: inicializando, pré-operacional, operacional e parado; o **heartbeat** repete o estado (`7F`, `05`, `04`).
+- No firmware: driver CAN com filtros, uma pilha pronta, o dicionário ligado às variáveis e os callbacks.
+- O **J1939** usa identificadores de 29 bits com prioridade, **PGN** e origem; cada sinal é um **SPN** com escala fixa. Tudo little-endian.
+
+Das redes sobre CAN, para as redes sobre Ethernet, onde os ciclos caem para microssegundos: <LinkAula id="m50-redes-industriais-no-firmware/06-ethernet-industrial" />.

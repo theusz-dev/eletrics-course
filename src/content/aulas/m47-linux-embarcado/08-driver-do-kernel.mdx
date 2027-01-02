@@ -1,0 +1,261 @@
+---
+titulo: 'Escrever um driver do kernel'
+modulo: m47-linux-embarcado
+ordem: 8
+nivel: A
+duracaoMin: 70
+objetivos:
+  - Explicar a diferença entre o espaço do usuário e o espaço do kernel, e o que muda ao programar dentro do kernel
+  - Escrever, compilar de forma cruzada, carregar e remover um módulo do kernel
+  - Criar um character device com miscdevice e copiar dados com segurança entre o kernel e o usuário
+  - Escrever um driver de plataforma que casa com um nó do device tree pelo compatible
+  - Ler o dmesg e reconhecer os erros clássicos de módulo
+prerequisitos:
+  - m47-linux-embarcado/06-device-tree
+  - m47-linux-embarcado/07-gpio-i2c-e-spi-no-linux
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+tags: [driver, kernel, módulo, insmod, rmmod, modprobe, dmesg, printk, miscdevice, file_operations, copy_to_user, platform driver, of_match_table, devm, kbuild]
+seguranca: baixa-tensao
+---
+
+import PrimeiroDriver from '../../../lessons/m47/PrimeiroDriver.tsx';
+
+"Escreveu algum driver do kernel?" é uma das perguntas que separam vagas de Linux embarcado júnior das de pleno. A boa notícia: um driver é C, com ponteiros para função, structs e máscaras de bits, tudo o que você viu no M37 e no M40. A diferença é o ambiente. Dentro do kernel, um ponteiro inválido não derruba o seu programa: derruba a placa inteira. Nesta aula você escreve o primeiro módulo, carrega, quebra e conserta, e depois vê como um driver de verdade se liga ao device tree.
+
+## Dois mundos
+
+O processador roda em dois níveis de privilégio. Os programas comuns ficam no **espaço do usuário**: cada um com a sua memória, sem acesso direto ao hardware. O **kernel** roda no nível privilegiado e vê tudo. Um driver é código do kernel. Isso muda muitas regras:
+
+| No espaço do usuário | No kernel |
+| --- | --- |
+| `printf` | `pr_info`, `pr_err` (vão para o `dmesg`) |
+| `malloc` e `free` | `kmalloc` e `kfree`, ou as versões `devm_` que liberam sozinhas |
+| A biblioteca C inteira | Só as funções do kernel; nada de `stdio.h` |
+| Um erro derruba o programa | Um erro pode travar o sistema (um *oops* ou *panic*) |
+| Ler um ponteiro do usuário direto | Só com `copy_from_user` e `copy_to_user` |
+| Ponto flutuante à vontade | Evite `float` e `double` |
+
+## O módulo mínimo
+
+Um <Term id="modulo-do-kernel">módulo do kernel</Term> (`.ko`) é código que o kernel carrega com o sistema rodando. Tem uma função de entrada e uma de saída:
+
+```c
+#include <linux/module.h>
+
+static int __init ola_init(void)
+{
+    pr_info("ola: carregado\n");
+    return 0;            /* 0 = deu certo; um número negativo (-ENOMEM...) = falhou */
+}
+
+static void __exit ola_exit(void)
+{
+    pr_info("ola: tchau\n");
+}
+
+module_init(ola_init);
+module_exit(ola_exit);
+MODULE_LICENSE("GPL");
+```
+
+O `MODULE_LICENSE` não é enfeite: sem ele, o build falha, e um módulo sem licença compatível com a GPL não pode usar boa parte das funções do kernel.
+
+Para compilar, você precisa da **árvore do kernel que está rodando na placa**, já configurada e compilada (o Buildroot e o Yocto a deixam em `output/build/linux-*` e no SDK). Um `Makefile` de duas linhas usa o sistema de build do kernel (Kbuild):
+
+```text
+obj-m += ola.o
+
+all:
+	$(MAKE) -C $(KDIR) M=$(PWD) ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- modules
+```
+
+E na placa:
+
+```text
+$ sudo insmod ola.ko        # carrega
+$ lsmod | grep ola          # está lá?
+$ dmesg | tail              # a mensagem do pr_info
+$ sudo rmmod ola            # remove
+```
+
+## Um character device: /dev/ola
+
+Para o programa do usuário conversar com o driver, o driver cria um arquivo em `/dev`. O jeito mais curto é o **miscdevice**: você preenche uma struct com o nome e uma tabela de funções, e o kernel cria `/dev/ola`.
+
+A tabela é uma `struct file_operations` cheia de ponteiros para função, a mesma ideia da tabela de despacho da aula <LinkAula id="m37-c-para-embarcados/09-ponteiros-para-funcao" />. Quando um programa faz `read()` em `/dev/ola`, o kernel chama a sua `ola_read`.
+
+A função de leitura recebe um ponteiro `buf` que aponta para a memória **do programa do usuário**. O kernel não pode simplesmente escrever nele: o endereço pode ser inválido, ou de propósito apontar para a memória do kernel. Use `copy_to_user`, que confere tudo, ou o ajudante `simple_read_from_buffer`, que ainda cuida do **deslocamento** (`*off`):
+
+```c
+static ssize_t ola_read(struct file *f, char __user *buf, size_t len, loff_t *off)
+{
+    char msg[48];
+    int n = scnprintf(msg, sizeof(msg), "Ola do kernel! Leitura %u\n", leituras + 1);
+
+    if (*off == 0)
+        leituras++;
+    return simple_read_from_buffer(buf, len, off, msg, n);
+}
+```
+
+O deslocamento importa porque o `cat` lê até a função devolver **0**, que quer dizer "fim do arquivo". Na primeira chamada, a função copia a mensagem e avança `*off`; na segunda, como `*off` já passou do fim, devolve 0 e o `cat` termina.
+
+## Explore: carregue o módulo
+
+<PrimeiroDriver client:visible />
+
+<Steps>
+  <Step title="A versão certa">
+    Rode `make`, `sudo insmod ola.ko`, `ls -l /dev/ola`, `cat /dev/ola` duas vezes, `dmesg | tail` e `sudo rmmod ola`. De onde vêm as linhas do dmesg?
+  </Step>
+  <Step title="Colega 1">
+    Rode `make`. Qual é o erro, e que linha resolve?
+  </Step>
+  <Step title="Colega 2">
+    Compile e carregue. Compare o `vermagic` do `modinfo ola.ko` com o `uname -r`. O que o colega fez de errado?
+  </Step>
+  <Step title="Colega 3">
+    Carregue e rode `cat /dev/ola`. Abra o código: o que a função de leitura esquece de fazer?
+  </Step>
+  <Step title="Colega 4">
+    Carregue, remova e leia `/dev/ola` de novo. Depois reinicie, carregue, remova e carregue mais uma vez. O que a função de saída esqueceu, e por que o primeiro erro é tão grave?
+  </Step>
+</Steps>
+
+O colega 4 mostra o maior perigo do kernel. O arquivo `/dev/ola` continuou existindo, mas a tabela de funções para onde ele aponta foi apagada junto com o módulo. Ao ler, o kernel pulou para uma memória que não existe mais e gerou um **oops**. Numa placa em produção, isso pode significar um reinício, ou um sistema instável até reiniciar. **Tudo o que o `init` registra, o `exit` desfaz, na ordem inversa.**
+
+## Um driver de plataforma de verdade
+
+O `/dev/ola` não tem hardware por trás. Um driver real se liga a um nó do device tree, como você viu na aula <LinkAula id="m47-linux-embarcado/06-device-tree" />. Para periféricos mapeados em memória (os que estão no próprio SoC, ou um bloco numa FPGA), o tipo é o **driver de plataforma**:
+
+```c
+#include <linux/io.h>
+#include <linux/mod_devicetable.h>
+#include <linux/module.h>
+#include <linux/platform_device.h>
+
+struct buzzer {
+    void __iomem *regs;
+};
+
+static int buzzer_probe(struct platform_device *pdev)
+{
+    struct buzzer *bz = devm_kzalloc(&pdev->dev, sizeof(*bz), GFP_KERNEL);
+    if (!bz)
+        return -ENOMEM;
+
+    bz->regs = devm_platform_ioremap_resource(pdev, 0);   /* o reg do nó */
+    if (IS_ERR(bz->regs))
+        return PTR_ERR(bz->regs);
+
+    writel(0, bz->regs);                                  /* registrador de controle */
+    platform_set_drvdata(pdev, bz);
+    dev_info(&pdev->dev, "buzzer pronto\n");
+    return 0;
+}
+
+static const struct of_device_id buzzer_ids[] = {
+    { .compatible = "empresa,buzzer-v1" },
+    { }
+};
+MODULE_DEVICE_TABLE(of, buzzer_ids);
+
+static struct platform_driver buzzer_driver = {
+    .probe  = buzzer_probe,
+    .driver = {
+        .name = "buzzer",
+        .of_match_table = buzzer_ids,
+    },
+};
+module_platform_driver(buzzer_driver);
+MODULE_LICENSE("GPL");
+```
+
+E, no device tree:
+
+```text
+buzzer@40001000 {
+    compatible = "empresa,buzzer-v1";
+    reg = <0x40001000 0x100>;
+};
+```
+
+O que acontece no boot: o kernel acha o nó, procura um driver com `"empresa,buzzer-v1"` na `of_match_table`, acha o seu, chama o `probe`. O `devm_platform_ioremap_resource` lê o `reg` do nó e mapeia os registradores para que o `writel` funcione (é o `volatile` da aula 37.6 feito do jeito do kernel). As funções `devm_` são liberadas sozinhas quando o dispositivo some, o que elimina o erro do colega 4. O `MODULE_DEVICE_TABLE` permite que o udev carregue o módulo automaticamente quando o nó existe.
+
+Para um sensor I2C, a estrutura é a mesma com `struct i2c_driver`, e as leituras usam `i2c_smbus_read_word_data` ou `i2c_transfer`. Antes de escrever um, procure: o kernel já tem drivers para milhares de chips, e o trabalho costuma ser só o device tree.
+
+## Exemplo resolvido: ler um oops
+
+```text
+[  901.311402] Unable to handle kernel NULL pointer dereference at virtual address 0000000000000008
+[  901.311520] Internal error: Oops: 0000000096000005 [#1] PREEMPT SMP
+[  901.311611] Modules linked in: sensor(O)
+[  901.311780] pc : sensor_read+0x2c/0x90 [sensor]
+[  901.311802] lr : vfs_read+0xb4/0x2f0
+```
+
+- **NULL pointer ... at 0000000000000008**: o código leu o campo que fica 8 bytes depois do começo de uma struct cujo ponteiro era `NULL`.
+- **pc : sensor_read+0x2c/0x90 [sensor]**: aconteceu dentro da função `sensor_read`, do módulo `sensor`, 0x2c bytes depois do início (a função tem 0x90 bytes).
+- **lr : vfs_read**: quem chamou foi a leitura de arquivo, ou seja, um `read()` do usuário.
+
+Para achar a linha: `aarch64-linux-gnu-gdb sensor.ko` e `list *(sensor_read+0x2c)`, ou o script `faddr2line` do kernel. Quase sempre é um ponteiro (o `drvdata`, por exemplo) usado antes de ser preenchido no `probe`.
+
+<RealCase title="O driver que só falhava no cliente">
+  Um fabricante de equipamentos de laboratório tinha um driver para uma placa de aquisição que funcionava havia anos.
+  Um cliente passou a usar a máquina com dois programas lendo os dados ao mesmo tempo, e o sistema travava uma vez por
+  semana. O driver guardava o estado numa variável global, sem trava: duas leituras simultâneas corrompiam o índice do
+  buffer. É a mesma condição de corrida do M42, só que dentro do kernel. A correção foi um `mutex` no `read` e o estado
+  por arquivo aberto. Drivers vivem num mundo concorrente: vários processos, vários núcleos e interrupções.
+</RealCase>
+
+## Erros comuns
+
+- **Compilar contra os headers do computador.** O módulo tem que ser compilado contra a árvore exata do kernel da placa, senão dá `Invalid module format` (o `vermagic` não bate).
+- **Esquecer o caminho de erro.** Se o `init` registrou três coisas e a terceira falhou, desfaça as duas primeiras antes de devolver o erro. Com `devm_`, o kernel faz isso por você.
+- **Dormir dentro de uma interrupção** (chamar `kmalloc(GFP_KERNEL)`, `mutex_lock` ou `msleep` num handler). O kernel avisa com "BUG: sleeping function called from invalid context".
+- **Acessar o ponteiro do usuário direto.** Use `copy_to_user` e `copy_from_user`, e confira o retorno.
+- **Escrever um driver quando já existe um.** Procure em `drivers/` e na documentação dos bindings antes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O insmod responde "Invalid module format" e o dmesg diz "version magic ... should be ...". O que aconteceu?', options: [
+      { text: 'O módulo foi compilado contra uma árvore de kernel diferente da que está rodando', correct: true, feedback: 'Recompile com a árvore (e a configuração) do kernel da placa.' },
+      { text: 'Falta a linha MODULE_LICENSE', feedback: 'Sem licença, o erro aparece já no build (modpost).' },
+      { text: 'O arquivo .ko está corrompido', feedback: 'Um arquivo corrompido daria outro erro. Aqui o kernel leu o vermagic e recusou.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que a função de leitura de um driver deve usar copy_to_user em vez de escrever direto em buf?', options: [
+      { text: 'Porque buf é um endereço do programa do usuário, que pode ser inválido ou apontar para onde não deve', correct: true, feedback: 'copy_to_user confere o endereço e trata a falha sem derrubar o kernel.' },
+      { text: 'Porque é mais rápido', feedback: 'É até um pouco mais lento; a razão é segurança.' },
+      { text: 'Porque o kernel não pode usar ponteiros', feedback: 'O kernel usa ponteiros o tempo todo.' },
+    ] },
+    { type: 'vf', prompt: 'Um cat /dev/ola que não para de imprimir indica que a função de leitura nunca devolve 0.', answer: true, explanation: 'O cat lê até receber 0 (fim do arquivo). Sem tratar o deslocamento *off, cada leitura devolve a mensagem de novo.' },
+    { type: 'associar', prompt: 'Associe cada peça do driver de plataforma à sua função.', pairs: [
+      ['of_match_table', 'Lista de compatible que o driver aceita'],
+      ['probe', 'Chamada quando um nó do device tree casa com o driver'],
+      ['devm_platform_ioremap_resource', 'Mapeia os registradores do reg do nó'],
+      ['MODULE_DEVICE_TABLE', 'Permite carregar o módulo automaticamente'],
+    ] },
+    { type: 'multipla', prompt: 'Depois de rmmod, um cat /dev/ola trava a placa com um oops. Qual é o defeito mais provável?', options: [
+      { text: 'A função de saída não desfez o registro do dispositivo (faltou misc_deregister)', correct: true, feedback: 'O /dev/ola continuou apontando para funções de um módulo que já saiu da memória.' },
+      { text: 'A função de leitura não trata o deslocamento', feedback: 'Isso faz o cat não parar, mas não trava o kernel.' },
+      { text: 'O módulo foi compilado com otimização', feedback: 'Todo o kernel é compilado com otimização.' },
+    ] },
+    { type: 'multipla', prompt: 'No oops, aparece "pc : sensor_read+0x2c/0x90 [sensor]". O que isso diz?', options: [
+      { text: 'A falha foi 0x2c bytes depois do início da função sensor_read, do módulo sensor', correct: true, feedback: 'Com o gdb ou o faddr2line, esse endereço vira uma linha do código.' },
+      { text: 'A função sensor_read foi chamada 0x2c vezes', feedback: 'O número é um deslocamento dentro da função.' },
+      { text: 'O módulo sensor ocupa 0x90 bytes', feedback: '0x90 é o tamanho da função, não do módulo.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um driver roda no kernel: sem biblioteca C, com `pr_info`, `kmalloc` e `copy_to_user`, e um erro pode derrubar o sistema.
+- Um módulo tem `init` e `exit`, licença GPL e é compilado contra a árvore exata do kernel da placa.
+- `miscdevice` e `file_operations` criam um `/dev` cujas funções o kernel chama no `read` e no `write`.
+- Um driver de plataforma casa com o device tree pelo `compatible`, mapeia os registradores no `probe` e usa `devm_` para liberar tudo sozinho.
+- `dmesg`, `modinfo` e o oops contam o que aconteceu; leia-os antes de mexer no código.
+
+Driver pronto, falta o produto funcionar sozinho por anos: subir no boot, registrar o que acontece e se atualizar sem virar tijolo. É a próxima aula: <LinkAula id="m47-linux-embarcado/09-servicos-e-atualizacao" />.

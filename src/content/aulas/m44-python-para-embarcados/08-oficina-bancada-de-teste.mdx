@@ -1,0 +1,210 @@
+---
+titulo: 'Oficina: bancada de teste automatizada'
+modulo: m44-python-para-embarcados
+ordem: 8
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Preparar um firmware para ser testado, com comandos de teste e versão carimbada
+  - Montar uma bancada barata com relé, sensor de corrente e uma placa usada como instrumento
+  - Escrever uma bateria de pytest que testa consumo, tempo, sensor e queda de energia
+  - Provar que a bancada pega defeitos e publicar tudo como projeto de portfólio
+prerequisitos:
+  - m44-python-para-embarcados/04-pytest
+  - m44-python-para-embarcados/05-hardware-no-laco
+  - m42-rtos/09-oficina-registrador-de-dados
+tags: [oficina, portfólio, bancada de teste, pytest, hardware no laço, relé, INA219, queda de energia, relatório, GitHub]
+seguranca: baixa-tensao
+---
+
+import BancadaCompleta from '../../../lessons/m44/BancadaCompleta.tsx';
+
+Um registrador de dados tem uma promessa simples: guardar uma leitura por segundo e nunca perder o que guardou, nem se a energia cair no meio de uma gravação. Prometer é fácil; provar é outra coisa. Nesta oficina você monta a bancada que prova: um script liga a placa, mede o consumo acordada e dormindo, compara a temperatura com uma referência, conta as amostras contra o relógio do computador e corta a energia no meio da gravação, cinquenta vezes seguidas. No fim, um relatório diz "aprovada" ou mostra exatamente o que falhou. Em entrevistas de firmware e validação, poucos projetos impressionam tanto quanto uma bancada que testa sozinha.
+
+## O que vamos testar
+
+A placa é o registrador de dados em FreeRTOS da aula 42.9, com cinco tarefas: sensor, filtro, gravação na flash, tela e comunicação. Para esta oficina, configure a gravação para guardar uma média por segundo, o ritmo que o teste de amostragem confere. Se você ainda não chegou lá, use a placa do parser da aula 37.11: os testes de versão, consumo e serial funcionam igual, e os outros você acrescenta depois.
+
+| Teste | O que mede | Limite | Defeito que pega |
+| --- | --- | --- | --- |
+| `test_versao` | Resposta de `VERSAO` | igual à versão liberada | Arquivo errado gravado |
+| `test_consumo_acordada` | Corrente com a placa trabalhando | até 25 mA | Curto, componente a mais |
+| `test_consumo_dormindo` | Corrente em sono profundo | até 0,100 mA | Firmware que não dorme, LED esquecido |
+| `test_temperatura` | Sensor contra a referência | ±0,5 °C | Sensor ruim, calibração errada |
+| `test_amostragem` | Amostras em 10 s do relógio do PC | 9 a 11 | Timer ou cristal errado |
+| `test_queda_de_energia` | CRC de todos os blocos depois de um corte | todos certos | Gravação que não é atômica |
+
+Repare na coluna da direita: cada teste existe para pegar um defeito concreto. É assim que se desenha uma bateria, e é assim que se explica uma no README.
+
+## A bancada
+
+```text
+                   USB                          USB
+  Computador ───────────────── Placa instrumento ─── relé 1 ──┐
+      │                          │   INA219 ─────────────────┤
+      │                          │   sensor de referência    │ alimentação
+      │ USB (serial)             │                           │
+      └──────────────────── Placa testada (registrador) ◄────┘
+```
+
+A placa instrumento é uma placa barata com um firmware que fala um protocolo parecido com o SCPI da aula 44.5: `MEAS:CURR?` lê o INA219, `RELE 1 OFF` corta a energia. Para o script, ela é um instrumento como outro qualquer. Se você tiver uma fonte de bancada com interface, ela substitui o INA219 e o relé de alimentação.
+
+## As fixtures
+
+```python
+# testes/conftest.py
+import pytest
+from bancada.instrumento import Instrumento
+from bancada.placa import abrir, enviar
+
+def pytest_addoption(parser):
+    parser.addoption("--porta", default="/dev/ttyACM0")
+    parser.addoption("--instrumento", default="/dev/ttyACM1")
+    parser.addoption("--versao", required=True)
+
+@pytest.fixture(scope="session")
+def inst(request):
+    i = Instrumento(request.config.getoption("--instrumento"))
+    i.rele(1, True)                       # liga a placa testada
+    yield i
+    i.rele(1, False)                      # desliga sempre, até se algo falhar
+    i.fechar()
+
+@pytest.fixture
+def placa(request, inst):
+    s = abrir(request.config.getoption("--porta"))
+    enviar(s, "REINICIA")
+    yield s
+    s.close()
+```
+
+E dois testes, para mostrar o estilo:
+
+```python
+# testes/test_logger.py
+import time
+from bancada.placa import enviar
+
+def test_versao(placa, request):
+    assert enviar(placa, "VERSAO") == request.config.getoption("--versao")
+
+def test_amostragem(placa):
+    inicio = int(enviar(placa, "CONTAGEM"))
+    time.sleep(10.0)                      # o relógio do computador é a referência
+    n = int(enviar(placa, "CONTAGEM")) - inicio
+    assert 9 <= n <= 11, f"{n} amostras em 10 s"
+```
+
+O teste de amostragem usa o relógio do computador como padrão. A faixa de 9 a 11 aceita o atraso da serial nas duas pontas; um firmware com o timer 20 % rápido dá 12 e falha.
+
+## O teste que vale o projeto: queda de energia
+
+```python
+import random
+
+def test_queda_de_energia(placa, inst):
+    for _ in range(50):
+        time.sleep(random.uniform(0.0, 1.0))   # corta num momento qualquer
+        inst.rele(1, False)
+        time.sleep(0.3)                        # os capacitores descarregam
+        inst.rele(1, True)
+        esperar_pronto(placa)
+        n = int(enviar(placa, "CONTAGEM"))
+        for b in range(n // 32):               # 32 amostras por bloco
+            assert crc_ok(enviar(placa, f"LOG {b}")), f"bloco {b} corrompido"
+```
+
+Um corte que cai no meio de uma gravação na flash deixa um bloco pela metade. O jeito correto é gravar os dados, depois o CRC, e só no fim marcar o bloco como válido; no boot, o firmware ignora blocos sem a marca. Se a tarefa de gravação da sua oficina 42.9 ainda não faz assim, este teste vai mostrar, e a correção vira mais um item do portfólio. Um firmware que marca antes de terminar passa em quase todos os cortes, e falha só quando o corte cai na janela de poucos milissegundos da gravação. Por isso o teste repete 50 vezes, em momentos sorteados: um defeito que aparece uma vez em 30 cortes só é pego assim.
+
+O `sleep(0.3)` depois de abrir o relé não é enfeite: os capacitores de entrada seguram a placa ligada por um tempo. Meça com o osciloscópio quanto tempo a sua placa leva para apagar de verdade e use o dobro.
+
+## Explore: a bancada com defeitos sorteados
+
+<BancadaCompleta client:visible />
+
+<Steps>
+  <Step title="Teste a primeira placa">
+    Rode a bateria na placa 1. Qual teste falhou e qual foi o valor medido? Escolha o diagnóstico.
+  </Step>
+  <Step title="Sorteie mais placas">
+    Sorteie e diagnostique pelo menos seis placas. Algumas não têm defeito nenhum: como você tem
+    certeza?
+  </Step>
+  <Step title="Ligue cada falha a uma aula">
+    Para cada defeito, diga em que aula da trilha está a causa: sono profundo, timers, gravação
+    atômica, versão no build.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: a placa que não dorme
+
+**1. O relatório.** `test_consumo_dormindo` falhou com 14,2 mA, contra um limite de 0,100 mA. Todos os outros passaram, inclusive o consumo acordada (13,8 mA).
+
+**2. O que os números dizem.** Dormindo, a placa gasta o mesmo que acordada. Não é um componente a mais, que somaria nos dois casos: é o microcontrolador que **não entrou** no sono.
+
+**3. A consequência.** O registrador acorda uma vez por segundo, trabalha uns 20 ms e dorme. Com duas pilhas AA de uns 2.000 mAh, a média de consumo decide a autonomia:
+
+$$
+\begin{aligned}
+I_{certo} &\approx 0{,}02 \times 13{,}8 + 0{,}98 \times 0{,}046 \approx 0{,}32\ \text{mA} &\Rightarrow\ &\frac{2.000}{0{,}32} \approx 6.250\ \text{h} \approx 8{,}7\ \text{meses} \\
+I_{defeito} &\approx 14{,}2\ \text{mA} &\Rightarrow\ &\frac{2.000}{14{,}2} \approx 141\ \text{h} \approx 6\ \text{dias}
+\end{aligned}
+$$
+
+Um produto que prometia quase um ano de bateria dura menos de uma semana, e a placa passaria em qualquer teste que só olhasse a serial.
+
+**4. A causa provável.** No FreeRTOS, o sono acontece quando todas as tarefas estão bloqueadas (aula 42.2). Uma tarefa que faz espera ativa, com um laço que consulta uma flag em vez de esperar numa fila, nunca deixa o processador dormir. Outra causa comum é uma interrupção que fica disparando, como um pino flutuando configurado para acordar a placa.
+
+<Workshop id="bancada-de-teste" />
+
+<RealCase title="A bancada que virou entrevista">
+  Para uma vaga de firmware júnior, um projeto de portfólio assim rende conversa para a entrevista
+  inteira: por que o teste de amostragem aceita 9 a 11, como você sabe que o INA219 está medindo
+  certo, por que repetir o corte 50 vezes, o que acontece se o cabo sair no meio. Um relatório de
+  teste com uma falha provocada e explicada costuma convencer mais que qualquer lista de tecnologias no currículo, porque mostra que você sabe provar que algo funciona.
+</RealCase>
+
+## Como apresentar no portfólio
+
+- **Foto e diagrama da bancada**, com cada peça identificada.
+- **A tabela de testes** com o defeito que cada um pega, como a desta aula.
+- **Relatórios reais**: um de placa boa e um de cada defeito provocado, lado a lado.
+- **Decisões de projeto**: por que os limites, por que 50 cortes, por que uma placa como instrumento, por que o `finally` e o relé aberto no fim.
+- **Limitações honestas**: a precisão do INA219 em microampères, o que a bancada não testa (rádio, temperatura extrema).
+- **Ligação com os outros projetos**: o firmware testado é o da oficina 42.9, e o parser é o da 37.11. Um portfólio em que os projetos conversam entre si conta uma história.
+
+Um passo a mais para quem quiser: rodar a bateria a cada commit. Os servidores gratuitos de CI não têm a sua placa, mas o GitHub Actions aceita um *runner* próprio, num computador ligado à bancada. A aula 45.4 mostra o resto do fluxo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que test_queda_de_energia repete o corte 50 vezes em momentos sorteados?', options: [
+      { text: 'Porque o defeito só aparece quando o corte cai na janela curta da gravação, e um corte só raramente acerta essa janela', correct: true, feedback: 'Repetir e sortear o momento aumenta muito a chance de pegar o defeito.' },
+      { text: 'Para desgastar a flash e testar a vida útil', feedback: '50 ciclos estão muito longe do limite de escrita da flash.' },
+      { text: 'Porque o relé falha nas primeiras vezes', feedback: 'O relé não tem esse comportamento; a repetição é pelo firmware.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma placa gasta 13,8 mA durante 20 ms a cada segundo e 0,046 mA no resto. Qual é a corrente média, em mA?', answer: 0.321, tolerance: 0.02, unit: 'mA', explanation: '0,02 × 13,8 + 0,98 × 0,046 = 0,276 + 0,045 ≈ 0,32 mA.' },
+    { type: 'multipla', prompt: 'O consumo dormindo deu igual ao consumo acordada. O que isso indica?', options: [
+      { text: 'O microcontrolador não entrou em sono: uma tarefa ou interrupção o mantém acordado', correct: true, feedback: 'Um componente a mais somaria consumo nos dois estados, sem igualá-los.' },
+      { text: 'Um LED de depuração aceso', feedback: 'O LED somaria uns poucos mA nos dois casos; dormindo, a corrente ainda seria bem menor que acordada.' },
+      { text: 'O INA219 está descalibrado', feedback: 'A medida acordada está coerente, então o instrumento está medindo.' },
+    ] },
+    { type: 'vf', prompt: 'Uma bancada que só mostra relatórios verdes é uma boa prova de que funciona.', answer: false, explanation: 'Prove que cada teste falha quando o defeito que ele procura está presente.' },
+    { type: 'multipla', prompt: 'Por que o teste de amostragem usa o relógio do computador e não o da placa?', options: [
+      { text: 'Porque o relógio da placa é justamente o que está sendo testado', correct: true, feedback: 'Um timer errado mede o próprio tempo errado e não percebe.' },
+      { text: 'Porque a placa não tem relógio', feedback: 'Tem timers; o teste quer saber se estão certos.' },
+      { text: 'Porque é mais rápido', feedback: 'O teste leva 10 s de qualquer jeito.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um firmware testável tem comandos de teste (`VERSAO`, `REINICIA`, `CONTAGEM`) e avisa quando está pronto.
+- A bancada barata: um relé, um sensor de corrente e uma segunda placa como instrumento, tudo comandado por Python.
+- Cada teste existe para pegar um defeito concreto, com limite mínimo e máximo justificados.
+- Defeitos raros, como a gravação não atômica, exigem repetição com momentos sorteados.
+- No portfólio, mostre a bancada, os limites, um relatório bom e um de cada defeito provocado.
+
+Este módulo fecha o núcleo técnico da trilha. O próximo junta tudo numa carreira: <LinkAula id="m45-carreira-em-embarcados/01-o-mercado-de-embarcados" />.

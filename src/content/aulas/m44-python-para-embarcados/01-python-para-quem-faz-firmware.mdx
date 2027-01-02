@@ -1,0 +1,196 @@
+---
+titulo: Python para quem faz firmware
+modulo: m44-python-para-embarcados
+ordem: 1
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Reconhecer onde o Python aparece no trabalho de firmware e por que ele não substitui o C na placa
+  - Criar um ambiente virtual e instalar bibliotecas sem bagunçar o sistema
+  - Ler e escrever o mínimo de Python que os scripts de firmware usam, comparando com o C
+  - Separar texto (str) de bytes (bytes), a confusão que mais derruba scripts de serial
+prerequisitos:
+  - m37-c-para-embarcados/02-tipos-de-tamanho-fixo
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [Python, script, automação, ambiente virtual, venv, pip, bytes, str, f-string, firmware]
+seguranca: nenhum
+---
+
+import TarefasDoDia from '../../../lessons/m44/TarefasDoDia.tsx';
+
+Numa empresa de firmware, a placa roda C. Mas olhe o computador de quem trabalha lá: um script conversa com a placa pela serial, outro roda os testes toda noite, outro grava cem placas na fábrica, outro transforma o log de um cliente num gráfico. Quase todos em **Python**. Nas vagas de firmware, "Python para testes e automação" aparece tanto quanto "C" e "RTOS". Este módulo ensina esse Python, do jeito que ele é usado na bancada, e não como curso genérico de programação.
+
+## Onde o Python entra
+
+O firmware roda na placa. Tudo **em volta** dele roda no computador, e é aí que o <Term id="python">Python</Term> mora:
+
+| Onde | O que o script faz | Aula |
+| --- | --- | --- |
+| Na bancada | Manda comandos pela serial e confere as respostas | 44.2 |
+| Nos dados | Decodifica quadros binários, confere CRC, faz gráficos | 44.3 |
+| Nos testes | Roda dezenas de testes contra a placa, sozinho, e gera um relatório | 44.4 e 44.5 |
+| No build | Gera tabelas em C, carimba a versão, recusa firmware grande demais | 44.6 |
+| Na fábrica | Grava, testa e registra cada placa com número de série | 44.7 |
+
+Por que Python e não C para isso? Porque aqui o que importa é **escrever rápido** e ter bibliotecas prontas para serial, instrumentos, arquivos, gráficos e testes. O script roda num computador com gigabytes de RAM; gastar alguns megabytes a mais não faz diferença. Na placa é o contrário: cada byte e cada microssegundo contam, e por isso o firmware continua em C.
+
+Existe MicroPython, que roda Python dentro de alguns microcontroladores. É ótimo para protótipos, mas não é o assunto aqui: neste módulo, o Python fica sempre no computador.
+
+## Preparar o ambiente
+
+Instale o Python 3 mais recente do site oficial (python.org) ou do gerenciador de pacotes do seu sistema. Qualquer versão a partir da 3.10 serve para tudo o que este módulo usa. No Windows, marque a opção de pôr o Python no PATH durante a instalação.
+
+O segundo passo é o que separa amador de profissional: um <Term id="ambiente-virtual">ambiente virtual</Term> por projeto. É uma pasta com uma cópia isolada do Python e das bibliotecas daquele projeto. Sem ele, instalar uma biblioteca para um projeto pode quebrar outro.
+
+```text
+cd bancada-de-teste
+python3 -m venv .venv              # cria o ambiente na pasta .venv
+source .venv/bin/activate          # Linux e macOS
+.venv\Scripts\activate             # Windows (no lugar da linha de cima)
+pip install pyserial pytest        # instala dentro do ambiente
+pip freeze > requirements.txt      # anota as versões exatas
+```
+
+Com o ambiente ativo, o terminal mostra `(.venv)` no começo da linha. Quem baixar o seu projeto recria tudo com `pip install -r requirements.txt`. Ponha `.venv/` no `.gitignore`: a pasta é recriada, não versionada.
+
+## O mínimo da linguagem, comparado com o C
+
+Se você leu o M37, já sabe programar. O Python muda a forma, e alguns detalhes mudam o comportamento.
+
+```python
+# Comentário começa com #
+tensao = 3.3                      # sem declarar tipo: o valor decide
+canais = [1, 2, 3, 4]             # lista: cresce e encolhe
+limites = {"min": 3.2, "max": 3.4}  # dicionário: chave -> valor
+
+def dentro(v, faixa):             # função: def, dois-pontos e indentação
+    return faixa["min"] <= v <= faixa["max"]
+
+for c in canais:                  # o for anda pelos itens, não por índices
+    print(f"canal {c}")           # f-string: {} dentro do texto vira valor
+
+if dentro(tensao, limites):
+    print("ok")
+else:
+    print("fora da faixa")
+```
+
+O que pega quem vem do C:
+
+- **A indentação é a sintaxe.** Não existem chaves: o bloco é o que está recuado. Use sempre 4 espaços, nunca misture com tabulação.
+- **Inteiros não estouram.** `255 + 1` é `256`, e `2 ** 100` funciona. Para imitar um `uint8_t`, faça a máscara você mesmo: `(255 + 1) & 0xFF` dá `0` (aula 37.2).
+- **Divisão:** `7 / 2` é `3.5`; a divisão inteira do C é `7 // 2`, que dá `3`.
+- **Não existe `x++`.** Use `x += 1`.
+- **Erros viram exceções.** Um arquivo que não existe não devolve `NULL`: lança `FileNotFoundError`, e o programa para com uma mensagem, a não ser que você trate com `try`/`except`.
+- **`with` fecha sozinho.** `with open("log.txt") as f:` fecha o arquivo ao sair do bloco, até se der erro. A porta serial usa o mesmo padrão.
+
+### Texto e bytes não são a mesma coisa
+
+Esta é a confusão número um de quem começa a falar com placas. Em Python 3 existem dois tipos:
+
+- `str` é **texto**: `"LIGA 1"`. Letras, acentos, emojis.
+- `bytes` é uma sequência de **números de 0 a 255**: `b"LIGA 1\n"`. É o que passa pelo fio.
+
+A serial só transporta bytes. Para mandar texto, **codifique**; para ler, **decodifique**:
+
+```python
+linha = "LIGA 1\n".encode("ascii")   # str -> bytes
+print(linha)                          # b'LIGA 1\n'
+print(list(linha))                    # [76, 73, 71, 65, 32, 49, 10]
+resposta = b"OK\r\n".decode("ascii").strip()   # bytes -> str, sem \r\n
+```
+
+Repare no `10` no fim da lista: é o `\n`, o mesmo byte que o parser da aula 37.11 espera para saber que a linha acabou. `strip()` tira espaços e quebras de linha das duas pontas, inclusive o `\r` que algumas placas mandam.
+
+## Explore: quatro tarefas do dia a dia
+
+<TarefasDoDia client:visible />
+
+<Steps>
+  <Step title="Rode os quatro scripts">
+    Para cada tarefa, leia como ela é feita à mão e rode o script. Qual delas você faria mais vezes
+    por semana?
+  </Step>
+  <Step title="Leia o script do log">
+    Encontre a linha que pula a mensagem ERRO sensor. O que aconteceria com float(valor) se ela não
+    existisse?
+  </Step>
+  <Step title="Confira a tabela de seno">
+    O primeiro valor é 500 e o quinto é 1000. Por quê? Pense em que ponto da volta cada um está.
+  </Step>
+  <Step title="Ache a leitura estranha no dump">
+    Um dos seis valores é 4095. O que isso diz sobre o conversor AD naquele instante?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: o dump de memória
+
+Um colega copiou 12 bytes da memória da placa pelo depurador: `1a 05 2c 05 41 05 38 05 ff 0f 31 05`. São leituras do conversor AD de 12 bits, guardadas como `uint16_t`, e o chip é little endian (aula 37.7). Quanto vale cada uma em milivolts, com referência de 3.300 mV?
+
+**1. Agrupar de dois em dois e inverter.** O primeiro par é `1a 05`. Em little endian, o byte de menor endereço é o menos significativo: o número é `0x051A`.
+
+**2. Converter.** `0x051A` = 5 × 256 + 26 = 1.306.
+
+**3. Passar para milivolts.** O AD de 12 bits vai de 0 a 4.095:
+
+$$
+V = \frac{1.306 \times 3.300}{4.095} \approx 1.052\ \text{mV}
+$$
+
+**4. Deixar o Python fazer as seis.** `struct.iter_unpack("<H", dump)` faz os passos 1 e 2 para todos os pares (`<` é little endian e `H` é `uint16`; a aula 44.3 explica o módulo `struct`). O resultado bate com o widget: 1.052, 1.067, 1.084, 1.077, **3.300** e 1.071 mV.
+
+O quinto valor, `ff 0f` = 4.095, é o máximo do conversor: a entrada bateu no teto, por um pico de tensão ou um mau contato. Numa planilha com mil linhas, um valor desses passaria despercebido. Num script, basta uma linha para contar quantas leituras saturaram.
+
+<RealCase title="O teste de 40 minutos que virou 40 segundos">
+  Um caso típico: numa fabricante de controladores para refrigeração, cada versão nova de firmware passava por um
+  roteiro de teste manual: abrir o terminal, digitar 60 comandos, conferir cada resposta numa
+  planilha. Levava 40 minutos e era pulado quando o prazo apertava. Um estagiário escreveu um script
+  de 80 linhas com pyserial que fazia o mesmo roteiro em 40 segundos e imprimia só o que tinha dado
+  errado. O script passou a rodar a cada versão, e na terceira semana pegou uma resposta trocada
+  que o roteiro manual deixava passar havia meses. É um padrão que se repete: o primeiro script de
+  teste de uma equipe quase sempre acha um defeito antigo.
+</RealCase>
+
+## Erros comuns
+
+- **Instalar bibliotecas fora do ambiente virtual**, com `sudo pip`. Um dia um projeto precisa de uma versão e outro de outra.
+- **Misturar tabulação e espaços** na indentação: o erro aparece longe de onde está o problema.
+- **Mandar `str` para a serial.** `s.write("LIGA 1\n")` dá `TypeError`; é preciso `.encode()`.
+- **Esquecer que inteiro não estoura** ao simular um cálculo do firmware: o Python dá o valor certo, e a placa dá outro.
+- **Comparar a resposta sem `strip()`**: `"OK\r" == "OK"` é falso.
+- **Usar Python 2.** Ele foi aposentado em 2020. Tutoriais antigos com `print "texto"` são dessa época.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o firmware continua em C se o Python é mais rápido de escrever?', options: [
+      { text: 'Porque na placa cada byte de memória e cada microssegundo contam, e o C dá esse controle', correct: true, feedback: 'O Python fica no computador, onde memória e tempo sobram.' },
+      { text: 'Porque Python não consegue abrir portas seriais', feedback: 'Consegue, com pyserial. É o assunto da próxima aula.' },
+      { text: 'Porque Python é uma linguagem nova e pouco testada', feedback: 'Python existe desde 1991 e é uma das linguagens mais usadas do mundo.' },
+    ] },
+    { type: 'numerica', prompt: 'Em Python, quanto vale (250 + 10) & 0xFF, o jeito de imitar um uint8_t?', answer: 4, tolerance: 0, explanation: '260 em binário é 1 0000 0100. A máscara 0xFF guarda só os 8 bits de baixo: 4. Sem a máscara, o Python daria 260.' },
+    { type: 'multipla', prompt: 'O que list(b"OK\\n") devolve?', options: [
+      { text: '[79, 75, 10]', correct: true, feedback: 'Cada byte é um número: O = 79, K = 75 e o \\n = 10.' },
+      { text: "['O', 'K', '\\n']", feedback: 'Isso seria list("OK\\n"), de uma str. Um bytes é feito de números.' },
+      { text: '[0x4F4B0A]', feedback: 'Os bytes continuam separados; a lista tem três números.' },
+    ] },
+    { type: 'vf', prompt: 'O ambiente virtual deve ir para o GitHub junto com o projeto.', answer: false, explanation: 'Versione o requirements.txt. A pasta .venv é recriada com pip install -r requirements.txt e vai no .gitignore.' },
+    { type: 'numerica', prompt: 'Os bytes 38 05 são um uint16_t little endian. Que número eles formam?', answer: 1336, tolerance: 0, explanation: '0x0538 = 5 × 256 + 56 = 1.336.' },
+    { type: 'multipla', prompt: 'A placa responde b"OK\\r\\n". Qual comparação dá True?', options: [
+      { text: 'resposta.decode("ascii").strip() == "OK"', correct: true, feedback: 'decode transforma em str e strip tira o \\r\\n.' },
+      { text: 'resposta == "OK"', feedback: 'bytes nunca é igual a str em Python 3, e ainda sobra o \\r\\n.' },
+      { text: 'resposta.decode("ascii") == "OK"', feedback: 'Falta tirar o \\r\\n do fim.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O firmware roda em C na placa; em volta dele, no computador, os scripts de serial, dados, testes, build e produção são quase sempre em Python.
+- Um ambiente virtual por projeto (`python3 -m venv .venv`) e um `requirements.txt` com as versões.
+- O Python usa indentação como sintaxe, inteiros que não estouram, `//` para divisão inteira e exceções no lugar de códigos de erro.
+- `str` é texto e `bytes` é o que passa pelo fio: `encode` para mandar, `decode` e `strip` para ler.
+- Um script curto substitui roteiros manuais longos e costuma achar defeitos que o olho deixa passar.
+
+Com o ambiente pronto, o primeiro script de verdade é o que conversa com a placa: <LinkAula id="m44-python-para-embarcados/02-serial" />.
