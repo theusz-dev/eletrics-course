@@ -1,281 +1,274 @@
 ---
 /*
- * Home page illustration: a battery, a switch, a resistor and a lit LED with
- * the current flowing (conventional direction). The readouts are the real
- * values of this circuit: (9 − 2,01) V / 390 Ω ≈ 17,9 mA; 6,99 V × 17,9 mA ≈ 125 mW.
+ * Home page illustration: a 12 V battery, a switch and a 5 W lamp drawn straight
+ * on the page. The switch works. Values: 5 W / 12 V ≈ 0,42 A; with the switch
+ * open there is no current and the whole 12 V shows up across its contacts.
+ * The wire that leaves the bottom is the reference, landing on the board below.
  */
 ---
 
-<figure class="hero-circuit">
-  <div class="hero-circuit__screen">
-    <svg viewBox="0 0 440 290" class="hero-circuit__svg" aria-hidden="true" focusable="false">
-      <defs>
-        <pattern id="hc-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="1" class="hc-grid-dot"></circle>
-        </pattern>
-        <radialGradient id="hc-glow">
-          <stop offset="0" stop-color="#ff4d3d" stop-opacity="0.75"></stop>
-          <stop offset="0.45" stop-color="#ff4d3d" stop-opacity="0.22"></stop>
-          <stop offset="1" stop-color="#ff4d3d" stop-opacity="0"></stop>
-        </radialGradient>
-      </defs>
-      <rect width="440" height="290" fill="url(#hc-grid)"></rect>
+<figure class="hc" data-circuit data-on>
+  <svg viewBox="0 0 640 520" class="hc__svg" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="hc-glow">
+        <stop offset="0" stop-color="#ffc94d" stop-opacity="0.85"></stop>
+        <stop offset="0.4" stop-color="#ffc94d" stop-opacity="0.35"></stop>
+        <stop offset="1" stop-color="#ffc94d" stop-opacity="0"></stop>
+      </radialGradient>
+    </defs>
 
-      <!-- Wires -->
-      <path class="hc-wire" d="M70 126V50h100M230 50h140v36M370 146v30M370 202v48H70v-110"></path>
-      <!-- Current, + to − -->
-      <path class="hc-flow" d="M70 126V50h300v200H70v-110"></path>
+    <circle cx="470" cy="208" r="168" fill="url(#hc-glow)" class="hc-light"></circle>
 
-      <!-- B1: battery -->
-      <g class="hc-part">
-        <rect x="58" y="127.5" width="24" height="11" class="hc-mask"></rect>
-        <path d="M50 126h40" style="stroke-width: 2.5px"></path>
-        <path d="M60 140h20" style="stroke-width: 5px"></path>
-      </g>
-      <text x="96" y="122" class="hc-sign">
-        +
-      </text>
-      <text x="16" y="128" class="hc-label">
-        B1
-      </text>
-      <text x="16" y="144" class="hc-value">
-        9 V
-      </text>
+    <path class="hc-wire" d="M80 216V60h120M312 60h288v290h-91M470 394v56H80V256M470 450v72"></path>
+    <path class="hc-flow" d="M80 216V60h120h112h288v290h-91"></path>
+    <path class="hc-flow" d="M470 394v56H80V256"></path>
 
-      <!-- S1: switch (closed) -->
-      <g class="hc-part">
-        <rect x="171" y="38" width="58" height="16" class="hc-mask"></rect>
-        <path d="M170 50l58-5"></path>
-        <circle cx="170" cy="50" r="3.5" class="hc-node"></circle>
-        <circle cx="230" cy="50" r="3.5" class="hc-node"></circle>
-      </g>
-      <text x="190" y="30" class="hc-label">
-        S1
-      </text>
+    <!-- Battery: the long plate is the positive one. -->
+    <path class="hc-wire" d="M42 216h76"></path>
+    <path class="hc-wire hc-plate" d="M60 240h40"></path>
+    <path class="hc-wire" d="M80 240v18"></path>
+    <text x="132" y="222" class="hc-sign">
+      +
+    </text>
+    <text x="132" y="262" class="hc-label">
+      Bateria 12 V
+    </text>
 
-      <!-- R1: resistor (IEC) -->
-      <g class="hc-part">
-        <rect x="358" y="86" width="24" height="60" rx="2" class="hc-mask"></rect>
-        <rect x="358" y="86" width="24" height="60" rx="2"></rect>
-      </g>
-      <text x="392" y="112" class="hc-label">
-        R1
+    <!-- Switch -->
+    <g data-circuit-switch class="hc-switch">
+      <rect x="180" y="0" width="152" height="130" fill="transparent"></rect>
+      <path class="hc-wire hc-lever" d="M200 60h112"></path>
+      <circle class="hc-pad" cx="200" cy="60" r="8"></circle>
+      <circle class="hc-pad" cx="312" cy="60" r="8"></circle>
+      <text x="256" y="108" class="hc-label" text-anchor="middle">
+        Chave
       </text>
-      <text x="392" y="128" class="hc-value">
-        390 Ω
-      </text>
+    </g>
 
-      <!-- D1: red LED -->
-      <circle cx="370" cy="189" r="34" fill="url(#hc-glow)" class="hc-glow"></circle>
-      <g class="hc-part">
-        <path d="M355 176h30l-15 26z" class="hc-led"></path>
-        <path d="M355 202h30"></path>
-        <path
-          d="M390 180l13-9M398 171h5v5M393 192l13-9M401 183h5v5"
-          style="stroke-width: 1.5px"
-        ></path>
-      </g>
-      <text x="392" y="222" class="hc-label">
-        D1
-      </text>
+    <!-- Lamp -->
+    <path
+      class="hc-wire hc-glass"
+      d="M436 318c0-40-50-58-50-118a84 84 0 0 1 168 0c0 60-50 78-50 118z"
+    ></path>
+    <path class="hc-wire hc-thin" d="M458 318l-16-104M482 318l16-104"></path>
+    <path
+      class="hc-wire hc-filament"
+      d="M442 214c4-22 12-22 14 0s12 22 14 0 12-22 14 0 10 22 14 0"
+    ></path>
+    <path
+      class="hc-wire"
+      d="M432 318h76v52c0 8-10 14-20 14h-36c-10 0-20-6-20-14zM432 335l76 8M432 352l76 8"
+    ></path>
+    <path class="hc-wire hc-tip" d="M458 384h24v10h-24z"></path>
+    <text x="408" y="352" class="hc-label" text-anchor="end">
+      Lâmpada 5 W
+    </text>
 
-      <!-- Probe points -->
-      <circle cx="370" cy="50" r="3" class="hc-node"></circle>
-      <circle cx="370" cy="250" r="3" class="hc-node"></circle>
-    </svg>
+    <circle class="hc-node" cx="470" cy="450" r="7"></circle>
+  </svg>
 
-    <dl class="hero-circuit__readouts">
-      <div>
-        <dt>Corrente</dt>
-        <dd class="num">17,9 mA</dd>
-      </div>
-      <div>
-        <dt>Tensão no LED</dt>
-        <dd class="num">2,01 V</dd>
-      </div>
-      <div>
-        <dt>Calor no R1</dt>
-        <dd class="num">125 mW</dd>
-      </div>
-    </dl>
-  </div>
-  <figcaption class="hero-circuit__caption">
-    <span class="hero-circuit__live" aria-hidden="true"></span>
-    Bateria de 9 V, resistor de 390 Ω e LED vermelho. Nas simulações você muda os valores e vê o
-    circuito reagir; sem o resistor, o LED queima.
+  <figcaption class="hc__caption">
+    <button type="button" class="hc__btn" data-circuit-toggle>
+      Abrir a chave
+    </button>
+    <span aria-live="polite" data-circuit-text>
+      Circuito fechado: passa 0,42 A e a lâmpada acende.
+    </span>
   </figcaption>
 </figure>
 
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>('[data-circuit]')) {
+    const button = figure.querySelector<HTMLButtonElement>('[data-circuit-toggle]')!;
+    const text = figure.querySelector<HTMLElement>('[data-circuit-text]')!;
+    const toggle = () => {
+      const on = figure.toggleAttribute('data-on');
+      button.textContent = on ? 'Abrir a chave' : 'Fechar a chave';
+      text.textContent = on
+        ? 'Circuito fechado: passa 0,42 A e a lâmpada acende.'
+        : 'Circuito aberto: a corrente é zero, e os 12 V ficam entre os contatos da chave.';
+    };
+    button.addEventListener('click', toggle);
+    figure.querySelector('[data-circuit-switch]')!.addEventListener('click', toggle);
+  }
+</script>
+
 <style>
-  .hero-circuit {
+  .hc {
     display: grid;
-    gap: 0.75rem;
+    align-self: end;
+    width: 100%;
+    max-width: 36rem;
     margin: 0;
   }
 
-  .hero-circuit__screen {
-    position: relative;
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+  /* The reference wire, from the drawing down to its pad on the board. */
+  .hc__caption::before {
+    content: '';
+    position: absolute;
+    top: -2rem;
+    bottom: 0;
+    left: calc(73.4375% - 1.5px);
+    width: 3px;
+    background: var(--fg);
+  }
+
+  .hc__caption::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    bottom: -0.875rem;
+    left: calc(73.4375% - 0.75rem);
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 5px solid var(--gold-on-board);
+    border-radius: 50%;
     background: var(--board-deep);
   }
 
-  .hero-circuit__svg {
+  .hc__svg {
     display: block;
     width: 100%;
     height: auto;
-    padding: 0.75rem 0.75rem 0;
-  }
-
-  .hc-grid-dot {
-    fill: var(--border-strong);
-    opacity: 0.55;
+    overflow: visible;
   }
 
   .hc-wire {
     fill: none;
-    stroke: var(--fg-subtle);
-    stroke-width: 2;
+    stroke: var(--fg);
+    stroke-width: 3.5;
     stroke-linecap: round;
     stroke-linejoin: round;
   }
 
+  .hc-plate {
+    stroke-width: 9;
+    stroke-linecap: butt;
+  }
+
+  .hc-thin {
+    stroke-width: 2;
+  }
+
+  .hc-tip,
+  .hc-node {
+    fill: var(--fg);
+  }
+
+  .hc-pad {
+    fill: var(--bg);
+    stroke: var(--fg);
+    stroke-width: 3.5;
+  }
+
+  .hc-switch {
+    cursor: pointer;
+  }
+
+  .hc-lever {
+    transform: rotate(-26deg);
+    transform-origin: 200px 60px;
+    transition: transform 0.16s ease-out;
+  }
+
+  [data-on] .hc-lever {
+    transform: none;
+  }
+
   .hc-flow {
+    visibility: hidden;
     fill: none;
-    stroke: var(--copper);
-    stroke-width: 4.5;
+    stroke: var(--gold);
+    stroke-width: 10;
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-dasharray: 0 18;
+    stroke-dasharray: 0 26;
     animation: hc-flow 0.9s linear infinite;
+  }
+
+  [data-on] .hc-flow {
+    visibility: visible;
   }
 
   @keyframes hc-flow {
     to {
-      stroke-dashoffset: -18;
+      stroke-dashoffset: -26;
     }
   }
 
-  .hc-part :is(path, rect, circle) {
-    fill: none;
-    stroke: var(--fg);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
+  .hc-light {
+    opacity: 0;
+    transition: opacity 0.2s;
   }
 
-  .hc-part .hc-mask {
-    fill: var(--board-deep);
-    stroke: none;
+  [data-on] .hc-light {
+    opacity: 1;
   }
 
-  .hc-part .hc-led {
-    fill: #ff4d3d;
-    stroke: var(--fg);
-  }
-
-  .hc-node {
-    fill: var(--bg);
-    stroke: var(--fg);
-    stroke-width: 1.75;
-  }
-
-  .hc-glow {
-    animation: hc-glow 2.4s ease-in-out infinite alternate;
-  }
-
-  @keyframes hc-glow {
-    from {
-      opacity: 0.75;
-    }
-    to {
-      opacity: 1;
-    }
+  [data-on] .hc-filament {
+    stroke: light-dark(#d9860a, #ffd978);
+    stroke-width: 5;
   }
 
   .hc-label,
-  .hc-value,
   .hc-sign {
-    font-family: var(--font-mono);
-    font-size: 12px;
-  }
-
-  .hc-label {
-    fill: var(--fg);
-    font-weight: 600;
-  }
-
-  .hc-value {
     fill: var(--fg-muted);
+    font-family: var(--font-serif);
+    font-size: 21px;
+    font-style: italic;
   }
 
   .hc-sign {
-    fill: var(--fg-muted);
-    font-size: 14px;
+    font-size: 28px;
+    font-style: normal;
   }
 
-  .hero-circuit__readouts {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    border-top: 1px solid var(--border);
-    background: color-mix(in oklab, var(--bg) 70%, transparent);
-  }
-
-  .hero-circuit__readouts div {
-    display: grid;
-    gap: 0.15rem;
-    padding: 0.75rem 0.875rem;
-  }
-
-  .hero-circuit__readouts div + div {
-    border-left: 1px solid var(--border);
-  }
-
-  .hero-circuit__readouts dt {
-    color: var(--fg-subtle);
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-
-  .hero-circuit__readouts dd {
-    color: var(--fg);
-    font-size: 1.0625rem;
-    font-weight: 600;
-  }
-
-  @media (max-width: 26rem) {
-    .hero-circuit__readouts div {
-      padding: 0.625rem;
-    }
-
-    .hero-circuit__readouts dd {
-      font-size: 0.9375rem;
+  @media (max-width: 40rem) {
+    .hc-label {
+      font-size: 27px;
     }
   }
 
-  .hero-circuit__caption {
+  .hc__caption {
+    position: relative;
     display: flex;
-    gap: 0.625rem;
+    align-items: center;
+    gap: 0.625rem 1rem;
+    flex-wrap: wrap;
+    /* Clears the reference wire on its right. */
+    min-height: 5.5rem;
+    padding: 0 30% 2rem 0;
     color: var(--fg-muted);
-    font-size: 0.875rem;
-    line-height: 1.5;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.4;
   }
 
-  .hero-circuit__live {
+  .hc__btn {
     flex: none;
-    width: 0.5rem;
-    height: 0.5rem;
-    margin-top: 0.4rem;
-    border-radius: 999px;
-    background: var(--success);
-    box-shadow: 0 0 0 4px color-mix(in oklab, var(--success) 20%, transparent);
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    border: 1px solid var(--fg);
+    border-radius: var(--radius);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .hc__btn:hover {
+    background: var(--fg);
+    color: var(--bg);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .hc-flow,
-    .hc-glow {
+    .hc-flow {
       animation: none;
+    }
+
+    .hc-lever,
+    .hc-light {
+      transition: none;
     }
   }
 </style>

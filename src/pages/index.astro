@@ -7,8 +7,7 @@ import { available, plural, type CatalogModule } from '../course/catalog';
 import { getCourseData, trackUrl } from '../course/data';
 import CourseIcon from '../course/ui/CourseIcon.astro';
 import CourseIndex from '../course/ui/CourseIndex.astro';
-import { trackArt } from '../course/ui/module-art';
-import heroBench from '../course/ui/hero-bancada.webp';
+import gateArt from '../course/ui/portao-recorte.webp';
 import HeroCircuit from '../course/ui/HeroCircuit.astro';
 import ModuleCard from '../course/ui/ModuleCard.astro';
 import TrackCard from '../course/ui/TrackCard.astro';
@@ -29,7 +28,6 @@ const first = ready[0];
 const startHref = first?.href ?? modules[0]?.href ?? withBase('modulos/');
 
 const gate = tracks.find((t) => t.id === 'portao-eletronico');
-const gateArt = gate && trackArt(gate.id);
 const otherTracks = tracks.filter((t) => t !== gate && t.grupo === 'inicio');
 const deeperTracks = tracks.filter((t) => t !== gate && t.grupo === 'aprofundar');
 
@@ -82,37 +80,6 @@ const gatePhases = [
 
 <BaseLayout>
   <main id="conteudo" tabindex="-1" class="home">
-    <section class="hero" aria-labelledby="hero-title">
-      <h1 id="hero-title">Entenda a eletricidade e a eletrônica, do princípio à bancada.</h1>
-      <div class="hero__text">
-        <p class="hero__lead">
-          Um curso completo e gratuito, com aulas claras, simulações que calculam de verdade e
-          modelos 3D dos componentes. Você aprende como as coisas funcionam e como fazer: medir,
-          ligar, montar e consertar com segurança.
-        </p>
-        <div class="hero__actions">
-          <a href={startHref} class="btn btn--primary">
-            {first ? 'Começar o curso' : 'Conhecer o curso'}
-          </a>
-          <a href="#trilhas" class="link">
-            Escolher uma trilha
-          </a>
-        </div>
-      </div>
-      <a class="hero__bench" href={withBase('m02-circuitos-cc/01-o-circuito-eletrico/')}>
-        <img
-          src={heroBench.src}
-          width={heroBench.width}
-          height={heroBench.height}
-          alt="Circuito montado numa bancada de madeira: bateria de 12 V, fusível, chave e lâmpada acesa, ligados por fios com a corrente circulando."
-          fetchpriority="high"
-        />
-        <span class="hero__bench-note">
-          Bancada 3D ligada ao simulador. Abra a aula e mexa nas chaves.
-        </span>
-      </a>
-    </section>
-
     <section class="resume" data-resume hidden aria-labelledby="resume-title">
       <div class="resume__text">
         <p class="resume__kicker" data-resume-kicker>
@@ -129,51 +96,74 @@ const gatePhases = [
       </a>
     </section>
 
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__text">
+        <h1 id="hero-title">Entenda a eletricidade e a eletrônica, do princípio à bancada.</h1>
+        <p class="hero__lead">
+          Um curso completo e gratuito, com aulas claras, simulações que calculam de verdade e
+          modelos 3D dos componentes. Você aprende como as coisas funcionam e como fazer: medir,
+          ligar, montar e consertar com segurança.
+        </p>
+        <div class="hero__actions">
+          <a href={startHref} class="btn btn--primary">
+            {first ? 'Começar o curso' : 'Conhecer o curso'}
+          </a>
+          <a href="#trilhas" class="link">
+            Escolher uma trilha
+          </a>
+        </div>
+      </div>
+      <HeroCircuit />
+    </section>
+
+    <section class="how on-board" aria-labelledby="como-titulo">
+      <h2 id="como-titulo">Aprender vendo, mexendo e fazendo</h2>
+      <ul class="features">
+        {features.map((f) => (
+          <li class="feature">
+            <span class="feature__title">{f.title}</span>{' '}
+            <span class="feature__text">{f.text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+
     <section id="trilhas" class="section" aria-labelledby="trilhas-titulo">
-      <div class="section__head">
+      <div class="section__head section__head--side">
         <h2 id="trilhas-titulo">Trilhas</h2>
         <p class="section__lead">
           Caminhos curtos pelo currículo para quem tem um objetivo prático. Cada trilha reúne só as
           aulas necessárias, na ordem certa.
         </p>
       </div>
-      <ul class="tracks">
-        {[gate, ...otherTracks].map(
-          (t) =>
-            t && (
-              <li>
-                <TrackCard track={t} />
-              </li>
-            ),
+      <div>
+        <ul class="tracks">
+          {[gate, ...otherTracks].map(
+            (t) =>
+              t && (
+                <li>
+                  <TrackCard track={t} />
+                </li>
+              ),
+          )}
+        </ul>
+        {deeperTracks.length > 0 && (
+          <>
+            <p class="tracks__title">Para aprofundar</p>
+            <ul class="tracks tracks--brief">
+              {deeperTracks.map((t) => (
+                <li>
+                  <TrackCard track={t} brief />
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-      </ul>
-      {deeperTracks.length > 0 && (
-        <>
-          <p class="tracks__title">Para aprofundar</p>
-          <ul class="tracks tracks--brief">
-            {deeperTracks.map((t) => (
-              <li>
-                <TrackCard track={t} brief />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      </div>
     </section>
 
     {gate && (
       <section class="section gate" aria-labelledby="portao-titulo">
-        {gateArt && (
-          <img
-            class="gate__art"
-            src={gateArt}
-            alt="Portão de correr com o motor instalado ao lado do trilho."
-            width="960"
-            height="600"
-            loading="lazy"
-            decoding="async"
-          />
-        )}
         <div class="gate__intro">
           <h2 id="portao-titulo">Trocar o motor do portão, entendendo cada fio</h2>
           <p>
@@ -182,35 +172,29 @@ const gatePhases = [
             ligar a central nova, configurar os jumpers, cadastrar os controles e testar a
             fotocélula, sabendo por que cada ligação é feita daquele jeito.
           </p>
+          <ol class="gate__phases">
+            {gatePhases.map((p) => (
+              <li class="gate__phase">
+                <span class="gate__phase-title">{p.title}</span>{' '}
+                <span class="gate__phase-text">{p.text}</span>
+              </li>
+            ))}
+          </ol>
           <a href={trackUrl(gate.id)} class="link">
             Ver a trilha do portão
           </a>
         </div>
-        <ol class="gate__phases">
-          {gatePhases.map((p) => (
-            <li class="gate__phase">
-              <span class="gate__phase-title">{p.title}</span>{' '}
-              <span class="gate__phase-text">{p.text}</span>
-            </li>
-          ))}
-        </ol>
+        <img
+          class="gate__art"
+          src={gateArt.src}
+          width={gateArt.width}
+          height={gateArt.height}
+          alt="Portão de correr com o motor instalado ao lado do trilho."
+          loading="lazy"
+          decoding="async"
+        />
       </section>
     )}
-
-    <section class="how on-board" aria-labelledby="como-titulo">
-      <div class="how__inner">
-        <h2 id="como-titulo">Aprender vendo, mexendo e fazendo</h2>
-        <HeroCircuit />
-        <ul class="features">
-          {features.map((f) => (
-            <li class="feature">
-              <span class="feature__title">{f.title}</span>{' '}
-              <span class="feature__text">{f.text}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
 
     <section id="modulos" class="section" aria-labelledby="modulos-titulo">
       <div class="section__head">
@@ -309,30 +293,35 @@ const gatePhases = [
     text-wrap: balance;
   }
 
-  /* Opening */
+  /* Opening: the circuit is drawn on the page and its wire lands on the board. */
 
   .hero {
     display: grid;
-    gap: 1.75rem 4.5rem;
-    padding: 2.5rem 0 1rem;
+    gap: 2rem 4rem;
+    padding-top: 2.5rem;
   }
 
   @media (min-width: 60rem) {
     .hero {
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-      align-items: end;
-      padding-top: 4.5rem;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      padding-top: 3.5rem;
+    }
+
+    .hero__text {
+      align-self: center;
+      padding-bottom: 4rem;
     }
   }
 
   .hero h1 {
-    font-size: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
+    font-size: clamp(2.5rem, 1.5rem + 3.1vw, 4rem);
     letter-spacing: -0.02em;
-    line-height: 1.04;
+    line-height: 1.06;
   }
 
   .hero__lead {
-    max-width: 38rem;
+    max-width: 35rem;
+    margin-top: 1.5rem;
     color: var(--fg-muted);
     font-family: var(--font-serif);
     font-size: 1.25rem;
@@ -344,37 +333,7 @@ const gatePhases = [
     flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem 1.75rem;
-    margin-top: 1.5rem;
-  }
-
-  .hero__bench {
-    grid-column: 1 / -1;
-    margin-top: 1.25rem;
-  }
-
-  .hero__bench img {
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: 36rem;
-    object-fit: cover;
-  }
-
-  :global([data-theme='dark']) :is(.hero__bench img, .gate__art) {
-    filter: brightness(0.82);
-  }
-
-  .hero__bench-note {
-    display: block;
-    padding-top: 0.625rem;
-    color: var(--fg-muted);
-    font-size: 0.9375rem;
-  }
-
-  .hero__bench:hover .hero__bench-note {
-    color: var(--brand);
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
+    margin-top: 2rem;
   }
 
   /* Resume */
@@ -385,10 +344,8 @@ const gatePhases = [
     align-items: center;
     justify-content: space-between;
     gap: 1rem 2rem;
-    margin-top: 2.5rem;
-    padding: 1.5rem 0;
-    border-top: 1px solid var(--rule);
-    border-bottom: 1px solid var(--rule);
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--border);
   }
 
   .resume[hidden] {
@@ -439,7 +396,23 @@ const gatePhases = [
     line-height: 1.55;
   }
 
-  /* Tracks */
+  /* Tracks: heading on the left, like the parts of the table of contents. */
+
+  @media (min-width: 60rem) {
+    #trilhas {
+      display: grid;
+      grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
+      gap: 0 4rem;
+    }
+
+    .section__head--side {
+      align-self: start;
+    }
+
+    .section__head--side .section__lead {
+      font-size: 1.125rem;
+    }
+  }
 
   .tracks {
     border-top: 1px solid var(--rule);
@@ -465,11 +438,21 @@ const gatePhases = [
     }
   }
 
-  /* Gate */
+  /* Gate: a cut-out with no frame, whose wall runs off the right edge of the window. */
 
   .gate {
     display: grid;
     gap: 2rem 4rem;
+  }
+
+  .gate__art {
+    width: calc(50% + 50vw);
+    max-width: none;
+    height: auto;
+  }
+
+  :global([data-theme='dark']) .gate__art {
+    filter: brightness(0.9);
   }
 
   @media (min-width: 60rem) {
@@ -477,17 +460,16 @@ const gatePhases = [
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: center;
     }
-  }
 
-  .gate__art {
-    width: 100%;
-    height: auto;
+    .gate__art {
+      width: calc(100% + 50vw - min(50vw - 1.5rem, 38.5rem));
+    }
   }
 
   .gate__intro {
     display: grid;
     justify-items: start;
-    gap: 1rem;
+    gap: 1.25rem;
   }
 
   .gate__intro p {
@@ -498,32 +480,27 @@ const gatePhases = [
   }
 
   .gate__phases {
-    display: grid;
-    gap: 1.5rem 2.5rem;
-  }
-
-  @media (min-width: 40rem) {
-    .gate__phases {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 60rem) {
-    .gate__phases {
-      grid-column: 1 / -1;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
-  .gate__phase {
-    padding-top: 0.875rem;
+    width: 100%;
     border-top: 1px solid var(--rule);
   }
 
+  .gate__phase {
+    display: grid;
+    gap: 0 1.5rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  @media (min-width: 40rem) {
+    .gate__phase {
+      grid-template-columns: 10.5rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
   .gate__phase-title {
-    display: block;
     font-family: var(--font-serif);
-    font-size: 1.25rem;
+    font-size: 1.1875rem;
     font-weight: 600;
   }
 
@@ -535,41 +512,26 @@ const gatePhases = [
   /* How the course works, on a circuit board as wide as the window. */
 
   .how {
-    margin: 6rem calc(50% - 50vw) 0;
-    padding: 4.5rem max(1rem, calc(50vw - 38.5rem));
-    border-top: 2px solid var(--gold-on-board);
-    border-bottom: 2px solid var(--gold-on-board);
-  }
-
-  .how__inner {
-    display: grid;
-    gap: 2.5rem 4rem;
-  }
-
-  @media (min-width: 60rem) {
-    .how__inner {
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      align-items: start;
-    }
-
-    .how h2 {
-      grid-column: 1 / -1;
-    }
+    margin: 0 calc(50% - 50vw);
+    padding: 4rem max(1rem, calc(50vw - 38.5rem)) 4.5rem;
+    border-top: 3px solid var(--gold-on-board);
   }
 
   .features {
     display: grid;
+    margin-top: 2.5rem;
   }
 
+  /* Each point is a pad on a trace: down the page on a phone, across it on a wide window. */
   .feature {
     position: relative;
-    padding: 0 0 1.625rem 2.75rem;
+    padding: 0 0 1.75rem 2.5rem;
   }
 
-  /* Each point is a pad on the same trace. */
   .feature::before {
     content: '';
     position: absolute;
+    z-index: 1;
     top: 0.25rem;
     left: 0;
     width: 1.25rem;
@@ -584,9 +546,40 @@ const gatePhases = [
     position: absolute;
     top: 1.5rem;
     bottom: -0.25rem;
-    left: calc(0.625rem - 2px);
-    width: 4px;
+    left: calc(0.625rem - 1.5px);
+    width: 3px;
     background: var(--gold-on-board);
+  }
+
+  @media (min-width: 60rem) {
+    .features {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      row-gap: 2.75rem;
+    }
+
+    .feature {
+      padding: 2.25rem 3.5rem 0 0;
+    }
+
+    .feature::before {
+      top: 0;
+    }
+
+    .feature:nth-child(n)::after {
+      content: '';
+      top: calc(0.625rem - 1.5px);
+      right: 0;
+      bottom: auto;
+      left: 1.25rem;
+      width: auto;
+      height: 3px;
+      background: var(--gold-on-board);
+    }
+
+    /* The last trace of each row leaves through the edge of the board. */
+    .feature:nth-child(3n)::after {
+      right: calc(-1 * max(1rem, 50vw - 38.5rem));
+    }
   }
 
   .feature__title {
@@ -598,6 +591,8 @@ const gatePhases = [
   }
 
   .feature__text {
+    display: block;
+    margin-top: 0.25rem;
     color: var(--fg-muted);
     line-height: 1.55;
   }
