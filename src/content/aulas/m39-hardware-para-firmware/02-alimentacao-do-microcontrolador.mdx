@@ -1,0 +1,166 @@
+---
+titulo: A alimentação do microcontrolador
+modulo: m39-hardware-para-firmware
+ordem: 2
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Comparar regulador linear (LDO) e conversor buck em eficiência, ruído e corrente parada
+  - Explicar para que servem o desacoplamento, o capacitor de reserva e a alimentação separada do ADC
+  - Calcular a queda de tensão num pico de corrente com ΔV = ΔI·Δt/C
+  - Reconhecer um reset por brown-out e saber o que o firmware pode fazer a respeito
+prerequisitos:
+  - m39-hardware-para-firmware/01-ler-o-esquema
+  - m10-fontes/01-fonte-linear
+tags: [alimentação, LDO, buck, regulador, desacoplamento, brown-out, BOR, ESP32, Wi-Fi, VDDA, capacitor]
+seguranca: baixa-tensao
+---
+
+import QuedaDoWifi from '../../../lessons/m39/QuedaDoWifi.tsx';
+
+Um dispositivo IoT funciona perfeitamente na bancada. Em campo, com o cabo USB que veio na caixa do cliente, ele reinicia toda vez que tenta mandar uma leitura, e o log mostra uma linha que todo mundo que trabalha com ESP32 já viu: `Brownout detector was triggered`. Ninguém mudou uma linha de código. O que mudou foi o caminho da energia até o chip, e entender esse caminho é trabalho de quem escreve firmware, porque é o firmware que vai levar a culpa.
+
+## De 5 V para 3,3 V: LDO ou buck
+
+Quase todo microcontrolador moderno roda com 3,3 V (alguns com 1,8 V), e quase nenhuma fonte entrega isso direto: o USB dá 5 V, uma bateria de lítio vai de 4,2 V a 3,0 V, a indústria usa 12 V e 24 V. Entre a fonte e o chip fica um regulador de um de dois tipos.
+
+**O regulador linear**, e em especial o <Term id="ldo">LDO</Term> (*low dropout*, baixa queda), funciona como um resistor que se ajusta sozinho: ele "queima" a diferença de tensão para entregar 3,3 V estáveis. Simples, barato, silencioso. O preço é a eficiência:
+
+$$
+P_{\text{LDO}} = (V_{\text{entrada}} - V_{\text{saída}}) \cdot I
+$$
+
+em que $P$ é a potência que vira calor no regulador (W), $V$ são as tensões (V) e $I$ é a corrente da carga (A). De 5 V para 3,3 V com 300 mA: $(5 - 3{,}3) \cdot 0{,}3 = 0{,}51\,\text{W}$ de calor, num componente do tamanho de uma unha. De 12 V para 3,3 V, a mesma corrente daria 2,6 W: o regulador queima.
+
+**O <Term id="conversor-buck">conversor buck</Term>** é uma <Term id="fonte-chaveada">fonte chaveada</Term> pequena: um transistor liga e desliga centenas de milhares de vezes por segundo, e um indutor e um capacitor alisam o resultado. Eficiência típica de 85 % a 95 %, mesmo de 24 V para 3,3 V. O preço é um pouco de ruído na frequência de chaveamento e mais componentes na placa.
+
+| | LDO | Buck |
+| --- | --- | --- |
+| Eficiência de 5 V para 3,3 V | cerca de 66 % (sempre $V_{\text{saída}}/V_{\text{entrada}}$) | 85 % a 95 % (típico) |
+| Ruído na saída | Muito baixo | Ondulação na frequência de chaveamento |
+| Peças | Regulador e dois capacitores | Chip, indutor, diodo ou transistor, capacitores |
+| Queda mínima (*dropout*) | De 0,1 V a 1,3 V, conforme o modelo | Precisa de alguma folga também |
+| Corrente parada (quiescente) | De 1 µA a 10 mA, conforme o modelo | De alguns µA a alguns mA |
+
+Duas linhas dessa tabela importam muito para o firmware. A **queda mínima**: um LDO clássico de 1 A precisa de cerca de 1,1 V de folga; com uma bateria de lítio em 3,8 V, ele já não consegue entregar 3,3 V. E a **corrente quiescente**, que o regulador gasta para si mesmo: num produto a bateria, um regulador que consome 5 mA parado acaba com a pilha em dias, não importa quão bem o firmware dorme. A aula 39.6 mede isso.
+
+## Desacoplamento: a reserva ao lado do chip
+
+O processador não consome corrente constante. A cada borda do clock, milhares de transistores trocam de estado ao mesmo tempo e puxam picos curtíssimos. O regulador está longe (alguns centímetros de trilha, que têm indutância) e é lento demais para acompanhar. Quem entrega esses picos é o <Term id="desacoplamento">capacitor de desacoplamento</Term>, colado em cada pino de alimentação:
+
+- **100 nF por par de pinos VDD e VSS**, o mais perto possível do pino, com a via para o terra logo ao lado. É a reserva para os picos de nanossegundos.
+- **Um capacitor maior (de 4,7 µF a 100 µF) por placa ou por bloco**, a reserva para picos mais longos, como o rádio transmitindo.
+- **Alimentação separada do ADC (VDDA):** o conversor AD mede contra a própria alimentação. Um filtro (uma ferrite e um capacitor de 1 µF, na placa do módulo) impede que o ruído digital entre na medida. Se o VDDA tem ruído, a leitura do ADC tem ruído, e nenhum filtro no firmware devolve a precisão perdida.
+
+Quando um esquema economiza esses capacitores, o sintoma aparece no firmware: travamentos aleatórios, leituras do ADC tremendo, serial com erros em certas rotinas.
+
+## Brown-out: quando a tensão cai
+
+Todo microcontrolador tem uma tensão mínima para funcionar. Abaixo dela, a lógica ainda roda, mas errando: a flash é lida com bits trocados, a RAM perde valores, o processador executa lixo. Para evitar isso, o chip tem um detector de <Term id="brown-out">brown-out</Term> (em muitos manuais, BOR ou BOD): se a tensão passa abaixo de um limiar, ele segura o chip em reset até a tensão voltar.
+
+É uma proteção, não um defeito. Um reset limpo é muito melhor do que um firmware rodando instruções corrompidas. Mas, quando ele dispara toda vez que o rádio transmite, o problema é a alimentação.
+
+O firmware participa de três formas:
+
+1. **Configurar o nível.** Muitos chips deixam escolher o limiar (no ESP32, o nível padrão fica em cerca de 2,43 V; nos STM32, há níveis configuráveis nos bytes de opção). Desligar o detector para "resolver" o reinício é um erro grave: troca um reset visível por corrupção invisível.
+2. **Registrar a causa.** Logo no começo do `main`, leia o registrador de causa do reset e guarde no log. "Reiniciou por brown-out" aponta para o hardware antes de qualquer um abrir o código.
+3. **Suavizar a carga.** Ligar o rádio depois que o resto já estabilizou, baixar a potência de transmissão quando o alcance permite, não acionar o motor e o rádio no mesmo instante.
+
+## O pico de corrente do rádio
+
+Um ESP32 com Wi-Fi ligado fica em dezenas de miliampères, mas, quando transmite, a corrente sobe para a casa dos 300 mA, típicos, em rajadas curtas. O caminho até a fonte (o cabo USB, o conector, o regulador) não acompanha esse salto na hora: ele demora um tempo $\Delta t$ para reagir. Nesse intervalo, quem entrega a diferença é o capacitor junto do chip, e a tensão dele cai:
+
+$$
+\Delta V \approx \frac{\Delta I \cdot \Delta t}{C}
+$$
+
+em que $\Delta V$ é a queda (V), $\Delta I$ é o salto de corrente (A), $\Delta t$ é quanto o caminho da fonte demora para reagir (s) e $C$ é a capacitância junto do chip (F). É a definição de capacitância, $Q = C \cdot V$, com a carga $Q = \Delta I \cdot \Delta t$ que o capacitor precisou entregar.
+
+## Explore: o Wi-Fi e o brown-out
+
+<QuedaDoWifi client:visible />
+
+<Steps>
+  <Step title="Reproduza o defeito">
+    Com o cabo longo e 10 µF, a tensão passa da linha vermelha: brown-out, e a serial mostra o reinício. Compare com a fórmula no quadro do meio.
+  </Step>
+  <Step title="Troque o cabo">
+    Com o cabo curto e os mesmos 10 µF, a placa aguenta, mas a tensão cai a uns 3,09 V. Funciona na sua bancada e pode falhar na do cliente.
+  </Step>
+  <Step title="Conserte no hardware">
+    Volte ao cabo longo e ponha 100 µF. A queda fica abaixo de 0,2 V. Com 470 µF, some quase inteira.
+  </Step>
+  <Step title="Repare no fim do pulso">
+    Quando o rádio para, a tensão sobe um pouco acima de 3,3 V antes de voltar. É o caminho da fonte, que ainda estava entregando a corrente do pico.
+  </Step>
+</Steps>
+
+O modelo da simulação é simplificado: representa todo o caminho até a fonte por um atraso e uma resistência. Numa placa real, a indutância das trilhas, a resistência interna (ESR) do capacitor e o circuito de controle do regulador também entram. Mas a conclusão vale: **quanto mais rápido o pico e mais fraco o caminho, mais capacitância junto do chip**.
+
+## Exemplo resolvido: quanto capacitor?
+
+Um ESP32 alimentado por um cabo longo: o salto de corrente é de 40 mA para 350 mA, e o caminho da fonte leva cerca de 60 µs para reagir. Queremos que a tensão não caia mais que 0,3 V, bem longe do brown-out. Qual o capacitor mínimo junto do chip?
+
+**1. O salto de corrente:** $\Delta I = 0{,}35 - 0{,}04 = 0{,}31\,\text{A}$.
+
+**2. A carga que o capacitor entrega:** $Q = \Delta I \cdot \Delta t = 0{,}31 \cdot 60 \times 10^{-6} = 18{,}6\,\mu\text{C}$.
+
+**3. O capacitor:** $C = Q / \Delta V = 18{,}6\,\mu\text{C} / 0{,}3\,\text{V} = 62\,\mu\text{F}$.
+
+**4. Escolha comercial com folga:** 100 µF. É o valor que muitos projetos de referência de módulos Wi-Fi recomendam junto da alimentação, e é o que deixa a simulação acima em 3,17 V no pior momento.
+
+Com 10 µF, a conta dá $0{,}31 \cdot 60 \times 10^{-6} / 10 \times 10^{-6} = 1{,}86\,\text{V}$ de queda: de 3,3 V para menos de 1,5 V. Bem abaixo dos 2,43 V do brown-out.
+
+<RealCase title="A câmera que reiniciava ao ligar o Wi-Fi">
+  Placas baratas de câmera com ESP32 ficaram famosas por reiniciar com "Brownout detector was
+  triggered" logo que o Wi-Fi ligava. A câmera, o Wi-Fi e a memória extra somavam picos grandes, e
+  muitas eram alimentadas pelo 5 V de um adaptador USB-serial fraco, por jumpers finos. A receita
+  que circula nos fóruns, desligar o detector de brown-out no código, faz a placa parar de
+  reiniciar e começar a travar e gravar imagens corrompidas. A correção de verdade foi alimentar
+  com uma fonte de 5 V e 2 A por fios curtos e pôr um capacitor de reserva perto da placa.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Desligar o brown-out para parar os reinícios.** Troca um sintoma claro por corrupção de dados.
+- **Escolher o regulador só pela tensão**, sem olhar a queda mínima (a bateria no fim da carga) e a corrente quiescente (o consumo dormindo).
+- **Capacitor de reserva longe do chip**, do outro lado da placa. A trilha no meio anula boa parte do efeito.
+- **Medir a alimentação com o multímetro e concluir que está boa.** O multímetro mostra a média; um pico de 100 µs só aparece no osciloscópio (aula 39.5).
+- **Alimentar motores, relés e o microcontrolador pelo mesmo regulador** sem reserva. A aula 39.8 mostra o que acontece.
+- **Segurança:** tudo nesta aula é de 3,3 V a 12 V. Reguladores lineares esquentam a ponto de queimar o dedo (passam de 80 °C com meio watt num encapsulamento pequeno); toque só depois de desligar e esperar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um LDO entrega 3,3 V a 200 mA, alimentado por 5 V. Quanta potência ele dissipa, em watts?', answer: 0.34, tolerance: 0.02, unit: 'W', explanation: 'P = (5 − 3,3) · 0,2 = 0,34 W.' },
+    { type: 'multipla', prompt: 'Um sensor a bateria passa 99,9 % do tempo dormindo, consumindo 5 µA. Qual característica do regulador pesa mais na duração da bateria?', options: [
+      { text: 'A corrente quiescente', correct: true, feedback: 'Se o regulador gasta 5 mA parado, a placa inteira gasta mais de 5 mA dormindo, mil vezes o que o chip precisa.' },
+      { text: 'A eficiência a plena carga', feedback: 'A plena carga ele fica só alguns milissegundos por ciclo; parado, fica o tempo todo.' },
+      { text: 'A corrente máxima', feedback: 'A corrente máxima importa para o pico, não para o consumo médio.' },
+    ] },
+    { type: 'numerica', prompt: 'Um pico de 0,2 A dura 50 µs até a fonte reagir, e o capacitor junto do chip é de 47 µF. Qual a queda de tensão aproximada, em volts?', answer: 0.213, tolerance: 0.03, unit: 'V', explanation: 'ΔV = ΔI·Δt/C = 0,2 · 50 µs / 47 µF ≈ 0,21 V.' },
+    { type: 'multipla', prompt: 'A placa reinicia quando o rádio transmite e o log diz BROWNOUT. Qual é a melhor primeira ação?', options: [
+      { text: 'Medir o 3,3 V com o osciloscópio durante a transmissão', correct: true, feedback: 'Confirme a queda antes de mexer: você vê quanto cai, por quanto tempo, e depois mede de novo com a correção.' },
+      { text: 'Desligar o detector de brown-out', feedback: 'O reinício some, e o chip passa a rodar com tensão baixa demais: dados corrompidos e travamentos.' },
+      { text: 'Aumentar a pilha do RTOS', feedback: 'A causa registrada é tensão baixa. Pilha não tem relação.' },
+      { text: 'Trocar o microcontrolador', feedback: 'O chip está se protegendo. Outro chip faria o mesmo.' },
+    ] },
+    { type: 'vf', prompt: 'O capacitor de 100 nF junto de cada pino VDD pode ficar em qualquer lugar da placa, desde que esteja ligado na rede de 3,3 V.', answer: false, explanation: 'Ele existe para entregar picos de nanossegundos, e a indutância de alguns milímetros de trilha já atrapalha. Tem de ficar colado no pino, com a via de terra ao lado.' },
+    { type: 'multipla', prompt: 'Por que o VDDA recebe um filtro separado?', options: [
+      { text: 'Porque o ADC mede contra a própria alimentação, e o ruído dela vira erro na medida', correct: true, feedback: 'Cada milivolt de ruído no VDDA aparece na leitura.' },
+      { text: 'Porque o ADC consome muita corrente', feedback: 'O ADC consome pouco. O motivo é ruído.' },
+      { text: 'Porque o VDDA trabalha com 5 V', feedback: 'Na maioria dos chips, o VDDA fica na mesma tensão do VDD.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- LDO é simples e silencioso, mas dissipa $(V_{\text{entrada}} - V_{\text{saída}}) \cdot I$; o buck é eficiente e um pouco ruidoso.
+- Olhe a queda mínima e a corrente quiescente do regulador, não só a tensão.
+- 100 nF colado em cada pino de alimentação, uma reserva maior perto do chip e um filtro no VDDA.
+- Um pico de corrente derruba a tensão em cerca de $\Delta I \cdot \Delta t / C$.
+- O brown-out protege o chip: registre a causa do reset, e nunca o desligue para esconder o problema.
+
+Com a energia garantida, o chip ainda precisa de um ritmo e de uma ordem de partida: <LinkAula id="m39-hardware-para-firmware/03-clock-reset-e-boot" />.

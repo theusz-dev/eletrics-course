@@ -1,0 +1,178 @@
+---
+titulo: Osciloscópio para firmware
+modulo: m39-hardware-para-firmware
+ordem: 5
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Usar um pino de depuração para medir no osciloscópio a latência e a duração de uma interrupção
+  - Configurar o gatilho (borda, nível, modo normal e captura única) para pegar um evento raro
+  - Usar a persistência para achar o pior caso e o jitter de um tempo
+  - Evitar as armadilhas da ponta de prova, do fio de terra longo ao ringing
+prerequisitos:
+  - m03-medicoes/05-osciloscopio
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+tags: [osciloscópio, pino de depuração, latência, interrupção, ISR, gatilho, persistência, jitter, ponta de prova, ringing, terra]
+seguranca: baixa-tensao
+---
+
+import LatenciaNoOsciloscopio from '../../../lessons/m39/LatenciaNoOsciloscopio.tsx';
+
+O controle de um motor perde passos de vez em quando. O código da interrupção do encoder parece certo, e o depurador não ajuda: parar o processador num breakpoint muda justamente o tempo que você quer medir. A pergunta que resolve o problema é de tempo: **quanto demora**, do pulso do encoder até a interrupção começar, e quanto ela dura, no pior caso? Para responder, quem trabalha com firmware usa um truque simples e poderoso: um pino livre e o <Term id="osciloscopio">osciloscópio</Term>.
+
+A aula 03.5 apresentou o instrumento. Aqui ele vira ferramenta de firmware.
+
+## O pino de depuração
+
+A ideia: reserve um pino livre, ligue-o no começo do trecho que você quer medir e desligue no fim. No osciloscópio, a largura do pulso é a duração do trecho, e a distância até o evento que o disparou é a latência. Chama-se <Term id="pino-de-depuracao">pino de depuração</Term>, e é a forma mais barata e precisa de medir tempo num firmware.
+
+```c
+/* debug.h: um pino de medição, PB9 na placa do sensor */
+#define DBG_ALTO()   (GPIOB->BSRR = (1u << 9))          /* liga, numa escrita só */
+#define DBG_BAIXO()  (GPIOB->BSRR = (1u << (9 + 16)))   /* desliga */
+
+void EXTI0_IRQHandler(void) {
+    DBG_ALTO();                      /* primeira linha */
+    EXTI->PR = EXTI_PR_PR0;          /* limpa a pendência */
+    encoder_contagem++;
+    DBG_BAIXO();                     /* última linha */
+}
+```
+
+Três detalhes fazem a medição confiável:
+
+- **Use o registrador de set e reset** (BSRR, no STM32), não `ODR |= ...`. Uma escrita só, sem ler-modificar-escrever: custa poucos ciclos e não estraga outros pinos (aula 37.3).
+- **Primeira e última linha.** Assim o pulso mede a interrupção inteira, menos os poucos ciclos da própria escrita.
+- **Macros que somem no firmware de produção**, ou um pino documentado na tabela de pinos como "medição". Nunca reaproveite às cegas um pino que vai para um conector.
+
+Com dois pinos, você mede duas coisas ao mesmo tempo (a interrupção e a tarefa que ela acorda, por exemplo). Com quatro canais, a história inteira de um evento. Um analisador lógico, que o M40 usa, faz o mesmo com oito ou dezesseis canais.
+
+## O gatilho: pegar o evento certo
+
+Sem gatilho, a tela do osciloscópio passa o sinal sem parar e nada fica parado. O <Term id="trigger">gatilho</Term> faz o instrumento esperar um acontecimento e alinhar a captura nele:
+
+- **Borda:** o caso mais comum. "Dispare quando o CH1 subir e passar de 1,6 V." Para sinais de 3,3 V, ponha o nível no meio.
+- **Modo automático:** se nada acontecer, o instrumento desenha mesmo assim. Bom para ver um sinal contínuo.
+- **Modo normal:** só desenha quando o gatilho acontece. É o modo para eventos de firmware: a tela fica com a última captura até a próxima.
+- **Captura única (*single*):** dispara uma vez e para. Para o evento raro que acontece uma vez por hora.
+- **Gatilho por largura de pulso:** "dispare se o pulso do CH2 durar mais de 50 µs". Pega sozinho a interrupção que demorou demais.
+
+## Persistência: o pior caso
+
+Uma captura mostra um caso. Firmware de tempo real é julgado pelo **pior** caso. A persistência guarda as capturas anteriores na tela, esmaecidas: depois de alguns minutos, a mancha formada pelas bordas do pino de depuração mostra a latência mínima, a máxima e tudo no meio. A largura dessa mancha é o **jitter** da latência.
+
+## A latência de uma interrupção
+
+A <Term id="latencia-de-interrupcao">latência</Term> é o tempo entre o evento e a primeira instrução da rotina. Num Cortex-M3 ou M4, a entrada numa interrupção leva **12 ciclos de clock** quando nada atrapalha: o processador salva oito registradores na pilha e busca o endereço da rotina na tabela de vetores. A escrita do pino de depuração acrescenta alguns ciclos. A 16 MHz, cada ciclo dura 62,5 ns:
+
+$$
+t_{\text{latência}} = \frac{n_{\text{ciclos}}}{f_{\text{clock}}} = \frac{12 + 6}{16 \times 10^6\,\text{Hz}} = 1{,}125\,\mu\text{s}
+$$
+
+Isso é o melhor caso. Duas coisas comuns aumentam a latência:
+
+- **Outra interrupção de prioridade maior** rodando: a sua espera ela terminar.
+- **Interrupções desligadas** por um trecho do laço principal (uma seção crítica): a sua espera o trecho terminar. Uma seção crítica de 40 µs pode somar até 40 µs à latência de **todas** as interrupções do sistema.
+
+## Explore: medir uma interrupção
+
+<LatenciaNoOsciloscopio client:visible />
+
+<Steps>
+  <Step title="Meça o melhor caso">
+    Com 16 MHz e só esta interrupção, leia a latência entre os dois cursores. Passe para 64 MHz: a latência cai na proporção do clock.
+  </Step>
+  <Step title="Ache o pior caso">
+    Escolha o laço com interrupções desligadas, ligue a persistência e aperte o botão umas vinte vezes. A mancha da borda do CH2 se espalha. Qual foi a pior latência?
+  </Step>
+  <Step title="Compare com a prioridade">
+    Agora a outra interrupção mais prioritária. O pior caso é menor ou maior que o da seção crítica? Por quê?
+  </Step>
+  <Step title="Ponha um printf na interrupção">
+    Escolha o printf. O pulso sai da tela: a interrupção inteira espera a serial. Pense no que acontece com o encoder enquanto isso.
+  </Step>
+  <Step title="Olhe a borda de perto">
+    Na vista de zoom, compare o fio de terra com garra jacaré e a mola curta.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: a interrupção cabe?
+
+O encoder de um motor gera um pulso a cada 25 µs na velocidade máxima. A interrupção do encoder roda a 16 MHz, leva 46 ciclos e, no laço principal, há uma seção crítica de 40 µs. O sistema perde pulsos?
+
+**1. A duração da interrupção:** $46 / 16\,\text{MHz} = 2{,}875\,\mu\text{s}$. Cabe com folga nos 25 µs entre pulsos.
+
+**2. O pior caso de latência:** 1,125 µs da entrada mais até 40 µs de seção crítica, uns 41 µs. É o que a persistência mostrou no widget: 40,69 µs nas vinte capturas.
+
+**3. A comparação:** se um pulso chega logo no começo da seção crítica, o próximo chega 25 µs depois, ainda com as interrupções desligadas. O controlador de interrupções guarda **uma** pendência por linha: o segundo pulso se perde.
+
+**4. A correção:** encurtar a seção crítica para poucos microssegundos (desligar só a interrupção que compartilha a variável, ou usar uma operação atômica), ou contar os pulsos por hardware, com um timer em modo de encoder (aula 38.7), que não perde nenhum.
+
+E o `printf` dentro da interrupção, a 115.200 bit/s, gastaria $20 \cdot 10 / 115.200 = 1{,}74\,\text{ms}$: setenta pulsos perdidos de uma vez.
+
+## A ponta de prova não é um fio qualquer
+
+Três armadilhas da ponta de prova aparecem justamente em sinais de firmware, que têm bordas de poucos nanossegundos:
+
+- **×1 ou ×10.** Na posição ×10, a <Term id="ponta-de-prova">ponta</Term> carrega muito menos o circuito e tem muito mais banda passante. Use ×10 para sinais digitais, e confira que o osciloscópio está configurado para ×10 também, senão a tela mostra um décimo da tensão.
+- **O fio de terra longo.** A garra jacaré de 15 cm forma um laço com a ponta. Esse laço tem indutância, e com a capacitância da ponta ele ressoa: a borda aparece com uma oscilação amortecida, o <Term id="ringing">ringing</Term>, que em boa parte não existe no circuito. A mola curta que vem com a ponta, encostada no terra mais próximo do pino, resolve.
+- **O terra do osciloscópio é o terra da tomada.** A garra de terra de um osciloscópio de bancada comum está ligada ao fio terra da instalação. Prender essa garra num ponto que não seja o terra do circuito faz um curto através do instrumento.
+
+<Callout type="perigo" title="Nunca meça circuitos ligados à rede com o osciloscópio comum">
+  Neste módulo, tudo é de 3,3 V a 12 V, alimentado por USB, bateria ou fonte de bancada. Medir um
+  circuito ligado à tomada exige ponta diferencial e treinamento específico. A garra de terra num
+  ponto da rede provoca um curto, uma explosão de cobre e risco de choque.
+</Callout>
+
+<RealCase title="O controlador que errava a cada 17 minutos">
+  Um controlador de ventilação mostrava, a cada 17 minutos mais ou menos, um soluço no motor.
+  Logs não mostravam nada. Um pino de depuração na interrupção do PWM, o osciloscópio em
+  persistência e o gatilho por largura de pulso pegaram o culpado em meia hora: uma rotina de
+  gravação na flash, chamada de tempos em tempos, desligava as interrupções por quase 2 ms
+  enquanto apagava um setor. A correção foi mover a gravação para um momento em que o motor
+  estava parado e usar a parte da flash que o chip permite gravar sem travar a leitura.
+</RealCase>
+
+## Erros comuns
+
+- **Medir tempo com `printf`** ou com breakpoints. Os dois mudam o tempo que você quer medir.
+- **Olhar uma captura e concluir.** Sem persistência ou muitas capturas, você viu um caso, não o pior.
+- **Gatilho em modo automático** para um evento raro: o evento passa e a tela já desenhou outra coisa.
+- **Ponta em ×1 com o instrumento em ×10** (ou o contrário): tensões dez vezes erradas.
+- **Garra jacaré longa** para medir bordas rápidas, e concluir que o pino "oscila".
+- **`ODR |=` no pino de depuração**, que custa mais ciclos e pode estragar outros pinos da porta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um Cortex-M4 a 48 MHz entra numa interrupção em 12 ciclos e leva mais 6 ciclos até o pino de depuração subir. Qual a latência medida, em µs?', answer: 0.375, tolerance: 0.02, unit: 'µs', explanation: '18 / 48 MHz = 0,375 µs.' },
+    { type: 'multipla', prompt: 'Você quer pegar uma interrupção que, muito raramente, dura mais de 100 µs. Qual configuração do osciloscópio ajuda mais?', options: [
+      { text: 'Gatilho por largura de pulso maior que 100 µs no pino de depuração, em modo normal', correct: true, feedback: 'O instrumento só dispara no caso anormal e guarda a captura.' },
+      { text: 'Gatilho em modo automático', feedback: 'O automático desenha o tempo todo; o caso raro passa despercebido.' },
+      { text: 'Base de tempo mais lenta, sem gatilho', feedback: 'Sem gatilho, a tela não para no evento.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que usar o registrador BSRR, e não GPIOB->ODR |= (1u << 9), no pino de depuração?', options: [
+      { text: 'É uma escrita só: mais rápida e sem estragar outros pinos da porta', correct: true, feedback: 'O |= lê, modifica e escreve: mais ciclos, e uma interrupção no meio pode perder outra mudança.' },
+      { text: 'Porque o ODR não existe no Cortex-M4', feedback: 'O ODR existe; o problema é ler-modificar-escrever.' },
+      { text: 'Porque o BSRR liga o pino com mais corrente', feedback: 'A corrente do pino não depende do registrador usado.' },
+    ] },
+    { type: 'vf', prompt: 'Uma seção crítica de 50 µs no laço principal só atrasa as interrupções que usam a mesma variável.', answer: false, explanation: 'Com as interrupções desligadas, todas esperam, inclusive as que não têm nada a ver com a variável.' },
+    { type: 'multipla', prompt: 'A borda de um pino aparece na tela com uma oscilação de uns 120 MHz. A ponta está com a garra jacaré de 15 cm. O que fazer primeiro?', options: [
+      { text: 'Trocar a garra pela mola curta de terra e medir de novo', correct: true, feedback: 'Boa parte da oscilação é do laço da ponta. Com a mola, o que sobrar é do circuito.' },
+      { text: 'Pôr um capacitor grande no pino', feedback: 'Antes de mexer no circuito, confirme que a oscilação está nele.' },
+      { text: 'Diminuir a velocidade do pino no firmware', feedback: 'Pode até ajudar, mas primeiro confirme que a oscilação existe de fato.' },
+    ] },
+    { type: 'numerica', prompt: 'Um printf de 30 caracteres, esperando a serial a 115.200 bit/s (10 bits por caractere), dura quantos milissegundos?', answer: 2.6, tolerance: 0.02, unit: 'ms', explanation: '30 · 10 / 115.200 ≈ 2,6 ms.' },
+  ]}
+/>
+
+## Resumo
+
+- Um pino de depuração ligado na primeira linha e desligado na última mede latência e duração sem mudar o tempo.
+- Gatilho por borda, modo normal e captura única pegam eventos de firmware; o gatilho por largura pega o caso anormal.
+- A persistência mostra o pior caso e o jitter, que é o que importa em tempo real.
+- No Cortex-M, a entrada leva 12 ciclos; seções críticas e prioridades somam a isso.
+- Ponta em ×10, terra curto, e o terra do osciloscópio é o terra da tomada.
+
+O osciloscópio mede tempo e tensão. Num produto a bateria, a pergunta mais importante é outra, a corrente, e ela varia de microampères a centenas de miliampères: <LinkAula id="m39-hardware-para-firmware/06-medir-consumo" />.

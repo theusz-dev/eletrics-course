@@ -1,0 +1,155 @@
+---
+titulo: 'Medir consumo: do miliampere ao microampere'
+modulo: m39-hardware-para-firmware
+ordem: 6
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Medir corrente em série com multímetro e com resistor shunt, entendendo a queda que o instrumento introduz
+  - Explicar por que um multímetro comum não mede bem uma placa que vai de microampères a centenas de miliampères
+  - Calcular a corrente média de um ciclo de sono e despertar e a duração da bateria
+  - Achar e corrigir as correntes escondidas que não dormem com o firmware
+prerequisitos:
+  - m03-medicoes/03-medindo-corrente
+  - m38-firmware-cortex-m/09-baixo-consumo-e-watchdog
+tags: [consumo, corrente, microampère, shunt, multímetro, perfil de energia, bateria, sono profundo, corrente quiescente, vazamento]
+seguranca: baixa-tensao
+---
+
+import PerfilDeConsumo from '../../../lessons/m39/PerfilDeConsumo.tsx';
+
+O firmware do sensor está impecável: acorda a cada minuto, mede, transmite e volta para o sono mais profundo do chip, que a folha de dados promete em 4 µA. A conta dizia anos de bateria. O primeiro protótipo em campo morreu em seis dias. O código dormia; a placa, não. Medir consumo é a única forma de saber, e ela tem armadilhas próprias, porque a corrente de uma placa dessas varia dez mil vezes em poucos milissegundos.
+
+## Medir corrente é medir em série
+
+Corrente se mede **dentro** do caminho: abre-se o circuito e o instrumento fecha o buraco. Todo amperímetro faz isso com um resistor conhecido, o <Term id="shunt">shunt</Term>, e mede a tensão sobre ele:
+
+$$
+I = \frac{V_{\text{shunt}}}{R_{\text{shunt}}}
+$$
+
+O preço é que essa tensão **não chega mais à placa**. É a <Term id="tensao-de-carga">tensão de carga</Term> do instrumento (*burden voltage*, nos manuais). Cada faixa do multímetro usa um shunt diferente, típico:
+
+| Faixa | Shunt típico | Queda com 40 mA | Resolução |
+| --- | --- | --- | --- |
+| mA | cerca de 1 Ω | 0,04 V | 10 µA (0,01 mA) |
+| µA | cerca de 100 Ω | 4 V | 0,1 µA |
+
+O dilema aparece na tabela. Na faixa de mA, a placa funciona, mas o visor mostra `0,00 mA` para qualquer coisa abaixo de 5 µA: o sono some no zero. Na faixa de µA, o sono aparece com precisão, mas quando o rádio puxa 40 mA, caem 4 V no instrumento e a placa reinicia.
+
+## Por que a média é o que importa
+
+A bateria não sabe de picos: ela perde **carga**, que é corrente vezes tempo. Num ciclo que se repete, a corrente média é a carga total dividida pelo período:
+
+$$
+I_{\text{média}} = \frac{I_{\text{sono}} \cdot t_{\text{sono}} + I_1 \cdot t_1 + I_2 \cdot t_2 + \cdots}{T}
+$$
+
+em que cada $I_k \cdot t_k$ é a carga de uma fase (corrente em A, tempo em s) e $T$ é o período inteiro. A duração da bateria, sem contar a autodescarga, é a capacidade (mAh) dividida pela corrente média (mA).
+
+O detalhe que engana: quando a placa passa 59,95 de cada 60 segundos dormindo, **o sono manda na conta**. Uma corrente "pequena" de 2 mA, que não dorme, pesa mais que todo o resto junto.
+
+## Os instrumentos certos
+
+- **Multímetro com chave de desvio.** Um truque de bancada: um jumper ou uma chave em paralelo com o multímetro na faixa de µA. Fechado, a placa liga e transmite sem reiniciar; aberto, durante o sono, o multímetro mede. Funciona para medir o sono, não os picos.
+- **Resistor shunt e osciloscópio.** Um shunt de 1 Ω a 10 Ω no lugar do multímetro, e o osciloscópio mede a tensão sobre ele: mostra a forma da corrente no tempo. Bom para os picos; ruim para os µA, que dão microvolts.
+- **<Term id="medidor-de-perfil-de-energia">Medidor de perfil de energia</Term>.** Instrumentos feitos para isso (como o Power Profiler Kit da Nordic, o Joulescope ou o X-NUCLEO-LPM01A da ST) trocam de faixa sozinhos, em microssegundos, e medem de 100 nA a centenas de mA sem derrubar a placa. Mostram o perfil inteiro e calculam a média. Para quem trabalha com produto a bateria, é a ferramenta do dia a dia.
+
+## As correntes que não dormem
+
+O firmware só coloca o **microcontrolador** para dormir. Todo o resto da placa continua consumindo, e é ali que mora o vazamento. Os suspeitos de sempre:
+
+- **O LED de "ligado"**, que placas de desenvolvimento têm: 1 a 2 mA o tempo todo.
+- **O regulador**, com sua corrente quiescente: um LDO clássico gasta uns 5 mA para si; um de baixo consumo, 1 µA (aula 39.2).
+- **Divisores resistivos sempre ligados**, como o que mede a bateria: dois resistores de 100 kΩ numa bateria de 3,8 V gastam 19 µA, parados.
+- **Sensores e memórias que ninguém mandou dormir.** Um sensor em modo normal gasta centenas de µA; em sono, menos de 1 µA. Colocá-lo para dormir é trabalho do firmware.
+- **Pull-ups contra um sinal em 0**: um pull-up de 10 kΩ num botão apertado (ou num pino configurado como saída em 0) gasta 330 µA.
+- **Pinos flutuando** na entrada: o estágio de entrada CMOS conduz quando a tensão fica no meio do caminho. Configure os pinos não usados como analógicos ou com pull definido antes de dormir.
+- **O conversor USB-serial** da placa de desenvolvimento, alimentado pela bateria.
+
+## Explore: a bateria que devia durar anos
+
+<PerfilDeConsumo client:visible />
+
+<Steps>
+  <Step title="Meça como no primeiro protótipo">
+    No medidor de perfil, sem correções, a placa dorme em mais de 7 mA. Seis dias de bateria.
+  </Step>
+  <Step title="Tente o multímetro">
+    Na faixa de mA, leia o visor. Passe para a faixa de µA e leia o aviso: o instrumento derruba a placa a cada transmissão.
+  </Step>
+  <Step title="Corrija o óbvio">
+    Tire o LED e troque o regulador. A bateria passa de dias para uns oito meses, e o multímetro de mA mostra 0,14 mA. Parece pouco. Ainda não é.
+  </Step>
+  <Step title="Ache o vazamento escondido">
+    Na tabela do medidor, veja quem ainda consome dormindo. Corrija os dois que sobraram e veja o sono chegar a 5,5 µA.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: a conta da bateria
+
+O sensor corrigido dorme em 5,5 µA. A cada 60 s, mede por 20 ms a 6 mA e transmite por 30 ms a 40 mA. A bateria tem 1.000 mAh. Quanto dura?
+
+**1. A carga de cada fase** (em mA·s):
+
+- Sono: $0{,}0055\,\text{mA} \cdot 60\,\text{s} = 0{,}33\,\text{mA·s}$ (o sono é quase os 60 s inteiros; a diferença de 50 ms não muda o resultado)
+- Medida: $6\,\text{mA} \cdot 0{,}02\,\text{s} = 0{,}12\,\text{mA·s}$
+- Transmissão: $40\,\text{mA} \cdot 0{,}03\,\text{s} = 1{,}2\,\text{mA·s}$
+
+**2. A média:** $(0{,}33 + 0{,}12 + 1{,}2) / 60 = 0{,}0275\,\text{mA} = 27{,}5\,\mu\text{A}$.
+
+**3. A duração:** $1.000\,\text{mAh} / 0{,}0275\,\text{mA} \approx 36.400\,\text{h} \approx 4{,}2\,\text{anos}$.
+
+**4. A leitura de engenheiro:** agora a transmissão é 73 % da conta. O próximo ganho não está mais no hardware: está no firmware, transmitindo menos vezes, juntando leituras ou encurtando o tempo de rádio. Na prática, a autodescarga da bateria e a temperatura cortam parte desses anos; a aula 43.8 monta o orçamento de energia completo.
+
+Com o LED e o regulador antigo, a mesma conta dá $7{,}043\,\text{mA}$ dormindo, $7{,}07\,\text{mA}$ de média e $1.000/7{,}07 \approx 141\,\text{h}$: seis dias.
+
+<RealCase title="O divisor que ninguém via">
+  Uma empresa de rastreadores para gado tinha um firmware que dormia em 3 µA, medidos no kit de
+  desenvolvimento. Na placa de produto, a média não baixava de 25 µA, e a bateria durava um
+  terço do prometido. Com um medidor de perfil, o engenheiro de firmware cortou a alimentação de
+  cada bloco por vez até achar o culpado: o divisor de 100 kΩ e 100 kΩ que media a bateria,
+  ligado direto, gastando quase 20 µA para uma leitura feita uma vez por hora. Um MOSFET que liga
+  o divisor só na hora da medida, comandado pelo firmware, resolveu.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Confiar na folha de dados do microcontrolador** para o consumo da placa. Meça a placa.
+- **Medir na faixa de µA sem chave de desvio** e concluir que "a placa reinicia sozinha".
+- **Ler 0,00 mA na faixa de mA** e concluir que o consumo é zero.
+- **Esquecer a tensão de carga** do instrumento: a placa está rodando com 3,3 V menos a queda no shunt.
+- **Deixar pinos flutuando e periféricos ligados** antes de dormir.
+- **Medir com o depurador conectado.** A sonda SWD mantém partes do chip acordadas e alimenta pinos; meça sem ela.
+- **Segurança:** baterias de lítio em curto aquecem, incham e podem pegar fogo. Ao abrir o circuito para pôr o amperímetro, não deixe as pontas encostarem; use um porta-bateria com fusível ou uma fonte de bancada com limite de corrente no lugar da bateria.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um multímetro na faixa de µA tem shunt de 100 Ω. Qual a queda no instrumento quando a placa puxa 25 mA, em volts?', answer: 2.5, tolerance: 0.02, unit: 'V', explanation: 'V = I · R = 0,025 · 100 = 2,5 V: a placa de 3,3 V fica com menos de 1 V.' },
+    { type: 'numerica', prompt: 'Uma placa dorme em 10 µA e, a cada 10 s, acorda por 100 ms a 20 mA. Qual a corrente média, em µA?', answer: 210, tolerance: 0.03, unit: 'µA', explanation: '(0,01 mA · 10 s + 20 mA · 0,1 s) / 10 s = (0,1 + 2) / 10 = 0,21 mA = 210 µA.' },
+    { type: 'multipla', prompt: 'A placa dorme em 50 µA, mas o microcontrolador deveria gastar 3 µA. Qual é a primeira suspeita?', options: [
+      { text: 'Algo fora do microcontrolador que não dorme: regulador, divisor, sensor, LED ou pull-up', correct: true, feedback: 'O firmware coloca o chip para dormir; o resto da placa continua consumindo.' },
+      { text: 'O clock do processador está alto demais', feedback: 'Dormindo, o clock principal está desligado.' },
+      { text: 'O multímetro está com defeito', feedback: 'Pode ser, mas confira antes a lista de suspeitos da placa.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual instrumento mostra o sono em µA e os picos de 100 mA na mesma medida, sem derrubar a placa?', options: [
+      { text: 'Um medidor de perfil de energia', correct: true, feedback: 'Troca de faixa sozinho em microssegundos e calcula a média.' },
+      { text: 'Um multímetro na faixa de µA', feedback: 'A queda no shunt de 100 Ω derruba a placa nos picos.' },
+      { text: 'Um multímetro na faixa de mA', feedback: 'Não reinicia a placa, mas não tem resolução para os µA do sono.' },
+    ] },
+    { type: 'vf', prompt: 'Num sensor que dorme 99,9 % do tempo, reduzir a corrente de transmissão pela metade sempre dobra a duração da bateria.', answer: false, explanation: 'Só se a transmissão dominar a média. Se o sono dominar (por um vazamento, por exemplo), o ganho é pequeno.' },
+    { type: 'numerica', prompt: 'Uma bateria de 2.400 mAh alimenta uma placa com 30 µA de média. Sem contar a autodescarga, quantas horas ela dura?', answer: 80000, tolerance: 0.01, unit: 'h', explanation: '2.400 / 0,030 = 80.000 h, pouco mais de 9 anos; na prática, a autodescarga encurta.' },
+  ]}
+/>
+
+## Resumo
+
+- Corrente se mede em série, e todo amperímetro tira uma tensão da placa: $V = I \cdot R_{\text{shunt}}$.
+- Multímetro: a faixa de mA não vê o sono; a de µA derruba a placa nos picos. Use uma chave de desvio, um shunt com osciloscópio ou um medidor de perfil de energia.
+- A bateria gasta a média: some corrente vezes tempo de cada fase e divida pelo período.
+- Quando a placa dorme quase sempre, qualquer corrente que não dorme domina a conta.
+- Regulador, LED, divisores, sensores, pull-ups e pinos flutuando são os vazamentos de sempre.
+
+Agora você tem as ferramentas e sabe o que cada bloco precisa. É hora de juntar tudo numa placa que acabou de chegar da fábrica: <LinkAula id="m39-hardware-para-firmware/07-bring-up-de-uma-placa-nova" />.
