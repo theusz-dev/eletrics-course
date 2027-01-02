@@ -1,0 +1,233 @@
+---
+titulo: Redundância, watchdog e estado seguro
+modulo: m53-sistemas-criticos
+ordem: 6
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Definir o estado seguro de um equipamento e projetar o firmware para chegar a ele em qualquer falha detectada
+  - Usar verificação de plausibilidade, dois canais comparados e votação dois de três, sabendo o que cada um detecta
+  - Explicar o watchdog de janela e por que ele pega falhas que o watchdog simples não pega
+  - Descrever os testes de RAM, de flash e de clock em funcionamento, e quando cada um roda
+prerequisitos:
+  - m53-sistemas-criticos/05-requisitos-e-rastreabilidade
+  - m38-firmware-cortex-m/09-baixo-consumo-e-watchdog
+  - m41-arquitetura-de-firmware/07-erros-e-logs
+tags: [estado seguro, redundância, watchdog de janela, dois canais, votação, 2oo3, plausibilidade, teste de RAM, CRC, diagnóstico, falha segura]
+seguranca: nenhum
+---
+
+import SegundoCanal from '../../../lessons/m53/SegundoCanal.tsx';
+
+Um aquecedor de água mantém 60 °C com um sensor e um relé. Numa manhã, o sensor descola da resistência e fica pendurado no ar da caixa. Ele continua funcionando: lê 25 °C, um valor perfeitamente razoável. O firmware, obediente, liga o aquecedor para chegar a 60 °C. A água passa de 90 °C em menos de meio minuto. Não houve bug. O código fez exatamente o que foi escrito. O que faltou foi uma arquitetura que **duvidasse** do sensor. Esta aula mostra como se constrói essa dúvida, e para onde o firmware vai quando ela se confirma.
+
+## O estado seguro
+
+Todo projeto crítico começa pela mesma pergunta: **se tudo der errado, em que situação o equipamento deve ficar?** A resposta é o <Term id="estado-seguro">estado seguro</Term>. Para o aquecedor é fácil: relés abertos, resistência sem energia, alarme aceso. Água fria incomoda; água fervendo queima.
+
+Nem sempre é tão simples:
+
+| Equipamento | Estado seguro | Por quê |
+| --- | --- | --- |
+| Aquecedor, forno, ferro de passar | Desligado | Sem energia, não há perigo térmico |
+| Prensa industrial | Parada, com a ferramenta travada no alto | Parar no meio do curso pode prender a mão de alguém |
+| Portão eletrônico | Parado, com a fotocélula e a reversão ativas | A aula 05 do portão mostra o porquê |
+| Freio de um trem | Freio aplicado | O trem parado é o estado seguro; por isso a falta de ar aplica o freio |
+| Marca-passo | **Continuar** estimulando num ritmo fixo | Desligar mataria o paciente |
+| Avião em voo | Não existe "desligar": continuar funcionando com menos recursos | O sistema precisa ser tolerante a falhas, não só seguro em falha |
+
+Os dois últimos mostram a diferença entre **falha segura** (parar quando algo dá errado) e **tolerância a falhas** (continuar funcionando apesar da falha). O aquecedor pode ser só falha segura. O avião não.
+
+Três regras práticas para o estado seguro em firmware:
+
+1. **Ele é o padrão do hardware.** Depois de um reset, os pinos do microcontrolador ficam como entrada. O circuito deve ser desenhado para que **pino solto = relé aberto** (um resistor de pull-down na base do transistor, por exemplo). Assim, qualquer reset, travamento ou chip queimado leva ao estado seguro sem depender de código.
+2. **Ele é fácil de entrar e difícil de sair.** Qualquer parte do firmware pode pedir o estado seguro; só uma ação consciente (a assistência técnica, um botão segurado, um novo ciclo de energia) tira o equipamento dele.
+3. **Ele é registrado.** O motivo fica gravado (aula 41.7), para a assistência saber o que aconteceu.
+
+## Detectar: o firmware precisa duvidar
+
+Chegar ao estado seguro é fácil. O difícil é **saber quando** ir para ele. Um diagnóstico é qualquer mecanismo que detecta uma falha enquanto o equipamento funciona. Os principais, do mais barato ao mais caro:
+
+**Verificação de plausibilidade (de faixa).** Um NTC com o fio rompido faz o ADC ler o fim da escala, que vira −40 °C na conversão. Em cima da resistência de um aquecedor dentro de casa, −40 °C é impossível. Um `if` detecta. O mesmo vale para o curto-circuito (que parece 150 °C) e para uma taxa de variação impossível ("subiu 30 °C em 100 ms"). É grátis e pega as falhas mais grosseiras. **Não pega** um sensor que lê um valor errado, mas plausível.
+
+**Dois canais comparados.** Um segundo sensor, de preferência de outro tipo e em outro ponto. O firmware compara os dois: se discordarem mais do que a tolerância por mais do que um tempo de confirmação, **alguma coisa está errada**, e ele não sabe qual. Vai para o estado seguro. Pega quase toda falha de um sensor, inclusive as plausíveis. Chamado de "1 de 2" (em inglês, _1oo2_): basta um canal pedir o desligamento para desligar.
+
+**Votação dois de três.** Com três sensores, o firmware usa a **mediana**. Se um discordar dos outros dois, ele é isolado e o equipamento continua funcionando com os dois restantes, avisando que precisa de manutenção. É tolerância a falhas: usada quando parar também é perigoso ou caro demais (aviação, processos industriais). Custa um sensor a mais e uma lógica mais complexa.
+
+Repare no tempo de confirmação: sem ele, um ruído de um ciclo desligaria o aparelho. Com ele longo demais, a água esquenta além do limite antes da detecção. É um número que sai da física do processo e vira requisito (aula 53.5).
+
+## Explore: o sensor que mente
+
+<SegundoCanal client:visible />
+
+O sensor A falha em t = 60 s. A linha vermelha é a temperatura real; as tracejadas, o que cada sensor lê. As faixas amarelas mostram quando o aquecedor está ligado.
+
+<Steps>
+  <Step title="Sensor descolado, um canal">
+    Com a falha "Sensor descolado" e um sensor só, veja a temperatura real passar de 90 °C. Ligue a
+    verificação de faixa: muda alguma coisa?
+  </Step>
+  <Step title="Fio rompido, um canal">
+    Troque para "Fio rompido". Sem verificação de faixa, superaquece. Com ela, o firmware vai para
+    o estado seguro na hora. Qual é a diferença entre as duas falhas, do ponto de vista do firmware?
+  </Step>
+  <Step title="Dois canais">
+    Volte ao sensor descolado e passe para "Dois, comparados". Quanto tempo depois da falha o
+    firmware detectou? E com a deriva lenta, por que demora mais?
+  </Step>
+  <Step title="Três canais">
+    Escolha "Três, com votação". O aquecedor não para. Compare com os dois canais: qual é melhor
+    para um aquecedor doméstico, e qual para uma caldeira de hospital?
+  </Step>
+  <Step title="Só o hardware">
+    Volte a um sensor, sem verificação, e ligue só o limitador térmico. O que ele protege, e o que
+    ele não faz?
+  </Step>
+</Steps>
+
+## Vigiar o próprio firmware
+
+Os sensores não são os únicos que falham. O microcontrolador e o firmware também, e um firmware travado não consegue se diagnosticar. Para isso existem os supervisores.
+
+### Watchdog de janela
+
+O watchdog simples (aula 38.9) reinicia o chip se o firmware não o alimentar dentro de um prazo. Ele pega o laço travado. Mas há uma falha que ele não pega: o firmware **perdido**, que por um ponteiro corrompido fica rodando num trecho curto que, por azar, inclui a alimentação do watchdog. O watchdog é alimentado o tempo todo e nunca reinicia nada.
+
+O <Term id="watchdog-de-janela">watchdog de janela</Term> acrescenta um **prazo mínimo**: alimentar cedo demais também reinicia. Se o laço principal normal dura de 30 ms a 60 ms, a janela pode ser de 20 ms a 80 ms. Um laço travado passa dos 80 ms; um laço perdido e rápido alimenta antes dos 20 ms. Os dois reiniciam o chip, e o reinício leva ao estado seguro (regra 1 acima).
+
+Três cuidados que fazem diferença:
+
+- **Alimente num lugar só**, no fim do laço principal, depois de conferir que todas as tarefas rodaram naquela volta. Alimentar dentro de uma interrupção de timer derrota o propósito: o timer continua rodando com o laço principal travado.
+- **Com RTOS**, cada tarefa marca uma flag quando roda; uma tarefa supervisora só alimenta o watchdog se todas as flags estiverem marcadas (aula 42.7).
+- **Leia a causa do reset** no boot (aula 38.9). Se foi o watchdog, registre e, conforme o projeto, fique no estado seguro em vez de voltar a aquecer.
+
+### Testes de memória e de CPU em funcionamento
+
+A IEC 60730 e a IEC 61508 pedem que o firmware confira o próprio hardware periodicamente, porque um bit de RAM pode ficar preso e uma célula de flash pode se corromper depois de anos:
+
+| Teste | O que pega | Como |
+| --- | --- | --- |
+| CRC da flash | Bit trocado no programa ou nas constantes | Calcular o CRC da flash inteira no boot e, aos pedaços, durante o funcionamento; comparar com o valor gravado na fábrica |
+| Teste de RAM em funcionamento | Bit preso, células que interferem entre si | Algoritmo "march": escrever e ler padrões num bloco pequeno de cada vez, com as interrupções desligadas e o conteúdo salvo e restaurado |
+| Teste dos registradores da CPU | Bit preso num registrador do núcleo | Escrever e ler padrões em cada registrador, em assembly |
+| Teste do clock | Cristal parado ou na frequência errada | Comparar o clock principal com um oscilador independente (o do watchdog, por exemplo) |
+| Verificação do fluxo do programa | Funções puladas ou repetidas | Cada etapa do laço soma um número a um contador; no fim, o total tem que bater |
+
+Vários fabricantes de microcontroladores oferecem bibliotecas prontas e gratuitas com esses testes, já feitas para a IEC 60730 classe B, e muitos chips têm hardware para ajudar: unidade de CRC, RAM com paridade ou correção de erros (ECC), detector de falha do clock.
+
+<DeepDive title="Diversidade: quando dois canais iguais não bastam">
+
+Dois sensores idênticos, do mesmo lote, na mesma placa, lidos pelo mesmo ADC, têm **causas comuns**: um pico de tensão pode danificar os dois; um defeito de fabricação do lote aparece nos dois; um bug no driver do ADC erra os dois do mesmo jeito. Foi o que aconteceu com os dois computadores inerciais do Ariane 5 (aula 53.1).
+
+A defesa é a **diversidade**: tipos diferentes de sensor (um NTC e um sensor digital), entradas diferentes do microcontrolador (ADC e I2C), às vezes dois microcontroladores de fabricantes diferentes, com firmware escrito por equipes diferentes. Cada camada de diversidade custa dinheiro e complexidade. A análise de causa comum da aula 53.7 é o que diz quanta diversidade o nível de risco exige.
+
+</DeepDive>
+
+## Exemplo resolvido: o monitor de dois canais em C
+
+Requisito REQ-04 da aula anterior: "se os dois sensores discordarem em mais de 5 °C por 2 s, o firmware deve abrir os relés e acender o alarme". O laço roda a cada 50 ms, então 2 s são 40 voltas.
+
+```c
+#define DISCREPANCIA_CC   500   /* 5,00 °C em centésimos de grau */
+#define CICLOS_CONFIRMA   40u   /* 2 s com o laço de 50 ms */
+#define FAIXA_MIN_CC      0
+#define FAIXA_MAX_CC      12000 /* 120,00 °C */
+
+static uint8_t ciclos_discordando = 0u;
+
+static bool fora_da_faixa(int16_t t)
+{
+    return (t < FAIXA_MIN_CC) || (t > FAIXA_MAX_CC);
+}
+
+/* REQ-04 e REQ-07. Devolve true quando é preciso entrar em estado seguro. */
+bool monitor_sensores(int16_t a, int16_t b)
+{
+    bool falha = false;
+    int32_t dif = (int32_t)a - (int32_t)b;
+
+    if (fora_da_faixa(a) || fora_da_faixa(b))
+    {
+        falha = true;                       /* REQ-07: detecção imediata */
+    }
+    else if ((dif > DISCREPANCIA_CC) || (dif < -DISCREPANCIA_CC))
+    {
+        if (ciclos_discordando < CICLOS_CONFIRMA)
+        {
+            ciclos_discordando++;
+        }
+        falha = (ciclos_discordando >= CICLOS_CONFIRMA);
+    }
+    else
+    {
+        ciclos_discordando = 0u;
+    }
+    return falha;
+}
+```
+
+Passo a passo das decisões:
+
+1. **Temperaturas em centésimos de grau, inteiras** (aula 37.2): sem `float`, sem surpresa de arredondamento.
+2. **A diferença é calculada em `int32_t`**: `a - b` com dois `int16_t` no limite poderia não caber em 16 bits.
+3. **O contador satura** em vez de dar a volta. Lembra o Therac-25?
+4. **Um único `return`**, condições booleanas explícitas, chaves em tudo: MISRA (aula 53.3).
+5. **Quem chama** decide o que fazer com o `true`: `estado_seguro_entrar(MOTIVO_SENSORES)`, que abre os relés, acende o alarme e grava o motivo.
+6. **Os testes** saem direto do requisito: 4,9 °C de diferença por 10 s não desliga; 5,1 °C por 1,95 s não desliga; 5,1 °C por 2 s desliga; um sensor em −40 °C desliga na hora.
+
+<RealCase title="O limitador que ninguém vê">
+  Abra um aquecedor de água elétrico, um ferro de passar ou uma cafeteira e você vai achar, além do
+  termostato ou do sensor do controle, uma pecinha presa no metal: um limitador térmico ou um fusível
+  térmico (aula sobre proteções). Ele não tem firmware, não tem fio para o microcontrolador e abre o
+  circuito sozinho se a temperatura passar de um valor fixo. É a fatia de queijo independente da aula
+  53.1. Em produtos com firmware, ele continua lá por um motivo: se tudo o que você aprendeu nesta aula
+  falhar ao mesmo tempo, ainda sobra uma barreira que não depende de código.
+</RealCase>
+
+## Erros comuns
+
+- **Alimentar o watchdog numa interrupção de timer.** Ele nunca mais vê o laço principal travado.
+- **Estado seguro que depende do firmware rodando.** Se o relé precisa de um pino em nível alto para abrir, um chip travado o mantém fechado. Desenhe o hardware para que o padrão seja seguro.
+- **Verificar só a faixa.** Pega fio rompido e curto, não sensor descolado.
+- **Tempo de confirmação escolhido no chute.** Ele sai da velocidade do processo: o quanto a temperatura sobe no tempo em que você está confirmando.
+- **Sair do estado seguro sozinho** depois que a falha "passa". Uma falha intermitente vira liga e desliga, e o aparelho esconde o defeito.
+- **Dois canais iguais no mesmo barramento**, achando que isso é independência.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual falha de sensor a verificação de faixa não detecta?', options: [
+      { text: 'Sensor descolado, lendo a temperatura do ar', correct: true, feedback: 'O valor é errado, mas plausível. Precisa de um segundo canal.' },
+      { text: 'Fio rompido, lendo −40 °C', feedback: 'Esse valor é impossível ali, e a faixa pega.' },
+      { text: 'Curto-circuito, lendo 150 °C', feedback: 'Também fora da faixa.' },
+    ] },
+    { type: 'multipla', prompt: 'O firmware ficou preso num laço curto que, por acaso, alimenta o watchdog a cada 2 ms. Qual watchdog reinicia o chip?', options: [
+      { text: 'Só o de janela, porque foi alimentado cedo demais', correct: true, feedback: 'O simples só vê a falta de alimentação, não o excesso.' },
+      { text: 'Os dois', feedback: 'O watchdog simples está sendo alimentado e não reclama.' },
+      { text: 'Nenhum', feedback: 'O de janela tem prazo mínimo justamente para isso.' },
+    ] },
+    { type: 'numerica', prompt: 'O laço de controle roda a cada 50 ms e o requisito pede 2 s de confirmação. Quantas voltas o contador precisa contar?', answer: 40, tolerance: 0, unit: 'voltas', explanation: '2 s ÷ 0,05 s = 40 voltas.' },
+    { type: 'vf', prompt: 'Com votação dois de três, a falha de um sensor faz o equipamento ir para o estado seguro.', answer: false, explanation: 'O votador isola o sensor que discorda e continua com os outros dois, avisando que precisa de manutenção. Só uma segunda falha leva ao estado seguro.' },
+    { type: 'multipla', prompt: 'Por que o circuito do relé deve ser desenhado para que o pino solto do microcontrolador deixe o relé aberto?', options: [
+      { text: 'Porque depois de um reset ou travamento o pino fica como entrada, e o hardware sozinho leva ao estado seguro', correct: true, feedback: 'O estado seguro não pode depender de código rodando.' },
+      { text: 'Para economizar energia', feedback: 'Pode até economizar, mas o motivo é a segurança.' },
+      { text: 'Porque relés só funcionam assim', feedback: 'Relés funcionam de qualquer jeito; a escolha é de projeto.' },
+    ] },
+    { type: 'multipla', prompt: 'Para um marca-passo, qual é o comportamento seguro quando o firmware detecta uma falha interna?', options: [
+      { text: 'Continuar estimulando num ritmo fixo e seguro', correct: true, feedback: 'Desligar seria o pior caso. É tolerância a falhas, não falha segura.' },
+      { text: 'Desligar e esperar o médico', feedback: 'O paciente pode morrer sem o estímulo.' },
+      { text: 'Reiniciar até funcionar', feedback: 'Reinícios em sequência deixam o paciente sem estímulo.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O estado seguro é onde o equipamento fica quando algo dá errado; o hardware deve levá-lo para lá sozinho depois de um reset.
+- Falha segura para (aquecedor); tolerância a falhas continua funcionando (avião, marca-passo).
+- Diagnósticos: plausibilidade pega o grosseiro; dois canais comparados pegam o plausível; dois de três mantêm o equipamento funcionando.
+- O watchdog de janela pega o laço travado e o laço perdido; alimente num lugar só.
+- Testes de flash, RAM, CPU e clock em funcionamento pegam falhas do próprio hardware; canais redundantes precisam de diversidade.
+
+Falta uma pergunta: como saber que você pensou em todas as falhas? A próxima aula mostra os dois métodos que a indústria usa para isso: <LinkAula id="m53-sistemas-criticos/07-fmea-e-arvore-de-falhas" />.

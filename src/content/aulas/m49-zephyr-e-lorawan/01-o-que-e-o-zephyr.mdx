@@ -1,0 +1,197 @@
+---
+titulo: O que é o Zephyr
+modulo: m49-zephyr-e-lorawan
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar o que é o Zephyr, quem mantém o projeto e por que ele aparece tanto nas vagas
+  - Reconhecer os arquivos de uma aplicação Zephyr e o papel de cada um
+  - Usar os comandos básicos do west para criar o ambiente, compilar e gravar
+  - Comparar o Zephyr com o FreeRTOS e decidir quando cada um faz mais sentido
+prerequisitos:
+  - m37-c-para-embarcados/01-do-codigo-ao-chip
+  - m12-microcontroladores/05-programando-um-microcontrolador
+tags: [Zephyr, RTOS, west, CMake, Kconfig, devicetree, FreeRTOS, nRF Connect SDK, native_sim]
+seguranca: nenhum
+---
+
+import MapaDaAplicacao from '../../../lessons/m49/MapaDaAplicacao.tsx';
+
+Uma empresa de agricultura de precisão tem um sensor de solo feito com um chip da Nordic. Para a próxima versão, o time quer trocar para um chip da ST, mais barato. Com o firmware escrito direto nos registradores de um fabricante, isso seria meses de trabalho. Com o Zephyr, a mesma aplicação compila para as duas placas: muda um arquivo de descrição do hardware, e o código C continua igual. É essa promessa que fez o Zephyr aparecer em tantas vagas de firmware.
+
+## O que é
+
+O **Zephyr** é um sistema operacional de tempo real (RTOS) de código aberto, mantido pela Linux Foundation, com licença Apache 2.0. Empresas como Nordic, NXP, Intel, Google e Meta contribuem com o código. Ele roda em microcontroladores pequenos (a partir de uns 8 kB de RAM, em configurações mínimas) e em processadores bem maiores.
+
+O <Term id="toolchain">toolchain</Term> do M37 continua o mesmo: GCC para ARM, um `.elf` no fim e um `.hex` gravado na placa. O que muda é o que vem junto. O FreeRTOS, que você viu no M42, é basicamente um **kernel**: escalonador, filas, semáforos e temporizadores, e o resto (drivers, rede, log) fica com você ou com o fabricante do chip. O Zephyr é um **sistema inteiro**:
+
+| Camada | O que o Zephyr traz |
+| --- | --- |
+| Kernel | Threads, filas de mensagem, semáforos, mutex, temporizadores, fila de trabalho |
+| Drivers | GPIO, I2C, SPI, UART, ADC, PWM, flash e centenas de sensores, com a mesma API para todos os chips |
+| Subsistemas | Log, shell, settings (configurações gravadas na flash), sistema de arquivos, gerenciamento de energia, atualização de firmware |
+| Conectividade | Bluetooth Low Energy, rede IP com sockets, Wi-Fi, Thread, LoRa e LoRaWAN, USB, CAN |
+| Ferramentas | `west`, Kconfig, devicetree e testes automatizados com o Twister |
+
+A contrapartida é a curva de aprendizado. Você não escreve um `main` e pronto: precisa entender como o build junta as peças. É isso que as próximas três aulas destrincham.
+
+<Callout type="dica" title="Onde o Zephyr aparece nas vagas">
+  O nRF Connect SDK, usado em todos os chips Bluetooth recentes da Nordic, é construído sobre o Zephyr. Por isso, muitas vagas que pedem "nRF Connect SDK" estão pedindo Zephyr. Também é a base de firmwares de relógios, fones, sensores industriais e do controlador embarcado dos Chromebooks.
+</Callout>
+
+## O west: a ferramenta de linha de comando
+
+O Zephyr é um repositório grande, com dezenas de repositórios auxiliares (HALs dos fabricantes, bibliotecas de criptografia, a pilha LoRaWAN). O **west** é a ferramenta que baixa tudo nas versões certas e comanda o build. No dia a dia, quatro comandos resolvem quase tudo:
+
+```text
+west init -m https://github.com/zephyrproject-rtos/zephyr --mr v4.5.0 zephyrproject
+west update                                  # baixa os módulos nas versões do manifesto
+west build -b nrf52840dk/nrf52840 app        # compila a pasta app para a placa escolhida
+west flash                                   # grava pela sonda de depuração
+```
+
+O `-b` escolhe a **placa**. Cada placa suportada tem um nome (`nucleo_l476rg`, `esp32_devkitc/esp32/procpu`, `rpi_pico`) e uma pasta com a descrição do hardware dela. Trocar de placa é trocar esse nome.
+
+<Callout type="dica" title="Pratique sem placa">
+  A placa `native_sim` compila a sua aplicação Zephyr como um programa comum do Linux. Threads, filas,
+  log e shell funcionam no seu computador, de graça: `west build -b native_sim app` e depois
+  `west build -t run`. É a melhor forma de aprender o kernel antes de comprar hardware.
+</Callout>
+
+## A anatomia de uma aplicação
+
+Uma aplicação Zephyr mínima tem quatro arquivos seus:
+
+```text
+estacao/
+├── CMakeLists.txt       ← diz quais .c compilar
+├── prj.conf             ← liga e desliga partes do Zephyr (Kconfig)
+├── boards/
+│   └── minha_placa.overlay  ← ajusta o hardware da placa (devicetree)
+└── src/
+    └── main.c           ← o seu código
+```
+
+Quando você roda `west build`, quatro coisas acontecem em ordem:
+
+1. **CMake** lê o `CMakeLists.txt`, encontra o Zephyr e prepara o build.
+2. **Devicetree**: junta a descrição da placa com o seu overlay e gera um cabeçalho C com cada pino, endereço e periférico.
+3. **Kconfig**: junta as opções padrão da placa com o seu `prj.conf` e gera o `.config`, a lista final de opções.
+4. **Compilar e ligar**: compila o seu código junto com o kernel, os drivers e os subsistemas que o Kconfig ligou. O que está desligado nem entra no binário.
+
+O resultado sai em `build/zephyr/`: o `zephyr.elf`, o `.hex`, e também os arquivos que mostram o que valeu de verdade (`zephyr.dts` e `.config`). Na hora de depurar um problema de configuração, é lá que você olha.
+
+## Explore: o mapa da aplicação
+
+<MapaDaAplicacao client:visible />
+
+<Steps>
+  <Step title="Leia o main.c">
+    Repare que ele nunca diz em que pino está o LED. Ele pede `DT_ALIAS(led0)`, um apelido que o devicetree resolve.
+  </Step>
+  <Step title="Siga o LED até o pino">
+    Abra o overlay e depois o `zephyr.dts` gerado. O número `0xd` é o pino 13.
+  </Step>
+  <Step title="Responda as cinco situações">
+    Para cada situação, escolha o arquivo em que você mexeria. Tente acertar as cinco.
+  </Step>
+</Steps>
+
+## Zephyr ou FreeRTOS
+
+Os dois são gratuitos e usados em produtos de verdade. A escolha depende do projeto:
+
+| Pergunta | Tende para FreeRTOS | Tende para Zephyr |
+| --- | --- | --- |
+| O fabricante do chip já entrega tudo pronto? | ESP-IDF (ESP32), STM32Cube | nRF Connect SDK (Nordic) |
+| Precisa de Bluetooth, rede, shell, settings e atualização? | Junta bibliotecas de fontes diferentes | Vem tudo integrado e testado junto |
+| A mesma aplicação vai para chips de fabricantes diferentes? | Cada porte é trabalho seu | Troca a placa no `west build -b` |
+| Memória muito apertada (poucos kB)? | Kernel menor e mais simples | Possível, mas exige cortar opções |
+| Time pequeno, prazo curto, projeto simples? | Menos coisas para aprender | A curva inicial pesa |
+
+Os conceitos valem para os dois: threads são tarefas, `k_msgq` é uma fila, `k_sem` é um semáforo. Quem aprende um aprende o outro em dias. A aula <LinkAula id="m49-zephyr-e-lorawan/03-threads-filas-e-tempo" /> faz a tradução lado a lado.
+
+## Exemplo resolvido: do zero ao LED piscando
+
+Você tem uma placa nRF52840 DK e quer ver o primeiro firmware Zephyr rodando.
+
+**1. Ambiente.** Instale as dependências (CMake, Python, o SDK do Zephyr com os compiladores) seguindo o guia "Getting Started" do projeto, que tem instruções para Linux, macOS e Windows. Depois, `west init` e `west update`: são alguns gigabytes.
+
+**2. Compilar um exemplo.** O Zephyr tem dezenas de exemplos em `samples/`. O primeiro é o blinky:
+
+```text
+cd zephyrproject/zephyr
+west build -b nrf52840dk/nrf52840 samples/basic/blinky
+```
+
+No fim, o build mostra um resumo parecido com este (os números mudam com a versão):
+
+```text
+Memory region   Used Size  Region Size  %age Used
+       FLASH:       17840 B         1 MB      1.70%
+         RAM:        4480 B       256 KB      1.71%
+```
+
+**3. Gravar.** `west flash`. O LED 1 da placa pisca a cada segundo.
+
+**4. Conferir o que valeu.** Abra `build/zephyr/zephyr.dts` e procure `led0`. Você vai achar o nó do LED com `gpios = <&gpio0 13 GPIO_ACTIVE_LOW>`: pino 13, aceso em nível baixo. Abra `build/zephyr/.config` e procure `CONFIG_GPIO=y`.
+
+Pronto: você compilou cerca de 18 kB de firmware com kernel, driver de GPIO e console, sem escrever um registrador.
+
+<RealCase title="A troca de chip que levou uma semana">
+  Durante a falta de chips de 2021 e 2022, muitas empresas ficaram sem o microcontrolador do produto
+  por meses. Times com firmware preso aos registradores de um fabricante tiveram de reescrever drivers
+  às pressas. Os que usavam uma base portável, como o Zephyr, trocavam a placa, o devicetree e
+  algumas opções de Kconfig, e voltavam a produzir em semanas. Essa experiência ajudou a colocar a
+  portabilidade na lista de exigências de muitos times de firmware.
+</RealCase>
+
+## Erros comuns
+
+- **Misturar versões.** Um tutorial de 2022 pode usar nomes de placa e APIs que mudaram. Confira a versão do Zephyr no tutorial e use a documentação da sua versão.
+- **Editar arquivos dentro da pasta do Zephyr** para mudar um pino ou uma opção. Na próxima atualização a mudança some. Tudo que é seu vai no overlay e no `prj.conf` da sua aplicação.
+- **Procurar o erro no `prj.conf`** quando a opção não pegou. Uma opção pode ter sido desligada por falta de dependência: confira o `.config` gerado.
+- **Esquecer o build limpo.** Depois de trocar de placa ou mudar muito o overlay, use `west build -p` (pristine) para apagar o build anterior.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual a principal diferença entre o Zephyr e o FreeRTOS?', options: [
+      { text: 'O Zephyr traz kernel, drivers, subsistemas e ferramentas de build integrados; o FreeRTOS é basicamente o kernel', correct: true, feedback: 'O FreeRTOS tem bibliotecas extras, mas drivers e build costumam vir do fabricante do chip.' },
+      { text: 'Só o Zephyr tem threads com prioridade', feedback: 'Os dois têm escalonador com prioridades e preempção.' },
+      { text: 'O Zephyr é pago e o FreeRTOS é gratuito', feedback: 'Os dois são gratuitos e de código aberto.' },
+      { text: 'O FreeRTOS não roda em ARM Cortex-M', feedback: 'Roda, e é muito usado nele.' },
+    ] },
+    { type: 'multipla', prompt: 'O LED foi ligado em outro pino. Em qual arquivo você muda isso?', options: [
+      { text: 'No overlay do devicetree', correct: true, feedback: 'Pino é descrição de hardware; o main.c não muda.' },
+      { text: 'No main.c, trocando o número do pino', feedback: 'O main.c pede o LED pelo apelido, justamente para não ter o pino.' },
+      { text: 'No prj.conf', feedback: 'O prj.conf liga e desliga partes do Zephyr, não descreve pinos.' },
+      { text: 'No CMakeLists.txt', feedback: 'Ele só diz quais arquivos compilar.' },
+    ] },
+    { type: 'vf', prompt: 'Uma opção escrita no prj.conf sempre aparece ligada no build/zephyr/.config.', answer: false, explanation: 'Se uma dependência da opção estiver desligada, o Kconfig não liga a opção, e o build pode só avisar.' },
+    { type: 'multipla', prompt: 'Para que serve a placa native_sim?', options: [
+      { text: 'Para compilar a aplicação como um programa do computador e testar o kernel sem hardware', correct: true, feedback: 'Threads, filas, log e shell rodam no seu Linux.' },
+      { text: 'Para simular o consumo de bateria', feedback: 'Ela não modela o consumo do chip.' },
+      { text: 'Para gravar várias placas ao mesmo tempo', feedback: 'Não tem relação com gravação.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual comando compila a aplicação para uma placa?', options: [
+      { text: 'west build -b <placa> <pasta>', correct: true, feedback: 'O -b escolhe a placa.' },
+      { text: 'west update', feedback: 'Ele baixa os módulos do Zephyr, não compila.' },
+      { text: 'west flash -b <placa>', feedback: 'O flash grava o que já foi compilado.' },
+    ] },
+    { type: 'vf', prompt: 'O que está desligado no Kconfig não entra no binário.', answer: true, explanation: 'É por isso que o Zephyr cabe em chips pequenos: só vai para a flash o que você liga.' },
+  ]}
+/>
+
+## Resumo
+
+- O Zephyr é um RTOS de código aberto da Linux Foundation que traz kernel, drivers, subsistemas e conectividade integrados.
+- O `west` baixa o Zephyr, compila (`west build -b <placa>`) e grava (`west flash`).
+- Uma aplicação tem `CMakeLists.txt`, `prj.conf` (Kconfig), overlay (devicetree) e o código em `src/`.
+- O build junta devicetree e Kconfig antes de compilar; os arquivos gerados em `build/zephyr/` mostram o que valeu.
+- `native_sim` roda a aplicação no computador: o jeito mais barato de aprender.
+- Zephyr e FreeRTOS têm os mesmos conceitos; a escolha depende do chip, do que o projeto precisa e do time.
+
+Os dois arquivos que mais confundem quem chega ao Zephyr são o `prj.conf` e o overlay. A próxima aula é toda sobre eles: <LinkAula id="m49-zephyr-e-lorawan/02-kconfig-e-devicetree" />.

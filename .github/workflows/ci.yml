@@ -48,13 +48,13 @@ jobs:
   # The browser suite runs in parallel slices: on one machine it passed an hour.
   # Playwright splits every test among the shards, so none is left out.
   e2e:
-    name: Browser tests (${{ matrix.shard }}/4)
+    name: Browser tests (${{ matrix.shard }}/8)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v6
 
@@ -73,7 +73,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       # The engine benchmark measures CPU time, so it runs alone after the rest.
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4 --grep-invert @desempenho
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/8 --grep-invert @desempenho
 
       - name: Engine benchmark, alone
         if: matrix.shard == 1 && (success() || failure())

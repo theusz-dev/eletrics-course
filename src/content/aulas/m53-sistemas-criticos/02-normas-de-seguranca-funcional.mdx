@@ -1,0 +1,205 @@
+---
+titulo: Normas de segurança funcional
+modulo: m53-sistemas-criticos
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Dizer para que servem a IEC 61508, a ISO 26262, a IEC 62304, a DO-178C e a IEC 60730, e em que produtos cada uma aparece
+  - Explicar como o nível de rigor (SIL, ASIL, classe ou DAL) é escolhido a partir do risco
+  - Classificar um perigo automotivo por severidade, exposição e controlabilidade
+  - Listar o que as normas exigem, na prática, de quem escreve o firmware
+prerequisitos:
+  - m53-sistemas-criticos/01-quando-o-erro-machuca
+tags: [segurança funcional, IEC 61508, ISO 26262, IEC 62304, DO-178C, IEC 60730, SIL, ASIL, DAL, análise de riscos]
+seguranca: nenhum
+---
+
+import ClassificarRisco from '../../../lessons/m53/ClassificarRisco.tsx';
+
+Numa entrevista para uma vaga de firmware automotivo, a pergunta aparece cedo: "Você já trabalhou num projeto ASIL B?". Quem nunca ouviu a sigla trava. Quem sabe o que ela significa consegue responder com honestidade: "ainda não, mas sei como o nível é escolhido e o que ele muda no meu trabalho". Esta aula dá esse mapa: quais normas existem, como cada uma decide quanto rigor uma função merece, e o que isso pede de você no dia a dia.
+
+## Por que normas
+
+Depois de acidentes como os da aula anterior, cada setor juntou o que tinha aprendido num documento. Uma norma de segurança funcional não diz "use tal chip" nem "escreva tal código". Ela diz **o que precisa ser feito e mostrado** para que alguém de fora acredite que o sistema é seguro o bastante: quais análises, quais documentos, quais técnicas de projeto e de teste, quem revisa o quê.
+
+Duas ideias atravessam todas elas:
+
+1. **Rigor proporcional ao risco.** A função que controla o rádio do carro e a que dispara o airbag não precisam do mesmo cuidado. Cada norma tem uma escala de níveis, e cada nível pede mais técnicas e mais evidências.
+2. **Processo, não só produto.** Não basta testar o produto pronto; é preciso mostrar como ele foi especificado, projetado, revisado e testado. Um defeito que escapou é, para a norma, um furo no processo.
+
+<Callout type="atencao" title="As normas são pagas">
+  Os textos completos da IEC, da ISO e da RTCA são vendidos, e não são baratos para uma pessoa. Esta
+  aula resume o que elas pedem em linguagem simples, sem citar números de item. Para trabalhar num
+  projeto certificado, a empresa fornece as normas e o treinamento. O que você precisa antes disso é
+  entender a lógica, e ela é a mesma em todas.
+</Callout>
+
+## O mapa das normas
+
+| Norma | Setor | Escala de rigor | Do mais brando ao mais rigoroso |
+| --- | --- | --- | --- |
+| IEC 61508 | Geral, base das outras; automação industrial, processos | <Term id="sil">SIL</Term> | SIL 1 a SIL 4 |
+| ISO 26262 | Veículos rodoviários | <Term id="asil">ASIL</Term> | QM, A, B, C, D |
+| IEC 62304 | Software de equipamento médico | Classe de segurança do software | A, B, C |
+| DO-178C | Software embarcado em aeronaves | DAL (nível de garantia) | E, D, C, B, A |
+| EN 50128 | Software ferroviário | SIL | 0 a 4 |
+| IEC 60730 (anexo H) | Controles de eletrodomésticos | Classe do software | A, B, C |
+
+Repare que a letra "A" é a mais branda na ISO 26262 e a mais rigorosa na DO-178C. Sempre diga o nome da norma junto com o nível.
+
+A **IEC 61508** é a mãe das outras: define o ciclo de vida de segurança, os níveis SIL e as técnicas recomendadas para cada nível. Setores com necessidades próprias escreveram versões adaptadas. A **ISO 26262**, do setor automotivo, é a que mais aparece em vagas no Brasil, por causa das montadoras e dos fornecedores de eletrônica embarcada. A **IEC 62304** é exigida para registrar software médico em muitos países; no Brasil, o registro passa pela Anvisa. A **DO-178C** é a referência para certificar software de aviação, pelas autoridades de cada país. E a **IEC 60730**, menos famosa, interessa muito a quem faz eletrodomésticos: é ela que pede, para controles cuja falha pode causar perigo, testes de RAM, de flash, do clock e da CPU em funcionamento. O aquecedor deste módulo é exatamente esse caso.
+
+## De onde sai o nível: a análise de riscos
+
+Todas as normas começam do mesmo jeito: **não pelo código, mas pelos perigos**. A equipe lista as funções do produto, imagina como cada uma pode falhar e o que acontece com as pessoas em cada caso. Cada perigo recebe uma classificação, e a classificação diz o nível de rigor. Na indústria de máquinas, essa etapa se chama <Term id="apreciacao-de-riscos">apreciação de riscos</Term>, a mesma que a NR-12 pede (aula 19.7).
+
+Na ISO 26262, a etapa se chama análise de perigos e avaliação de riscos, e usa três notas:
+
+- **Severidade (S0 a S3):** o quanto a pessoa se machuca, de "nada" (S0) a "ferimentos fatais ou sobrevivência incerta" (S3).
+- **Exposição (E0 a E4):** com que frequência o carro está na situação em que a falha é perigosa, de "quase impossível" (E0) a "quase sempre" (E4).
+- **Controlabilidade (C0 a C3):** se o motorista ou as pessoas em volta conseguem evitar o dano, de "controlável em geral" (C0) a "difícil ou impossível" (C3).
+
+O <Term id="asil">ASIL</Term> sai de uma tabela da norma que combina as três. Há um atalho conhecido, que dá o mesmo resultado da tabela:
+
+$$
+S + E + C = \begin{cases} 10 & \Rightarrow \text{ASIL D} \\ 9 & \Rightarrow \text{ASIL C} \\ 8 & \Rightarrow \text{ASIL B} \\ 7 & \Rightarrow \text{ASIL A} \\ \le 6 & \Rightarrow \text{QM} \end{cases}
+$$
+
+Qualquer classe 0 dá QM direto. **QM** quer dizer "gestão da qualidade": a função não precisa das técnicas de segurança funcional, só das boas práticas normais de desenvolvimento.
+
+Dois pontos que confundem quem está começando:
+
+- **O ASIL é do perigo, não da peça.** "A direção elétrica é ASIL D" é um jeito curto de dizer "o perigo mais grave da direção elétrica é ASIL D". Outras funções do mesmo módulo podem ter ASIL menor.
+- **A classificação é um julgamento da equipe**, registrado e revisado, não uma conta exata. Duas equipes sérias podem chegar a S2 e S3 para o mesmo perigo. O que a norma cobra é o raciocínio escrito.
+
+## Explore: classifique cinco perigos
+
+<ClassificarRisco client:visible />
+
+<Steps>
+  <Step title="Classifique antes de olhar">
+    Para cada uma das cinco funções, escolha S, E e C pensando em quem está no carro e em volta
+    dele. Só depois compare com a referência.
+  </Step>
+  <Step title="Procure a maior diferença">
+    Em qual das cinco a sua classificação mais se afastou? Leia o porquê da referência e decida se
+    concorda. Na indústria, essa discussão é feita em grupo e fica registrada.
+  </Step>
+  <Step title="Mude uma nota só">
+    No vidro elétrico, troque C3 por C2 (um adulto que percebe e tira a mão). O ASIL cai de A para
+    QM. Perceba como uma premissa sobre quem usa o produto muda todo o trabalho de engenharia.
+  </Step>
+</Steps>
+
+## SIL: rigor medido em probabilidade
+
+A IEC 61508 também dá uma meta numérica para o hardware. Para uma função que age o tempo todo (o "modo contínuo", como um controle de freio), o nível diz a probabilidade máxima de uma falha perigosa por hora:
+
+| Nível | Falha perigosa por hora | Uma falha a cada, em média |
+| --- | --- | --- |
+| SIL 1 | de $10^{-6}$ a $10^{-5}$ | 100.000 a 1.000.000 h (11 a 114 anos) |
+| SIL 2 | de $10^{-7}$ a $10^{-6}$ | 114 a 1.140 anos |
+| SIL 3 | de $10^{-8}$ a $10^{-7}$ | 1.140 a 11.400 anos |
+| SIL 4 | de $10^{-9}$ a $10^{-8}$ | 11.400 a 114.000 anos |
+
+Essa conta vale para o hardware, que falha de forma aleatória (um capacitor que seca, um transistor que queima). **Software não falha aleatoriamente**: um defeito está lá ou não está. Por isso as normas não pedem uma probabilidade para o firmware; pedem um **processo** mais rigoroso a cada nível. É aí que entram as próximas aulas.
+
+## O que muda para quem escreve o firmware
+
+Cada norma tem tabelas de técnicas, marcadas como "recomendadas" ou "altamente recomendadas" para cada nível. Os nomes variam; as ideias se repetem. Num projeto ASIL C ou SIL 3, espere:
+
+| O que | Como aparece no dia a dia | Aula |
+| --- | --- | --- |
+| Requisitos de segurança escritos e revisados | Cada função de segurança vira requisitos testáveis, com número | 53.5 |
+| Rastreabilidade | Cada requisito ligado ao projeto, ao código e ao teste | 53.5 |
+| Regras de codificação | MISRA C, conferido por ferramenta | 53.3 |
+| Análise estática | Rodada no CI, sem avisos abertos sem justificativa | 53.4 |
+| Cobertura de testes | De instruções, de decisões ou MC/DC, conforme o nível | 53.4 |
+| Arquitetura com diagnóstico | Watchdog, testes de memória, verificação de sensores, estado seguro | 53.6 |
+| Análise de falhas | FMEA e árvore de falhas do sistema | 53.7 |
+| Revisão independente | Outra pessoa revisa código, testes e análises; nos níveis altos, outra equipe | 53.5 |
+| Ferramentas qualificadas | Mostrar que o compilador e as ferramentas de teste não escondem erros | 53.4 |
+
+A DO-178C é um bom exemplo de como o rigor cresce. Ela lista objetivos que o processo precisa cumprir: 26 no nível D, 62 no C, 69 no B e 71 no A, com cada vez mais deles exigindo independência (quem verifica não pode ser quem fez). O tipo de cobertura de testes também sobe: cobertura de instruções no nível C, de decisões no B e MC/DC no A.
+
+<DeepDive title="Decomposição de ASIL: dividir para não multiplicar o custo">
+
+Fazer tudo em ASIL D é caro. A ISO 26262 permite **decompor** um requisito em dois caminhos independentes, com níveis menores que somam o original: um ASIL D pode virar ASIL C(D) + ASIL A(D), ou B(D) + B(D). A letra entre parênteses lembra de onde veio.
+
+Exemplo: um freio eletrônico com um canal principal complexo, que calcula a frenagem, e um canal monitor simples, que só confere se o resultado é plausível e corta se não for. O principal pode ser desenvolvido em ASIL B(D) e o monitor em ASIL B(D), desde que os dois sejam realmente **independentes**: sem compartilhar a fonte, o clock, o sensor ou, no limite, o chip. Provar essa independência é a parte difícil, e é de novo a falha de causa comum da aula anterior.
+
+</DeepDive>
+
+## Exemplo resolvido: o ASIL do freio de estacionamento
+
+Um freio de estacionamento eletrônico tem um botão no painel e um motor que aperta as pastilhas. Um perigo: **o freio solta sozinho** com o carro parado numa ladeira e alguém na frente ou atrás dele.
+
+1. **Severidade.** O carro desce e pode atropelar alguém. Ferimentos graves ou fatais são possíveis: **S3**.
+2. **Exposição.** Com que frequência o carro fica estacionado em rampa com pessoas por perto? Em garagens e ruas em declive, bastante. Uma equipe razoável diria **E3** (frequente) ou **E4**. Vamos registrar E3, com a justificativa.
+3. **Controlabilidade.** Sem motorista no carro, ninguém controla: **C3**.
+4. **Soma:** $3 + 3 + 3 = 9$, **ASIL C**.
+5. **Consequência prática:** o firmware que decide soltar o freio vai ser escrito com MISRA C, análise estática, cobertura MC/DC recomendada, requisitos rastreados e revisão independente. A função de mostrar o ícone no painel pode ficar em QM, desde que uma falha nela não possa causar o perigo.
+
+Se a equipe tivesse escolhido E4, o resultado seria ASIL D. É por isso que a justificativa fica escrita: quem revisar pode discordar do raciocínio, e não só do número.
+
+<RealCase title="Um fornecedor de eletrônica automotiva no Brasil">
+  Nas empresas que fazem módulos eletrônicos para montadoras, a vaga de firmware costuma vir com um
+  pacote: ISO 26262, AUTOSAR (uma arquitetura padronizada de software automotivo), MISRA C e uma
+  ferramenta de rastreabilidade. No primeiro ano, a pessoa nova normalmente implementa requisitos já
+  escritos, escreve testes para cobrir o código e corrige os avisos da análise estática. Entender o
+  porquê de cada exigência, como nesta aula, é o que faz essa fase passar rápido.
+</RealCase>
+
+## Erros comuns
+
+- **Dizer "o produto é ASIL D".** O nível é de cada perigo e de cada requisito de segurança.
+- **Comparar níveis entre normas.** SIL 3 não "equivale" a ASIL C nem a DAL B, mesmo que pareçam próximos.
+- **Achar que a norma diz como programar.** Ela diz o que precisa ser mostrado; as técnicas são escolhidas e justificadas pela equipe.
+- **Classificar o perigo pensando na solução.** "Vai ter um sensor redundante, então é C1" mistura as etapas. Classifique o perigo como se nada o protegesse; as proteções vêm depois, para atender o nível.
+- **Esquecer a IEC 60730.** Muito eletrodoméstico com aquecedor ou motor precisa dela, e ela pede testes de hardware em funcionamento que só o firmware pode fazer.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual norma é a base das outras normas de segurança funcional?', options: [
+      { text: 'IEC 61508', correct: true, feedback: 'ISO 26262, EN 50128 e outras adaptam a IEC 61508 a um setor.' },
+      { text: 'ISO 26262', feedback: 'A ISO 26262 é a adaptação automotiva.' },
+      { text: 'DO-178C', feedback: 'A DO-178C é da aviação e tem história própria.' },
+    ] },
+    { type: 'numerica', prompt: 'Um perigo foi classificado como S2, E4 e C3. Qual é a soma S + E + C?', answer: 9, tolerance: 0, explanation: '2 + 4 + 3 = 9, que corresponde a ASIL C.' },
+    { type: 'multipla', prompt: 'Com S2, E4 e C3, qual é o ASIL?', options: [
+      { text: 'ASIL C', correct: true, feedback: 'Soma 9.' },
+      { text: 'ASIL D', feedback: 'ASIL D pede soma 10, ou seja, S3, E4 e C3.' },
+      { text: 'ASIL B', feedback: 'ASIL B é soma 8.' },
+    ] },
+    { type: 'vf', prompt: 'Na DO-178C, o nível A é o mais brando.', answer: false, explanation: 'Na DO-178C, A é o mais rigoroso (falha catastrófica). Na ISO 26262, A é o mais brando dos ASIL. Diga sempre a norma junto com o nível.' },
+    { type: 'multipla', prompt: 'Por que a IEC 61508 não dá uma meta de probabilidade de falha para o software?', options: [
+      { text: 'Porque defeitos de software são sistemáticos: estão no código desde o início, não aparecem por acaso', correct: true, feedback: 'Para eles, a norma pede um processo mais rigoroso a cada nível.' },
+      { text: 'Porque software nunca falha', feedback: 'Software falha, mas sempre pela mesma causa, quando a mesma condição se repete.' },
+      { text: 'Porque a conta seria difícil demais', feedback: 'Não é a dificuldade: a falha de software não é aleatória, então uma taxa por hora não faz sentido.' },
+    ] },
+    { type: 'multipla', prompt: 'Um controlador de forno elétrico doméstico precisa testar a RAM e a flash enquanto funciona. Qual norma costuma pedir isso?', options: [
+      { text: 'IEC 60730, no anexo do software', correct: true, feedback: 'É a norma de controles de eletrodomésticos; a classe B pede esses testes.' },
+      { text: 'DO-178C', feedback: 'É a de aviação.' },
+      { text: 'IEC 62304', feedback: 'É a de software médico.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada produto à norma que normalmente se aplica.', pairs: [
+      ['Bomba de insulina', 'IEC 62304'],
+      ['Direção elétrica de um carro', 'ISO 26262'],
+      ['Piloto automático de um avião', 'DO-178C'],
+      ['Sistema de parada de emergência de uma planta química', 'IEC 61508'],
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- As normas de segurança funcional dizem o que fazer e mostrar para convencer alguém de fora de que o sistema é seguro o bastante.
+- IEC 61508 é a base; ISO 26262 (carros), IEC 62304 (médico), DO-178C (aviação), EN 50128 (trens) e IEC 60730 (eletrodomésticos) adaptam a cada setor.
+- O nível de rigor sai da análise de riscos. Na ISO 26262, severidade, exposição e controlabilidade dão o ASIL, de QM a D.
+- O nível é de cada perigo, e a classificação é um julgamento registrado.
+- Para o firmware, nível alto quer dizer requisitos rastreados, MISRA C, análise estática, cobertura, diagnósticos e revisão independente.
+
+A primeira exigência que você vai sentir no código é a regra de codificação. A próxima aula mostra a mais usada do mundo: <LinkAula id="m53-sistemas-criticos/03-misra-c" />.

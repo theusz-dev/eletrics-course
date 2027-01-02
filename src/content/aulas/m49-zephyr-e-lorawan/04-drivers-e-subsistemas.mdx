@@ -1,0 +1,255 @@
+---
+titulo: Drivers e subsistemas
+modulo: m49-zephyr-e-lorawan
+ordem: 4
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Ler um sensor pela API genérica de sensores do Zephyr
+  - Registrar mensagens com o subsistema de log e escolher níveis por módulo
+  - Usar o shell para inspecionar o firmware e criar um comando próprio
+  - Guardar configurações na flash com o subsistema settings e recuperá-las no boot
+prerequisitos:
+  - m49-zephyr-e-lorawan/02-kconfig-e-devicetree
+  - m49-zephyr-e-lorawan/03-threads-filas-e-tempo
+tags: [Zephyr, driver, sensor, sensor_value, log, shell, settings, NVS, ZMS, flash]
+seguranca: nenhum
+---
+
+import ShellDoSensor from '../../../lessons/m49/ShellDoSensor.tsx';
+
+Um técnico chega a um sítio onde a estação de campo parou de mandar dados. Ele liga o notebook na serial da placa, digita `device list` e vê, em dois segundos, que o sensor de umidade está "DISABLED": o fio soltou. Depois, digita `app intervalo 300` para medir a cada 5 minutos durante a visita, e a configuração fica gravada mesmo se a placa reiniciar. Nada disso foi escrito do zero: veio dos subsistemas do Zephyr. Esta aula mostra os quatro que você vai usar em quase todo projeto.
+
+## A API genérica de sensores
+
+Cada fabricante de sensor tem os seus registradores e o seu protocolo. No Zephyr, o driver esconde isso atrás de uma **API única**: o mesmo código lê um SHT40, um BME280 ou um HDC2080.
+
+```c
+#include <zephyr/drivers/sensor.h>
+
+static const struct device *const sht = DEVICE_DT_GET(DT_NODELABEL(umidade));
+
+int ler_ambiente(struct sensor_value *temp, struct sensor_value *umid)
+{
+    if (!device_is_ready(sht)) {
+        return -ENODEV;                              /* fio solto, sensor ausente */
+    }
+    int err = sensor_sample_fetch(sht);              /* 1. manda medir e lê tudo */
+    if (err) {
+        return err;                                  /* erro de I2C, CRC errado... */
+    }
+    sensor_channel_get(sht, SENSOR_CHAN_AMBIENT_TEMP, temp);   /* 2. pega cada canal */
+    sensor_channel_get(sht, SENSOR_CHAN_HUMIDITY, umid);
+    return 0;
+}
+```
+
+São duas etapas: `sensor_sample_fetch` faz a conversa com o chip (e pode demorar alguns milissegundos), e `sensor_channel_get` só copia o valor já lido. O valor vem numa `struct sensor_value` com dois inteiros, sem `float`:
+
+| Campo | Significado | 24,75 °C |
+| --- | --- | --- |
+| `val1` | Parte inteira | 24 |
+| `val2` | Parte fracionária, em milionésimos | 750000 |
+
+É o ponto fixo da aula 37.2. Se precisar de um número só, `sensor_value_to_milli()` devolve 24750 (milésimos), e `sensor_value_to_double()` devolve 24,75 se o seu chip tiver unidade de ponto flutuante.
+
+O mesmo desenho vale para os outros drivers: `gpio_pin_set_dt`, `i2c_write_read_dt`, `adc_read_dt`, `pwm_set_dt`. Aprender a API de um serve para todos os chips que o Zephyr suporta. E se o seu sensor não tiver driver, você escreve um seguindo o mesmo modelo (o M40 ensina a escrever drivers).
+
+## Log: mensagens com nível e módulo
+
+`printk` imprime e pronto. O **log** faz mais: cada mensagem tem um nível e um módulo, com carimbo de tempo, e você filtra sem recompilar.
+
+```c
+#include <zephyr/logging/log.h>
+LOG_MODULE_REGISTER(medicao, LOG_LEVEL_INF);      /* módulo "medicao", nível info */
+
+LOG_ERR("sensor nao responde: %d", err);          /* erro */
+LOG_WRN("umidade fora da faixa: %d", u);          /* aviso */
+LOG_INF("leitura %u enviada", n);                 /* informação */
+LOG_DBG("i2c: %02x %02x", b[0], b[1]);            /* depuração: só se o nível permitir */
+```
+
+A saída fica assim:
+
+```text
+[00:01:12.430,000] <inf> medicao: leitura 482 enviada
+```
+
+Três detalhes que importam em produção:
+
+- **Mensagens abaixo do nível nem são compiladas.** Um `LOG_DBG` num módulo de nível `INF` não custa flash nem tempo.
+- **O log é adiado** por padrão: a mensagem vai para um buffer e uma thread de baixa prioridade formata e envia depois. A thread que registrou não espera a serial.
+- **Vários destinos.** A mesma mensagem pode ir para a serial, para o depurador (RTT) ou para a flash, para ler depois de uma falha em campo (aula 41.7).
+
+## Shell: um terminal dentro do firmware
+
+Com `CONFIG_SHELL=y`, a serial vira um terminal com comandos, histórico e tecla Tab para completar. Vários subsistemas trazem comandos prontos:
+
+| Comando | O que mostra |
+| --- | --- |
+| `device list` | Todos os dispositivos e se estão prontos |
+| `kernel threads` | Threads, prioridade, estado e uso da pilha |
+| `sensor get <nome>` | Lê todos os canais de um sensor (`CONFIG_SENSOR_SHELL`) |
+| `log enable dbg <módulo>` | Muda o nível de log sem recompilar |
+| `i2c scan i2c@40003000` | Procura dispositivos no barramento (`CONFIG_I2C_SHELL`) |
+
+E você cria os seus. Um comando é uma função com uma assinatura fixa, registrada por macro:
+
+```c
+#include <zephyr/shell/shell.h>
+
+static int cmd_intervalo(const struct shell *sh, size_t argc, char **argv)
+{
+    if (argc == 1) {
+        shell_print(sh, "intervalo: %u s", intervalo_s);
+        return 0;
+    }
+    char *fim;
+    unsigned long v = strtoul(argv[1], &fim, 10);     /* o parser do 37.11 */
+    if (*fim != '\0' || v < 60 || v > 86400) {
+        shell_error(sh, "valor invalido: use 60 a 86400 segundos");
+        return -EINVAL;
+    }
+    intervalo_s = (uint32_t)v;
+    settings_save_one("app/intervalo", &intervalo_s, sizeof(intervalo_s));
+    shell_print(sh, "intervalo = %u s", intervalo_s);
+    return 0;
+}
+
+SHELL_STATIC_SUBCMD_SET_CREATE(sub_app,
+    SHELL_CMD_ARG(intervalo, NULL, "Le ou muda o intervalo (s)", cmd_intervalo, 1, 1),
+    SHELL_SUBCMD_SET_END);
+SHELL_CMD_REGISTER(app, &sub_app, "Comandos da estacao", NULL);
+```
+
+O shell já separa as palavras em `argc` e `argv` e confere a quantidade de argumentos (o `1, 1` quer dizer um obrigatório e um opcional). É o parser do M37 pronto, com ajuda e autocompletar.
+
+<Callout type="atencao" title="Shell no produto final">
+  O shell na serial é ótimo na bancada e na assistência técnica, mas dá a quem abrir a caixa o
+  controle do aparelho. No firmware de produção, desligue o shell, restrinja os comandos ou proteja
+  com senha. O M51 trata disso.
+</Callout>
+
+## Settings: configurações que sobrevivem ao reinício
+
+O intervalo de medição, a calibração do sensor e o contador de mensagens do rádio precisam sobreviver a um reinício. O subsistema **settings** guarda pares nome-valor na flash, num pedaço reservado no devicetree (a partição `storage_partition`), com um sistema de arquivos simples por baixo (NVS ou ZMS) que espalha as gravações para não gastar sempre o mesmo setor.
+
+Gravar é uma linha:
+
+```c
+settings_save_one("app/intervalo", &intervalo_s, sizeof(intervalo_s));
+```
+
+Ler acontece no boot: você registra um *handler* para o prefixo `app` e chama `settings_load()`. O Zephyr chama o seu handler para cada valor guardado:
+
+```c
+static int app_set(const char *nome, size_t len, settings_read_cb ler, void *arg)
+{
+    if (settings_name_steq(nome, "intervalo", NULL) && len == sizeof(intervalo_s)) {
+        return ler(arg, &intervalo_s, sizeof(intervalo_s)) == sizeof(intervalo_s) ? 0 : -EIO;
+    }
+    return -ENOENT;
+}
+SETTINGS_STATIC_HANDLER_DEFINE(app, "app", NULL, app_set, NULL, NULL);
+
+int main(void)
+{
+    settings_subsys_init();
+    settings_load();              /* chama app_set para cada valor de "app/..." */
+    LOG_INF("intervalo lido das configuracoes: %u s", intervalo_s);
+    ...
+}
+```
+
+No Kconfig: `CONFIG_SETTINGS=y`, `CONFIG_FLASH=y`, `CONFIG_FLASH_MAP=y` e o armazenamento (`CONFIG_NVS=y` ou `CONFIG_ZMS=y`, conforme o chip).
+
+## Explore: o shell do sensor
+
+<ShellDoSensor client:visible />
+
+<Steps>
+  <Step title="Reconheça o terreno">
+    Digite `help`, depois `device list` e `kernel threads`. Qual thread tem a maior prioridade? Qual usa mais pilha?
+  </Step>
+  <Step title="Leia o sensor">
+    `sensor get sht4x@44`. Cada valor é o `val1` e o `val2` juntos.
+  </Step>
+  <Step title="Grave uma configuração">
+    `app intervalo 300` e depois `kernel reboot`. O intervalo voltou para 900 ou ficou em 300? Confira com `settings read app/intervalo`: são os 4 bytes do `uint32_t`, em little endian (aula 37.7).
+  </Step>
+  <Step title="Solte o fio">
+    Marque "Soltar o fio SDA". Repare na mensagem de erro no boot, no `device list` e no `sensor get`. É o diagnóstico do técnico do começo da aula.
+  </Step>
+  <Step title="Tente quebrar">
+    `app intervalo 5`, `app intervalo abc`. O comando recusa: é o mesmo cuidado do parser do M37.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: 300 em little endian
+
+O `settings read app/intervalo` mostrou `2c 01 00 00`. Vamos conferir.
+
+**1. Decimal para hexadecimal.** $300 = 256 + 44 = 1 \times 256 + 44$. Então $300 = \text{0x012C}$.
+
+**2. Os quatro bytes.** Um `uint32_t` tem 4 bytes: `0x0000012C`, ou seja, `00 00 01 2C` do mais significativo para o menos.
+
+**3. Little endian.** O ARM Cortex-M guarda o byte **menos** significativo primeiro: `2C 01 00 00`. É o que aparece.
+
+**4. A volta.** $\text{0x2C} + \text{0x01} \times 256 = 44 + 256 = 300$.
+
+O settings grava os bytes da variável como estão na RAM. Se um dia a mesma flash for lida por um chip big endian, ou se você mudar o tipo de `uint32_t` para `uint16_t`, o valor lido fica errado. Por isso o handler confere o `len` antes de ler.
+
+<RealCase title="A calibração que sumia a cada atualização">
+  Um fabricante de medidores de nível gravava a calibração de cada aparelho num endereço fixo da
+  flash, escolhido à mão. Uma atualização de firmware cresceu alguns kB, passou por cima desse
+  endereço e apagou a calibração de um lote inteiro em campo. Com uma partição reservada no
+  devicetree e o settings, a área de configuração fica fora da área do programa, e o build reclama se
+  o firmware não couber.
+</RealCase>
+
+## Erros comuns
+
+- **Usar o valor de `sensor_channel_get` sem conferir o `sensor_sample_fetch`.** Se a leitura falhou, o canal guarda o valor antigo.
+- **`printk` em tudo.** Ele não tem nível nem módulo, e bloqueia a thread até a serial enviar. Use o log.
+- **Gravar na flash a cada leitura.** A flash aguenta um número limitado de apagamentos (tipicamente dezenas a centenas de milhares por setor). Grave quando o valor muda, não a cada minuto.
+- **Esquecer a partição de armazenamento.** Sem `storage_partition` no devicetree, o settings não tem onde gravar e falha no boot.
+- **Comandos de shell sem validação.** O shell entrega texto; a conferência de faixa é sua.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que sensor_sample_fetch e sensor_channel_get são funções separadas?', options: [
+      { text: 'Uma faz a medição no chip (lenta); a outra só copia os canais já lidos', correct: true, feedback: 'Assim, uma conversa com o sensor serve para vários canais.' },
+      { text: 'Uma é para I2C e a outra para SPI', feedback: 'As duas valem para qualquer barramento.' },
+      { text: 'Uma roda na interrupção e a outra numa thread', feedback: 'As duas são chamadas de uma thread.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma sensor_value tem val1 = 61 e val2 = 250000. Quanto vale sensor_value_to_milli()?', answer: 61250, tolerance: 0, explanation: '61 + 250.000/1.000.000 = 61,25; em milésimos, 61.250.' },
+    { type: 'vf', prompt: 'Num módulo registrado com nível INF, um LOG_DBG não ocupa espaço na flash.', answer: true, explanation: 'Mensagens abaixo do nível do módulo são removidas na compilação.' },
+    { type: 'multipla', prompt: 'O técnico digita device list e o sensor aparece como DISABLED. O que isso indica?', options: [
+      { text: 'O driver não conseguiu iniciar o sensor no boot', correct: true, feedback: 'Fio solto, endereço errado ou sensor queimado: comece pelo hardware.' },
+      { text: 'O shell está desligado', feedback: 'Se estivesse, o comando não responderia.' },
+      { text: 'O sensor está em sono profundo', feedback: 'Sono não aparece como DISABLED.' },
+    ] },
+    { type: 'multipla', prompt: 'settings read app/intervalo mostra 58 02 00 00. Qual é o intervalo?', options: [
+      { text: '600 s', correct: true, feedback: '0x0258 = 2 × 256 + 88 = 600.' },
+      { text: '22.530 s', feedback: 'Isso seria ler os bytes como big endian: 0x5802.' },
+      { text: '58 s', feedback: 'Os bytes estão em hexadecimal, e são dois bytes com valor.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual é o jeito certo de guardar o intervalo de medição?', options: [
+      { text: 'Gravar com settings_save_one só quando o valor muda', correct: true, feedback: 'Poupa a flash e o valor sobrevive ao reinício.' },
+      { text: 'Gravar a cada leitura, para garantir', feedback: 'Desgasta a flash sem necessidade.' },
+      { text: 'Deixar só numa variável static', feedback: 'Some no reinício.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A API de sensores lê qualquer sensor suportado com `sensor_sample_fetch` e `sensor_channel_get`, em `sensor_value` de ponto fixo.
+- O log tem nível e módulo, é adiado, e mensagens abaixo do nível nem são compiladas.
+- O shell traz comandos prontos para inspecionar dispositivos, threads e sensores, e aceita comandos seus com validação.
+- O settings grava pares nome-valor numa partição da flash e devolve tudo no boot pelo handler.
+- Sempre confira `device_is_ready()` e o retorno de cada chamada: é o que transforma um defeito de campo em diagnóstico.
+
+Até aqui, o firmware mede e guarda. Falta mandar os dados para longe. A próxima aula abre o rádio que chega a quilômetros com miliwatts: <LinkAula id="m49-zephyr-e-lorawan/05-lora-por-dentro" />.
