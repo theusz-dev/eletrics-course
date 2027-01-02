@@ -132,15 +132,13 @@ export default function FmeaAquecedor() {
                 <strong>E</strong> {limitador ? 'o limitador falha' : '(não há limitador)'}
               </li>
               <li className="lw__note">
-                <strong>O controle falha ligado</strong> = sensor lê baixo (
-                {P_SENSOR_BAIXO.toLocaleString('pt-BR')}/ano) <strong>OU</strong> firmware trava
-                ligado ({P_FIRMWARE_TRAVADO.toLocaleString('pt-BR')}/ano) <strong>OU</strong> relé
-                cola ({P_RELE_COLADO.toLocaleString('pt-BR')}/ano)
+                <strong>O controle falha ligado</strong> = sensor lê baixo ({umEm(P_SENSOR_BAIXO)}{' '}
+                por ano) <strong>OU</strong> firmware trava ligado ({umEm(P_FIRMWARE_TRAVADO)} por
+                ano) <strong>OU</strong> relé cola ({umEm(P_RELE_COLADO)} por ano)
               </li>
               {limitador && (
                 <li className="lw__note">
-                  <strong>O limitador falha</strong> ({P_LIMITADOR_FALHA.toLocaleString('pt-BR')}
-                  /ano)
+                  <strong>O limitador falha</strong> ({umEm(P_LIMITADOR_FALHA)} por ano)
                   {mesmoRele &&
                     ': mas ele desliga o mesmo relé, então o relé colado derrota os dois'}
                 </li>
@@ -177,8 +175,17 @@ export default function FmeaAquecedor() {
             </div>
             <p className="lw__note">
               Com 100.000 aparelhos vendidos, são cerca de{' '}
-              <strong>{Math.round(a.topo * 100000).toLocaleString('pt-BR')}</strong>{' '}
-              superaquecimentos por ano.
+              {a.topo * 1e5 >= 1 ? (
+                <>
+                  <strong>{Math.round(a.topo * 1e5).toLocaleString('pt-BR')}</strong>{' '}
+                  superaquecimentos por ano.
+                </>
+              ) : (
+                <>
+                  <strong>1</strong> superaquecimento a cada{' '}
+                  <strong>{Math.round(1 / (a.topo * 1e5)).toLocaleString('pt-BR')} anos</strong>.
+                </>
+              )}
             </p>
           </div>
         )}

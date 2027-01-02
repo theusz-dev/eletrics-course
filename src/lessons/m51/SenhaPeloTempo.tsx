@@ -140,7 +140,11 @@ export default function SenhaPeloTempo({ poster }: { poster?: string }) {
               {ataque.rodadas.map((r) => (
                 <div key={r.posicao} className="emb__tile">
                   <span>
-                    Dígito {r.posicao + 1}: o mais lento foi <b>{r.escolhido}</b>
+                    Dígito {r.posicao + 1}:{' '}
+                    {r.medidas.some((m) => m.ok)
+                      ? 'os tempos empatam, e a porta abriu com o'
+                      : 'o mais lento foi o'}{' '}
+                    <b>{r.escolhido}</b>
                   </span>
                   <Barras
                     medidas={r.medidas}

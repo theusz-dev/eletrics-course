@@ -250,6 +250,19 @@ button.m45__diff-line:hover {
   text-align: right;
 }
 
+@media (max-width: 40rem) {
+  .m45__gantt-linha {
+    grid-template-columns: 1fr auto;
+    gap: 0.25rem 0.6rem;
+  }
+
+  .m45__gantt-trilho {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 0.8rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .m45__gantt-barra {
     transition: none;
