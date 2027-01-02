@@ -1,0 +1,182 @@
+---
+titulo: 'Oficina: auditar a segurança de um dispositivo'
+modulo: m51-seguranca-de-firmware
+ordem: 9
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Auditar um dispositivo com uma lista de verificação, reunindo evidência para cada item
+  - Classificar os achados por gravidade e propor a correção de cada um
+  - Escrever um relatório de auditoria que outra pessoa consiga conferir e repetir
+  - Auditar um projeto seu, corrigir os piores problemas e publicar o relatório no portfólio
+prerequisitos:
+  - m51-seguranca-de-firmware/07-falhas-de-memoria
+  - m51-seguranca-de-firmware/06-atualizacao-assinada
+  - m51-seguranca-de-firmware/05-travar-depuracao-e-flash
+tags: [oficina, portfólio, auditoria, segurança, lista de verificação, relatório, OWASP IoT, ETSI EN 303 645, espefuse, OpenOCD, strings, divulgação responsável]
+seguranca: baixa-tensao
+---
+
+import AuditoriaGuiada from '../../../lessons/m51/AuditoriaGuiada.tsx';
+
+Uma empresa vai lançar a fechadura conectada que acompanhou você neste módulo e contrata uma auditoria de segurança antes da venda. O auditor recebe três placas, o arquivo de atualização e o acesso ao código. Em dois dias, ele precisa dizer o que está aberto, quão grave é e o que fazer, com **evidência** que a equipe consiga repetir. Nesta oficina você faz esse trabalho duas vezes: primeiro na fechadura do curso, guiado, e depois num projeto seu, para o portfólio.
+
+## O que é uma auditoria
+
+Uma auditoria de segurança não é "tentar invadir até conseguir". É um trabalho organizado, com quatro partes:
+
+1. **Escopo:** o que será auditado (qual aparelho, qual versão, quais superfícies) e o que não será.
+2. **Lista de verificação:** as perguntas, tiradas do modelo de ameaças e de referências do mercado.
+3. **Evidência:** para cada pergunta, o comando que você rodou e o que voltou, ou o trecho de código. Sem evidência, um achado é só opinião.
+4. **Relatório:** os achados em ordem de gravidade, cada um com a correção, e o que ficou de fora.
+
+Referências que ajudam a montar a lista: a **ETSI EN 303 645** (a base europeia para aparelhos de consumo, aula 51.1), a lista de riscos de IoT da **OWASP** e, no setor industrial, a **IEC 62443-4-2**. Elas não substituem o modelo de ameaças do seu produto, mas lembram o que costuma ser esquecido.
+
+### A lista desta oficina
+
+Ela sai direto das aulas do módulo:
+
+| Área | Pergunta | Aula |
+| --- | --- | --- |
+| Superfície | O firmware de produção tem só as portas e comandos necessários? | 51.1 |
+| Segredos | O binário está livre de senhas e chaves? Cada aparelho tem as suas? | 51.4 |
+| Criptografia | Usa peças certas, biblioteca padrão e números aleatórios de verdade? | 51.2 |
+| Boot | O chip só roda firmware assinado, com a chave em eFuse? | 51.3 |
+| Flash | Os dados estão cifrados, inclusive nas memórias externas? | 51.4 |
+| Depuração | A porta está travada e a trava foi conferida? | 51.5 |
+| Atualização | Confere assinatura e contador de segurança? | 51.6 |
+| Código | Tamanhos conferidos, sem funções perigosas, com as proteções do compilador? | 51.7 |
+| Segredos no código | Comparações em tempo constante e limite de tentativas? | 51.8 |
+| Rede | O TLS confere o servidor e o aparelho tem identidade própria? | 43.6 |
+
+## Explore: auditoria da fechadura 1.4.0
+
+Você já coletou a evidência de doze itens. Oito são problemas reais. Leia cada evidência com calma, como um auditor: o que ela prova, e o que não prova?
+
+<AuditoriaGuiada client:visible />
+
+<Steps>
+  <Step title="Marque sem pressa">
+    Para cada item, decida se está OK ou se é um problema só pela evidência. Não chute: se a evidência não mostra um problema, o item está OK.
+  </Step>
+  <Step title="Leia os seus erros">
+    Nos itens em que errou, leia a explicação. Era um problema que você não viu, ou um alarme falso?
+  </Step>
+  <Step title="Leia o relatório">
+    Com os oito problemas achados, leia o relatório no fim. Qual você corrigiria primeiro, e por quê?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: do achado ao relatório
+
+Pegue o item da atualização. A evidência é um trecho de código:
+
+```c
+bool ota_aceitar(const uint8_t *img, size_t n) {
+    return crc32(img, n - 4) == ler_u32(img + n - 4);
+}
+```
+
+**1. O que a evidência prova.** A única conferência da imagem é um CRC-32 nos últimos 4 bytes. Nenhuma assinatura, nenhum contador.
+
+**2. Reproduzir.** Pegue o arquivo 1.4.0, troque um byte, recalcule o CRC (uma linha de Python), mande pela atualização. Se a fechadura aceitar, o achado está confirmado e você tem o passo a passo para o relatório.
+
+**3. Gravidade.** Quem manda a atualização? Qualquer um que chegue ao servidor, ou ao aplicativo que repassa o arquivo. O alcance é **todas as fechaduras**, e o efeito é rodar qualquer código. Gravidade **alta**.
+
+**4. Correção.** Assinar as imagens com ECDSA P-256 fora do aparelho (chave no HSM) e conferir a assinatura com a chave pública antes de aceitar; acrescentar um contador de segurança no cabeçalho assinado.
+
+**5. Como provar que fechou.** Repetir o passo 2: a imagem alterada precisa ser recusada. E um teste automático que manda uma imagem com um byte trocado.
+
+No relatório, isso vira uma entrada curta:
+
+```text
+[ALTA] Atualização aceita imagens sem assinatura
+Evidência: ota_aceitar() confere só CRC-32 (ota.c, linha 88).
+           Imagem 1.4.0 com 1 byte trocado e CRC recalculado foi instalada.
+Impacto:   quem alcançar o canal de atualização roda código em todas as fechaduras.
+Correção:  assinatura ECDSA P-256 com chave no HSM; contador de segurança no cabeçalho.
+Verificação: imagem alterada recusada; teste test_ota_rejeita_alterada.
+```
+
+## Gravidade: alta, média ou baixa
+
+Use a mesma lógica do modelo de ameaças (aula 51.1), respondendo três perguntas:
+
+- **De onde dá para explorar?** Pela internet ou pelo rádio, sem tocar no aparelho, pesa mais que com a placa na mão.
+- **Quantos aparelhos?** Um achado que vale para todos (uma senha no binário, uma atualização sem assinatura) pesa mais que um que vale para um.
+- **Qual o estrago?** Rodar código ou abrir a porta pesa mais que revelar o número de série.
+
+Na fechadura, a porta de depuração aberta exige a placa na mão, mas dá o firmware inteiro e os segredos daquele aparelho, e a senha de suporte no binário vale para todos: as duas são altas. A comparação do código do teclado em tempo variável exige estar junto do aparelho e medir com cuidado: média.
+
+## A oficina no seu projeto
+
+Agora é com um aparelho seu. Escolha o parser de comandos do M37 rodando na sua placa, o sensor do M43 ou qualquer projeto próprio com microcontrolador. O roteiro abaixo leva você do modelo de ameaças ao relatório publicado.
+
+<Callout type="atencao" title="Só no que é seu">
+  Audite só aparelhos seus ou com autorização por escrito do dono. E todas as proteções
+  permanentes (eFuses, nível 2 de proteção de leitura) vão numa placa extra: um erro ali não tem
+  volta.
+</Callout>
+
+<Workshop id="auditoria-de-seguranca" />
+
+## Se você achar uma falha no produto de outra empresa
+
+Pode acontecer: você estuda um aparelho seu, comprado numa loja, e acha algo grave. O caminho profissional é a **divulgação responsável**: avisar o fabricante em particular, pelo canal de segurança dele (muitos publicam um arquivo `security.txt` no site ou uma página de "reportar vulnerabilidade"), dar um prazo razoável para a correção (90 dias é uma referência comum) e só então publicar, de preferência junto com o fabricante. Se o fabricante não responder, organizações que coordenam a divulgação de vulnerabilidades ajudam a fazer o contato. Nunca use a falha em aparelhos de outras pessoas. O M52 aprofunda os limites legais.
+
+<RealCase title="A auditoria que virou produto">
+  Empresas que fabricam aparelhos conectados no Brasil e no exterior contratam auditorias como esta
+  antes de lançar um produto, e cada vez mais porque o mercado pede: compradores corporativos exigem
+  relatório de segurança antes de fechar contrato, e leis como a europeia passam a exigir que o
+  fabricante demonstre a segurança por projeto. Um relatório bem feito não tem tom de acusação:
+  ele mostra o problema, a prova, o impacto e o conserto, e a equipe de firmware usa como lista de
+  tarefas. Saber escrever esse relatório, e saber ler um sem ficar na defensiva, é uma habilidade que
+  aparece em vagas de firmware para produtos conectados.
+</RealCase>
+
+## Como apresentar no portfólio
+
+- **Um arquivo `docs/seguranca.md`** no repositório do projeto, com o modelo de ameaças, os achados e as correções, linkado no README.
+- **Evidências reproduzíveis**: os comandos exatos e as saídas, antes e depois.
+- **Testes que provam as correções**, rodando no CI (aula 45.4).
+- **Honestidade sobre o que ficou aberto**, com o motivo. Um "risco aceito" bem justificado mostra maturidade.
+- **Nada de segredos**: troque qualquer senha ou chave que tenha aparecido na auditoria antes de publicar, e não publique o binário se ele tiver algo sensível.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que separa um achado de auditoria de uma opinião?', options: [
+      { text: 'A evidência: o comando, a saída ou o trecho de código que qualquer um da equipe consegue repetir', correct: true, feedback: 'Sem evidência, a equipe não consegue confirmar nem provar que corrigiu.' },
+      { text: 'A experiência do auditor', feedback: 'Experiência ajuda a achar, mas o relatório precisa da prova.' },
+      { text: 'A gravidade', feedback: 'A gravidade vem depois, a partir da evidência.' },
+    ] },
+    { type: 'multipla', prompt: 'strings firmware.bin mostra senha_suporte=Suporte@2026. Qual é a gravidade?', options: [
+      { text: 'Alta: o arquivo é público e a senha é igual em todos os aparelhos', correct: true, feedback: 'Qualquer um que baixar a atualização tem a senha de todos.' },
+      { text: 'Baixa: é só uma senha de suporte', feedback: 'Senha de suporte costuma abrir justamente as funções mais poderosas.' },
+      { text: 'Nenhuma: o binário é compilado', feedback: 'Texto no código aparece igual no binário.' },
+    ] },
+    { type: 'vf', prompt: 'Um item em que a evidência não mostra problema deve ser marcado como problema por precaução.', answer: false, explanation: 'Alarmes falsos gastam o tempo da equipe e tiram a credibilidade do relatório. Se a evidência não basta, colete mais.' },
+    { type: 'multipla', prompt: 'Como provar, no relatório, que a correção da atualização funcionou?', options: [
+      { text: 'Repetir o ataque (imagem com um byte trocado) e mostrar que agora é recusada, com um teste automático', correct: true, feedback: 'A mesma evidência, antes e depois.' },
+      { text: 'Dizer que o código foi revisado', feedback: 'Revisão sem teste não prova nada.' },
+      { text: 'Mostrar que a versão nova compila', feedback: 'Compilar não diz nada sobre a conferência da assinatura.' },
+    ] },
+    { type: 'multipla', prompt: 'Você achou uma falha grave num aparelho de outra empresa que comprou. O que fazer?', options: [
+      { text: 'Avisar o fabricante em particular, dar prazo para a correção e só depois publicar', correct: true, feedback: 'É a divulgação responsável.' },
+      { text: 'Publicar imediatamente para alertar os usuários', feedback: 'Sem correção disponível, a publicação ajuda mais os atacantes.' },
+      { text: 'Testar nos aparelhos dos vizinhos para confirmar', feedback: 'Nunca: é ilegal e antiético mexer em aparelhos de outras pessoas.' },
+    ] },
+    { type: 'numerica', prompt: 'Na auditoria da fechadura, quantos dos doze itens estavam OK?', answer: 4, tolerance: 0, explanation: 'Criptografia da flash, TLS, números aleatórios e opções do compilador.' },
+  ]}
+/>
+
+## Resumo
+
+- Auditoria é escopo, lista de verificação, evidência e relatório, nessa ordem.
+- Cada achado tem evidência que qualquer um repete, gravidade, correção e a prova de que fechou.
+- Gravidade sobe com a distância de onde se explora, o número de aparelhos atingidos e o estrago.
+- Proteções permanentes só em placa extra; auditoria só em aparelhos seus ou com autorização.
+- O relatório publicado com o projeto é um projeto de portfólio que mostra como você pensa.
+
+Com este módulo, você sabe proteger um aparelho como a indústria faz. O próximo, <LinkAula id="m52-engenharia-reversa" />, olha pelo outro lado: como entender uma placa e um firmware sem documentação, nas suas próprias placas, usando muito do que você viu aqui.

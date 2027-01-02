@@ -1,0 +1,154 @@
+---
+titulo: Travar a porta de depuração e a flash
+modulo: m51-seguranca-de-firmware
+ordem: 5
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar o que uma sonda de depuração consegue fazer numa placa sem proteção
+  - Usar os níveis de proteção de leitura de um microcontrolador e saber o que cada um permite
+  - Desligar SWD, JTAG e os modos de gravação pela ROM nos chips mais comuns
+  - Saber o que a proteção não impede (console, memória externa, injeção de falha) e planejar a produção
+prerequisitos:
+  - m51-seguranca-de-firmware/04-guardar-chaves
+  - m45-carreira-em-embarcados/02-depuracao-com-swd
+tags: [SWD, JTAG, depuração, proteção de leitura, RDP, option bytes, APPROTECT, eFuse, ESP32, STM32, nRF52, produção]
+seguranca: baixa-tensao
+---
+
+import SondaNaPlaca from '../../../lessons/m51/SondaNaPlaca.tsx';
+
+Na bancada, a sonda de depuração é a sua melhor amiga: com dois fios (SWDIO e SWCLK) você para o processador, lê qualquer variável, grava firmware novo. Agora imagine essa mesma sonda na mão de quem comprou seu produto numa loja. Sem proteção, em poucos minutos ela copia a flash inteira: o seu firmware, que custou meses de trabalho, e todos os segredos que estiverem dentro. Fechar essa porta antes de o produto sair da fábrica é uma das defesas mais baratas que existem, e uma das mais esquecidas.
+
+## O que uma sonda faz numa placa aberta
+
+A porta de depuração de um Cortex-M (SWD, ou JTAG em chips maiores) dá acesso direto ao barramento do chip. Com ela, uma sonda de poucas dezenas de reais e um programa gratuito como o OpenOCD:
+
+- leem a flash inteira para um arquivo;
+- leem a RAM, inclusive chaves já decifradas em uso;
+- gravam outro firmware;
+- param o processador e mudam registradores, pulando qualquer conferência.
+
+Os pinos costumam estar na placa como um conector, ou pelo menos como ilhas de teste. Achar esses pontos numa placa desconhecida é um exercício clássico (o M52 mostra, nas suas próprias placas). Para a defesa, conte com isto: **quem abre a caixa acha a porta**.
+
+## Proteção de leitura em níveis
+
+Quase todo microcontrolador tem uma configuração de <Term id="protecao-de-leitura">proteção de leitura</Term>, gravada numa área especial (os option bytes nos STM32, eFuses no ESP32, registradores de configuração no nRF). O modelo mais copiado é o do STM32, com três níveis:
+
+| Nível | Sonda conecta | Lê a flash | Grava a flash | Volta atrás |
+| --- | --- | --- | --- | --- |
+| 0 | Sim | Sim | Sim | Já é o nível aberto |
+| 1 | Sim | Não | Não | Sim, mas apaga a flash inteira antes |
+| 2 | Não: a porta é desligada | Não | Não | Nunca |
+
+O **nível 1** é o mais usado em produção. A sonda ainda conecta, mas o chip bloqueia qualquer acesso à flash enquanto ela estiver ligada, e também quando o chip inicia pela ROM ou pela RAM. Para voltar ao nível 0, o chip apaga a flash antes: o atacante recupera uma placa vazia, sem o seu firmware. Em muitos chips, porém, a RAM e os periféricos continuam acessíveis no nível 1.
+
+O **nível 2** desliga a porta de depuração para sempre. Nem você consegue reabrir, nem para analisar um aparelho que voltou da assistência técnica. Alguns chips novos oferecem **depuração autenticada**: a porta reabre só para quem apresenta um certificado assinado pela empresa, sem apagar nada. É o melhor dos dois mundos, quando existe.
+
+## Explore: a placa diante de uma sonda
+
+<SondaNaPlaca client:visible />
+
+<Steps>
+  <Step title="A placa aberta">
+    No nível 0, leia a flash. O que aparece no fim da linha?
+  </Step>
+  <Step title="Nível 1">
+    Grave o nível 1 e tente ler a flash, a RAM e gravar outro firmware. O que ainda funciona? Depois, peça a volta ao nível 0 e leia a flash de novo.
+  </Step>
+  <Step title="O que a proteção não fecha">
+    Pegue outra placa, grave o nível 2 e tente o console na serial e a garra na flash externa. Que opções do firmware fecham essas portas?
+  </Step>
+</Steps>
+
+O terceiro passo é a lição mais importante. A proteção de leitura vale **para a sonda e para a flash interna**. Um console de fábrica esquecido no firmware e uma memória externa em texto passam por cima de qualquer nível.
+
+## Como travar em cada família
+
+- **STM32:** grave o campo RDP dos option bytes, pelo STM32CubeProgrammer na linha de produção ou pelo próprio firmware no primeiro boot. O valor `0xAA` é o nível 0, `0xCC` é o nível 2 e qualquer outro é o nível 1. Famílias com TrustZone têm níveis intermediários e a depuração autenticada.
+- **ESP32:** eFuses desligam o JTAG pelos pinos e pelo USB (`DIS_PAD_JTAG`, `DIS_USB_JTAG` e parecidos, conforme o modelo). Ligar o boot seguro e a criptografia da flash em modo de produção já desliga o JTAG e limita o modo de gravação pela ROM ao **modo de download seguro**, que não deixa ler a flash nem a memória.
+- **nRF52 e nRF53:** o registrador `APPROTECT` na área de configuração bloqueia a porta de depuração; só um apagamento total reabre.
+
+Seja qual for o chip, não esqueça os **modos de gravação pela ROM**: muitos chips têm um bootloader de fábrica que aceita comandos pela serial ou pelo USB quando um pino de boot está num certo nível (BOOT0 nos STM32, o GPIO0 no ESP32). A proteção de leitura precisa valer para eles também, e vale nos chips citados, desde que configurada.
+
+## O que a proteção não impede
+
+- **Comandos do próprio firmware:** um console de manutenção, um comando Bluetooth de "exportar configuração", um modo de teste que responde na serial. Tire do firmware de produção.
+- **Memórias externas:** uma flash SPI ou um cartão SD são outro chip, e a proteção do microcontrolador não vale para eles. Só a criptografia protege.
+- **Falhas no código:** um estouro de buffer (aula 51.7) roda código do atacante dentro do chip, onde a proteção não atrapalha.
+- **Injeção de falha:** um pulso na alimentação no instante certo, durante o boot, já fez chips comuns "esquecerem" a proteção de leitura (aula 51.8). Produtos de alto valor usam chips com resistência a esse tipo de ataque, ou um elemento seguro para as chaves.
+
+Isso não diminui o valor da proteção: ela transforma "cinco minutos com uma sonda de R\$ 50" em "semanas de laboratório e equipamento especial", e é o que a maioria dos atacantes desiste de fazer.
+
+## Exemplo resolvido: a proteção na linha de produção
+
+Uma fábrica grava e testa 500 fechaduras por dia. Onde entra a proteção?
+
+**1. Gravar o firmware de produção** pela porta SWD, com o nível 0 ainda ativo.
+
+**2. Rodar o teste de fábrica**: liga, confere sensores e rádio, grava o número de série e provisiona as chaves (aula 51.4).
+
+**3. Travar**: gravar o nível 1, ou os eFuses equivalentes, **depois** do teste. Travar antes impediria o teste pela sonda.
+
+**4. Conferir a trava**: tentar ler um endereço da flash pela sonda e exigir que falhe. Uma placa que saiu aberta por erro de processo é tão ruim quanto uma sem proteção, e só a conferência pega o erro.
+
+**5. Registrar** o número de série, a versão do firmware e o resultado da conferência.
+
+E as placas que voltam com defeito? Com o nível 1, a assistência técnica volta ao nível 0 (apagando tudo), grava o firmware de novo e refaz o processo. Com o nível 2, a placa defeituosa não pode mais ser depurada: decida isso antes, com a equipe de qualidade. Para a maioria dos produtos de consumo, o nível 1 com a flash criptografada e as chaves no lugar certo é o equilíbrio mais comum.
+
+<RealCase title="A proteção que caiu com um pulso na alimentação">
+  Em 2020, um pesquisador mostrou que a proteção da porta de depuração de uma família muito usada de
+  microcontroladores Bluetooth podia ser desligada com uma queda de tensão de poucos nanossegundos,
+  aplicada no instante em que o chip lia a configuração durante o boot. Com equipamento de
+  laboratório de baixo custo, a porta de depuração voltava a abrir e a flash podia ser lida. O
+  fabricante publicou um aviso e mudou o mecanismo de proteção nas revisões seguintes do chip. O
+  caso mostra os dois lados: a proteção de leitura é indispensável, e não é suficiente sozinha para
+  segredos valiosos. Por isso os segredos de um aparelho devem ser únicos dele (aula 51.4).
+</RealCase>
+
+## Erros comuns
+
+- **Sair da fábrica no nível 0** porque "trava depois" nunca chegou.
+- **Travar sem conferir** que travou.
+- **Nível 2 sem plano** para placas que voltam da assistência.
+- **Esquecer o bootloader da ROM** pela serial ou USB.
+- **Deixar um console ou um modo de teste** no firmware de produção, que lê tudo por dentro.
+- **Confiar só na proteção** para segredos valiosos e iguais em todas as placas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'No nível 1 de proteção, o que acontece quando se pede a volta ao nível 0?', options: [
+      { text: 'O chip apaga a flash inteira antes de voltar', correct: true, feedback: 'A placa volta a ser usável, mas sem o seu firmware.' },
+      { text: 'O chip recusa para sempre', feedback: 'Esse é o nível 2.' },
+      { text: 'O chip volta e mantém o firmware', feedback: 'Então a proteção não valeria nada.' },
+    ] },
+    { type: 'multipla', prompt: 'A placa está no nível 2, mas o firmware tem um comando de fábrica que imprime a configuração na serial. O que um atacante consegue?', options: [
+      { text: 'Ler a configuração pelo comando, como se não houvesse proteção', correct: true, feedback: 'A proteção vale para a sonda. O firmware lê a própria flash normalmente.' },
+      { text: 'Nada: o nível 2 bloqueia tudo', feedback: 'Bloqueia a porta de depuração, não o que o firmware oferece.' },
+      { text: 'Só ler depois de apagar a flash', feedback: 'O comando responde com o firmware rodando.' },
+    ] },
+    { type: 'vf', prompt: 'A proteção de leitura do microcontrolador também protege os dados de uma memória flash SPI externa.', answer: false, explanation: 'A memória externa é outro chip. Uma garra de teste lê os dados diretamente; só a criptografia protege.' },
+    { type: 'multipla', prompt: 'Na linha de produção, quando gravar a proteção de leitura?', options: [
+      { text: 'Depois do teste de fábrica e do provisionamento, e conferir em seguida que travou', correct: true, feedback: 'Travar antes impediria o teste pela sonda; não conferir deixa passar placas abertas.' },
+      { text: 'Antes de gravar o firmware', feedback: 'Com a flash protegida, a sonda não consegue gravar.' },
+      { text: 'Nunca: o cliente pode querer depurar', feedback: 'O cliente não precisa de acesso à flash; um atacante quer.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que o nível 2 pode ser uma má escolha para um produto de consumo comum?', options: [
+      { text: 'Porque é irreversível: placas que voltam da assistência não podem mais ser depuradas nem regravadas pela sonda', correct: true, feedback: 'Decida com a equipe de qualidade. Depuração autenticada, quando existe, resolve.' },
+      { text: 'Porque o nível 2 deixa o chip mais lento', feedback: 'Não afeta a velocidade.' },
+      { text: 'Porque no nível 2 a flash pode ser lida', feedback: 'É o contrário.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Sem proteção, uma sonda barata lê a flash, a RAM e grava outro firmware em minutos.
+- Nível 1: a flash fica ilegível pela sonda e voltar apaga tudo; nível 2: a porta morre para sempre.
+- Trave depois do teste de fábrica, confira que travou e registre.
+- A proteção não fecha comandos do próprio firmware, memórias externas, falhas no código nem ataques de injeção de falha.
+- Proteção de leitura é barata e indispensável, mas os segredos continuam precisando ser únicos por aparelho.
+
+Travado o chip, o único jeito legítimo de mudar o firmware passa a ser a atualização. Ela precisa aceitar só o que a empresa assinou, e nunca uma versão antiga: <LinkAula id="m51-seguranca-de-firmware/06-atualizacao-assinada" />.

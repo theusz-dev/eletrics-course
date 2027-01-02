@@ -1,0 +1,222 @@
+---
+titulo: Falhas de memória
+modulo: m51-seguranca-de-firmware
+ordem: 7
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar como um estouro de buffer na pilha chega ao endereço de retorno e desvia o programa
+  - 'Reconhecer as falhas de memória mais comuns em firmware: estouro de buffer, string de formatação e inteiro que estoura no cálculo de tamanho'
+  - Corrigir cada uma no código, conferindo tamanhos antes de copiar
+  - Ligar as proteções de apoio (canário de pilha, avisos do compilador, MPU com RAM não executável) e saber o que cada uma faz
+prerequisitos:
+  - m51-seguranca-de-firmware/01-modelo-de-ameacas
+  - m37-c-para-embarcados/10-comportamento-indefinido
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [estouro de buffer, buffer overflow, pilha, endereço de retorno, strcpy, memcpy, printf, string de formatação, estouro de inteiro, canário, stack protector, MPU, XN, fuzzing]
+seguranca: nenhum
+---
+
+import EstouroNoParser from '../../../lessons/m51/EstouroNoParser.tsx';
+
+Boot seguro, atualização assinada e flash travada garantem que só roda o firmware da empresa. Mas e se o firmware da empresa tiver um erro que deixa um pacote de rádio **escrever onde não devia**? Em 2018, uma falha assim foi encontrada em chips Bluetooth usados em pontos de acesso Wi-Fi de empresas: um pacote de anúncio Bluetooth malformado, mandado por alguém por perto, corrompia a memória do chip e permitia rodar código nele, sem pareamento nenhum. Tudo assinado, tudo original, e mesmo assim aberto. Nesta aula você vai ver por dentro a falha mais antiga da segurança de software, e como fechá-la.
+
+## A pilha, revisitada
+
+Na aula 37.5 você viu que cada chamada de função reserva um pedaço da <Term id="pilha">pilha</Term> para as variáveis locais. O que não apareceu lá é o que fica **ao lado** delas. Quando uma função chama outra, o processador guarda o **endereço de retorno**: para onde voltar quando a função terminar. Num Cortex-M, esse endereço está no registrador LR, e a função o empilha se for chamar outras ou precisar do registrador.
+
+Num quadro típico, de endereços baixos para altos:
+
+| Endereço | Conteúdo |
+| --- | --- |
+| mais baixo | variáveis locais, como `char nome[8]` |
+| ↓ | (canário, se o compilador foi mandado pôr) |
+| mais alto | endereço de retorno salvo |
+
+A pilha cresce para endereços **menores** a cada chamada, mas um vetor é preenchido do começo para o fim, para endereços **maiores**. Um vetor que transborda escreve justamente por cima do que a função guardou antes dele: o endereço de retorno.
+
+## O estouro de buffer
+
+Um <Term id="estouro-de-buffer">estouro de buffer</Term> é uma escrita que passa do fim do vetor. No parser da fechadura, o comando `NOME Joana` guarda o nome do aparelho:
+
+```c
+static void cmd_nome(const char *arg) {
+    char nome[8];
+    strcpy(nome, arg);      /* copia até achar o zero, sem olhar o tamanho */
+    salvar_nome(nome);
+}
+```
+
+Com `Joana`, cabem 5 letras e o zero. Com `FECHADURA`, são 10 bytes num vetor de 8: os dois últimos escrevem por cima do que vier depois. Quando a função termina, o processador carrega o endereço de retorno corrompido e pula para ele.
+
+O que acontece depois depende do valor:
+
+- **Um endereço inválido**, como `0x41414141` (quatro letras A): o processador cai em HardFault e o aparelho reinicia. Alguém que mande isso repetidamente tem um botão de desligar a fechadura à distância.
+- **Outro ponto da flash**: o programa continua num lugar errado, com efeitos imprevisíveis.
+- **Um endereço escolhido**: quem entende o firmware monta a linha para que o retorno aponte para código à escolha dele, inclusive bytes que ele mesmo mandou e que estão no buffer, na RAM. Nesse ponto, ele **controla o aparelho**, com todo o acesso do firmware verdadeiro.
+
+## Explore: o comando NOME e a pilha
+
+<EstouroNoParser client:visible />
+
+<Steps>
+  <Step title="Até onde cabe">
+    Envie `ABCDEFG` (7 letras) e depois `ABCDEFGH` (8). Por que a segunda já corrompe algo, se o vetor tem 8 bytes?
+  </Step>
+  <Step title="O retorno corrompido">
+    Use o botão "16 letras A". Em que endereço o processador tenta continuar? Compare com os bytes das células vermelhas.
+  </Step>
+  <Step title="A linha do atacante">
+    Use "A linha do atacante". Para onde aponta o retorno agora? Ligue a MPU e repita; depois, só o canário.
+  </Step>
+  <Step title="A correção">
+    Marque "Código corrigido" e repita as quatro entradas.
+  </Step>
+</Steps>
+
+Repare que o canário e a MPU mudam o final da história, mas **não impedem a escrita fora do vetor**: o aparelho ainda reinicia. Só a correção do código evita o estouro.
+
+## A correção: conferir antes de copiar
+
+A regra é a mesma do parser da oficina 37.11: **todo tamanho que vem de fora é conferido antes de usar**.
+
+```c
+static void cmd_nome(const char *arg) {
+    char nome[8];
+    size_t n = strnlen(arg, sizeof(nome));
+    if (n >= sizeof(nome)) {          /* 7 letras e o zero */
+        saida("ERRO nome longo\n");
+        return;
+    }
+    memcpy(nome, arg, n + 1u);        /* cabe, com o zero */
+    salvar_nome(nome);
+}
+```
+
+As funções que não recebem o tamanho do destino (`strcpy`, `strcat`, `sprintf`, `gets`) não devem aparecer em firmware. Prefira `snprintf`, `strnlen` e `memcpy` com o tamanho conferido. Muitas equipes proíbem as perigosas com uma regra de análise estática no CI.
+
+## Outras duas falhas clássicas
+
+### String de formatação
+
+```c
+printf(msg);          /* errado: msg vem do usuário */
+printf("%s", msg);    /* certo */
+```
+
+Se `msg` vier de fora e tiver `%x %x %x`, a função `printf` lê valores da pilha que ninguém passou, vazando memória. Com `%n`, algumas implementações **escrevem** na memória. O aviso `-Wformat-security` do GCC denuncia a primeira linha.
+
+### Inteiro que estoura no cálculo de tamanho
+
+```c
+uint16_t total = cab_tam + dados_tam;     /* dois valores vindos do pacote */
+if (total > sizeof(buf)) { return ERRO; }
+memcpy(buf, pct, cab_tam);
+memcpy(buf + cab_tam, dados, dados_tam);
+```
+
+Se `cab_tam` for 10 e `dados_tam` for 65.530, a soma dá 65.540, que num `uint16_t` vira 4 (o estouro da aula 37.2). A conferência passa, e o segundo `memcpy` copia 65.530 bytes. Confira **cada** valor separadamente, ou faça a conta num tipo maior:
+
+```c
+if (cab_tam > sizeof(buf) || dados_tam > sizeof(buf) - cab_tam) {
+    return ERRO;                          /* sem soma que possa estourar */
+}
+```
+
+## As proteções de apoio
+
+Nenhuma substitui o código certo, mas juntas transformam muitas falhas exploráveis em reinícios controlados.
+
+**Canário de pilha.** Com `-fstack-protector-strong`, o GCC põe um valor, o <Term id="canario-de-pilha">canário</Term>, entre os vetores locais e o endereço de retorno, e confere antes de voltar. Se mudou, chama `__stack_chk_fail()`, que registra e reinicia. Em firmware sem sistema operacional, o projeto precisa fornecer as duas peças: a variável `__stack_chk_guard`, preenchida com um valor aleatório no boot (um canário fixo o atacante copia), e a função `__stack_chk_fail`.
+
+**Avisos e análise.** `-Wall -Wextra -Werror -Wformat-security` e as análises da aula 37.10. O sanitizador de endereços (`-fsanitize=address`), rodando os testes do parser no computador, acha estouros na linha exata.
+
+**MPU.** A unidade de proteção de memória dos Cortex-M3, M4, M7 e M33 define regiões com permissões. Duas regras valem muito: marcar a RAM como **não executável** (atributo XN), para que bytes mandados pelo atacante nunca rodem como código, e pôr uma pequena região proibida logo abaixo da pilha, para que um estouro de pilha (aula 42.7) cause uma falha imediata em vez de corromper outras variáveis.
+
+**Fuzzing.** Um programa que manda milhões de entradas aleatórias e malformadas para o parser, no computador, com o sanitizador ligado. Ferramentas como libFuzzer e AFL++ fazem isso. É como se acham falhas antes de o atacante achar.
+
+## Exemplo resolvido: o pacote Bluetooth
+
+Durante a auditoria de um firmware, você acha:
+
+```c
+void ble_ao_receber(const uint8_t *pct, uint16_t tam) {
+    uint8_t buf[20];
+    memcpy(buf, pct, tam);      /* tam vem do pacote */
+    tratar(buf);
+}
+```
+
+**1. De onde vem o tamanho?** De `tam`, que é o tamanho do pacote recebido pelo rádio, controlado por quem manda. Nada garante que seja até 20.
+
+**2. Qual o estrago?** `buf` está na pilha. Um pacote de 30 bytes escreve 10 bytes além do vetor e alcança o endereço de retorno. É um ataque **remoto, pelo rádio, sem pareamento**: probabilidade 3, impacto 3 no modelo de ameaças.
+
+**3. Correção.**
+
+```c
+void ble_ao_receber(const uint8_t *pct, uint16_t tam) {
+    uint8_t buf[20];
+    if (tam > sizeof(buf)) {
+        contador_pacotes_recusados++;
+        return;
+    }
+    memcpy(buf, pct, tam);
+    tratar(buf, tam);           /* e quem trata também recebe o tamanho */
+}
+```
+
+**4. Prova.** Um teste no computador que manda pacotes de 0, 20, 21 e 255 bytes, com `-fsanitize=address`. Sem a correção, o sanitizador acusa `stack-buffer-overflow` no pacote de 21 bytes.
+
+<RealCase title="Uma biblioteca, centenas de milhões de aparelhos">
+  Em 2020, pesquisadores publicaram 19 falhas, várias de memória, numa pilha TCP/IP comercial
+  escrita em C e usada havia décadas dentro de impressoras, bombas de infusão, controladores
+  industriais e equipamentos de rede de dezenas de fabricantes. A estimativa era de centenas de
+  milhões de aparelhos afetados, muitos deles sem atualização remota, e muitos fabricantes nem
+  sabiam que usavam a biblioteca, que vinha dentro do SDK de outro fornecedor. O caso mudou a
+  forma como a indústria trata o código de terceiros: hoje se pede a lista de componentes de
+  software de cada firmware (SBOM), para saber rapidamente quem é afetado quando uma falha aparece.
+</RealCase>
+
+## Erros comuns
+
+- **`strcpy`, `sprintf`, `gets`** e `memcpy` com tamanho vindo de fora sem conferir.
+- **Somar tamanhos** num tipo pequeno antes de conferir.
+- **`printf(texto_de_fora)`**.
+- **Confiar no canário** como se ele consertasse a falha: ele só troca o desvio por um reinício.
+- **Canário com valor fixo**, igual em todos os aparelhos.
+- **RAM executável**, quando a MPU permitiria proibir.
+- **Nunca testar o parser com entradas malformadas**.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'char nome[8]; copiado com strcpy. Qual é o maior número de letras que cabe sem escrever fora do vetor?', answer: 7, tolerance: 0, explanation: 'Sete letras e o zero final somam 8 bytes.' },
+    { type: 'multipla', prompt: 'Por que um vetor local que transborda atinge o endereço de retorno?', options: [
+      { text: 'Porque o vetor é preenchido para endereços maiores, onde a função guardou o endereço de retorno antes das variáveis locais', correct: true, feedback: 'A pilha cresce para baixo, mas o vetor cresce para cima, em direção ao que foi empilhado antes.' },
+      { text: 'Porque o endereço de retorno fica dentro do vetor', feedback: 'Fica ao lado, logo depois.' },
+      { text: 'Porque strcpy escreve de trás para frente', feedback: 'Escreve do começo para o fim.' },
+    ] },
+    { type: 'numerica', prompt: 'Num uint16_t, quanto vale 10 + 65.530?', answer: 4, tolerance: 0, explanation: '65.540 − 65.536 = 4. Uma conferência feita com a soma passa, e a cópia estoura.' },
+    { type: 'multipla', prompt: 'O que o canário de pilha faz quando detecta um estouro?', options: [
+      { text: 'Chama __stack_chk_fail antes de a função voltar, que registra e reinicia sem usar o endereço corrompido', correct: true, feedback: 'O estouro aconteceu, mas o desvio para o endereço do atacante não.' },
+      { text: 'Impede a escrita fora do vetor', feedback: 'Ele só percebe depois que a escrita aconteceu.' },
+      { text: 'Corrige o endereço de retorno e continua', feedback: 'Ele não sabe o valor certo; o seguro é parar.' },
+    ] },
+    { type: 'multipla', prompt: 'A MPU marca a RAM como não executável. Que parte do ataque isso impede?', options: [
+      { text: 'Rodar como código os bytes que o atacante mandou e que estão num buffer na RAM', correct: true, feedback: 'O processador cai em falha ao tentar executar na RAM.' },
+      { text: 'A escrita fora do vetor', feedback: 'A escrita dentro da RAM continua permitida: é dado.' },
+      { text: 'Ler a flash pela porta de depuração', feedback: 'Isso é a proteção de leitura (aula 51.5).' },
+    ] },
+    { type: 'vf', prompt: 'printf("%s", msg) é seguro mesmo que msg venha de um pacote de rede.', answer: true, explanation: 'O texto é tratado como dado. O perigo é usar msg como a própria string de formatação.' },
+  ]}
+/>
+
+## Resumo
+
+- Vetores locais ficam ao lado do endereço de retorno; escrever além do vetor desvia o programa quando a função volta.
+- O resultado vai de um reinício até o atacante rodar o código dele com todo o acesso do firmware original.
+- A correção é no código: conferir cada tamanho que vem de fora antes de copiar, sem somas que estourem, e nunca usar texto de fora como formatação.
+- Canário, avisos, sanitizador, MPU com RAM não executável e fuzzing são a rede de apoio, não a correção.
+
+Às vezes o código está certo, conferido e sem estouro, e ainda assim vaza o segredo: pelo tempo que leva para responder ou pela corrente que consome. Isso é <LinkAula id="m51-seguranca-de-firmware/08-canais-laterais" />.

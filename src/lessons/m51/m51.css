@@ -1,0 +1,199 @@
+/*
+ * Extra pieces for the firmware security widgets (M51), on top of the lesson
+ * card (m00/widget.css) and the embedded track look (embarcados/embarcados.css).
+ */
+
+.m51__list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.m51__item {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--surface);
+}
+
+.m51__item--ok {
+  border-color: var(--success-border);
+}
+
+.m51__item--danger {
+  border-color: var(--danger-border);
+}
+
+.m51__item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+}
+
+.m51__item-title {
+  font-weight: 650;
+}
+
+.m51__meta {
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+}
+
+.m51__chip {
+  display: inline-block;
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.m51__chip--alto {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+
+.m51__chip--medio {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+
+.m51__chip--baixo {
+  border-color: var(--success-border);
+  background: var(--success-soft);
+}
+
+.m51__pre {
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.m51__log {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border-radius: 0.5rem;
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  list-style: none;
+}
+
+.m51__log li {
+  overflow-wrap: anywhere;
+}
+
+.m51__log .m51__bad {
+  color: #ffa198;
+}
+
+.m51__log .m51__good {
+  color: #7ee787;
+}
+
+.m51__log b {
+  color: #a5b3c2;
+  font-weight: 600;
+}
+
+/* Timing bars: one per guess, the width is the time. */
+.m51__bars {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.m51__bar {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr 4.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.m51__bar > span:nth-child(2) {
+  height: 0.9rem;
+  border-radius: 0.2rem;
+  background: #4f86e8;
+}
+
+.m51__bar--top > span:nth-child(2) {
+  background: #d99a2b;
+}
+
+.m51__bar > span:last-child {
+  text-align: right;
+}
+
+.m51__hex {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.m51__hex mark {
+  border-radius: 0.15rem;
+  background: var(--warning-soft);
+  color: inherit;
+  outline: 1px solid var(--warning-border);
+}
+
+.m51__grid2 {
+  display: grid;
+  gap: 0.75rem;
+}
+
+@media (min-width: 40rem) {
+  .m51__grid2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.m51__bytes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.m51__byte {
+  min-width: 2.6rem;
+  padding: 0.25rem 0.35rem;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.4rem;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+}
+
+.m51__byte small {
+  display: block;
+  color: var(--fg-subtle);
+  font-size: 0.6875rem;
+}
+
+.m51__byte[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.m51__byte--changed {
+  outline: 2px solid var(--warning);
+  outline-offset: -2px;
+}

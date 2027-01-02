@@ -1,0 +1,198 @@
+---
+titulo: Criptografia para firmware
+modulo: m51-seguranca-de-firmware
+ordem: 2
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Saber o que garantem, e o que não garantem, o CRC, o hash, o HMAC, o AES e a assinatura digital
+  - Escolher entre chave simétrica e par de chaves conforme quem precisa conferir e quem pode forjar
+  - Entender por que integridade não impede o reenvio de mensagens antigas, e como um contador ou desafio resolve
+  - Usar números aleatórios de verdade, bibliotecas prontas e os aceleradores de criptografia do chip
+prerequisitos:
+  - m51-seguranca-de-firmware/01-modelo-de-ameacas
+  - m37-c-para-embarcados/03-bits-e-mascaras
+tags: [criptografia, hash, SHA-256, HMAC, AES, AES-GCM, ECDSA, Ed25519, assinatura, chave pública, números aleatórios, TRNG, mbedTLS, PSA Crypto]
+seguranca: nenhum
+---
+
+import BitTrocado from '../../../lessons/m51/BitTrocado.tsx';
+
+Um aparelho conectado recebe a mensagem `ABRIR 1`. Antes de mover o motor da tranca, o firmware precisa de respostas para três perguntas: a mensagem chegou **inteira**? Foi mandada por **quem pode**? É **nova**, ou alguém gravou uma mensagem de ontem e reenviou? Cada pergunta tem uma peça de criptografia certa, e usar a peça errada é um dos erros mais comuns em firmware. Nesta aula você vai conhecer as peças pelo que elas garantem, sem precisar da matemática por dentro.
+
+<Callout type="atencao" title="A regra número um: não invente">
+  Não escreva seu próprio algoritmo de criptografia, nem mesmo uma "variação" de um conhecido. Use
+  algoritmos padronizados, de bibliotecas mantidas e testadas. O seu trabalho é **escolher a peça
+  certa e usar direito**, e é aí que a maioria dos produtos erra.
+</Callout>
+
+## CRC: contra o acaso, não contra pessoas
+
+Você já viu o <Term id="crc">CRC</Term> em protocolos como o Modbus e a rede CAN. É uma conta rápida sobre os bytes da mensagem; o receptor refaz a conta e, se não bater, descarta. Ótimo contra ruído: um raio, um cabo mal encaixado.
+
+Mas a conta é pública. Quem muda a mensagem **de propósito** calcula o CRC novo e manda junto, e o receptor aceita. O CRC detecta erros, não ataques.
+
+## Hash: o resumo que não se falsifica
+
+Um <Term id="hash">hash criptográfico</Term> como o **SHA-256** transforma qualquer quantidade de dados num resumo de 32 bytes, com duas propriedades que o CRC não tem:
+
+- É inviável achar duas entradas diferentes com o mesmo resumo, ou uma entrada que dê um resumo escolhido.
+- Trocar um único bit da entrada muda, em média, **metade** dos 256 bits do resumo. Isso se chama efeito avalanche.
+
+O hash é a impressão digital dos dados. O boot seguro (aula 51.3) calcula o SHA-256 do firmware inteiro para conferir que nenhum byte mudou.
+
+Só que, sozinho, ele também **não prova quem mandou**: qualquer um calcula o SHA-256 de qualquer coisa. Se o atacante troca a mensagem, troca o resumo junto. Para provar a origem, é preciso um segredo.
+
+## HMAC: o resumo com chave
+
+O <Term id="hmac">HMAC</Term> mistura uma **chave secreta** na conta do hash. O resultado, chamado etiqueta (tag), só pode ser calculado por quem tem a chave. Aplicativo e fechadura dividem a mesma chave; o aplicativo anexa o HMAC, a fechadura recalcula e compara.
+
+O HMAC-SHA-256 é rápido, cabe em qualquer microcontrolador e resolve o caso de **dois lados que dividem um segredo**. O ponto fraco é justamente esse: **quem confere também consegue forjar**. Se a mesma chave estiver em todas as fechaduras, tirá-la de uma abre todas.
+
+## AES: para esconder, não para provar
+
+O <Term id="aes">AES</Term> é a cifra simétrica padrão: com uma chave de 128 ou 256 bits, transforma os dados em algo ilegível, e a mesma chave desfaz. Ele protege o **sigilo**: quem escuta a rede não entende a mensagem.
+
+Cifrar não é o mesmo que proteger contra alteração. Trocar bits de uma mensagem cifrada em certos modos troca bits previsíveis da mensagem decifrada. Por isso, use um **modo autenticado**, que cifra e gera uma etiqueta ao mesmo tempo: o **AES-GCM** (o mais comum, inclusive no TLS) ou o AES-CCM (comum em Bluetooth e Zigbee). Esses modos exigem um número novo a cada mensagem, o **nonce**: repetir o nonce com a mesma chave quebra a proteção.
+
+## Assinatura digital: conferir sem poder forjar
+
+A <Term id="assinatura-digital">assinatura digital</Term> usa um **par de chaves**:
+
+- A **chave privada** assina. Fica guardada com a empresa, de preferência num equipamento próprio para isso (aula 51.4).
+- A **chave pública** confere. Pode ir em todos os aparelhos e até ser publicada: ela **não serve para assinar**.
+
+É a peça que resolve o ponto fraco do HMAC. A fechadura guarda só a chave pública; um atacante que a tire de dentro dela não ganha nada. Por isso, firmware e atualizações são sempre **assinados**, nunca protegidos por HMAC com uma chave igual em todos os aparelhos.
+
+Em microcontroladores, as assinaturas mais usadas são de **curvas elípticas**, porque as chaves são pequenas:
+
+| Algoritmo | Chave pública | Assinatura | Onde aparece |
+| --- | --- | --- | --- |
+| ECDSA P-256 | 64 bytes | 64 bytes | TLS, boot seguro, MCUboot |
+| Ed25519 | 32 bytes | 64 bytes | Atualizações, protocolos novos |
+| RSA-2048 | 256 bytes | 256 bytes | Sistemas antigos, boot seguro de alguns chips |
+
+Conferir uma assinatura ECDSA custa de dezenas a centenas de milissegundos num Cortex-M4 sem acelerador. Tudo bem para o boot e para uma atualização; para cada mensagem de um protocolo rápido, costuma-se combinar uma chave de sessão com HMAC ou AES-GCM, como o TLS faz.
+
+## Explore: a mensagem com um bit trocado
+
+O widget calcula de verdade o CRC-32, o SHA-256 e o HMAC da mensagem. Troque bits e escolha quem mexeu nela.
+
+<BitTrocado client:visible />
+
+<Steps>
+  <Step title="O efeito avalanche">
+    Desfaça as trocas e troque um único bit de qualquer byte. Quantos dos 256 bits do SHA-256 mudaram? Troque outro bit e veja de novo.
+  </Step>
+  <Step title="Ruído contra atacante">
+    Com "Ruído troca o bit", todas as proteções recusam. Mude para "Atacante troca o bit". Quais passam a aceitar, e por quê?
+  </Step>
+  <Step title="A chave de uma fechadura">
+    Escolha "Atacante com a chave de uma fechadura". Por que o HMAC cai e a assinatura não?
+  </Step>
+  <Step title="A mensagem de ontem">
+    Escolha "Reenvio". Todas aceitam, inclusive a assinatura. Marque o contador: quais passam a recusar?
+  </Step>
+</Steps>
+
+## Integridade não é novidade: o reenvio
+
+O último passo mostra um erro que aparece até em produtos de empresas grandes. Uma mensagem verdadeira e intacta, **gravada e reenviada**, passa por qualquer verificação: os bits são exatamente os que a empresa assinou. É o ataque de reenvio (replay).
+
+Duas soluções, as duas baseadas em colocar algo **novo** dentro da parte protegida:
+
+- **Contador:** cada mensagem leva um número que só cresce; o aparelho guarda o último aceito e recusa qualquer um menor ou igual. Simples, mas o contador precisa sobreviver a quedas de energia.
+- **Desafio e resposta:** o aparelho manda um número aleatório novo (o desafio) e só aceita uma resposta que inclua aquele número. Uma gravação antiga tem o desafio antigo.
+
+O contador só funciona se estiver **dentro** do que o HMAC ou a assinatura protege. Num CRC, o atacante aumenta o contador e recalcula.
+
+## Números aleatórios: a peça que mais falha em silêncio
+
+Desafios, nonces, chaves de sessão e a própria assinatura ECDSA precisam de números **imprevisíveis**. A função `rand()` do C não serve: ela é um gerador de sequência previsível, e quem vê alguns números descobre os próximos. Também não use como semente o tempo desde o boot, que é quase o mesmo a cada reinício.
+
+Use o gerador de números aleatórios verdadeiros (**TRNG**) do chip, que mede ruído físico, como o `RNG` dos STM32 ou o `esp_fill_random()` do ESP32. Leia a documentação: o do ESP32, por exemplo, só é verdadeiramente aleatório com o rádio ligado ou com a fonte de entropia do boot habilitada, e avisa disso no manual.
+
+## Bibliotecas e aceleradores
+
+Você não vai implementar SHA-256 nem ECDSA. As bibliotecas mais usadas em firmware são a **Mbed TLS**, que implementa a interface padrão **PSA Crypto** da ARM, e a **wolfSSL**. O ESP-IDF e o Zephyr já trazem a Mbed TLS; o STM32Cube tem a sua biblioteca de criptografia e também a Mbed TLS.
+
+Muitos chips têm **aceleradores**: blocos de hardware que calculam AES, SHA e até curvas elípticas dezenas de vezes mais rápido que o processador, gastando menos energia. O ESP32 tem aceleradores de AES, SHA e RSA; STM32 de várias famílias têm AES, HASH e PKA (para curvas elípticas); o nRF52840 tem o CryptoCell. Com a interface PSA, o mesmo código usa o acelerador quando ele existe.
+
+## Exemplo resolvido: o comando da fechadura
+
+Aplicativo e fechadura combinaram, no pareamento, uma chave de 32 bytes, única para aquele par. A mensagem é:
+
+| Campo | Tamanho | Exemplo |
+| --- | --- | --- |
+| Comando | 1 byte | `0x01` (abrir) |
+| Contador | 4 bytes | 1.042 |
+| HMAC-SHA-256 de comando e contador | 32 bytes | `9f3a…` |
+
+Total: 37 bytes, que cabem num pacote Bluetooth. A fechadura:
+
+1. Recalcula o HMAC dos 5 primeiros bytes com a chave do pareamento e compara com os 32 recebidos, **em tempo constante** (aula 51.8).
+2. Confere se o contador (1.042) é maior que o último aceito (1.041). Se for, grava 1.042 e abre.
+
+Por que HMAC e não assinatura aqui? Porque a chave é **única por par** aplicativo e fechadura: tirá-la de uma fechadura só ajuda a abrir aquela, que o atacante já tem na mão. E o HMAC é milhares de vezes mais rápido que uma assinatura. Para a atualização de firmware, que vai para todas as fechaduras, a resposta muda: assinatura.
+
+<RealCase title="A assinatura que revelou a chave">
+  Em 2010, pesquisadores mostraram que um famoso console de videogame assinava o próprio software
+  com ECDSA usando sempre o mesmo número "aleatório" interno em cada assinatura. A matemática do
+  ECDSA exige um número novo a cada vez; com duas assinaturas feitas com o mesmo número, dá para
+  calcular a chave privada com contas de ensino médio. Com a chave privada da empresa em mãos,
+  qualquer um podia assinar programas que o console aceitava como oficiais. O algoritmo estava
+  certo; o gerador de números aleatórios, não. Hoje, muitas bibliotecas calculam esse número de
+  forma determinística a partir da chave e da mensagem (RFC 6979), e o Ed25519 faz isso por
+  projeto.
+</RealCase>
+
+## Erros comuns
+
+- **Usar CRC ou hash sem chave** para provar origem. Qualquer um recalcula.
+- **HMAC com a mesma chave em todos os aparelhos** para proteger firmware ou comandos. Um aparelho aberto abre todos.
+- **Cifrar sem autenticar** (AES em modo sem etiqueta) e achar que a mensagem não pode ser alterada.
+- **Repetir o nonce** do AES-GCM com a mesma chave.
+- **Esquecer o reenvio**: mensagem íntegra não é mensagem nova.
+- **`rand()` ou o relógio como fonte de aleatoriedade.**
+- **Comparar etiquetas com `memcmp`**, que pode sair no primeiro byte diferente e vazar pelo tempo (aula 51.8).
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Quantos bytes tem o resumo SHA-256 de um firmware de 512 KB?', answer: 32, tolerance: 0, unit: 'B', explanation: 'O resumo tem sempre 256 bits, 32 bytes, qualquer que seja o tamanho da entrada.' },
+    { type: 'multipla', prompt: 'Um atacante muda uma mensagem protegida por SHA-256 sem chave. O que ele faz para o receptor aceitar?', options: [
+      { text: 'Calcula o SHA-256 da mensagem nova e manda junto', correct: true, feedback: 'A conta é pública. Hash sem chave não prova origem.' },
+      { text: 'Nada: o SHA-256 não pode ser recalculado', feedback: 'Qualquer um calcula o SHA-256 de qualquer coisa.' },
+      { text: 'Precisa quebrar o SHA-256, o que é inviável', feedback: 'Não precisa quebrar nada, só recalcular.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que a atualização de firmware usa assinatura e não HMAC?', options: [
+      { text: 'Porque a chave do HMAC precisaria estar em todos os aparelhos, e quem a tirar de um consegue forjar atualizações para todos', correct: true, feedback: 'Com assinatura, o aparelho guarda só a chave pública, que não assina.' },
+      { text: 'Porque o HMAC é mais lento', feedback: 'É o contrário: o HMAC é muito mais rápido.' },
+      { text: 'Porque o HMAC não detecta um bit trocado', feedback: 'Detecta. O problema é quem consegue calcular.' },
+    ] },
+    { type: 'vf', prompt: 'Uma mensagem com assinatura válida, gravada ontem e reenviada hoje, é recusada pela verificação da assinatura.', answer: false, explanation: 'Os bits são os originais, então a assinatura confere. Para recusar, a mensagem precisa de um contador ou desafio dentro da parte assinada.' },
+    { type: 'multipla', prompt: 'Qual é a fonte certa para gerar o desafio aleatório de cada abertura?', options: [
+      { text: 'O gerador de números aleatórios verdadeiros do chip (TRNG)', correct: true, feedback: 'Ele mede ruído físico e não é previsível.' },
+      { text: 'rand(), com semente no tempo desde o boot', feedback: 'rand() é previsível, e o tempo desde o boot quase não muda entre reinícios.' },
+      { text: 'O contador de mensagens', feedback: 'O contador é previsível por definição: serve contra reenvio, não como desafio.' },
+    ] },
+    { type: 'multipla', prompt: 'Você precisa que ninguém na rede leia e ninguém altere os dados do sensor. Qual peça?', options: [
+      { text: 'AES-GCM: cifra e gera uma etiqueta de autenticação', correct: true, feedback: 'Modo autenticado: sigilo e integridade juntos, com um nonce novo a cada mensagem.' },
+      { text: 'AES sem modo autenticado', feedback: 'Esconde, mas não impede alterações.' },
+      { text: 'SHA-256', feedback: 'Não esconde nada e, sem chave, não impede alterações.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma chave de 128 bits tem quantas vezes mais possibilidades que uma de 127 bits?', answer: 2, tolerance: 0, explanation: 'Cada bit a mais dobra o número de chaves: 2¹²⁸ / 2¹²⁷ = 2.' },
+  ]}
+/>
+
+## Resumo
+
+- CRC detecta erro acidental; hash detecta qualquer alteração, mas nenhum dos dois prova origem.
+- HMAC prova origem entre dois lados que dividem uma chave; quem confere também forja.
+- Assinatura digital: a chave privada assina na empresa, a pública confere no aparelho e não serve para forjar. É a peça do boot seguro e da atualização.
+- AES esconde; use modo autenticado (AES-GCM ou CCM) e nunca repita o nonce.
+- Integridade não impede reenvio: ponha um contador ou desafio dentro da parte protegida.
+- Aleatoriedade vem do TRNG do chip, e criptografia vem de bibliotecas padrão, de preferência com o acelerador.
+
+Com hash e assinatura, dá para o chip se recusar a rodar firmware que a empresa não assinou. Isso é <LinkAula id="m51-seguranca-de-firmware/03-boot-seguro" />.

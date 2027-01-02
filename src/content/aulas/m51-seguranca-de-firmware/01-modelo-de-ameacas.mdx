@@ -1,0 +1,194 @@
+---
+titulo: Modelo de ameaças
+modulo: m51-seguranca-de-firmware
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Dizer o que um aparelho precisa proteger (ativos), de quem (atacantes) e por onde (superfícies de ataque)
+  - Montar a tabela de ameaças de um produto e dar um risco a cada uma, com probabilidade e impacto
+  - Escolher o que mitigar com prazo e orçamento limitados, e registrar o risco que fica
+  - Reconhecer as exigências de segurança que o mercado e as leis já fazem para aparelhos conectados
+prerequisitos:
+  - m43-iot-profissional/01-arquitetura-de-um-produto-iot
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [segurança, modelo de ameaças, threat model, STRIDE, superfície de ataque, risco, IoT, fechadura, Anatel, ETSI EN 303 645]
+seguranca: nenhum
+---
+
+import ModeloDeAmeacas from '../../../lessons/m51/ModeloDeAmeacas.tsx';
+
+Em 2018, um cadeado com leitor de impressão digital e Bluetooth era vendido como "inquebrável". Pesquisadores descobriram que dava para abri-la pelo celular em poucos segundos: a chave de desbloqueio era calculada a partir do endereço Bluetooth do próprio cadeado, que ele anuncia para qualquer um por perto. O chip, a criptografia e o aplicativo existiam; faltou alguém perguntar, antes de escrever o código, **o que um atacante faria**. É essa pergunta, feita de um jeito organizado, que você vai aprender nesta aula.
+
+## Segurança começa por uma lista, não por um algoritmo
+
+Quem começa em segurança costuma pensar primeiro em criptografia: "vou usar AES-256". Mas um AES perfeito não ajuda se a senha de fábrica é igual em todos os aparelhos, ou se a porta de depuração deixa ler a flash inteira. A criptografia é uma ferramenta; antes de escolher ferramentas, você precisa saber o que está protegendo e contra quem.
+
+Esse levantamento se chama <Term id="modelo-de-ameacas">modelo de ameaças</Term>. Ele responde quatro perguntas:
+
+1. **O que estamos construindo?** Um desenho simples do produto: o aparelho, o aplicativo, a nuvem e como eles conversam.
+2. **O que pode dar errado?** A lista de ameaças.
+3. **O que vamos fazer a respeito?** A mitigação de cada uma, ou a decisão de aceitar o risco.
+4. **Fizemos um bom trabalho?** Revisar quando o produto muda, e testar (a oficina deste módulo faz isso).
+
+Não precisa de software especial. Uma tabela numa página, revisada pela equipe, já coloca um produto muito acima da média do mercado.
+
+## As três peças: ativos, atacantes e superfícies
+
+### Ativos: o que se perde
+
+Um **ativo** é o que tem valor e pode ser perdido. Pense em três tipos de perda, que os profissionais chamam de confidencialidade, integridade e disponibilidade:
+
+- **Sigilo:** alguém lê o que não devia. Os códigos de acesso, o histórico de quem entrou (que revela quando a casa fica vazia), a senha do Wi-Fi do cliente, o próprio firmware da empresa.
+- **Integridade:** alguém muda o que não devia. O comando "abrir", o firmware, a lista de usuários.
+- **Disponibilidade:** alguém impede o aparelho de funcionar. Uma fechadura que não abre para o dono, com a bateria drenada, é um problema de segurança tanto quanto uma que abre para o ladrão.
+
+### Atacantes: quem, com o quê
+
+Cada atacante tem um alcance e um custo diferente. Três perfis cobrem quase tudo:
+
+- **Remoto:** está do outro lado da internet. Não custa nada tentar em milhões de aparelhos ao mesmo tempo, com robôs. É o mais perigoso pela **escala**.
+- **Próximo:** está na calçada ou na mesma rede, com um notebook ou um rádio barato. Ataca um aparelho de cada vez.
+- **Físico:** tem o aparelho na mão. Pode abrir, soldar fios, ligar uma sonda. Leva tempo, mas o que ele descobrir numa placa (uma chave igual em todas, por exemplo) pode virar um ataque remoto contra todas.
+
+Esse último ponto é o mais importante da aula: **um segredo tirado de um aparelho não pode abrir os outros**. Um ataque físico caro que dá acesso a um aparelho é aceitável; um que dá acesso a todos, não.
+
+### Superfícies: por onde
+
+A <Term id="superficie-de-ataque">superfície de ataque</Term> é a lista de portas de entrada. Num aparelho conectado típico:
+
+| Superfície | Exemplos | O que o firmware faz ali |
+| --- | --- | --- |
+| Rede | Wi-Fi, Ethernet, celular | Recebe pacotes e comandos (MQTT, HTTP) |
+| Rádio de curto alcance | Bluetooth, Zigbee, 433 MHz | Pareia, recebe comandos |
+| Nuvem e aplicativo | Conta do usuário, API da empresa | Repassa comandos de quem tem acesso à conta |
+| Porta de depuração | SWD, JTAG | Permite ler e gravar a memória |
+| Serial | <Term id="uart">UART</Term> de manutenção | Aceita comandos de fábrica |
+| Memórias externas | Flash SPI, cartão SD | Guarda configuração e dados |
+| Atualização | OTA, USB | Troca o próprio firmware |
+
+Cada linha é um lugar onde dados de fora entram no seu código. Uma defesa barata e poderosa é **diminuir a superfície**: desligar o que o produto não usa, tirar o console de fábrica do firmware de produção, não abrir portas de rede sem necessidade.
+
+## Dando nota ao risco
+
+Com ativos, atacantes e superfícies, você monta a lista de ameaças: frases como "alguém na calçada grava o sinal de abrir e reenvia depois". Para decidir por onde começar, dê a cada uma duas notas de 1 a 3:
+
+- **Probabilidade (P):** 3 se é fácil e barato, com ferramentas prontas; 1 se exige acesso físico, equipamento caro e muito conhecimento.
+- **Impacto (I):** 3 se o estrago é grave ou atinge muitos aparelhos; 1 se é pequeno e localizado.
+
+$$
+\text{risco} = P \times I
+$$
+
+O risco vai de 1 a 9. Uma convenção simples: de 6 a 9 é **alto** (precisa ser tratado antes do lançamento), 3 ou 4 é **médio**, 1 ou 2 é **baixo**. Empresas maiores usam métodos mais detalhados, como o CVSS para falhas já encontradas, mas a ideia é a mesma: comparar ameaças diferentes numa escala comum.
+
+Para não esquecer nenhum tipo de ameaça, use a lista **STRIDE**, criada na Microsoft, como roteiro. Para cada superfície, pergunte:
+
+| Letra | Em inglês | Pergunta | Exemplo na fechadura |
+| --- | --- | --- | --- |
+| S | Spoofing | Alguém pode se passar por outro? | Um celular falso manda "abrir" |
+| T | Tampering | Alguém pode alterar dados ou código? | Firmware modificado na atualização |
+| R | Repudiation | Alguém pode negar o que fez? | Histórico de aberturas que pode ser apagado |
+| I | Information disclosure | Algo pode vazar? | Senha do Wi-Fi lida da flash |
+| D | Denial of service | Alguém pode impedir o uso? | Bateria drenada por pedidos de conexão |
+| E | Elevation of privilege | Alguém pode ganhar mais poder? | Convidado que vira administrador |
+
+## Explore: a fechadura conectada
+
+A equipe de uma fechadura conectada levantou nove ameaças. Faltam 14 semanas para o lançamento, e cada mitigação custa semanas de engenharia.
+
+<ModeloDeAmeacas client:visible />
+
+<Steps>
+  <Step title="Leia antes de marcar">
+    Ordene mentalmente as nove ameaças pelo risco. Quais têm risco 9? O que elas têm em comum?
+  </Step>
+  <Step title="Mitigue tudo o que é alto">
+    Marque as mitigações até não sobrar nenhum risco alto. Coube no prazo? Quantas semanas sobraram?
+  </Step>
+  <Step title="Tente fazer tudo">
+    Marque também a criptografia da flash. O que acontece com o prazo? Qual ameaça de risco médio você trocaria por ela, e por quê?
+  </Step>
+</Steps>
+
+Repare em duas coisas. Primeiro, as duas ameaças de risco 9 não exigem nenhum equipamento especial: uma senha de fábrica igual em todas e um comando de rádio que pode ser gravado e reenviado. As falhas que mais aparecem em produtos reais são simples assim. Segundo, **mitigar não zera o risco**. O que sobra é o risco residual, e alguém da empresa precisa aceitá-lo por escrito. Isso não é burocracia: é o que permite revisar a decisão quando o produto mudar.
+
+## Exemplo resolvido: uma ameaça do começo ao fim
+
+**Ameaça:** alguém na calçada grava, com um rádio, a mensagem Bluetooth que o celular do dono manda para abrir a porta, e reenvia mais tarde.
+
+**1. Ativo e atacante.** Ativo: a porta fechada (integridade do comando). Atacante: próximo, com um rádio de uns R\$ 100 e um programa gratuito.
+
+**2. Notas.** Probabilidade 3: ferramentas prontas, nenhum conhecimento do firmware. Impacto 3: a casa fica aberta. Risco $3 \times 3 = 9$, alto.
+
+**3. Mitigação.** A fechadura manda um número aleatório novo (um **desafio**) a cada pedido; o celular responde com um HMAC do desafio e de um contador, calculado com uma chave que só os dois conhecem. Uma gravação antiga tem o desafio antigo e não serve mais. A aula 51.2 mostra as peças; custo estimado, 2 semanas.
+
+**4. Risco residual.** Probabilidade 1 (o atacante precisaria da chave), impacto 3: risco 3, médio. O que sobrou: se a chave vazar do celular, por exemplo num aparelho com vírus. A equipe aceita, porque o aplicativo pode revogar a chave de um celular perdido.
+
+## O mercado e as leis já cobram
+
+Segurança deixou de ser opcional em produtos conectados:
+
+- No Brasil, a Anatel publicou em 2021 requisitos de segurança cibernética para equipamentos de telecomunicações, como roteadores e modems, que incluem não usar senha padrão igual para todos e oferecer atualização de software.
+- Na Europa, a norma **ETSI EN 303 645** reúne a base para aparelhos de consumo: sem senhas padrão universais, canal para relatar falhas, atualização de software, guarda segura de credenciais, comunicação segura e superfície de ataque mínima. A Lei de Ciberresiliência da União Europeia (Cyber Resilience Act) passa a exigir segurança por projeto de quem vende produtos digitais lá, com obrigações que entram em vigor aos poucos a partir de 2026.
+- No Reino Unido, desde 2024 é proibido vender aparelho conectado de consumo com senha padrão universal.
+
+Para quem vai trabalhar com firmware, a consequência prática é que "você sabe fazer um modelo de ameaças?" virou pergunta de entrevista em empresas de produtos conectados.
+
+<RealCase title="Mirai: as câmeras que derrubaram metade da internet">
+  Em outubro de 2016, uma rede de centenas de milhares de câmeras e gravadores de vídeo infectados
+  atacou um grande provedor de DNS dos Estados Unidos e deixou fora do ar, por horas, sites como
+  Twitter, Netflix e GitHub. O programa, chamado Mirai, não explorava nenhuma falha sofisticada: ele
+  tentava entrar pelo telnet com uma lista de cerca de 60 combinações de usuário e senha de fábrica.
+  No modelo de ameaças, seria uma linha com probabilidade 3 (um robô tenta sozinho) e impacto 3
+  (todos os aparelhos do modelo). A mitigação custava quase nada: senha única por aparelho, gravada
+  na fábrica, e telnet desligado.
+</RealCase>
+
+## Erros comuns
+
+- **Começar pela criptografia** e só depois perguntar do que ela protege.
+- **Confiar que ninguém vai abrir a caixa.** Alguém sempre abre, e publica o que achou.
+- **Segredo igual em todos os aparelhos**: a senha de fábrica, a chave do Bluetooth, a chave da atualização. Um aparelho aberto abre todos.
+- **Esquecer a disponibilidade**: uma fechadura que tranca o dono do lado de fora também falhou.
+- **Fazer o modelo uma vez e guardar na gaveta.** Cada recurso novo (um comando, um protocolo) muda a superfície.
+- **Não registrar o risco aceito.** Quando um incidente acontece, ninguém lembra por que aquilo ficou aberto.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Uma ameaça tem probabilidade 2 e impacto 3. Qual é o risco na escala da aula?', answer: 6, tolerance: 0, explanation: '2 × 3 = 6: risco alto, a ser tratado antes do lançamento.' },
+    { type: 'multipla', prompt: 'Por que uma chave igual em todos os aparelhos é grave mesmo que tirá-la exija acesso físico e dias de trabalho?', options: [
+      { text: 'Porque o trabalho é feito uma vez, num aparelho, e a chave serve para atacar todos os outros à distância', correct: true, feedback: 'O custo do ataque físico se paga com a escala.' },
+      { text: 'Porque chaves iguais deixam a criptografia mais lenta', feedback: 'A velocidade não muda; o problema é o alcance do vazamento.' },
+      { text: 'Porque o AES não aceita chaves repetidas', feedback: 'O AES não sabe se a chave está em outros aparelhos.' },
+    ] },
+    { type: 'multipla', prompt: 'Drenar a bateria da fechadura com pedidos de conexão é uma ameaça a quê?', options: [
+      { text: 'À disponibilidade: o dono não consegue entrar', correct: true, feedback: 'É o D do STRIDE, negação de serviço.' },
+      { text: 'Ao sigilo', feedback: 'Nada vaza; o aparelho só para de funcionar.' },
+      { text: 'A nada: bateria não é assunto de segurança', feedback: 'Se a fechadura tranca o dono do lado de fora, é um problema de segurança.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destas é a mitigação mais barata para a superfície "console de fábrica na serial"?', options: [
+      { text: 'Tirar o console do firmware de produção', correct: true, feedback: 'O que não existe não pode ser atacado: diminuir a superfície.' },
+      { text: 'Criptografar a flash', feedback: 'A flash cifrada não impede o console de responder aos comandos.' },
+      { text: 'Esconder os pinos embaixo de uma etiqueta', feedback: 'Quem abre a caixa tira a etiqueta.' },
+    ] },
+    { type: 'vf', prompt: 'Depois de aplicar a mitigação, o risco de uma ameaça vai a zero.', answer: false, explanation: 'Sobra o risco residual, que precisa ser conhecido e aceito por escrito.' },
+    { type: 'multipla', prompt: 'Na lista STRIDE, um firmware modificado instalado pela atualização é um exemplo de:', options: [
+      { text: 'Tampering: alteração de dados ou código', correct: true, feedback: 'A defesa é a atualização assinada (aula 51.6).' },
+      { text: 'Repudiation', feedback: 'Repúdio é poder negar uma ação, como apagar o histórico.' },
+      { text: 'Information disclosure', feedback: 'Nada vaza; o código é que muda.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Segurança começa pelo modelo de ameaças: o que proteger, de quem, por onde e o que fazer.
+- Ativos podem perder sigilo, integridade ou disponibilidade. Atacantes podem ser remotos, próximos ou físicos; a escala do remoto é o que mais pesa.
+- A superfície de ataque é toda entrada de dados de fora. Diminuí-la é a defesa mais barata.
+- Risco = probabilidade × impacto. Trate os altos antes do lançamento e registre o risco que fica.
+- Nenhum segredo tirado de um aparelho pode abrir os outros.
+
+As mitigações desta aula usam algumas peças de criptografia: hash, HMAC, assinatura e números aleatórios. Elas são o assunto de <LinkAula id="m51-seguranca-de-firmware/02-criptografia-para-firmware" />.
