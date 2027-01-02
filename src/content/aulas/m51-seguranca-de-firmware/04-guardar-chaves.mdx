@@ -1,0 +1,163 @@
+---
+titulo: Guardar chaves
+modulo: m51-seguranca-de-firmware
+ordem: 4
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Listar os segredos de um produto conectado e decidir onde cada um deve morar
+  - Comparar código-fonte, flash, flash criptografada, eFuses, elemento seguro, TrustZone e HSM
+  - Dar a cada aparelho a sua própria chave, para que um vazamento fique num aparelho só
+  - Entender como a criptografia da flash funciona e quem consegue ler o quê
+prerequisitos:
+  - m51-seguranca-de-firmware/03-boot-seguro
+tags: [chaves, segredos, eFuse, elemento seguro, secure element, TrustZone, HSM, criptografia da flash, NVS, chave única por dispositivo, ATECC608, provisionamento]
+seguranca: nenhum
+---
+
+import OndeGuardar from '../../../lessons/m51/OndeGuardar.tsx';
+
+Em 2016, pesquisadores de segurança mostraram um ataque a lâmpadas inteligentes que se espalhava sozinho de uma lâmpada para a vizinha, como um vírus, pelo rádio. O passo decisivo foi descobrir a chave que o fabricante usava para proteger as atualizações de firmware: era **a mesma em todas as lâmpadas**. Tirada de uma, com equipamento de laboratório, servia para assinar atualizações falsas para todas. Nenhum algoritmo foi quebrado. O problema foi **onde** a chave estava e **quantos aparelhos** ela abria.
+
+## Um produto tem muitos segredos
+
+Faça a lista de uma fechadura conectada e você encontra valores muito diferentes:
+
+- a chave privada que **assina** o firmware;
+- a chave pública que **confere** o boot;
+- a chave privada da **identidade** do aparelho, usada no TLS com a nuvem;
+- a chave que **cifra a flash**;
+- a senha do **Wi-Fi** do cliente;
+- as chaves de pareamento com os celulares.
+
+Cada um tem perguntas próprias: o firmware precisa ler o valor, ou só usá-lo numa conta? O valor muda depois da fábrica? É igual em todos os aparelhos ou único? O que acontece se vazar? As respostas decidem o lugar.
+
+## Os lugares, do pior ao melhor
+
+**No código-fonte.** Tudo o que está no código vai igual para todos os aparelhos, para o repositório e para o arquivo de atualização que qualquer um baixa. O comando `strings` acha uma senha no binário em um segundo. Nenhum segredo mora aqui.
+
+**Na flash, sem criptografia.** Um pouco melhor, porque pode ser diferente em cada aparelho. Mas quem liga uma sonda na porta de depuração (aula 51.5) ou dessolda a memória e lê num gravador vê tudo.
+
+**Na flash criptografada.** O chip cifra o conteúdo da flash com uma chave que só ele conhece. Quem tira a memória vê bytes sem sentido; o firmware que roda no chip lê normalmente, porque a decifração é feita pelo hardware a cada leitura. É o lugar certo para dados que o firmware precisa ler e que mudam, como a senha do Wi-Fi.
+
+**Em eFuses com leitura bloqueada.** Os <Term id="efuse">eFuses</Term> são gravados uma vez. Um bloco de chave pode receber uma proteção de leitura: depois disso, nem o seu firmware lê o valor; só o bloco de criptografia do chip o usa. É o lugar da chave que cifra a flash, e do resumo da chave pública do boot seguro. Mas são poucos bytes e não mudam nunca.
+
+**Num elemento seguro.** Um <Term id="elemento-seguro">elemento seguro</Term> é um chip à parte, do mesmo tipo usado em cartões bancários, ligado ao microcontrolador por I2C. A chave é gerada lá dentro e **nunca sai**: o microcontrolador manda o dado, o elemento seguro faz a assinatura e devolve só o resultado. Ele resiste a ataques físicos que um microcontrolador comum não aguenta. Exemplos do mercado: ATECC608 (Microchip), SE050 (NXP) e OPTIGA Trust M (Infineon), que custam poucos reais a mais na lista de materiais.
+
+**Na TrustZone.** Nos Cortex-M33 e similares, a <Term id="trustzone">TrustZone</Term> divide o próprio chip em um lado seguro e um lado comum. O código que mexe com chaves fica no lado seguro; uma falha no código de rede, no lado comum, não consegue ler a memória do lado seguro. É um meio-termo entre a flash criptografada e um elemento seguro.
+
+**Fora do aparelho, num HSM.** Um HSM (módulo de segurança de hardware) é um equipamento, ou um serviço na nuvem, que guarda chaves e só deixa **usá-las**, com registro de cada uso. A chave privada que assina o firmware mora aqui. O aparelho só confere assinaturas, e para isso basta a chave pública: a privada não tem motivo nenhum para chegar perto dele.
+
+## Explore: onde mora cada segredo
+
+<OndeGuardar client:visible />
+
+<Steps>
+  <Step title="Primeiro, sem olhar">
+    Escolha um lugar para cada um dos cinco segredos. Quantos ficaram no melhor lugar?
+  </Step>
+  <Step title="A chave que assina">
+    Coloque a chave de assinatura em qualquer lugar do aparelho. Por que todos estão errados?
+  </Step>
+  <Step title="Pública, mas não trocável">
+    A chave pública do boot não é segredo. Por que a flash comum é um lugar ruim para ela?
+  </Step>
+</Steps>
+
+Repare na etiqueta de cada segredo: **"se vazar, afeta um aparelho"** ou **"todos os aparelhos"**. Essa é a pergunta mais importante da aula.
+
+## Uma chave para cada aparelho
+
+A regra que resolve o caso das lâmpadas: **todo segredo que fica no aparelho deve ser único daquele aparelho**. Se vazar, o estrago fica num só, e o servidor pode bloquear aquele.
+
+Como dar a cada aparelho uma chave diferente sem ter uma planilha gigante de chaves? Três jeitos comuns:
+
+1. **Gerar no próprio aparelho.** No primeiro boot, o chip gera a chave com o gerador de números aleatórios verdadeiros e guarda (nos eFuses, no elemento seguro). É assim que o ESP32 gera a chave da criptografia da flash: ninguém, nem a fábrica, conhece a chave.
+2. **Par de chaves com certificado.** O aparelho (ou o elemento seguro) gera um par de chaves na linha de produção e manda só a **pública** para a fábrica, que emite um certificado assinado pela autoridade da empresa. A nuvem confia em qualquer aparelho com certificado válido e pode revogar um. É o caso da identidade TLS da aula 43.6.
+3. **Derivar de uma chave-mãe.** A fábrica calcula a chave de cada aparelho a partir de uma chave-mãe e do número de série, com uma função de derivação (KDF). A chave-mãe fica **só no HSM da fábrica**, nunca no aparelho.
+
+Esse processo de colocar os segredos nos aparelhos se chama **provisionamento**, e é uma etapa da linha de produção como a gravação do firmware e o teste.
+
+## Como a criptografia da flash funciona
+
+No ESP32, por exemplo, quando a criptografia da flash está ligada:
+
+1. No primeiro boot, a ROM gera uma chave AES aleatória e grava num bloco de eFuse protegido contra leitura e escrita.
+2. A ROM cifra o bootloader, a tabela de partições e a aplicação que estavam em texto na flash.
+3. Daí em diante, o hardware decifra tudo o que o processador lê da flash, transparente para o firmware. Gravar na flash passa pelo hardware que cifra.
+
+Quem dessolda a memória lê bytes cifrados, e a chave não sai do chip. A área de configuração (NVS, no ESP-IDF) tem a sua própria criptografia, com chaves guardadas numa partição cifrada.
+
+Dois cuidados. Primeiro, a criptografia da flash protege **contra quem lê a memória de fora**, não contra o próprio firmware: um comando de console que imprime a senha (aula 51.5) passa por cima. Segundo, o valor decifrado fica na RAM enquanto é usado: apague-o (escrevendo zeros) assim que não precisar mais.
+
+## Exemplo resolvido: a lista de segredos da fechadura
+
+| Segredo | Lugar | Único? | Se vazar |
+| --- | --- | --- | --- |
+| Chave privada de assinatura do firmware | HSM da empresa | Um para o produto | Todas as fechaduras aceitam firmware falso: o pior caso |
+| Resumo da chave pública do boot | eFuses | Igual em todas (pode) | Nada: é público. Só não pode ser trocado |
+| Chave privada da identidade TLS | Elemento seguro | Sim | Alguém se passa por aquela fechadura; o servidor revoga o certificado |
+| Chave da criptografia da flash | eFuse, gerada no chip | Sim | A flash daquela placa pode ser lida |
+| Senha do Wi-Fi do cliente | NVS criptografada | Sim, é do cliente | Acesso à rede daquela casa |
+| Chaves de pareamento com celulares | NVS criptografada | Sim, por par | Abrir aquela fechadura (o atacante já a tem na mão) |
+
+Só uma linha tem "todas" como resposta, e ela está fora do aparelho. É essa a forma de uma boa lista.
+
+<RealCase title="A chave igual em todas as lâmpadas">
+  O ataque às lâmpadas inteligentes de 2016 usou uma técnica de canal lateral (aula 51.8): medindo o
+  consumo do chip enquanto ele decifrava atualizações, os pesquisadores calcularam a chave AES usada
+  pelo fabricante. Essa chave cifrava e autenticava as atualizações de **todas** as lâmpadas do
+  modelo. Com ela, criaram um firmware que infectava as lâmpadas vizinhas pelo rádio. O fabricante
+  corrigiu a falha do protocolo de rádio que permitia o contágio, mas a lição ficou para toda a
+  indústria: uma chave simétrica igual em todos os aparelhos transforma um ataque de laboratório
+  num ataque em massa. Com assinatura digital, a lâmpada guardaria só a chave pública, e tirá-la não
+  ajudaria em nada.
+</RealCase>
+
+## Erros comuns
+
+- **Senha, token ou chave de API no código**, "só para testar", que vai para produção.
+- **Mesma chave em todos os aparelhos**, inclusive a chave de criptografia da flash ou do pareamento.
+- **Chave privada de assinatura no computador do desenvolvedor** ou num segredo do CI sem controle.
+- **Criptografar a flash e deixar um comando que imprime a configuração.**
+- **Achar que a chave pública pode ficar em qualquer lugar** porque não é segredo: ela não pode ser trocada.
+- **Deixar a chave decifrada na RAM** depois de usar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Onde deve ficar a chave privada que assina as atualizações de firmware?', options: [
+      { text: 'Num HSM da empresa, fora de qualquer aparelho', correct: true, feedback: 'O aparelho só confere, e para isso basta a chave pública.' },
+      { text: 'Num elemento seguro dentro de cada aparelho', feedback: 'Seguro, mas desnecessário: o aparelho nunca precisa assinar firmware.' },
+      { text: 'Em eFuses com leitura bloqueada', feedback: 'Ela não tem função nenhuma dentro do aparelho.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que a senha do Wi-Fi do cliente vai para a flash criptografada e não para eFuses?', options: [
+      { text: 'Porque o firmware precisa ler a senha e ela muda quando o cliente troca de roteador; eFuse é gravado uma vez', correct: true, feedback: 'Além disso, um eFuse com leitura bloqueada nem o firmware lê.' },
+      { text: 'Porque eFuses são menos seguros que a flash', feedback: 'São mais protegidos, mas só servem para valores fixos.' },
+      { text: 'Porque a senha do Wi-Fi não é segredo', feedback: 'É segredo do cliente.' },
+    ] },
+    { type: 'vf', prompt: 'Com a criptografia da flash ligada, um comando de console que imprime a configuração mostra a senha do Wi-Fi cifrada.', answer: false, explanation: 'O firmware lê a flash já decifrada pelo hardware. A criptografia protege contra quem lê a memória de fora do chip.' },
+    { type: 'multipla', prompt: 'Qual vantagem principal de um elemento seguro sobre a flash criptografada para a chave da identidade TLS?', options: [
+      { text: 'A chave nunca sai do elemento seguro, nem para o microcontrolador, e ele resiste a ataques físicos', correct: true, feedback: 'O microcontrolador só recebe o resultado da assinatura.' },
+      { text: 'É mais rápido para conectar ao Wi-Fi', feedback: 'Não muda a conexão Wi-Fi.' },
+      { text: 'Dispensa o certificado', feedback: 'O certificado continua necessário; o elemento seguro guarda a chave.' },
+    ] },
+    { type: 'multipla', prompt: 'A fábrica deriva a chave de cada aparelho de uma chave-mãe e do número de série. Onde fica a chave-mãe?', options: [
+      { text: 'Só no HSM da fábrica', correct: true, feedback: 'No aparelho, ela permitiria calcular a chave de todos os outros.' },
+      { text: 'No firmware, para o aparelho refazer a conta', feedback: 'Então quem ler o firmware calcula a chave de qualquer aparelho.' },
+      { text: 'Em eFuses de todos os aparelhos', feedback: 'Seria uma chave igual em todos, o problema que a derivação resolve.' },
+    ] },
+    { type: 'numerica', prompt: 'Na tabela do exemplo resolvido, quantos segredos, se vazarem, afetam todas as fechaduras?', answer: 1, tolerance: 0, explanation: 'Só a chave privada de assinatura, que fica fora do aparelho. A chave pública é igual em todas, mas vazar não causa dano.' },
+  ]}
+/>
+
+## Resumo
+
+- Cada segredo tem um lugar: o que o aparelho só usa (eFuse, elemento seguro), o que ele lê e muda (flash criptografada), e o que ele nunca precisa (HSM).
+- Nenhum segredo no código-fonte; nenhum segredo em texto na flash.
+- A chave privada de assinatura nunca vai para o aparelho.
+- Todo segredo dentro do aparelho deve ser único dele: um vazamento fica num aparelho só.
+- A criptografia da flash protege contra quem lê a memória de fora, não contra o próprio firmware.
+
+Guardar bem as chaves não adianta se uma sonda consegue ler a memória do chip em funcionamento. Fechar essa porta é <LinkAula id="m51-seguranca-de-firmware/05-travar-depuracao-e-flash" />.

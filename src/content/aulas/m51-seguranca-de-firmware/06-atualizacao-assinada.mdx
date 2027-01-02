@@ -1,0 +1,158 @@
+---
+titulo: Atualização assinada e anti-rollback
+modulo: m51-seguranca-de-firmware
+ordem: 6
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Assinar imagens de firmware fora do aparelho e conferir a assinatura antes de instalar
+  - Distinguir o número de versão, que é informativo, do contador de segurança, que barra versões antigas
+  - Implementar o anti-rollback com um contador que só cresce, em OTP ou eFuse
+  - Montar o processo de assinatura da empresa, com chave de produção separada da de teste
+prerequisitos:
+  - m51-seguranca-de-firmware/03-boot-seguro
+  - m43-iot-profissional/07-atualizacao-ota
+tags: [OTA, atualização, assinatura, anti-rollback, downgrade, contador de segurança, MCUboot, ESP-IDF, secure_version, HSM, CI]
+seguranca: nenhum
+---
+
+import AtualizacaoAssinada from '../../../lessons/m51/AtualizacaoAssinada.tsx';
+
+A equipe descobre uma falha grave no Bluetooth da fechadura, corrige na versão 1.4.0 e manda a atualização para todos os aparelhos. Problema resolvido? Um atacante baixa o arquivo da versão 1.3.2, **verdadeiro e assinado pela própria empresa**, e manda para a fechadura. A assinatura confere, a fechadura instala, e a falha volta. A atualização é o único caminho legítimo para mudar o firmware de um aparelho travado; por isso ela precisa barrar duas coisas: arquivos que a empresa não assinou e arquivos que a empresa assinou **no passado**.
+
+## A atualização que confere
+
+Você já viu as peças. A empresa calcula o SHA-256 da imagem e assina o resumo com a chave privada de produção (aula 51.2). O aparelho recalcula o resumo e confere a assinatura com a chave pública (aula 51.3). Na atualização, a conferência acontece **duas vezes**:
+
+1. Quando a imagem chega, antes de marcá-la como pronta para instalar: um arquivo alterado nem chega a ser candidato.
+2. No boot seguinte, pelo bootloader, como em qualquer boot seguro: se algo corromper a imagem na flash entre uma coisa e outra, ela não roda.
+
+A conexão com o servidor usa TLS (aula 43.6), mas **o TLS não substitui a assinatura**. Ele prova que o arquivo veio do servidor; a assinatura prova que veio da **empresa**. Se o servidor for invadido, ou se o arquivo passar por um aplicativo de celular ou um pendrive, só a assinatura continua valendo. Chamam isso de segurança de ponta a ponta: do computador que assinou até o chip que confere.
+
+## Versão e contador de segurança
+
+Para barrar versões antigas, o aparelho precisa saber o que é "antigo". O número de versão (1.4.0) parece a resposta, mas tem dois problemas: pode não crescer sempre (uma correção urgente 1.3.3 pode sair depois da 1.4.0) e às vezes **você quer** voltar uma versão, quando a nova tem um defeito que não é de segurança.
+
+Por isso, os sistemas de atualização usam um número separado, o **contador de segurança**, que vai no cabeçalho assinado de cada imagem:
+
+- O aparelho guarda o maior contador já aceito, numa memória que **só cresce**: <Term id="efuse">eFuses</Term> ou outra área OTP.
+- Uma imagem com contador **menor** que o guardado é recusada, mesmo assinada. Isso é o <Term id="anti-rollback">anti-rollback</Term>.
+- O contador **só sobe quando sai uma correção de segurança**. Versões sem correção de segurança mantêm o contador, e voltar entre elas continua permitido.
+
+Por que OTP? Se o contador ficasse na flash comum, o atacante que consegue mandar uma imagem antiga também poderia, muitas vezes, zerar o contador. Numa memória que só cresce, não há como.
+
+O custo: cada aumento grava bits que nunca voltam. Em muitos chips, o espaço para o contador é de algumas dezenas de bits, e cada bit é um aumento possível. Um produto que sobe o contador a cada versão esgota o espaço em poucos anos. Suba só quando a versão antiga tiver uma falha que não pode voltar.
+
+## Explore: o portão da atualização
+
+A fechadura está na 1.4.0, com contador 3. Cinco arquivos chegam, e você decide o que o bootloader confere.
+
+<AtualizacaoAssinada client:visible />
+
+<Steps>
+  <Step title="Só a assinatura">
+    Com só "Conferir a assinatura" marcado, mande a 1.5.0 alterada e a versão de teste. E a 1.3.2?
+  </Step>
+  <Step title="Ligue o anti-rollback">
+    Volte para a 1.4.0, marque o contador e mande a 1.3.2 de novo. Depois mande a 1.5.0: ela entra?
+  </Step>
+  <Step title="O contador sobe">
+    Mande a 1.6.0 e veja o contador gravado. Agora tente a 1.5.0 outra vez. O que mudou, e por quê?
+  </Step>
+  <Step title="Sem nada">
+    Desmarque as duas conferências e mande cada arquivo. Quantos deles nunca deveriam ter entrado?
+  </Step>
+</Steps>
+
+Repare na versão de teste: ela tem assinatura válida, mas de uma **chave de teste** que circula na equipe de desenvolvimento. Se o aparelho aceitasse as duas chaves, qualquer um com acesso ao laboratório controlaria os aparelhos em campo.
+
+## Quando o contador sobe
+
+O contador não deve subir no momento em que a imagem chega, mas **depois que ela provou que funciona**. Com as duas partições de imagem da aula 43.7:
+
+1. A imagem nova é gravada na partição livre e conferida.
+2. O bootloader inicia a imagem nova em modo de teste.
+3. A aplicação confere que tudo funciona (conecta na rede, fala com o servidor) e se marca como válida.
+4. Só então o contador em OTP sobe para o valor da imagem nova.
+
+Se o contador subisse no passo 1 e a imagem nova travasse, o rollback para a imagem anterior seria bloqueado pelo próprio anti-rollback, e o aparelho ficaria sem imagem que rode.
+
+## Como isso aparece nas ferramentas
+
+- **ESP-IDF:** cada aplicação tem um `secure_version` na descrição da imagem; com o anti-rollback ligado, o bootloader compara com um campo de eFuse e recusa versões menores. O campo tem número limitado de bits.
+- **MCUboot:** o cabeçalho da imagem pode levar um **contador de segurança** (security counter) protegido pela assinatura; a comparação usa um contador em hardware fornecido pela plataforma.
+- **Android e Linux embarcado:** o boot verificado do Android guarda índices de rollback em memória resistente a adulteração, com a mesma ideia.
+
+## Exemplo resolvido: o processo de assinatura da empresa
+
+A parte mais frágil de uma atualização assinada costuma ser **o processo**, não o código. Um desenho que funciona para uma equipe pequena:
+
+**1. Duas chaves.** Uma de **teste**, que todos usam no laboratório, gravada só nas placas de desenvolvimento. Uma de **produção**, que nunca sai do HSM ou do serviço de chaves na nuvem. Os aparelhos vendidos só aceitam a de produção.
+
+**2. Build reprodutível no CI.** O servidor de integração contínua compila a versão a partir de uma marcação no Git. O mesmo código gera o mesmo binário, e qualquer um pode conferir.
+
+**3. Assinatura com aprovação.** O CI pede a assinatura ao HSM; o pedido exige a aprovação de duas pessoas. O HSM registra quem pediu, quando e o resumo do que foi assinado.
+
+**4. Contador decidido por escrito.** A nota da versão diz se ela corrige falha de segurança e, portanto, se sobe o contador.
+
+**5. Liberação em etapas.** A atualização vai primeiro para 1 % dos aparelhos, depois 10 %, depois todos (aula 43.7), com o painel de erros aberto.
+
+**6. Plano para a chave vazar.** Alguns chips aceitam mais de uma chave pública e permitem revogar uma. Se o seu aceita, grave uma chave reserva desde a fábrica, guardada em outro lugar.
+
+<RealCase title="O conserto que chegou pelo correio">
+  Em 2015, dois pesquisadores mostraram que conseguiam controlar a distância um carro de passeio,
+  pela conexão celular da central multimídia, incluindo freios e direção em certas condições. A
+  montadora chamou cerca de 1,4 milhão de veículos para atualização. Como o carro não tinha
+  atualização remota segura, a correção foi mandada aos donos num pendrive pelo correio, ou feita na
+  concessionária. Hoje, a atualização remota assinada é exigida em regulamentos internacionais de
+  segurança cibernética de veículos. A lição vale para qualquer aparelho conectado: quem não tem
+  como atualizar com segurança não tem como consertar uma falha quando ela aparecer.
+</RealCase>
+
+## Erros comuns
+
+- **Conferir só um CRC**, ou só o TLS da conexão.
+- **Aceitar a chave de teste** nos aparelhos de produção.
+- **Usar o número de versão como anti-rollback**, ou não ter anti-rollback nenhum.
+- **Contador na flash comum**, que o atacante também regrava.
+- **Subir o contador antes da imagem provar que funciona**, matando o rollback.
+- **Subir o contador a cada versão** e esgotar os bits de eFuse.
+- **Chave de produção num segredo do CI** que qualquer job consegue ler.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A conexão com o servidor de atualização usa TLS. Por que a imagem ainda precisa de assinatura?', options: [
+      { text: 'Porque o TLS prova que o arquivo veio do servidor, e a assinatura prova que veio da empresa, mesmo se o servidor for invadido', correct: true, feedback: 'Segurança de ponta a ponta: do computador que assina ao chip que confere.' },
+      { text: 'Porque o TLS não detecta alterações no caminho', feedback: 'Detecta. O problema é a origem do arquivo, antes do TLS.' },
+      { text: 'Não precisa: com TLS, a assinatura é redundante', feedback: 'Um servidor invadido entrega, por TLS, o arquivo que o atacante quiser.' },
+    ] },
+    { type: 'numerica', prompt: 'O aparelho guarda o contador 5. Qual é o menor contador de imagem que ele aceita?', answer: 5, tolerance: 0, explanation: 'Contadores iguais são aceitos; só os menores são barrados.' },
+    { type: 'vf', prompt: 'O contador de segurança deve subir a cada versão nova, para ficar igual ao número de versão.', answer: false, explanation: 'Ele só sobe quando a versão antiga tem uma falha que não pode voltar. Os bits de OTP são limitados.' },
+    { type: 'multipla', prompt: 'Por que o contador fica em eFuse ou OTP, e não na flash comum?', options: [
+      { text: 'Porque lá ele só pode crescer, e o atacante não consegue voltá-lo', correct: true, feedback: 'Na flash, quem consegue mandar uma imagem antiga muitas vezes também zera o contador.' },
+      { text: 'Porque a flash comum é lenta demais', feedback: 'A velocidade não é o problema.' },
+      { text: 'Porque o contador é secreto', feedback: 'Não é segredo; precisa só não poder diminuir.' },
+    ] },
+    { type: 'multipla', prompt: 'Em que momento o contador gravado deve subir numa atualização com duas partições?', options: [
+      { text: 'Depois que a imagem nova iniciou e se marcou como válida', correct: true, feedback: 'Antes disso, o rollback para a imagem anterior precisa continuar possível.' },
+      { text: 'Assim que a imagem termina de chegar', feedback: 'Se a imagem nova travar, o anti-rollback impediria voltar à anterior.' },
+      { text: 'Antes de baixar a imagem', feedback: 'Então uma imagem que nunca chegou bloquearia as atuais.' },
+    ] },
+    { type: 'multipla', prompt: 'A equipe assina as versões de laboratório com uma chave de teste. O que os aparelhos vendidos devem aceitar?', options: [
+      { text: 'Só a chave de produção', correct: true, feedback: 'A chave de teste circula na equipe e pode vazar sem que ninguém perceba.' },
+      { text: 'As duas, para facilitar o suporte', feedback: 'Então quem tiver a chave de teste controla os aparelhos em campo.' },
+      { text: 'Só a de teste, que é mais usada', feedback: 'É justamente a menos protegida.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A atualização confere a assinatura ao receber e de novo no boot; o TLS não substitui a assinatura.
+- O contador de segurança, dentro do cabeçalho assinado, barra versões antigas; o número de versão é só informativo.
+- O contador guardado fica em OTP ou eFuse, só cresce, sobe só com correções de segurança e só depois que a imagem nova provou que funciona.
+- Chave de teste e chave de produção separadas; a de produção fica no HSM, com aprovação e registro.
+
+Assinatura, boot seguro e proteção de leitura barram código de fora. Mas o próprio firmware verdadeiro pode ter uma falha que deixa o atacante rodar código dentro dele: <LinkAula id="m51-seguranca-de-firmware/07-falhas-de-memoria" />.
