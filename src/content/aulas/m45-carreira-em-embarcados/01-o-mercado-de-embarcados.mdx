@@ -1,0 +1,182 @@
+---
+titulo: O mercado de embarcados
+modulo: m45-carreira-em-embarcados
+ordem: 1
+nivel: B
+duracaoMin: 30
+objetivos:
+  - Diferenciar os cargos da área (firmware, IoT, Linux embarcado, hardware, validação) pelo que cada um faz no dia a dia
+  - Conhecer os setores que contratam no Brasil e onde ficam as empresas
+  - Ler uma vaga de firmware e separar o que é essencial do que é desejável
+  - Montar um plano de estudo a partir das lacunas, usando as aulas da trilha
+prerequisitos:
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [carreira, mercado de trabalho, vagas, firmware, IoT, Linux embarcado, validação, júnior, transição de carreira]
+seguranca: nenhum
+---
+
+import MapaDeHabilidades from '../../../lessons/m45/MapaDeHabilidades.tsx';
+
+Você abre um site de vagas e procura "firmware". Aparecem títulos diferentes para coisas parecidas (desenvolvedor de sistemas embarcados, engenheiro de firmware, analista de software embarcado) e listas de requisitos que parecem pedir tudo: C, C++, RTOS, Linux, Python, Bluetooth, CAN, "conhecimento em hardware". Esta aula organiza esse mapa: quais cargos existem, quem contrata no Brasil, o que as vagas pedem de verdade e como transformar a distância entre você e a vaga num plano de estudo.
+
+## O que é "trabalhar com embarcados"
+
+Um **sistema embarcado** é um computador dentro de um produto, feito para uma tarefa só: o controle da máquina de lavar, o módulo de injeção do carro, o medidor de energia, a câmera de segurança, o monitor cardíaco. Quem programa esse computador escreve o <Term id="firmware">firmware</Term>, o programa que vem gravado no chip e roda sozinho, sem ninguém abrir um aplicativo.
+
+O que muda em relação a programar para computador ou celular:
+
+- **Recursos contados.** Um microcontrolador típico tem de dezenas a centenas de kilobytes de RAM. Cada byte e cada milissegundo importam.
+- **O hardware faz parte do programa.** Um bug pode ser um resistor que falta, e um resistor pode ser resolvido no firmware.
+- **Não dá para reiniciar o servidor.** O produto está na casa do cliente, no campo, dentro de um carro. Atualizar é caro, e às vezes impossível.
+- **Tempo real.** Muitos sistemas têm prazo: o airbag não pode abrir "quase na hora".
+- **Vida longa.** Um produto industrial pode ficar 15 anos em campo. O código precisa ser mantido por pessoas que ainda não foram contratadas.
+
+É por isso que as empresas valorizam, além da programação, a disciplina: testes, revisão, documentação. As próximas aulas deste módulo tratam justamente disso.
+
+## Os cargos
+
+Os nomes variam entre empresas, mas o trabalho se agrupa em cinco famílias.
+
+| Cargo | O que faz no dia a dia | Onde aparece |
+| --- | --- | --- |
+| **Desenvolvedor de firmware** | Drivers de periféricos, lógica do produto, protocolos, depuração na bancada | A vaga mais comum; quase todo fabricante de eletrônicos |
+| **Desenvolvedor IoT** | Dispositivo conectado: Wi-Fi, BLE, celular, MQTT, atualização remota, bateria | Casa inteligente, agro, energia, logística |
+| **Engenheiro de Linux embarcado** | Sistema Linux de placas maiores: kernel, drivers, Yocto, Buildroot, atualização | Roteadores, centrais multimídia, gateways, câmeras |
+| **Engenheiro de hardware** | Esquema, escolha de componentes, layout, testes de bancada e de EMC | Fabricantes com projeto próprio de placa |
+| **Validação e testes** | Plano de testes, bancada automatizada, busca e registro de defeitos | Automotivo, médico, telecom, grandes fabricantes |
+
+Em empresas pequenas, uma pessoa faz duas ou três dessas funções. Em empresas grandes, elas se dividem ainda mais: só bootloader, só segurança, só a pilha Bluetooth.
+
+<Callout type="dica" title="Validação é uma porta de entrada">
+  Vagas de validação e testes pedem menos experiência em C e mais em Python, bancada e método. Muita
+  gente entra na área por elas e passa para firmware em um ou dois anos, já conhecendo o produto e a
+  equipe. O <LinkAula id="m44-python-para-embarcados" /> prepara exatamente para isso.
+</Callout>
+
+## Quem contrata no Brasil
+
+O mercado brasileiro de embarcados é menor que o de software web, mas é espalhado por setores que não param:
+
+- **Automotivo e transporte.** Montadoras e seus fornecedores de módulos (os "sistemistas") mantêm engenharia no país, principalmente em São Paulo, Campinas, no Paraná e em Minas Gerais. O padrão de qualidade é alto, com processos como ASPICE e segurança funcional (M53).
+- **Agronegócio.** Máquinas agrícolas com piloto automático, monitores de plantio, sensores de solo e de silo, telemetria de frota. Há fabricantes fortes no interior de São Paulo, no Paraná e no Rio Grande do Sul.
+- **Energia.** Medidores inteligentes, inversores solares, controladores de carga, proteção de redes, carregadores de carro elétrico.
+- **Segurança e telecom.** Câmeras, alarmes, controle de acesso, roteadores, equipamentos de rede. Santa Catarina tem um polo grande nessa área.
+- **Médico.** Monitores, bombas de infusão, equipamentos de diagnóstico. Processo rigoroso e regulado pela Anvisa.
+- **Automação industrial.** CLPs, inversores de frequência, sensores, IHMs, redes industriais (M50).
+- **Bens de consumo e casa inteligente.** Eletrodomésticos, fechaduras, iluminação, produtos montados na Zona Franca de Manaus.
+
+Há também os **institutos de pesquisa e desenvolvimento** financiados pela Lei de Informática, em cidades como Campinas, Manaus, Recife, Fortaleza e Belo Horizonte, que contratam bastante gente em começo de carreira para projetos de grandes fabricantes. E há o **trabalho remoto para empresas de fora**, que cresceu muito: pede inglês para ler, escrever e conversar em reunião, e um portfólio que dispensa apresentação.
+
+Santa Rita do Sapucaí, no sul de Minas, merece menção: a cidade pequena tem escola técnica, faculdade e dezenas de fabricantes de eletrônicos, e é conhecida como Vale da Eletrônica.
+
+<Callout type="nota" title="Salários">
+  Esta aula não cita faixas salariais porque elas mudam rápido e variam muito por região, setor e
+  tipo de contrato. Consulte pesquisas salariais recentes de comunidades e sites de vagas, e compare
+  o mesmo cargo em três ou quatro fontes.
+</Callout>
+
+## Explore: o que cada cargo pede
+
+<MapaDeHabilidades client:visible />
+
+<Steps>
+  <Step title="Seja honesto">
+    Escolha "Desenvolvedor de firmware" e marque só o que você faria hoje, sem consultar nada, numa
+    entrevista. "Já vi" não conta.
+  </Step>
+  <Step title="Compare os cargos">
+    Troque para "Engenheiro de validação e testes" e depois para "Desenvolvedor IoT". Qual deles está
+    mais perto de você agora?
+  </Step>
+  <Step title="Anote o próximo passo">
+    A frase no fim indica a primeira lacuna essencial e onde ela está no curso. Comece por ela.
+  </Step>
+</Steps>
+
+Repare que três habilidades aparecem como essenciais em quase todos os cargos: **C**, **Git** e **protocolos**. E repare que "depuração" é essencial para firmware: quem não sabe usar um depurador leva horas no que se resolve em minutos. É o assunto da próxima aula.
+
+## Exemplo resolvido: ler uma vaga
+
+Uma vaga típica de júnior, com os nomes tirados:
+
+> **Desenvolvedor de Firmware Júnior.** Requisitos: formação em Engenharia Elétrica, Eletrônica, Computação ou áreas afins (ou cursando); C para microcontroladores; conhecimento de periféricos (GPIO, timers, ADC, UART, I2C, SPI); leitura de esquemas e datasheets; uso de osciloscópio e multímetro; Git. Desejável: FreeRTOS, CAN, Python, inglês técnico, experiência com STM32 ou ESP32.
+
+Como ler:
+
+1. **Separe essencial de desejável.** A empresa escreveu a separação; acredite nela. Vaga de júnior com cinco itens desejáveis não espera que você tenha todos.
+2. **Traduza cada item para "consigo mostrar?"** "C para microcontroladores" é provado com um projeto no GitHub (o parser do 37.11). "Periféricos" com um driver escrito pelos registradores (M38). "Osciloscópio" com uma medição no README.
+3. **Conte o que falta.** Se falta um essencial, estude e faça um projeto que o mostre. Se faltam só desejáveis, **candidate-se agora**.
+4. **A formação.** "Ou áreas afins" e "ou cursando" abrem a porta. Um portfólio bom compensa muito da diferença de diploma em empresas pequenas e médias. Em empresas grandes e no setor regulado, o diploma pesa mais.
+
+<Callout type="atencao" title="A regra dos 60 %">
+  Muita gente boa deixa de se candidatar porque não tem todos os itens. Quem contrata sabe que a
+  lista é um desejo. Se você cobre os essenciais e uma parte dos desejáveis, candidate-se.
+</Callout>
+
+## Um plano de transição
+
+Para quem vem de outra área e só viu um pouco de C na faculdade, um roteiro realista, estudando de 10 a 15 horas por semana:
+
+| Fase | Duração típica | Foco | Prova no portfólio |
+| --- | --- | --- | --- |
+| 1 | 2 a 3 meses | C para embarcados e o primeiro microcontrolador (M37, M38) | Parser de comandos; controle de ventoinha pelos registradores |
+| 2 | 2 a 3 meses | Hardware, protocolos e depuração (M39, M40, 45.2) | Driver de um sensor I2C com o analisador lógico |
+| 3 | 2 a 3 meses | Arquitetura, RTOS e testes (M41, M42, 45.3, 45.4) | Projeto com tarefas, testes no computador e CI |
+| 4 | 2 a 3 meses | IoT e o projeto final (M43, 45.8) | Estação de monitoramento conectada |
+
+Comece a se candidatar na fase 3. As primeiras entrevistas são treino, e cada uma mostra o que estudar a seguir.
+
+<RealCase title="A transição pelo projeto, não pelo certificado">
+  Um padrão comum entre quem muda de área: a pessoa faz vários cursos, junta certificados e não é
+  chamada. Quando troca os certificados por dois projetos completos no GitHub, com foto da placa,
+  esquema, testes e um README que explica as decisões, as entrevistas começam. Nas entrevistas, as
+  perguntas são sobre os projetos: por que esse buffer, como você mediu, o que faria diferente. É
+  uma conversa em que a pessoa sabe as respostas, porque foi ela quem decidiu.
+</RealCase>
+
+## Erros comuns
+
+- **Estudar só teoria.** Firmware se aprende com a placa na mesa e o osciloscópio ligado.
+- **Querer aprender tudo antes de se candidatar.** A lista de tecnologias não acaba; o emprego ensina o resto.
+- **Ignorar o inglês.** Folhas de dados, manuais de referência, fóruns e boa parte das vagas remotas são em inglês. Leitura técnica é o mínimo; conversação abre o mercado de fora.
+- **Escolher a placa pela moda.** STM32 e ESP32 são os mais pedidos no Brasil, mas o que as empresas avaliam é se você entende o que está por baixo da biblioteca.
+- **Não mostrar o trabalho.** Projeto que só existe no seu computador não conta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual cargo costuma pedir mais Python e bancada e menos experiência em C?', options: [
+      { text: 'Validação e testes', correct: true, feedback: 'É uma boa porta de entrada para a área.' },
+      { text: 'Linux embarcado', feedback: 'Pede C e conhecimento do kernel.' },
+      { text: 'Desenvolvedor de firmware', feedback: 'C é o essencial número um desse cargo.' },
+    ] },
+    { type: 'vf', prompt: 'Se uma vaga de júnior lista cinco itens desejáveis e você não tem nenhum deles, mas cobre todos os essenciais, vale se candidatar.', answer: true, explanation: 'Desejável é desejável. Os essenciais são o que decide se você é chamado.' },
+    { type: 'multipla', prompt: 'Como se prova "C para microcontroladores" numa candidatura?', options: [
+      { text: 'Com um projeto no GitHub que roda numa placa, com testes e README', correct: true, feedback: 'É o que o entrevistador vai abrir e perguntar.' },
+      { text: 'Com um certificado de curso online', feedback: 'Ajuda pouco sem um projeto que mostre o que você faz.' },
+      { text: 'Escrevendo "avançado" no currículo', feedback: 'Vai ser testado na entrevista técnica.' },
+    ] },
+    { type: 'associar', prompt: 'Associe o setor ao tipo de produto.', pairs: [
+      ['Agronegócio', 'Monitor de plantio e telemetria de máquinas'],
+      ['Energia', 'Medidor inteligente e inversor solar'],
+      ['Médico', 'Bomba de infusão'],
+      ['Automotivo', 'Módulo de injeção eletrônica'],
+    ] },
+    { type: 'multipla', prompt: 'Qual destas é uma diferença real entre firmware e software de computador?', options: [
+      { text: 'O produto fica em campo por anos e atualizar pode ser caro ou impossível', correct: true, feedback: 'Por isso o cuidado com testes e com a atualização remota.' },
+      { text: 'Firmware não tem bugs porque é compilado', feedback: 'Tem, e alguns só aparecem com otimização ou em campo.' },
+      { text: 'Firmware não precisa de controle de versão', feedback: 'Precisa tanto quanto qualquer software.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Embarcados se dividem em cinco famílias de cargo: firmware, IoT, Linux embarcado, hardware e validação.
+- No Brasil, contratam o automotivo, o agro, energia, segurança e telecom, médico, automação, bens de consumo e os institutos de P&D; o trabalho remoto para fora pede inglês.
+- C, Git e protocolos são essenciais em quase todo cargo; depuração é essencial para firmware.
+- Leia a vaga separando essencial de desejável e candidate-se quando cobrir os essenciais.
+- Prove cada habilidade com um projeto publicado, não com certificados.
+
+A habilidade que mais economiza tempo no dia a dia é a próxima: <LinkAula id="m45-carreira-em-embarcados/02-depuracao-com-swd" />.

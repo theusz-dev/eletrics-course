@@ -1,0 +1,177 @@
+---
+titulo: Boot seguro e cadeia de confiança
+modulo: m51-seguranca-de-firmware
+ordem: 3
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Explicar a cadeia de confiança, da ROM do chip à aplicação, com cada etapa conferindo a próxima
+  - Entender por que a raiz de confiança precisa ser imutável e onde fica a chave pública
+  - Descrever o que o boot seguro garante e o que ele não garante
+  - Reconhecer as soluções do mercado (boot seguro do ESP32, MCUboot, TF-M) e planejar a ativação sem perder placas
+prerequisitos:
+  - m51-seguranca-de-firmware/02-criptografia-para-firmware
+  - m38-firmware-cortex-m/03-do-reset-ao-main
+tags: [boot seguro, secure boot, cadeia de confiança, raiz de confiança, ROM, bootloader, MCUboot, eFuse, ESP32, assinatura, SHA-256]
+seguranca: nenhum
+---
+
+import BootSeguro from '../../../lessons/m51/BootSeguro.tsx';
+
+Um técnico mal-intencionado leva uma fechadura para "conserto", grava nela um firmware que abre com qualquer código e devolve. Por fora, nada mudou. O dono só descobre quando a casa é roubada. Na aula anterior você viu que uma assinatura digital prova quem fez um arquivo. Agora a pergunta é: **quem confere a assinatura do firmware**, se o próprio firmware pode ter sido trocado?
+
+## O problema do guarda que pode ser trocado
+
+Imagine que o firmware confira a própria assinatura no começo do `main`. Um atacante que grava outro firmware simplesmente apaga essa conferência. O código que confere não pode estar no mesmo lugar que o código conferido, nem em qualquer lugar que o atacante consiga regravar.
+
+A solução é uma **cadeia**: cada etapa do boot só entrega o controle à próxima depois de conferir a assinatura dela, e a primeira etapa fica num lugar que **ninguém consegue alterar**.
+
+## A cadeia de confiança
+
+Num microcontrolador com <Term id="boot-seguro">boot seguro</Term>, o caminho entre o reset e o `main` tem três elos:
+
+1. **ROM de boot.** Um pequeno programa gravado no silício durante a fabricação do chip. É o primeiro código que roda depois do reset, e não pode ser mudado por ninguém: nem por você, nem por um atacante. Ela confere o bootloader.
+2. **Bootloader.** Um programa seu (ou de uma biblioteca, como o MCUboot), gravado na flash. Ele confere a aplicação e, muitas vezes, cuida das atualizações.
+3. **Aplicação.** O firmware do produto.
+
+A ROM é a <Term id="raiz-de-confianca">raiz de confiança</Term>: a parte em que se confia sem conferir, porque não há como mudá-la. Tudo o que vem depois é conferido. Se um elo for alterado, a conferência falha e o boot para.
+
+Para conferir, cada elo precisa da **chave pública** do fabricante do firmware. E aí está o detalhe que decide se tudo funciona: onde a ROM encontra essa chave? Se for num lugar regravável, o atacante grava a chave **dele**, assina o próprio firmware com a chave privada **dele**, e a cadeia inteira confere perfeitamente. Por isso a chave (ou o resumo SHA-256 dela, que é menor) fica em <Term id="efuse">eFuses</Term>: bits que só podem ser gravados uma vez, na fábrica do produto, e nunca mais mudam.
+
+## Explore: a cadeia de confiança no boot
+
+O widget simula o boot da fechadura. Os resumos SHA-256 são calculados de verdade sobre o conteúdo de cada imagem.
+
+<BootSeguro client:visible />
+
+<Steps>
+  <Step title="Sem boot seguro">
+    Com o boot seguro desligado, experimente cada ataque. Algum é detectado?
+  </Step>
+  <Step title="Ligue o boot seguro">
+    Marque "Boot seguro ligado" e repita a troca da aplicação. Compare o resumo calculado com o resumo que estava assinado. Quem recusa, a ROM ou o bootloader?
+  </Step>
+  <Step title="Troque o bootloader">
+    Escolha o ataque que troca também o bootloader. Por que trocar o guarda não adiantou?
+  </Step>
+  <Step title="A chave no lugar errado">
+    Escolha "Gravar a própria chave pública" e mude a chave para "Na flash". O que aconteceu? Volte para "Nos eFuses".
+  </Step>
+</Steps>
+
+O último passo é o ponto da aula. Com a chave na flash, o boot seguro está "ligado", as assinaturas conferem, e mesmo assim o atacante roda o que quer. **A segurança da cadeia é a segurança da raiz.**
+
+## O que o boot seguro garante e o que não garante
+
+Garante:
+
+- Só roda firmware assinado pela chave privada do fabricante.
+- Um byte alterado na flash, por acidente ou de propósito, impede o boot.
+
+Não garante:
+
+- **Sigilo.** O firmware continua legível na flash. Para isso existe a criptografia da flash (aula 51.4) e a proteção de leitura (aula 51.5).
+- **Que o firmware assinado não tenha falhas.** Uma falha de memória no parser (aula 51.7) é explorada com o firmware original e verdadeiro.
+- **Que a versão seja a mais nova.** Uma versão antiga, verdadeira e assinada, com uma falha conhecida, passa. Isso é o anti-rollback (aula 51.6).
+- **Nada, se a chave privada vazar.** Por isso ela fica num HSM (aula 51.4), e alguns chips permitem gravar mais de uma chave pública e revogar uma que vazou.
+
+### Boot verificado e boot medido
+
+O que você viu é o boot **verificado**: cada etapa confere e, se falhar, para. Existe também o boot **medido**, comum em computadores com TPM: cada etapa calcula o resumo da próxima e registra num chip de segurança, sem parar o boot; depois, um servidor confere os registros e decide se confia no aparelho. Em microcontroladores, o verificado é o normal.
+
+## Como isso aparece nos chips de verdade
+
+- **ESP32 (Secure Boot V2):** a ROM confere o bootloader com uma assinatura RSA-3072 ou ECDSA, e o bootloader confere a aplicação. O resumo SHA-256 da chave pública fica em eFuses, com espaço para até três chaves, que podem ser revogadas uma a uma. O ESP-IDF assina as imagens no próprio build.
+- **MCUboot:** bootloader de código aberto muito usado com Zephyr, nRF Connect SDK e TF-M. Confere assinaturas ECDSA, Ed25519 ou RSA, e também cuida da troca de imagens na atualização. A chave pública fica compilada dentro do próprio MCUboot, e a flash dele é protegida contra gravação; em chips que têm boot seguro na ROM, a ROM confere o MCUboot.
+- **STM32 e Cortex-M33 com TrustZone:** famílias mais novas têm uma raiz de confiança no chip e a opção do **TF-M** (Trusted Firmware-M), que junta boot seguro, TrustZone e serviços de criptografia.
+
+O cabeçalho da imagem, em todos eles, segue a mesma ideia: tamanho, versão, resumo e assinatura. No bootloader, a conferência é curta:
+
+```c
+/* bootloader: só pula para a aplicação depois de conferir */
+uint8_t resumo[32];
+sha256(APP_INICIO + sizeof(cabecalho_t), cab->tamanho, resumo);
+if (!ecdsa_p256_verificar(CHAVE_PUBLICA, resumo, cab->assinatura)) {
+    modo_recuperacao();   /* nunca pula para código não conferido */
+}
+pular_para(APP_INICIO + sizeof(cabecalho_t));
+```
+
+Repare que, em caso de falha, o bootloader **não pula**. Um aparelho que fica parado esperando uma imagem boa é um aparelho seguro; um que "tenta mesmo assim" não tem boot seguro nenhum.
+
+## Exemplo resolvido: ligar o boot seguro sem perder placas
+
+Ligar o boot seguro é **irreversível**: depois que o eFuse é gravado, o chip nunca mais roda firmware sem assinatura. Um erro no procedimento deixa a placa sem poder ser regravada. Um roteiro seguro para um produto com ESP32:
+
+**1. Gere o par de chaves** fora do computador do dia a dia, de preferência já no HSM ou no serviço de chaves da empresa. Faça uma cópia de segurança protegida da chave privada: sem ela, nenhuma atualização futura será aceita.
+
+**2. Configure o build** para assinar o bootloader e a aplicação. Confira que o arquivo gerado tem a assinatura no lugar esperado.
+
+**3. Teste numa placa descartável.** Grave, deixe o primeiro boot gravar os eFuses, confira que a placa inicia e que uma imagem **sem** assinatura é recusada.
+
+**4. Teste a atualização** com uma imagem assinada nova. Se a atualização não funcionar, é melhor descobrir agora do que com dez mil aparelhos vendidos.
+
+**5. Só então leve à linha de produção**, com o procedimento escrito, e guarde o registro de quais aparelhos receberam quais chaves.
+
+<Callout type="atencao" title="eFuse não tem desfazer">
+  Antes de gravar qualquer eFuse de segurança, leia o guia de segurança do fabricante do chip do
+  começo ao fim e teste numa placa extra. Alguns chips oferecem um modo de desenvolvimento, que
+  permite regravar algumas vezes; ele nunca deve ir para produção.
+</Callout>
+
+<RealCase title="A falha que ninguém pode consertar">
+  Em 2018, pesquisadores publicaram uma falha na ROM de boot do processador de um console portátil
+  muito vendido. Um modo de recuperação por USB, que existe na ROM para consertar aparelhos, tinha
+  um erro de tamanho ao copiar dados, e permitia rodar código antes de qualquer conferência de
+  assinatura. Como a ROM é gravada no silício, nenhuma atualização podia corrigir os milhões de
+  aparelhos já vendidos; o fabricante só resolveu em revisões novas do chip. A lição vale para
+  quem escolhe o chip e para quem escreve o bootloader: o primeiro elo precisa ser o menor e o mais
+  revisado possível, porque é o único que não pode ser consertado.
+</RealCase>
+
+## Erros comuns
+
+- **Conferir a assinatura dentro da própria aplicação**, que o atacante pode trocar.
+- **Chave pública num lugar regravável**, como uma região comum da flash.
+- **Bootloader que "tenta mesmo assim"** quando a assinatura falha, ou que tem um atalho de depuração esquecido.
+- **Chave privada de produção no computador de um desenvolvedor** ou no repositório.
+- **Gravar eFuses direto na produção** sem testar o procedimento em placas extras.
+- **Achar que boot seguro esconde o firmware**: ele continua legível sem a criptografia da flash.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que a primeira conferência de assinatura fica na ROM do chip?', options: [
+      { text: 'Porque a ROM não pode ser alterada, então é a única parte em que dá para confiar sem conferir', correct: true, feedback: 'É a raiz de confiança.' },
+      { text: 'Porque a ROM é mais rápida que a flash', feedback: 'A velocidade não é o motivo; o motivo é não poder ser trocada.' },
+      { text: 'Porque a flash não consegue calcular SHA-256', feedback: 'Quem calcula é o processador, qualquer que seja a memória.' },
+    ] },
+    { type: 'multipla', prompt: 'A chave pública de verificação está numa região comum da flash. O que o atacante faz?', options: [
+      { text: 'Grava a chave pública dele e assina o próprio firmware com a chave privada dele', correct: true, feedback: 'A cadeia confere perfeitamente, com a raiz errada.' },
+      { text: 'Nada: a chave pública não é segredo', feedback: 'Não é segredo, mas não pode ser trocada. Aqui ela pode.' },
+      { text: 'Lê a chave pública e calcula a privada a partir dela', feedback: 'Isso é inviável; nem precisa, porque ele troca a pública.' },
+    ] },
+    { type: 'vf', prompt: 'Com o boot seguro ligado, ninguém consegue ler o firmware da flash.', answer: false, explanation: 'Boot seguro garante integridade, não sigilo. Ler a flash é impedido pela criptografia da flash e pela proteção de leitura.' },
+    { type: 'multipla', prompt: 'A assinatura da aplicação falha no boot. O que o bootloader deve fazer?', options: [
+      { text: 'Não pular para a aplicação e ficar esperando uma imagem boa (modo de recuperação)', correct: true, feedback: 'Parado e seguro é melhor que funcionando com código desconhecido.' },
+      { text: 'Pular assim mesmo e registrar o erro no log', feedback: 'Então não há boot seguro: o código alterado roda.' },
+      { text: 'Apagar os eFuses e tentar de novo', feedback: 'eFuses não se apagam, e isso anularia a proteção.' },
+    ] },
+    { type: 'numerica', prompt: 'A cadeia da aula tem ROM, bootloader e aplicação. Quantas conferências de assinatura acontecem num boot bem-sucedido?', answer: 2, tolerance: 0, explanation: 'A ROM confere o bootloader e o bootloader confere a aplicação. A ROM não é conferida: é a raiz.' },
+    { type: 'multipla', prompt: 'Qual destas ameaças o boot seguro NÃO resolve?', options: [
+      { text: 'Instalar uma versão antiga, verdadeira e assinada, que tinha uma falha conhecida', correct: true, feedback: 'A assinatura confere. Isso é o anti-rollback da aula 51.6.' },
+      { text: 'Um técnico gravar um firmware modificado', feedback: 'Esse é justamente o caso que o boot seguro barra.' },
+      { text: 'Um bit da aplicação corromper na flash', feedback: 'O resumo muda e a conferência falha.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Boot seguro é uma cadeia: a ROM confere o bootloader, o bootloader confere a aplicação, e ninguém pula sem conferir.
+- A raiz de confiança é a ROM, com a chave pública (ou o resumo dela) em eFuses. Se a raiz puder ser trocada, a cadeia não vale nada.
+- Boot seguro garante que só roda firmware assinado; não esconde o firmware, não impede versões antigas e não conserta falhas do código.
+- Ligar é irreversível: teste o procedimento em placas extras e guarde a chave privada com muito cuidado.
+
+A cadeia depende de chaves guardadas no lugar certo, e um aparelho tem vários outros segredos além da chave pública. Isso é <LinkAula id="m51-seguranca-de-firmware/04-guardar-chaves" />.

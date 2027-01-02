@@ -1,0 +1,210 @@
+---
+titulo: Canais laterais e injeção de falha
+modulo: m51-seguranca-de-firmware
+ordem: 8
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Explicar como o tempo e o consumo de corrente revelam segredos, mesmo com o código sem erros
+  - Escrever comparações de segredos em tempo constante
+  - Entender a injeção de falha por pulso na tensão ou no clock e o que ela consegue pular
+  - Aplicar contramedidas no firmware e saber quando o segredo pede um chip resistente
+prerequisitos:
+  - m51-seguranca-de-firmware/02-criptografia-para-firmware
+  - m51-seguranca-de-firmware/07-falhas-de-memoria
+tags: [canal lateral, side channel, ataque de tempo, timing attack, tempo constante, análise de consumo, DPA, injeção de falha, glitch, brown-out, contramedidas]
+seguranca: baixa-tensao
+---
+
+import SenhaPeloTempo from '../../../lessons/m51/SenhaPeloTempo.tsx';
+
+O teclado da fechadura aceita um código de 4 dígitos: são 10.000 combinações, e com uma tentativa por segundo um ladrão levaria quase três horas no pior caso. Agora imagine que, a cada tentativa errada, a fechadura demore um pouquinho mais para dizer "não" quando o primeiro dígito está certo. Com um osciloscópio medindo o tempo da resposta, o ladrão descobre o primeiro dígito em 10 tentativas, o segundo em mais 10, e abre a porta em 40. O código não tem estouro nem erro de lógica: ele só **leva tempos diferentes** para respostas diferentes. Essa informação que escapa por fora dos dados se chama <Term id="canal-lateral">canal lateral</Term>.
+
+<Callout type="nota" title="Aula avançada">
+  Os ataques desta aula exigem acesso físico e, em geral, equipamento de laboratório. Para a maior
+  parte dos produtos, o que importa é a primeira metade: escrever comparações em tempo constante e
+  aplicar as contramedidas baratas no firmware.
+</Callout>
+
+## Tempo: a comparação que sai cedo
+
+O jeito natural de comparar um código é este:
+
+```c
+bool pin_confere(const char *digitado) {
+    for (size_t i = 0; i < 4; i++) {
+        if (digitado[i] != PIN[i]) {
+            return false;   /* sai no primeiro erro */
+        }
+    }
+    return true;
+}
+```
+
+Com `1234` contra `7305`, a função compara um dígito e sai. Com `7000`, compara dois. Cada volta a mais do laço são alguns ciclos de clock a mais. A diferença é pequena (frações de microssegundo num microcontrolador), mas o atacante pode repetir cada tentativa centenas de vezes e tirar a média: o ruído cai e a diferença aparece. O mesmo acontece com `memcmp` e `strcmp`, que podem parar no primeiro byte diferente.
+
+## Explore: a senha que vaza pelo tempo
+
+<SenhaPeloTempo client:visible />
+
+<Steps>
+  <Step title="Tente à mão">
+    Teste `1000`, `5000` e `7000`. Algum demora mais? O que isso diz sobre o primeiro dígito?
+  </Step>
+  <Step title="O ataque automático">
+    Use o ataque automático. Em quantas tentativas ele achou o código? Quantas seriam no pior caso testando tudo?
+  </Step>
+  <Step title="Tempo constante">
+    Marque a comparação em tempo constante e repita o ataque. O que as barras mostram agora?
+  </Step>
+</Steps>
+
+## A comparação em tempo constante
+
+A correção é comparar **todos** os dígitos sempre, sem `if` que dependa do segredo, e decidir só no fim:
+
+```c
+bool pin_confere(const char *digitado) {
+    uint8_t dif = 0;
+    for (size_t i = 0; i < 4; i++) {
+        dif |= (uint8_t)(digitado[i] ^ PIN[i]);   /* 0 só se forem iguais */
+    }
+    return dif == 0;                              /* sempre 4 voltas */
+}
+```
+
+O XOR de dois bytes iguais é zero; o OR acumula qualquer diferença. O laço dá sempre as mesmas voltas e executa as mesmas instruções, com o código certo ou errado. Isso se chama código em <Term id="tempo-constante">tempo constante</Term>.
+
+Três cuidados:
+
+- **Use a função pronta da biblioteca** quando existir: a Mbed TLS tem `mbedtls_ct_memcmp`, por exemplo. O otimizador às vezes reescreve um laço "esperto" com saída antecipada; a função da biblioteca é escrita para evitar isso.
+- **Vale para todo segredo**: etiquetas HMAC (aula 51.2), códigos, tokens. Não vale só para senhas.
+- **Limite as tentativas.** Mesmo em tempo constante, 10.000 combinações são poucas. Bloquear por um tempo crescente depois de alguns erros (30 s, 1 min, 5 min) torna o teste de todas as combinações impraticável.
+
+## Consumo: o que a corrente revela
+
+O processador consome um pouco mais de corrente quando muitos bits mudam ao mesmo tempo. Com um resistor pequeno em série com a alimentação do chip e um osciloscópio, dá para ver o formato da corrente durante uma conta de criptografia. Na **análise simples de consumo**, um olho treinado vê as etapas do algoritmo (e às vezes os bits da chave, em implementações ingênuas de RSA ou de curvas elípticas). Na **análise diferencial de consumo (DPA)**, milhares de medidas com entradas diferentes passam por estatística, e os bytes da chave AES aparecem um a um.
+
+Foi o que aconteceu com as lâmpadas da aula 51.4. A defesa no firmware é limitada; o que resolve de verdade:
+
+- **Bibliotecas e aceleradores com contramedidas** contra canais laterais, que embaralham a ordem das operações e mascaram os valores.
+- **Um elemento seguro** para as chaves que valem muito: ele é projetado e certificado para resistir a esses ataques.
+- **Chaves únicas por aparelho** (aula 51.4): se extrair a chave exige dias de laboratório e só abre aquele aparelho, o ataque não compensa.
+
+## Injeção de falha: fazer o chip errar de propósito
+
+Na <Term id="injecao-de-falha">injeção de falha</Term>, o atacante não escuta o chip: ele o **perturba**. Um pulso de tensão de poucos nanossegundos na alimentação (glitch de tensão), um ciclo de clock mais curto que o normal (glitch de clock), um pulso eletromagnético ou um laser no silício. No instante certo, o processador pula uma instrução ou lê um valor errado.
+
+Que instrução interessa pular? As de decisão:
+
+```c
+if (assinatura_ok) {
+    pular_para_aplicacao();
+} else {
+    modo_recuperacao();
+}
+```
+
+Se o desvio condicional for pulado, ou o registrador com `assinatura_ok` for lido errado, um firmware não assinado roda. Na aula 51.5 você viu um caso real: a proteção de leitura de um microcontrolador popular caindo com um glitch durante o boot.
+
+### Contramedidas no firmware
+
+Nenhuma é perfeita, mas juntas elas exigem vários glitches seguidos e bem sincronizados, o que torna o ataque muito mais difícil:
+
+- **Valores de decisão difíceis de forjar.** Em vez de `true` (1) e `false` (0), use valores com muitos bits diferentes, como `0x3CA5C35A` para "ok" e `0xC35A3CA5` para "falhou". Um bit perturbado não transforma um no outro.
+- **Conferir duas vezes**, de formas diferentes, e partir do pressuposto de "falhou": a variável começa com o valor de falha e só muda depois da segunda conferência.
+- **Atrasos aleatórios curtos** antes das conferências, para o atacante não saber o instante exato.
+- **Contador de passos**: cada etapa da conferência soma a um contador, e no fim o total precisa bater com o esperado; uma etapa pulada aparece.
+- **Detector de queda de tensão (brown-out)** do próprio chip ligado, no nível mais alto: ele reinicia o chip quando a tensão cai, e pega parte dos glitches.
+
+```c
+#define OK     0x3CA5C35Au
+#define FALHOU 0xC35A3CA5u
+
+volatile uint32_t resultado = FALHOU;   /* começa como falha */
+atraso_aleatorio_curto();
+if (verificar_assinatura(img) == OK) {
+    atraso_aleatorio_curto();
+    if (verificar_assinatura(img) == OK) {   /* de novo */
+        resultado = OK;
+    }
+}
+if (resultado == OK && resultado != FALHOU) {
+    pular_para_aplicacao();
+}
+modo_recuperacao();   /* qualquer caminho inesperado termina aqui */
+```
+
+O `volatile` (aula 37.6) impede o compilador de juntar as duas conferências numa só, achando que são redundantes.
+
+## Exemplo resolvido: quanto tempo o atacante economiza
+
+O código tem 6 dígitos e a comparação sai no primeiro erro. Quantas tentativas o ataque de tempo precisa, se cada posição exige testar os 10 dígitos e cada tentativa é repetida 100 vezes para tirar a média?
+
+$$
+6 \times 10 \times 100 = 6.000 \text{ tentativas}
+$$
+
+Testando todas as combinações sem o canal lateral, no pior caso:
+
+$$
+10^6 = 1.000.000 \text{ tentativas}
+$$
+
+O vazamento de tempo reduziu o trabalho mais de 160 vezes. Com a comparação em tempo constante, o atacante volta ao milhão; com um bloqueio de 5 minutos a cada 5 erros, um milhão de tentativas levaria perto de dois anos.
+
+<RealCase title="O bootloader que comparava com memcmp">
+  Em 2007, um grupo que estudava um console de videogame notou que o bootloader conferia um resumo
+  de autenticação com uma comparação comum, byte a byte, que parava no primeiro byte diferente.
+  Medindo o tempo de boot com valores diferentes, eles descobriram o resumo certo um byte de cada
+  vez, e com isso conseguiram rodar versões antigas do sistema com falhas conhecidas. O fabricante
+  corrigiu a comparação e, por garantia, queimou eFuses para barrar as versões antigas. É o mesmo
+  ataque do widget, num produto de milhões de unidades, e a mesma correção desta aula.
+</RealCase>
+
+## Erros comuns
+
+- **Comparar segredos com `memcmp`, `strcmp`** ou laços que saem no primeiro erro.
+- **Não limitar tentativas** de códigos curtos.
+- **`true` e `false` como resultado** de conferências críticas.
+- **Uma única conferência** antes de pular para a aplicação.
+- **Chaves iguais em todos os aparelhos** protegidas só por contramedidas de firmware.
+- **Detector de queda de tensão desligado** para economizar energia em produtos de alto valor.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um código de 4 dígitos vaza pelo tempo, e cada posição exige testar os 10 dígitos uma vez. Quantas tentativas, no máximo?', answer: 40, tolerance: 0, explanation: '4 posições × 10 dígitos = 40, contra 10.000 sem o vazamento.' },
+    { type: 'multipla', prompt: 'Por que a comparação com XOR e OR não vaza pelo tempo?', options: [
+      { text: 'Porque dá sempre as mesmas voltas e executa as mesmas instruções, com o código certo ou errado', correct: true, feedback: 'O tempo não depende do segredo.' },
+      { text: 'Porque XOR é mais rápido que comparar', feedback: 'A velocidade não é o ponto; o ponto é ser sempre igual.' },
+      { text: 'Porque o resultado é cifrado', feedback: 'Nada é cifrado; só não há saída antecipada.' },
+    ] },
+    { type: 'vf', prompt: 'Com a comparação em tempo constante, não é mais preciso limitar o número de tentativas de um código de 4 dígitos.', answer: false, explanation: '10.000 combinações podem ser testadas uma a uma. O bloqueio crescente é que torna isso impraticável.' },
+    { type: 'multipla', prompt: 'Por que usar 0x3CA5C35A em vez de 1 para "assinatura ok"?', options: [
+      { text: 'Porque um glitch que muda um ou poucos bits não transforma o valor de falha no valor de ok', correct: true, feedback: 'Os dois valores diferem em muitos bits.' },
+      { text: 'Porque o processador compara números grandes mais rápido', feedback: 'A velocidade é a mesma.' },
+      { text: 'Porque 1 não cabe num uint32_t', feedback: 'Cabe; o problema é ser fácil de forjar por uma falha.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual é a defesa mais eficaz para uma chave muito valiosa contra análise de consumo?', options: [
+      { text: 'Guardá-la num elemento seguro, projetado para resistir a esses ataques, e fazer a chave única por aparelho', correct: true, feedback: 'O firmware sozinho pouco faz contra DPA.' },
+      { text: 'Comparar em tempo constante', feedback: 'Ajuda contra ataques de tempo, não contra análise de consumo da cifra.' },
+      { text: 'Aumentar o clock do processador', feedback: 'Não esconde a correlação entre consumo e dados.' },
+    ] },
+    { type: 'multipla', prompt: 'No código com dupla conferência, por que resultado é volatile?', options: [
+      { text: 'Para o compilador não eliminar a segunda conferência nem o teste final, achando que são redundantes', correct: true, feedback: 'O otimizador não sabe que alguém pode perturbar o chip.' },
+      { text: 'Porque uma interrupção muda o valor', feedback: 'Não há interrupção aqui; o motivo é o otimizador.' },
+      { text: 'Para a variável ficar na flash', feedback: 'volatile não muda onde a variável fica.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Canais laterais vazam segredos pelo tempo, pelo consumo ou pela radiação, mesmo com código sem erros.
+- Compare segredos em tempo constante, com a função da biblioteca quando houver, e limite tentativas.
+- Análise de consumo extrai chaves de criptografia; a defesa é biblioteca com contramedidas, elemento seguro e chave única por aparelho.
+- Injeção de falha faz o chip pular decisões; use valores difíceis de forjar, conferência dupla, atrasos aleatórios e o detector de queda de tensão.
+
+Você já tem a lista inteira: modelo de ameaças, criptografia, boot seguro, chaves, depuração, atualização, memória e canais laterais. Falta aplicar tudo num aparelho, como um auditor: <LinkAula id="m51-seguranca-de-firmware/09-oficina-auditoria" />.
