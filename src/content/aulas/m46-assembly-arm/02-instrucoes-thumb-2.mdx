@@ -1,0 +1,167 @@
+---
+titulo: O conjunto de instruções Thumb-2
+modulo: m46-assembly-arm
+ordem: 2
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Ler e escrever instruções Thumb-2 de movimento, aritmética, lógica, memória e desvio
+  - Prever as flags NZCV depois de uma operação e escolher o desvio certo, com e sem sinal
+  - Acessar memória com os modos de endereçamento do ARM, inclusive pós-incremento
+  - Traduzir um if e um laço do C para assembly
+prerequisitos:
+  - m46-assembly-arm/01-como-um-processador-executa
+  - m37-c-para-embarcados/03-bits-e-mascaras
+tags: [Thumb-2, assembly, instruções, flags, NZCV, ldr, str, desvio condicional, cmp, carry, overflow]
+seguranca: nenhum
+---
+
+import Thumb2AoVivo from '../../../lessons/m46/Thumb2AoVivo.tsx';
+
+O **<Term id="thumb-2">Thumb-2</Term>** é o conjunto de instruções de todos os Cortex-M. Ele mistura instruções de 16 bits, para o código ficar pequeno, com instruções de 32 bits, para ele ser capaz. Você raramente vai escrever assembly do zero, mas vai **ler** o tempo todo: na janela de desmontagem do depurador, no endereço de um HardFault, no resultado de uma otimização. Para ler, basta conhecer umas trinta instruções. Esta aula é sobre elas.
+
+## A forma de uma instrução
+
+```text
+adds  r0, r1, #5      @ r0 = r1 + 5, e atualiza as flags
+│ │   │   │   │
+│ │   │   │   └ segundo operando: imediato (#) ou registrador
+│ │   │   └ primeiro operando
+│ │   └ destino
+│ └ "s": atualiza as flags NZCV
+└ operação
+```
+
+- O **destino vem primeiro**. `mov r0, r1` copia r1 para r0.
+- `#` marca um número. `#0x20` é 32.
+- O **sufixo s** pede para a instrução atualizar as flags. Sem ele, elas ficam como estavam. (Várias instruções de 16 bits sempre atualizam; o montador cuida disso.)
+- `@` começa um comentário no montador do GCC.
+
+## As instruções que mais aparecem
+
+| Grupo | Instruções | Exemplo |
+| --- | --- | --- |
+| Movimento | `mov`, `mvn`, `ldr rX, =valor` | `movs r0, #10` |
+| Aritmética | `add`, `sub`, `rsb`, `mul`, `mla`, `sdiv`, `udiv` | `subs r1, r1, #1` |
+| Lógica | `and`, `orr`, `eor`, `bic`, `mvn` | `bic r0, r0, #0x3` |
+| Deslocamento | `lsl`, `lsr`, `asr`, `ror` | `lsls r2, r2, #5` |
+| Comparação | `cmp`, `cmn`, `tst` | `cmp r0, r1` |
+| Memória | `ldr`, `ldrb`, `ldrh`, `ldrsh`, `str`, `strb`, `strh`, `push`, `pop` | `ldr r3, [r0, #4]` |
+| Desvio | `b`, `b<cond>`, `bl`, `bx`, `cbz`, `cbnz` | `bne laco` |
+
+O ARM é uma arquitetura **load/store**: as operações aritméticas só trabalham com registradores. Para somar um valor da memória, primeiro `ldr` para um registrador, depois `add`, depois `str` de volta. É o ler, alterar e escrever do módulo 37, agora visível.
+
+## As flags
+
+As instruções com `s`, e as comparações, acendem as **<Term id="flags-nzcv">flags NZCV</Term>**:
+
+- **N** (negativo): o bit 31 do resultado.
+- **Z** (zero): o resultado é zero.
+- **C** (carry): numa soma, houve vai-um para fora dos 32 bits; numa subtração, **não** houve empréstimo. É o estouro **sem sinal**.
+- **V** (overflow): o resultado não cabe como número **com sinal**. Somar dois positivos e dar negativo, por exemplo.
+
+`cmp r0, r1` calcula `r0 − r1`, joga o resultado fora e guarda só as flags. Os desvios condicionais leem as flags:
+
+| Desvio | Condição | Significa, depois de `cmp a, b` |
+| --- | --- | --- |
+| `beq` / `bne` | Z / não Z | a = b / a ≠ b |
+| `bhs` / `blo` | C / não C | a ≥ b / a < b, **sem sinal** |
+| `bhi` / `bls` | C e não Z / o contrário | a > b / a ≤ b, sem sinal |
+| `bge` / `blt` | N = V / N ≠ V | a ≥ b / a < b, **com sinal** |
+| `bgt` / `ble` | não Z e N = V / o contrário | a > b / a ≤ b, com sinal |
+| `bmi` / `bpl` | N / não N | resultado negativo / não negativo |
+
+A diferença entre com e sem sinal é a fonte de um defeito clássico: `cmp` de um `int32_t` com `blo` trata −1 como 4.294.967.295. O compilador escolhe o desvio certo pelo tipo do C; quando você escreve assembly, a escolha é sua.
+
+## Memória
+
+```text
+ldr  r0, [r1]           @ r0 = *(uint32_t *)r1
+ldr  r0, [r1, #8]       @ r0 = *(uint32_t *)(r1 + 8), campo de struct
+ldr  r0, [r1, r2, lsl #2] @ r0 = ((uint32_t *)r1)[r2], elemento de vetor
+ldr  r0, [r1], #4       @ r0 = *r1; depois r1 += 4   (pós-incremento)
+ldr  r0, [r1, #4]!      @ r1 += 4; depois r0 = *r1   (pré-incremento)
+ldrh r0, [r1]           @ 16 bits sem sinal;  ldrsh: com sinal
+strb r0, [r1]           @ escreve só o byte de baixo
+ldr  r0, =0x40011000    @ carrega uma constante de 32 bits (o montador a guarda na flash)
+```
+
+## Explore: execute e olhe as flags
+
+<Thumb2AoVivo client:visible />
+
+<Steps>
+  <Step title="Somar e olhar as flags">Execute passo a passo. 200 + 100 = 300 não acende nada. 0x7FFFFFFF + 1 dá 0x80000000: N e V acendem, porque o maior positivo virou negativo. 0xFFFFFFFF + 1 dá zero: Z e C acendem, e V não.</Step>
+  <Step title="O maior de dois">cmp 7 com 12 acende N (7 − 12 é negativo) e apaga C (houve empréstimo). bge não desvia, e r2 fica com 12.</Step>
+  <Step title="Somar um vetor">Veja o ponteiro r0 avançar 4 a cada ldr com pós-incremento e o laço terminar quando subs zera r1. Resultado: 14.</Step>
+  <Step title="Edite">Troque bge por bhs no exemplo do maior, e 7 por um número negativo carregado com ldr r0, =0xFFFFFFF0. Com sinal e sem sinal dão respostas diferentes.</Step>
+</Steps>
+
+## Do C para o assembly
+
+```c
+if (x < 10) y = 1; else y = 2;      /* x e y em r0 e r1, int32_t */
+```
+
+```text
+    cmp  r0, #10
+    bge  senao          @ com sinal: x >= 10 pula o "então"
+    movs r1, #1
+    b    fim
+senao:
+    movs r1, #2
+fim:
+```
+
+Repare que o desvio testa a condição **contrária** à do `if`: ele pula o bloco quando a condição é falsa. É o padrão que você vai ver em toda listagem de compilador.
+
+<DeepDive title="O bloco IT">
+  O Thumb-2 tem uma instrução especial, `IT` (if-then), que torna condicionais até quatro
+  instruções seguintes, sem desviar: `ite lt` seguido de `movlt r1, #1` e `movge r1, #2` faz o
+  mesmo if acima em três instruções e sem esvaziar o pipeline. O compilador usa isso o tempo todo
+  com -O2 em ifs pequenos. O simulador desta aula não tem o IT, mas a listagem do compilador, na
+  próxima aula, pode ter.
+</DeepDive>
+
+<RealCase title="O sensor que nunca passava do limite">
+  Um alarme de temperatura negativa, num freezer industrial, nunca disparava. O código comparava a
+  temperatura, um inteiro com sinal, com um limite, mas uma das variáveis tinha sido declarada como
+  `uint32_t` numa refatoração. O compilador passou a usar um desvio sem sinal (bhs em vez de bge), e
+  −25 °C virou um número enorme, sempre acima do limite. Quem achou o defeito foi alguém olhando a
+  desmontagem e estranhando o bhs. O compilador avisa com `-Wsign-compare`, que estava desligado.
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer o s** e esperar que um desvio condicional veja o resultado.
+- **Desvio sem sinal para valores com sinal**, ou o contrário.
+- **Achar que C é o overflow com sinal.** C é sem sinal; V é com sinal.
+- **Operar na memória direto.** Load, operar, store.
+- **Ler `[r1, #4]` como "r1 mais 4 palavras".** O deslocamento é sempre em bytes.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Depois de movs r0, #5 e cmp r0, #5, quais flags ficam acesas?', options: [
+      { text: 'Z e C', correct: true, feedback: '5 − 5 = 0 acende Z; não houve empréstimo, então C = 1.' },
+      { text: 'Só Z', feedback: 'Numa subtração sem empréstimo, C também acende.' },
+      { text: 'N e V', feedback: 'O resultado é zero, não negativo.' },
+    ] },
+    { type: 'associar', prompt: 'Associe a comparação do C ao desvio que pula o bloco do if, depois de cmp a, b.', pairs: [
+      ['if (a < b), com int32_t', 'bge'],
+      ['if (a < b), com uint32_t', 'bhs'],
+      ['if (a == b)', 'bne'],
+    ] },
+    { type: 'numerica', prompt: 'r1 vale 0x20000000. Depois de ldr r0, [r1], #4 e ldr r2, [r1], #4, quantos bytes r1 avançou?', answer: 8, tolerance: 0, unit: 'bytes', explanation: 'Cada pós-incremento soma 4 ao ponteiro.' },
+    { type: 'vf', prompt: 'add r0, r0, [r1] soma o valor da memória apontada por r1.', answer: false, explanation: 'O ARM é load/store: primeiro ldr para um registrador, depois add.' },
+  ]}
+/>
+
+## Resumo
+
+- Destino primeiro; # para números; s para atualizar as flags.
+- Load/store: aritmética só em registradores; ldr e str para a memória.
+- N e Z pelo resultado; C para sem sinal; V para com sinal.
+- bge, blt, bgt, ble com sinal; bhs, blo, bhi, bls sem sinal.
+- Um if vira comparação e desvio com a condição contrária.

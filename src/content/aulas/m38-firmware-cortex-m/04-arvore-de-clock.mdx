@@ -1,0 +1,171 @@
+---
+titulo: A árvore de clock
+modulo: m38-firmware-cortex-m
+ordem: 4
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Seguir o caminho do clock do oscilador até cada periférico
+  - Calcular as saídas do PLL e dos divisores dos barramentos e conferir os limites do manual
+  - Configurar a flash com os ciclos de espera certos antes de acelerar o núcleo
+  - Explicar por que um periférico precisa ter o clock ligado no RCC antes de funcionar
+prerequisitos:
+  - m38-firmware-cortex-m/02-datasheet-manual-e-errata
+  - m38-firmware-cortex-m/03-do-reset-ao-main
+tags: [clock, PLL, cristal, HSI, HSE, RCC, AHB, APB, prescaler, wait states, flash]
+seguranca: nenhum
+---
+
+import ArvoreDeClock from '../../../lessons/m38/ArvoreDeClock.tsx';
+
+Quase todo número do firmware depende do clock: a taxa da serial, a frequência do PWM, o tempo de amostragem do ADC, o tick do sistema operacional. Se o clock está errado, tudo sai errado ao mesmo tempo, e de um jeito que parece um monte de bugs diferentes. Por isso vale entender a **árvore de clock** com calma, uma vez, e ter o mapa na cabeça para sempre.
+
+## Da fonte aos periféricos
+
+O clock de um microcontrolador não é um número só. É uma árvore: uma fonte no começo, multiplicadores e divisores no caminho, e cada periférico pendurado num galho.
+
+**As fontes.** A placa de estudo tem duas, como quase todo chip:
+
+- **HSI** (oscilador interno de alta velocidade): 16 MHz, dentro do chip. Liga sozinho no reset, sem componente nenhum. A precisão é de cerca de 1 %, e varia com a temperatura.
+- **HSE** (oscilador externo): um cristal de 8 MHz na placa. Precisa de dois capacitores pequenos e de um layout cuidadoso, mas é preciso a dezenas de partes por milhão. USB e CAN exigem essa precisão.
+
+Há também osciladores de baixa frequência (32 kHz), usados pelo relógio de tempo real e pelo watchdog, assunto da aula 38.9.
+
+**O PLL.** O <Term id="pll">PLL</Term> multiplica a frequência. Na placa de estudo, ele tem três números que você escolhe:
+
+- **M** divide a entrada. O resultado precisa ficar entre **1 e 2 MHz**.
+- **N** multiplica. O resultado, o VCO, precisa ficar entre **100 e 432 MHz**.
+- **P** divide o VCO (2, 4, 6 ou 8) e dá a saída principal.
+
+Saída = fonte ÷ M × N ÷ P. Com o cristal de 8 MHz, M = 4, N = 168 e P = 2: 8 ÷ 4 = 2 MHz, × 168 = 336 MHz, ÷ 2 = **168 MHz**.
+
+**Os barramentos.** O SYSCLK (o relógio do sistema) pode vir do HSI, do HSE ou do PLL. Dele sai o **AHB** (núcleo, memórias, DMA), com um divisor. Do AHB saem dois barramentos de periféricos, cada um com seu divisor e seu limite:
+
+| Barramento | Limite | O que tem na placa de estudo |
+| --- | --- | --- |
+| AHB (HCLK) | 168 MHz | Núcleo, flash, RAM, DMA, GPIO |
+| APB1 | 42 MHz | USART2, I2C, TIM2 a TIM7, DAC |
+| APB2 | 84 MHz | USART1, SPI1, ADC, TIM1, TIM8 |
+
+Um detalhe do mundo real que pega todo mundo: **os timers de um barramento APB recebem o dobro do clock do barramento quando o divisor do APB não é 1**. Com o APB1 a 42 MHz (divisor 4), o TIM2 conta a 84 MHz. Está no manual, num diagrama, e é fácil não ver.
+
+## O clock de cada periférico: o RCC
+
+Para economizar energia, **todo periférico começa com o clock desligado**. O bloco RCC (reset and clock control) tem registradores de "enable" por barramento: `RCC_AHB1ENR`, `RCC_APB1ENR`, `RCC_APB2ENR`. Cada bit liga o clock de um periférico.
+
+```c
+RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;    /* GPIOA está no AHB1 */
+RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;     /* TIM2 está no APB1 */
+RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;     /* ADC1 está no APB2 */
+```
+
+Sem essa linha, o periférico não funciona, e de um jeito traiçoeiro: as escritas nos registradores dele são ignoradas e as leituras devolvem 0. Nenhum erro, nenhuma falha. É o bug mais comum de quem programa por registradores. Primeira coisa a conferir quando "o periférico não faz nada".
+
+## A flash precisa de tempo
+
+A flash é mais lenta que o núcleo. A 168 MHz, um ciclo dura menos de 6 ns, e a flash precisa de cerca de 30 ns para entregar uma leitura. O chip resolve com **ciclos de espera** (wait states): o núcleo espera alguns ciclos a cada leitura da flash. O número certo está numa tabela do manual, que depende da frequência e da tensão. Na placa de estudo, a 3,3 V, é um ciclo de espera a cada 30 MHz: **5 ciclos a 168 MHz**.
+
+A ordem importa. **Aumente os ciclos de espera antes de acelerar o clock**, e diminua depois de desacelerar. Na ordem errada, por um instante o núcleo roda rápido com a flash sem tempo, lê instruções erradas e cai num HardFault aleatório.
+
+Cinco ciclos de espera parecem destruir o desempenho, mas o chip tem um acelerador: um buffer de pré-busca e um pequeno cache de instruções que escondem a maior parte da espera. Ligue-os (`FLASH->ACR`, bits PRFTEN, ICEN e DCEN).
+
+## Explore: monte a árvore
+
+<ArvoreDeClock client:visible />
+
+<Steps>
+  <Step title="Depois do reset">O chip roda no HSI a 16 MHz, sem PLL. Tudo a 16 MHz, nenhum ciclo de espera.</Step>
+  <Step title="Rumo aos 168 MHz">Escolha o PLL como SYSCLK e o HSE como entrada. Tente chegar a 168 MHz sozinho, lendo os avisos. Depois compare com o botão pronto.</Step>
+  <Step title="Passe do limite">Com 168 MHz, ponha o divisor do APB1 em 2. O APB1 vai a 84 MHz, o dobro do limite. É um erro que pode funcionar na bancada e falhar no campo.</Step>
+  <Step title="Os timers">Com o APB1 ÷ 4, veja que os timers do APB1 ficam a 84 MHz. Com ÷ 1, ficariam no clock do barramento. Este detalhe muda a conta de todo PWM.</Step>
+</Steps>
+
+## Exemplo resolvido: de 16 para 168 MHz
+
+A sequência que o `SystemInit` de qualquer projeto faz, em registradores:
+
+```c
+void clock_168mhz(void) {
+    RCC->CR |= RCC_CR_HSEON;                         /* 1. liga o cristal */
+    while (!(RCC->CR & RCC_CR_HSERDY)) { }           /*    e espera estabilizar */
+
+    RCC->PLLCFGR = (4u << RCC_PLLCFGR_PLLM_Pos)      /* 2. M = 4: 2 MHz */
+                 | (168u << RCC_PLLCFGR_PLLN_Pos)    /*    N = 168: 336 MHz */
+                 | (0u << RCC_PLLCFGR_PLLP_Pos)      /*    P = 2 (código 0) */
+                 | (7u << RCC_PLLCFGR_PLLQ_Pos)      /*    Q = 7: 48 MHz para o USB */
+                 | RCC_PLLCFGR_PLLSRC_HSE;
+    RCC->CR |= RCC_CR_PLLON;                         /* 3. liga o PLL */
+    while (!(RCC->CR & RCC_CR_PLLRDY)) { }           /*    e espera travar */
+
+    FLASH->ACR = FLASH_ACR_LATENCY_5WS               /* 4. flash primeiro! */
+               | FLASH_ACR_PRFTEN | FLASH_ACR_ICEN | FLASH_ACR_DCEN;
+
+    RCC->CFGR = RCC_CFGR_HPRE_DIV1                   /* 5. AHB ÷ 1: 168 MHz */
+              | RCC_CFGR_PPRE1_DIV4                  /*    APB1 ÷ 4: 42 MHz */
+              | RCC_CFGR_PPRE2_DIV2;                 /*    APB2 ÷ 2: 84 MHz */
+
+    RCC->CFGR |= RCC_CFGR_SW_PLL;                    /* 6. troca para o PLL */
+    while ((RCC->CFGR & RCC_CFGR_SWS) != RCC_CFGR_SWS_PLL) { }
+}
+```
+
+Três coisas para notar:
+
+- **Todo `while` espera uma flag de "pronto"**. O cristal leva milissegundos para estabilizar; o PLL, microssegundos para travar. Trocar antes gera um clock instável.
+- **O P no registrador não é o valor, é um código**: 0 quer dizer ÷ 2, 1 quer dizer ÷ 4. Campos codificados assim são comuns. Sempre leia a tabela do campo no manual.
+- **Os `while` sem limite podem travar a placa para sempre** se o cristal estiver com defeito. Em produção, use um contador de tentativas e volte para o HSI se o cristal não ligar, registrando o erro.
+
+<DeepDive title="Por que não rodar sempre no máximo?">
+  O consumo de um núcleo cresce quase em proporção à frequência. Um firmware que passa 99 % do tempo
+  esperando um sensor não ganha nada a 168 MHz. Muitos produtos a bateria rodam a 16 ou 32 MHz, ou
+  aceleram só quando têm trabalho pesado. A frequência certa é a menor que cumpre os prazos. E há um
+  limite prático: quanto mais rápido, mais ruído eletromagnético a placa emite, o que pesa na
+  certificação.
+</DeepDive>
+
+<RealCase title="A serial que errava só no frio">
+  Um registrador de temperatura para câmaras frias funcionava em bancada e mandava lixo pela serial
+  quando instalado a menos de zero grau. O firmware usava o oscilador interno para economizar o
+  cristal. Na temperatura da câmara, o oscilador interno derivava quase 2 %, e o erro da taxa, somado
+  ao do outro lado da comunicação, passava do que a serial tolera. Um cristal de poucos centavos
+  resolveu. A lição vale para qualquer projeto: o oscilador interno é ótimo para muita coisa, mas
+  comunicação que exige precisão pede cristal.
+</RealCase>
+
+## Erros comuns
+
+- **Esquecer de ligar o clock do periférico no RCC.** O periférico fica mudo.
+- **Acelerar o núcleo antes de ajustar os ciclos de espera da flash.** HardFault aleatório.
+- **Passar do limite de um barramento.** Pode funcionar por meses e falhar num lote novo de chips.
+- **Calcular o PWM com o clock do barramento em vez do clock do timer.** Com o divisor do APB diferente de 1, o timer roda no dobro.
+- **Copiar a configuração de clock de outro projeto** com outro cristal. Com um cristal de 25 MHz e o M de um projeto de 8 MHz, o PLL fica fora do limite.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Com o cristal de 8 MHz, M = 8, N = 336 e P = 4, qual a saída do PLL em MHz?', answer: 84, tolerance: 0, unit: 'MHz', explanation: '8 ÷ 8 = 1 MHz; × 336 = 336 MHz; ÷ 4 = 84 MHz.' },
+    { type: 'multipla', prompt: 'Com o HSI de 16 MHz como entrada do PLL, qual valor de M deixa a entrada do VCO em 2 MHz?', options: [
+      { text: '8', correct: true, feedback: '16 ÷ 8 = 2 MHz.' },
+      { text: '4', feedback: '16 ÷ 4 = 4 MHz, acima do limite de 2 MHz.' },
+      { text: '16', feedback: '16 ÷ 16 = 1 MHz: dentro do limite, mas não é 2 MHz.' },
+    ] },
+    { type: 'numerica', prompt: 'HCLK a 168 MHz e divisor do APB1 igual a 4. Em que frequência contam os timers do APB1, em MHz?', answer: 84, tolerance: 0, unit: 'MHz', explanation: 'APB1 = 42 MHz. Com divisor diferente de 1, os timers recebem o dobro: 84 MHz.' },
+    { type: 'ordenar', prompt: 'Ponha em ordem a troca do clock de 16 para 168 MHz.', items: ['Ligar o HSE e esperar o HSERDY', 'Configurar M, N e P do PLL', 'Ligar o PLL e esperar o PLLRDY', 'Programar os ciclos de espera da flash', 'Ajustar os divisores dos barramentos', 'Trocar o SYSCLK para o PLL'] },
+    { type: 'vf', prompt: 'Se um periférico está sem clock no RCC, escrever nos registradores dele gera um HardFault.', answer: false, explanation: 'Na maioria dos chips, nada acontece: as escritas são ignoradas e as leituras devolvem 0. É por isso que o bug é traiçoeiro.' },
+    { type: 'multipla', prompt: 'Qual destes projetos precisa do cristal em vez do oscilador interno?', options: [
+      { text: 'Um dispositivo USB', correct: true, feedback: 'USB exige clock de 48 MHz com precisão de uma fração de por cento.' },
+      { text: 'Um pisca-pisca com LED', feedback: 'O oscilador interno sobra.' },
+      { text: 'Um termostato que liga um relé', feedback: 'Não há comunicação exigente; o interno serve.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O clock nasce numa fonte (HSI interno ou HSE com cristal), passa pelo PLL e pelos divisores e chega a cada barramento.
+- Saída do PLL = fonte ÷ M × N ÷ P, com limites na entrada (1 a 2 MHz) e no VCO (100 a 432 MHz).
+- Cada barramento tem um limite. Timers de um APB com divisor diferente de 1 contam no dobro do barramento.
+- Todo periférico começa sem clock. Ligue o bit dele no RCC antes de usar.
+- Aumente os ciclos de espera da flash antes de acelerar o núcleo.
+- Espere as flags de pronto do cristal e do PLL, com limite de tentativas em produção.

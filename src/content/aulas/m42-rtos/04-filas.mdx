@@ -1,0 +1,187 @@
+---
+titulo: Filas entre tarefas
+modulo: m42-rtos
+ordem: 4
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Passar dados de uma tarefa para outra com filas do FreeRTOS
+  - Escolher o tempo limite de envio e recepção e tratar os dois resultados
+  - Dimensionar uma fila pelo pior atraso do consumidor
+  - Decidir entre copiar o dado e passar um ponteiro pela fila
+prerequisitos:
+  - m42-rtos/02-tarefas-e-escalonador
+tags: [FreeRTOS, fila, xQueueSend, xQueueReceive, produtor, consumidor, tempo limite, dimensionamento]
+seguranca: nenhum
+---
+
+import FilaEntreTarefas from '../../../lessons/m42/FilaEntreTarefas.tsx';
+
+Com tarefas, surge uma pergunta imediata: como a tarefa do sensor entrega a medida para a tarefa que grava? A resposta errada, e tentadora, é uma variável global. A certa, quase sempre, é uma **<Term id="fila-rtos">fila</Term>**.
+
+## Por que não uma variável global
+
+```c
+medida_t ultima;          /* escrita pelo sensor, lida pela gravação */
+bool     nova = false;
+```
+
+Três problemas:
+
+1. **A gravação não sabe quando há dado novo** sem conferir `nova` num laço, gastando CPU.
+2. **Se o sensor escreve duas vezes antes da gravação ler**, uma medida se perde sem aviso.
+3. **Se o sensor é interrompido no meio da escrita** de uma estrutura de 12 bytes, a gravação pode ler metade nova, metade velha. É uma condição de corrida, assunto das aulas 5 e 8.
+
+Uma fila resolve os três de uma vez.
+
+## A fila do FreeRTOS
+
+```c
+#include "queue.h"
+
+typedef struct { uint32_t t_ms; int16_t temp_c10; uint16_t umid_c10; } medida_t;
+
+static QueueHandle_t fila_medidas;
+
+void app_iniciar(void) {
+    fila_medidas = xQueueCreate(8, sizeof(medida_t));  /* 8 itens de 8 bytes */
+    configASSERT(fila_medidas != NULL);
+}
+
+void tarefa_sensor(void *arg) {
+    TickType_t prox = xTaskGetTickCount();
+    for (;;) {
+        vTaskDelayUntil(&prox, pdMS_TO_TICKS(10));
+        medida_t m = sensor_ler();
+        if (xQueueSend(fila_medidas, &m, 0) != pdPASS) {
+            contador_descartes++;          /* fila cheia: registre, não ignore */
+        }
+    }
+}
+
+void tarefa_gravacao(void *arg) {
+    medida_t m;
+    for (;;) {
+        if (xQueueReceive(fila_medidas, &m, pdMS_TO_TICKS(500)) == pdPASS) {
+            flash_gravar(&m);
+        } else {
+            log_aviso("sensor mudo há 500 ms");
+        }
+    }
+}
+```
+
+O que a fila faz por você:
+
+- **Copia o dado** para dentro dela no envio, e para fora no recebimento. Cada tarefa mexe só na própria cópia.
+- **Bloqueia o receptor** enquanto está vazia, sem gastar CPU, e o acorda quando chega um item.
+- **Bloqueia o emissor** enquanto está cheia, se você pedir, por até o tempo limite dado.
+- **Mantém a ordem**: primeiro a entrar, primeiro a sair.
+- **É segura** entre tarefas e, com as versões `FromISR`, entre interrupção e tarefa.
+
+## O tempo limite
+
+O último argumento de `xQueueSend` e `xQueueReceive` é quanto esperar:
+
+| Valor | Significa | Use quando |
+| --- | --- | --- |
+| `0` | Não espera; falha na hora | Produtor não pode atrasar (sensor periódico, interrupção) |
+| `pdMS_TO_TICKS(n)` | Espera até n ms | Quase sempre: dá tempo e ainda detecta problemas |
+| `portMAX_DELAY` | Espera para sempre | Consumidor que só tem isso para fazer, e nada a vigiar |
+
+Dois hábitos profissionais:
+
+- **Confira sempre o retorno.** Um `xQueueSend` que falhou é dado perdido. Conte, registre, faça o contador aparecer no diagnóstico.
+- **Prefira um tempo limite finito** no receptor, mesmo longo. O ramo do "não chegou nada" é onde você detecta um sensor morto ou uma tarefa travada.
+
+## Dimensionar a fila
+
+A fila existe para **absorver diferenças de ritmo**. Em média, o consumidor precisa ser mais rápido que o produtor; a fila cobre os momentos em que ele atrasa. A conta:
+
+**tamanho ≥ (pior atraso do consumidor ÷ período do produtor) + 1**
+
+Se o sensor produz a cada 10 ms e a gravação às vezes para 45 ms para apagar um setor da flash, a fila precisa guardar pelo menos as 4 ou 5 medidas que chegam nesse tempo. Uma fila de 2 descarta; uma de 4 ou mais dá conta.
+
+## Explore: fila cheia
+
+<FilaEntreTarefas client:visible />
+
+<Steps>
+  <Step title="Fila de 2">O sensor manda a cada 10 ms. A gravação, de prioridade baixa, para para apagar um setor. A fila enche, e duas medidas são descartadas.</Step>
+  <Step title="Fila de 4">Aumente a fila. Ela chega a 4 itens durante o apagamento e nada é descartado. Fila de 8 ou 16 não melhora nada: só gasta RAM.</Step>
+  <Step title="Emissor que espera">Volte para 2 e ligue a espera no envio. O sensor bloqueia até caber, e nada se perde. Mas agora o sensor atrasa: num sensor periódico, isso pode ser pior que perder um ponto.</Step>
+</Steps>
+
+Bloquear o emissor ou descartar é uma **decisão de projeto**, não um detalhe. Num registrador de dados, perder um ponto é aceitável, atrasar a amostragem não. Num comando de configuração vindo do aplicativo, perder é inaceitável, e esperar 50 ms não faz mal.
+
+## Copiar ou passar ponteiro
+
+A fila copia os itens. Para 8 bytes, ótimo. Para um quadro de 512 bytes, copiar duas vezes gasta tempo e 512 bytes por posição da fila. A alternativa é passar um **ponteiro** pela fila:
+
+```c
+static uint8_t quadros[4][512];           /* um conjunto fixo de buffers */
+static QueueHandle_t livres, cheios;      /* filas de ponteiros */
+
+/* produtor: pega um livre, preenche, manda para os cheios */
+uint8_t *b;
+xQueueReceive(livres, &b, portMAX_DELAY);
+preencher(b);
+xQueueSend(cheios, &b, portMAX_DELAY);
+
+/* consumidor: pega um cheio, usa, devolve aos livres */
+xQueueReceive(cheios, &b, portMAX_DELAY);
+enviar(b);
+xQueueSend(livres, &b, portMAX_DELAY);
+```
+
+Com duas filas de ponteiros, o dono de cada buffer fica claro o tempo todo: quem tirou o ponteiro de uma fila é o único que pode mexer no buffer, até pôr numa fila de novo. Nunca passe ponteiro para uma variável local da tarefa: ela deixa de existir, ou muda, antes de o consumidor ler.
+
+<DeepDive title="Buffers de fluxo e de mensagem">
+  O FreeRTOS tem ainda os *stream buffers* e *message buffers*: filas de bytes, mais leves, para um
+  produtor e um consumidor só. São ótimos para passar bytes de uma interrupção de UART para uma
+  tarefa. E existem os *queue sets*, para uma tarefa esperar em várias filas ao mesmo tempo. Comece
+  pela fila comum; troque quando medir que ela pesa.
+</DeepDive>
+
+<RealCase title="A fila que escondia um defeito">
+  Um medidor de energia perdia pontos de medição uma ou duas vezes por dia. Ninguém percebia,
+  porque `xQueueSend` era chamado sem conferir o retorno. Quando a equipe passou a contar os
+  descartes e mostrar o contador no diagnóstico, viu que eles coincidiam com a sincronização
+  diária com o servidor, em que a tarefa de gravação competia com a de rede pela flash. A fila foi
+  aumentada de 4 para 16 com base no pior atraso medido, e o contador nunca mais saiu do zero.
+</RealCase>
+
+## Erros comuns
+
+- **Variável global com flag** no lugar de fila.
+- **Ignorar o retorno de xQueueSend.** Dado perdido sem rastro.
+- **portMAX_DELAY em todo lugar.** Um travamento vira silêncio eterno.
+- **Fila grande "por garantia".** Dimensione pelo pior atraso; cada posição custa RAM.
+- **Ponteiro para variável local** passado pela fila.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um produtor manda um item a cada 5 ms. O consumidor, no pior caso, fica 32 ms sem ler. Qual o menor tamanho de fila que não descarta nada?', answer: 8, tolerance: 0, unit: 'itens', explanation: '32 ÷ 5 = 6,4, ou seja, até 7 itens chegam no atraso; mais 1 de margem pela fórmula: 8.' },
+    { type: 'multipla', prompt: 'Um sensor periódico manda medidas para uma fila. Qual tempo limite de envio faz mais sentido?', options: [
+      { text: '0, contando os descartes', correct: true, feedback: 'O sensor não pode atrasar a amostragem; o descarte fica registrado.' },
+      { text: 'portMAX_DELAY', feedback: 'O sensor travaria se a gravação parasse.' },
+      { text: 'Tanto faz', feedback: 'É uma decisão de projeto com consequências diferentes.' },
+    ] },
+    { type: 'vf', prompt: 'xQueueSend copia o item para dentro da fila.', answer: true, explanation: 'Por isso é seguro enviar uma variável local: a fila guarda a própria cópia.' },
+    { type: 'multipla', prompt: 'Por que não passar pela fila um ponteiro para uma variável local da tarefa produtora?', options: [
+      { text: 'Porque a variável muda ou deixa de existir antes de o consumidor ler', correct: true, feedback: 'O consumidor leria lixo ou a próxima medida.' },
+      { text: 'Porque filas não aceitam ponteiros', feedback: 'Aceitam; o ponteiro é copiado como qualquer valor.' },
+      { text: 'Porque ponteiros são lentos', feedback: 'Passar um ponteiro é rápido; o problema é a validade.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Use filas, não globais, para passar dados entre tarefas: elas copiam, bloqueiam e mantêm a ordem.
+- Confira sempre o retorno e prefira tempos limite finitos.
+- Dimensione pelo pior atraso do consumidor dividido pelo período do produtor, mais um.
+- Bloquear o emissor ou descartar é decisão de projeto.
+- Para dados grandes, passe ponteiros de um conjunto fixo de buffers, com dono claro.

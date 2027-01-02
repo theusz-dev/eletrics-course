@@ -1,0 +1,143 @@
+---
+titulo: Superloop ou RTOS
+modulo: m42-rtos
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Calcular o pior tempo de resposta de um superloop
+  - Explicar o que um RTOS oferece (tarefas, prioridades, bloqueio) e o que ele custa
+  - Comparar o mesmo firmware em superloop e em tarefas
+  - Decidir quando um produto precisa de um RTOS
+prerequisitos:
+  - m41-arquitetura-de-firmware/04-firmware-orientado-a-eventos
+tags: [RTOS, FreeRTOS, superloop, tarefas, prioridade, tempo de resposta, bloqueio]
+seguranca: nenhum
+---
+
+import SuperloopOuTarefas from '../../../lessons/m42/SuperloopOuTarefas.tsx';
+
+Até aqui, todo firmware do curso foi um **superloop**: um `for (;;)` que chama as funções uma depois da outra, com interrupções para o que é urgente. É assim que muito produto é feito, e funciona. Mas há um ponto em que ele não dá mais conta. Este módulo é sobre o que vem depois: um **<Term id="rtos">RTOS</Term>**, sistema operacional de tempo real. Os exemplos usam o **FreeRTOS**, gratuito, de código aberto, portado para quase todo microcontrolador, e o mais pedido em vagas de firmware.
+
+## Onde o superloop aperta
+
+Um termostato conectado tem quatro coisas para fazer:
+
+- Ler o sensor: comando I2C, esperar 15 ms pela medida, ler o resultado.
+- Desenhar o display: 20 ms de SPI.
+- Atender a comunicação: 15 ms por ciclo.
+- Reagir ao botão: 1 ms de trabalho, mas precisa responder em até **10 ms**, senão o usuário acha que o aparelho travou.
+
+Num superloop, o botão é conferido uma vez por volta. Se o usuário aperta logo depois da conferência, espera **a volta inteira**: 30 + 20 + 15 + 1 = **66 ms**. E a volta só fica maior com cada função nova.
+
+As saídas dentro do superloop existem, e você já viu algumas: quebrar a espera do sensor em estados (módulo de arquitetura), mandar o display por DMA, tratar o botão inteiro na interrupção. Cada uma funciona, e cada uma deixa o código mais difícil de ler. Com muitas atividades de ritmos diferentes, o firmware vira uma coleção de máquinas de estado costuradas à mão.
+
+## O que um RTOS oferece
+
+Um RTOS deixa você escrever cada atividade como uma **<Term id="tarefa">tarefa</Term>**: uma função com seu próprio laço infinito, que **espera** quando não tem o que fazer.
+
+```c
+void tarefa_sensor(void *arg) {
+    for (;;) {
+        sht_pedir_medida();
+        vTaskDelay(pdMS_TO_TICKS(15));       /* dorme; as outras tarefas rodam */
+        sht_ler_resultado(&medida);
+        xQueueSend(fila_medidas, &medida, 0);
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+void tarefa_botao(void *arg) {
+    for (;;) {
+        ulTaskNotifyTake(pdTRUE, portMAX_DELAY);   /* dorme até a interrupção avisar */
+        setpoint_subir();
+    }
+}
+```
+
+O `vTaskDelay(15)` do sensor é o que muda tudo: em vez de ocupar a CPU esperando, a tarefa **bloqueia**, e o RTOS dá a CPU para outra. E cada tarefa tem uma **prioridade**: quando a do botão acorda, ela interrompe quem estiver rodando, porque é mais importante.
+
+O núcleo que decide quem roda é o **<Term id="escalonador">escalonador</Term>**, assunto da próxima aula.
+
+## Explore: quanto o botão espera
+
+<SuperloopOuTarefas client:visible />
+
+<Steps>
+  <Step title="O superloop">Veja a volta do laço e a pior espera: 66 ms, bem acima dos 10 ms pedidos.</Step>
+  <Step title="Tarefas, botão no topo">Passe para as tarefas. Cada triângulo é um aperto do botão. A tarefa do botão roda no mesmo milissegundo, interrompendo o display ou a comunicação.</Step>
+  <Step title="Botão no fundo">Agora dê a menor prioridade ao botão. Ele acorda, fica pronto (amarelo) e espera todos os outros. Ter um RTOS não basta: as prioridades precisam estar certas.</Step>
+</Steps>
+
+## O que um RTOS custa
+
+Nada é de graça:
+
+- **Memória.** O núcleo do FreeRTOS ocupa de 5 a 10 KB de flash. Cada tarefa precisa de uma **pilha própria** (de centenas de bytes a alguns KB) e de uma estrutura de controle. Num microcontrolador com 8 KB de RAM, quatro tarefas já pesam.
+- **Tempo.** Cada troca de tarefa custa alguns microssegundos. O tique do sistema (tipicamente 1 ms) custa uma interrupção por milissegundo.
+- **Novos tipos de defeito.** Duas tarefas mexendo na mesma variável, tarefas esperando umas pelas outras para sempre, pilhas estourando em silêncio. As aulas 5, 7 e 8 são sobre eles, e eles são a razão de entrevistas de firmware perguntarem tanto de RTOS.
+- **Depuração mais difícil.** O comportamento depende da ordem em que as coisas acontecem. Ferramentas de rastreio de tarefas, que desenham linhas do tempo como as deste módulo, passam a ser essenciais.
+
+## Quando usar
+
+| Situação | Superloop | RTOS |
+| --- | --- | --- |
+| Poucas atividades, todas rápidas | Ótimo | Exagero |
+| Atividades com ritmos e prazos diferentes | Vira costura de estados | Natural |
+| Esperas longas (rede, sensores lentos) | Precisa de máquinas de estado | Basta bloquear |
+| Pilhas prontas de rede, USB ou sistema de arquivos | Difícil integrar | Muitas já esperam um RTOS |
+| Microcontrolador com 2 a 4 KB de RAM | Cabe | Apertado |
+| Certificação de segurança | Mais simples de analisar | Possível, com RTOS certificado |
+
+Um sinal prático: se você se pega escrevendo a terceira máquina de estados só para não bloquear numa espera, está na hora de um RTOS. E um aviso: muitos produtos do mercado rodam FreeRTOS sem que ninguém na equipe entenda bem o escalonador. Saber o que está nesta trilha coloca você à frente.
+
+<DeepDive title="FreeRTOS, Zephyr e os outros">
+  O **FreeRTOS** é um núcleo: tarefas, filas, semáforos, temporizadores. Drivers, rede e sistema de
+  arquivos vêm de outras bibliotecas. O **Zephyr**, assunto do módulo 49, é um sistema completo, com
+  drivers, pilhas de rede e Bluetooth e um sistema de build próprio. Existem ainda RTOS comerciais,
+  usados em produtos certificados (aviação, médicos, automotivos). Os conceitos deste módulo valem
+  para todos; só os nomes das funções mudam.
+</DeepDive>
+
+<RealCase title="A quarta máquina de estados">
+  Uma equipe de um fabricante de fechaduras eletrônicas mantinha um superloop com três máquinas de
+  estado costuradas: a do leitor de cartão, a do Bluetooth e a do motor da trava. Quando o produto
+  ganhou Wi-Fi, a pilha de rede escolhida esperava um RTOS, e a equipe tentou encaixá-la numa quarta
+  máquina de estados. Depois de dois meses de defeitos de tempo, migraram para FreeRTOS: quatro
+  tarefas, cada uma escrita de forma direta, com esperas bloqueantes. O código ficou menor, e os
+  defeitos passaram a ser de outro tipo, mais fáceis de achar com um rastreador de tarefas.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que RTOS é sinônimo de rápido.** Ele dá previsibilidade; a velocidade continua sendo do seu código.
+- **Migrar sem pensar nas prioridades.** Tudo com a mesma prioridade é um superloop mais caro.
+- **Esperar ocupando a CPU** (`while (!pronto);`) dentro de uma tarefa. Bloqueie.
+- **Ignorar a RAM.** Cada tarefa tem pilha própria; some antes de criar.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um superloop chama funções de 12, 25, 8 e 2 ms. Qual a pior espera, em ms, de um evento conferido uma vez por volta?', answer: 47, tolerance: 0, unit: 'ms', explanation: 'O evento pode acontecer logo depois da conferência e esperar a volta inteira: 12 + 25 + 8 + 2 = 47 ms.' },
+    { type: 'multipla', prompt: 'O que acontece quando uma tarefa chama vTaskDelay(15)?', options: [
+      { text: 'Ela bloqueia por 15 ms, e o escalonador dá a CPU a outra tarefa', correct: true, feedback: 'É a diferença central para um atraso ocupado.' },
+      { text: 'Ela ocupa a CPU por 15 ms', feedback: 'Isso seria um laço de espera ocupada.' },
+      { text: 'Todas as tarefas param por 15 ms', feedback: 'Só a tarefa que chamou para.' },
+    ] },
+    { type: 'vf', prompt: 'Com um RTOS, uma tarefa de prioridade baixa que acorda com uma interrupção roda imediatamente.', answer: false, explanation: 'Ela fica pronta e espera as de prioridade maior que estiverem prontas.' },
+    { type: 'multipla', prompt: 'Qual destes é um custo de usar um RTOS?', options: [
+      { text: 'Uma pilha separada para cada tarefa, na RAM', correct: true, feedback: 'É o custo que mais pesa em microcontroladores pequenos.' },
+      { text: 'Não poder usar interrupções', feedback: 'Interrupções continuam existindo e são fundamentais.' },
+      { text: 'Perder o acesso aos registradores', feedback: 'Os registradores continuam acessíveis.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Num superloop, a pior espera de um evento é a volta inteira do laço.
+- Um RTOS divide o firmware em tarefas com prioridade, que bloqueiam quando não têm o que fazer.
+- A tarefa certa roda na hora certa, se as prioridades estiverem certas.
+- Custos: RAM (uma pilha por tarefa), um pouco de tempo, e defeitos novos de concorrência.
+- Use quando houver atividades de ritmos diferentes, esperas longas ou pilhas prontas que esperam um RTOS.

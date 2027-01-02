@@ -1,0 +1,134 @@
+---
+titulo: Arquitetura de um produto IoT
+modulo: m43-iot-profissional
+ordem: 1
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Descrever os blocos de um produto IoT e o que roda em cada um
+  - Prever o que acontece com cada função do produto quando um elo cai
+  - Decidir o que precisa rodar no dispositivo para o produto funcionar sem a nuvem
+  - Estimar o custo por dispositivo de conectividade e servidor
+prerequisitos:
+  - m13-sem-fio/04-infravermelho-bluetooth-e-wifi
+  - m41-arquitetura-de-firmware/02-camadas
+tags: [IoT, arquitetura, ESP32, nuvem, broker, gateway, falhas, custo, produto]
+seguranca: nenhum
+---
+
+import ProdutoIoT from '../../../lessons/m43/ProdutoIoT.tsx';
+
+No módulo 13 você viu como o Wi-Fi e o Bluetooth levam dados pelo ar. Fazer um protótipo que manda uma medida para a internet leva uma tarde. Fazer um **produto** que faz isso durante cinco anos, em milhares de casas, com roteadores ruins, quedas de energia e atualizações de firmware, é uma profissão. Este módulo é sobre ela, com o **ESP32** como plataforma: barato, com Wi-Fi e BLE, um SDK oficial gratuito (o ESP-IDF, com FreeRTOS por baixo) e presente em muitas vagas de IoT.
+
+## Os blocos
+
+Quase todo produto IoT tem a mesma forma:
+
+```text
+ dispositivo ──► rede local ──► internet ──► broker ──► servidor ──► aplicativo
+ (sensor,        (roteador      (operadora)  (MQTT)     (regras,     (celular,
+  firmware)       Wi-Fi, ou                              histórico,   painel web)
+                  gateway BLE,                           usuários)
+                  ou rede celular)
+```
+
+- **Dispositivo**: o seu firmware. Lê o sensor, controla o relé, decide o que fazer localmente e conversa com o resto.
+- **Rede local**: o roteador Wi-Fi do cliente, que você não controla; um gateway (um celular ou uma central que traduz BLE para a internet); ou a rede celular, direto.
+- **Broker**: um servidor de mensagens, normalmente MQTT, que recebe as publicações dos dispositivos e entrega a quem se inscreveu.
+- **Servidor da aplicação**: grava o histórico, aplica regras ("avise se passar de 30 °C"), cuida de usuários e permissões, dispara atualizações.
+- **Aplicativo**: o que o cliente vê.
+
+Cada seta é um lugar onde algo pode falhar. E vai.
+
+## O que roda onde
+
+A pergunta mais importante da arquitetura é **onde mora cada decisão**. Um termostato conectado pode:
+
+- Decidir **no dispositivo** quando ligar o aquecedor, e mandar para a nuvem só o histórico e o estado.
+- Decidir **no servidor**, recebendo a temperatura e mandando de volta "liga" ou "desliga".
+
+A segunda parece mais flexível: muda-se a regra sem atualizar firmware. Mas, se a internet cai, a casa congela. A regra de ouro: **a função principal do produto roda no dispositivo**. A nuvem acrescenta conveniência (histórico, controle remoto, avisos), nunca é condição para o produto fazer o básico.
+
+## Explore: derrube os elos
+
+<ProdutoIoT client:visible />
+
+<Steps>
+  <Step title="Derrube o Wi-Fi">Com as decisões desligadas, o histórico perde dados, o aquecedor para de ser controlado e os comandos do aplicativo se perdem.</Step>
+  <Step title="Ligue as três decisões">Com buffer local, controle local e sessões persistentes, a mesma queda só atrasa o histórico e os comandos. O aquecedor continua funcionando.</Step>
+  <Step title="Derrube o servidor">Agora o problema é na nuvem. Com sessões persistentes, o broker guarda as mensagens e o histórico fica completo quando o servidor volta.</Step>
+</Steps>
+
+## Projetar para a falha
+
+Três perguntas para cada função do produto:
+
+1. **Se este elo cair por 5 minutos, o que o usuário percebe?** E por 5 horas? E por 5 dias?
+2. **Algum dado se perde?** Se sim, é aceitável? Uma medida de temperatura, talvez. Um registro de consumo de energia cobrado do cliente, nunca.
+3. **Quando o elo volta, tudo se recupera sozinho?** Sem alguém reiniciar nada?
+
+Essas respostas viram requisitos de firmware: quanto guardar na flash, quanto tempo esperar entre tentativas, o que fazer com comandos que chegam atrasados. As aulas seguintes são a engenharia de cada uma.
+
+## O custo por dispositivo
+
+Produto IoT tem custo que continua depois da venda:
+
+| Item | Ordem de grandeza por dispositivo |
+| --- | --- |
+| Módulo Wi-Fi e BLE (ESP32 ou equivalente) | de alguns a poucas dezenas de reais |
+| Chip de rede celular e plano de dados | alguns reais por mês |
+| Broker e servidor na nuvem, para mil dispositivos | alguns reais por dispositivo por mês, caindo com escala |
+| Suporte a clientes com problemas de conexão | o maior custo, quando o firmware é frágil |
+
+O último item é o que o firmware decide. Cada chamado de "meu aparelho desconectou e não volta" custa mais que o módulo. Reconexão robusta, diagnóstico e atualização remota se pagam.
+
+<DeepDive title="Nuvens de IoT prontas">
+  Os grandes provedores de nuvem oferecem serviços de IoT prontos: broker MQTT gerenciado,
+  identidade por dispositivo com certificados, "sombra" do estado de cada aparelho, regras e
+  atualização remota. Há também plataformas de código aberto que você hospeda. O firmware é quase o
+  mesmo para todas: MQTT sobre TLS com certificado do dispositivo. O que muda é o formato dos
+  tópicos e o processo de registrar cada aparelho na fábrica. Aprenda o padrão, não a plataforma.
+</DeepDive>
+
+<RealCase title="O aquecedor que dependia da nuvem">
+  Uma empresa lançou um termostato conectado com a lógica de controle no servidor, para poder
+  ajustar o algoritmo sem atualizar o firmware. No primeiro inverno, o provedor de nuvem teve uma
+  queda de algumas horas numa região. Milhares de aquecedores ficaram no último estado: uns ligados
+  sem parar, outros desligados. A versão seguinte levou o controle para o dispositivo e deixou na
+  nuvem só a programação semanal, que o aparelho guardava localmente.
+</RealCase>
+
+## Erros comuns
+
+- **Função principal dependendo da nuvem.**
+- **Assumir que a rede está sempre lá.** Ela cai todo dia em algum lugar da frota.
+- **Nenhum buffer local.** Os dados de cada queda somem.
+- **Ignorar o custo recorrente.** Plano de dados, servidor e suporte, por anos.
+- **Protótipo vira produto.** O código que "mandou uma medida" não é o que aguenta cinco anos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Onde deve rodar a decisão de abrir a válvula de uma irrigação conectada?', options: [
+      { text: 'No dispositivo, com a programação guardada localmente', correct: true, feedback: 'A irrigação continua sem internet; a nuvem só muda a programação.' },
+      { text: 'No servidor, que manda o comando na hora', feedback: 'Sem internet, a planta morre.' },
+      { text: 'No aplicativo do celular', feedback: 'O celular nem sempre está por perto ou conectado.' },
+    ] },
+    { type: 'associar', prompt: 'Associe a decisão de projeto ao que ela salva.', pairs: [
+      ['Buffer local na flash', 'Histórico completo depois de uma queda de rede'],
+      ['Controle no dispositivo', 'Função principal sem internet'],
+      ['Sessão persistente no broker', 'Comandos para um dispositivo desconectado'],
+    ] },
+    { type: 'vf', prompt: 'Num produto bem projetado, uma queda do servidor da aplicação faz o dispositivo perder medidas.', answer: false, explanation: 'O dispositivo guarda, ou o broker guarda para o servidor, e tudo chega depois.' },
+    { type: 'numerica', prompt: 'Uma frota de 10.000 aparelhos gera 2 % de chamados por ano por problemas de conexão, a R$ 40 cada. Quanto custa por ano, em reais?', answer: 8000, tolerance: 0, unit: 'R$', explanation: '10.000 × 0,02 × 40 = R$ 8.000 por ano.' },
+  ]}
+/>
+
+## Resumo
+
+- Um produto IoT é uma corrente: dispositivo, rede local, internet, broker, servidor, aplicativo.
+- A função principal roda no dispositivo; a nuvem acrescenta conveniência.
+- Para cada elo, pergunte o que o usuário percebe, o que se perde e se tudo volta sozinho.
+- Buffer local e sessões persistentes transformam perda em atraso.
+- O firmware decide o maior custo recorrente: o suporte a problemas de conexão.

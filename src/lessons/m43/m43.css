@@ -1,0 +1,112 @@
+.m43__chain {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+.m43__block {
+  flex: 1 1 7rem;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  min-width: 0;
+}
+.m43__block--down {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.m43__block strong {
+  font-size: 0.9375rem;
+}
+.m43__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+.m43__card {
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  min-width: 0;
+}
+.m43__card h4 {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+.m43__tag {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.m43__tag--ok {
+  border-color: var(--success);
+  color: var(--success);
+}
+.m43__tag--warn {
+  border-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+.m43__tag--danger {
+  border-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.m43__tag--muted {
+  color: var(--fg-muted);
+}
+.m43__steps {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m43__steps li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 0.45rem;
+  font-size: 0.875rem;
+}
+.m43__steps li[data-status='ok'] {
+  border-left-color: var(--success);
+}
+.m43__steps li[data-status='falha'],
+.m43__steps li[data-status='erro'] {
+  border-left-color: var(--danger-border);
+  background: var(--danger-soft);
+}
+.m43__steps li[data-status='aviso'] {
+  border-left-color: var(--warning-border);
+  background: var(--warning-soft);
+}
+.m43__steps li[data-status='pulado'],
+.m43__steps li[data-status='nao-chegou'] {
+  color: var(--fg-muted);
+}
+.m43__hex {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.m43__svg {
+  display: block;
+  width: 100%;
+  min-width: 34rem;
+  height: auto;
+}
+.m43__muted {
+  color: var(--fg-muted);
+  font-size: 0.875rem;
+}

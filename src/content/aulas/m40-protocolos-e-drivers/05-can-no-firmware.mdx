@@ -1,0 +1,151 @@
+---
+titulo: CAN no firmware
+modulo: m40-protocolos-e-drivers
+ordem: 5
+nivel: A
+duracaoMin: 55
+objetivos:
+  - 'Explicar como o CAN dispensa um mestre: arbitragem pelo identificador, confirmação e detecção de erros'
+  - Calcular o bit timing (prescaler, segmentos e ponto de amostragem) para uma taxa
+  - Configurar filtros para receber só as mensagens que interessam
+  - Interpretar os contadores de erro e os estados erro ativo, erro passivo e bus-off
+prerequisitos:
+  - m40-protocolos-e-drivers/02-uart-e-rs485
+  - m38-firmware-cortex-m/04-arvore-de-clock
+tags: [CAN, bit timing, ponto de amostragem, arbitragem, identificador, filtros, bus-off, TEC, REC, CAN FD]
+seguranca: baixa-tensao
+---
+
+import BitTimingCan from '../../../lessons/m40/BitTimingCan.tsx';
+
+O <Term id="barramento-can">CAN</Term> nasceu nos carros, nos anos 1980, para substituir quilômetros de fios por um par trançado. Hoje está em máquinas agrícolas, empilhadeiras, elevadores, equipamentos médicos, robôs e baterias de veículos elétricos. É o protocolo em que o hardware faz mais trabalho sozinho: arbitragem, confirmação, CRC, retransmissão e até a expulsão de um nó defeituoso. O firmware precisa configurar direito duas coisas: o **tempo de bit** e os **filtros**. E precisa saber ler os **contadores de erro**.
+
+## Como o CAN funciona sem mestre
+
+O CAN usa um par diferencial (CAN_H e CAN_L), com terminação de 120 Ω nas duas pontas, como o RS-485. A diferença está na forma de usar o barramento:
+
+- **Dois níveis: dominante e recessivo.** O bit 0 é **dominante**: um transceptor força CAN_H e CAN_L a se separarem. O bit 1 é **recessivo**: ninguém força, e a terminação aproxima os dois fios. Se um nó manda 0 e outro manda 1 ao mesmo tempo, **o 0 ganha**, sem curto.
+- **Qualquer nó pode falar** quando o barramento está livre.
+- **Arbitragem pelo identificador.** Cada mensagem começa com um identificador de 11 bits (ou 29 no formato estendido). Enquanto transmite, cada nó lê o barramento. Se mandou 1 e leu 0, perdeu a arbitragem: para de transmitir e vira receptor, sem estragar a mensagem do outro. **Identificador menor ganha**, e tem prioridade maior.
+- **Mensagens, não endereços.** O identificador diz o que é a mensagem ("rotação do motor"), não para quem. Todos recebem; cada um filtra o que interessa.
+- **Confirmação e CRC.** Todo quadro tem um CRC de 15 bits. Qualquer nó que recebeu o quadro certo força um bit dominante no campo de ACK. Um nó que detecta erro manda um **quadro de erro**, e o transmissor repete a mensagem sozinho.
+- **Bit stuffing.** Depois de 5 bits iguais, o transmissor insere um bit oposto. Isso garante bordas frequentes para os receptores se ressincronizarem. Seis bits iguais seguidos são um erro.
+
+Um quadro clássico leva de 0 a 8 bytes de dados. O **CAN FD** (flexible data rate) leva até 64 e acelera a fase de dados para até 5 ou 8 Mbit/s.
+
+## O tempo de bit
+
+O CAN é assíncrono, então cada nó precisa dividir o tempo de um bit exatamente como os outros. O controlador divide o bit em **quanta de tempo** (tq), cada um com a duração de um pulso do clock do CAN dividido por um prescaler:
+
+- **Segmento de sincronização**: sempre 1 tq. A borda deve cair aqui.
+- **Segmento 1** (propagação mais fase 1): alguns tq, para o sinal ir e voltar pelo cabo.
+- **Ponto de amostragem**: o bit é lido aqui.
+- **Segmento 2** (fase 2): o resto do bit.
+
+**Taxa = f<sub>clock</sub> ÷ (prescaler × (1 + seg1 + seg2))**
+**Ponto de amostragem = (1 + seg1) ÷ (1 + seg1 + seg2)**
+
+Com o clock do CAN a 42 MHz, prescaler 6, seg1 = 11 e seg2 = 2: 42 MHz ÷ 6 = 7 MHz de tq (143 ns); 14 tq por bit; **500 kbit/s**; ponto de amostragem em 12 ÷ 14 = **85,7 %**.
+
+O ponto de amostragem recomendado pelas normas de automóveis e máquinas (CiA) fica entre **75 % e 90 %**, tipicamente **87,5 %**. Todos os nós de uma rede devem ter a mesma taxa e pontos de amostragem próximos. Há também o **SJW** (salto de ressincronização), que limita quanto cada nó pode ajustar a fase a cada borda. Um ou dois tq é o usual.
+
+## Explore: bit timing e bus-off
+
+<BitTimingCan client:visible />
+
+<Steps>
+  <Step title="O nó B está errado">Com prescaler 7, o nó B roda a 428,6 kbit/s. Os dois não se entendem. Ache uma combinação para o B que dê 500 kbit/s.</Step>
+  <Step title="Outro caminho">Tente prescaler 3, seg1 = 24 e seg2 = 3: também 500 kbit/s, com ponto de amostragem em 89 %. Diferentes combinações servem, desde que taxa e ponto fiquem próximos.</Step>
+  <Step title="O nó com defeito">Agora mande quadros com erro um por um e veja o TEC subir de 8 em 8. Em 128, o nó vira erro passivo. Em 256, sai do barramento.</Step>
+  <Step title="Recuperação">Antes do bus-off, mande quadros bons. Cada um desconta só 1: errar é muito mais caro do que acertar.</Step>
+</Steps>
+
+## Contadores de erro e bus-off
+
+Cada nó tem dois contadores: **TEC** (transmissão) e **REC** (recepção). Cada erro soma (8 no TEC para um erro ao transmitir), cada sucesso subtrai 1. Com eles, o nó passa por três estados:
+
+| Estado | Quando | O que muda |
+| --- | --- | --- |
+| **Erro ativo** | TEC e REC abaixo de 128 | Normal: ao ver um erro, manda um quadro de erro ativo, que todos veem |
+| **Erro passivo** | TEC ou REC a partir de 128 | Manda quadros de erro que não atrapalham os outros e espera mais entre transmissões |
+| **Bus-off** | TEC a partir de 256 | O nó se desliga do barramento |
+
+A lógica é genial: **um nó com defeito se tira da rede sozinho**. Se o transceptor de um nó queimou e ele destrói todos os quadros que tenta mandar, em 32 tentativas ele está fora, e o resto da rede continua funcionando.
+
+Para o firmware, isso gera três tarefas:
+
+- **Monitorar** os contadores e o estado (há interrupções para mudança de estado). Registrar quando o nó vira erro passivo é um aviso precoce de cabo ruim ou terminação faltando.
+- **Decidir a recuperação do bus-off.** O controlador pode voltar sozinho depois de 128 sequências de 11 bits recessivos, ou esperar o firmware. Voltar sozinho, sem limite, pode fazer um nó defeituoso atrapalhar a rede em ciclos. Produtos sérios esperam, tentam algumas vezes e desistem, registrando o erro.
+- **Tratar a fila de envio cheia.** Se o barramento está muito ocupado por mensagens de prioridade maior, as suas podem não sair. O firmware precisa saber o que fazer.
+
+## Filtros e caixas de mensagem
+
+Num barramento de caminhão, passam milhares de mensagens por segundo. Se o microcontrolador tivesse uma interrupção para cada uma, não faria mais nada. O controlador CAN tem **filtros** no hardware: máscaras e identificadores que dizem quais mensagens entram nas **filas de recepção** (FIFOs). As outras são descartadas sem o núcleo saber.
+
+Um filtro de máscara funciona como as máscaras de bits do módulo de C: uma mensagem passa se `(id & mascara) == (filtro & mascara)`. Com máscara 0x7F0 e filtro 0x120, passam os identificadores de 0x120 a 0x12F.
+
+Na transmissão, há **caixas de envio** (normalmente 3): o firmware põe a mensagem numa caixa livre e o hardware cuida da arbitragem e da retransmissão. Se duas caixas estão cheias, o hardware manda primeiro a de identificador menor.
+
+```c
+/* Enviar a rotação do motor (id 0x0C1, 2 bytes) */
+can_msg_t m = { .id = 0x0C1, .dlc = 2, .dados = { rpm >> 8, rpm & 0xFF } };
+if (can_enviar(&m, 5 /* ms */) != CAN_OK) contar_falha_de_envio();
+```
+
+## Exemplo resolvido: a rede que errava com o cabo comprido
+
+Uma rede de 250 kbit/s funcionava com 10 m de cabo e começou a mostrar erros ao chegar a 200 m. O ponto de amostragem estava em 60 %.
+
+1. O atraso do sinal num cabo é de cerca de 5 ns por metro. Ida e volta em 200 m: 2 µs, mais os atrasos dos transceptores (uns 250 ns cada lado).
+2. A 250 kbit/s, um bit dura 4 µs. Com ponto de amostragem em 60 %, o nó lê 2,4 µs depois do começo do bit.
+3. Na arbitragem e no ACK, o bit de um nó distante precisa chegar antes do ponto de amostragem. Com 2,5 µs de atraso total, o ponto de 60 % fica antes do sinal chegar.
+4. Subir o ponto de amostragem para 87,5 % (3,5 µs) dá a folga necessária.
+
+É por isso que o ponto de amostragem recomendado fica alto: a fase antes dele absorve o atraso do cabo.
+
+<RealCase title="O trator que perdia o painel">
+  Numa fabricante de implementos agrícolas, o painel de uma plantadeira perdia a comunicação com o
+  controlador depois de horas de trabalho no campo. Os contadores de erro, quando alguém finalmente
+  passou a registrá-los, mostravam o REC subindo devagar até o erro passivo. O conector do chicote
+  tinha infiltração de poeira e umidade, e a terminação variava com a vibração. O firmware não
+  causava o problema, mas foi o registro dos contadores, um recurso de firmware de poucas linhas,
+  que levou a equipe ao conector certo.
+</RealCase>
+
+## Erros comuns
+
+- **Bit timing calculado com o clock errado.** O CAN costuma ficar no APB1; confira a frequência real (aula <LinkAula id="m38-firmware-cortex-m/04-arvore-de-clock" />).
+- **Ponto de amostragem diferente entre os nós.** Funciona na bancada, falha com cabo longo.
+- **Sem terminação, ou terminação em todos os nós.** Duas, nas pontas.
+- **Testar com um nó só.** Sem ninguém para dar ACK, o transmissor repete o quadro para sempre e o TEC sobe. Em bancada, use dois nós ou o modo de laço interno (loopback) do controlador.
+- **Recuperação automática do bus-off sem limite.** O nó defeituoso volta, erra e atrapalha a rede de novo.
+- **Sem filtros.** O núcleo fica ocupado recebendo mensagens que não interessam.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Clock do CAN a 36 MHz, prescaler 4, seg1 = 13 e seg2 = 4. Qual a taxa, em kbit/s?', answer: 500, tolerance: 0, unit: 'kbit/s', explanation: '36 MHz ÷ 4 = 9 MHz; 1 + 13 + 4 = 18 tq; 9 MHz ÷ 18 = 500 kbit/s.' },
+    { type: 'numerica', prompt: 'No mesmo caso, qual o ponto de amostragem, em %?', answer: 77.8, tolerance: 0.01, unit: '%', explanation: '(1 + 13) ÷ 18 = 77,8 %.' },
+    { type: 'multipla', prompt: 'Dois nós começam a transmitir ao mesmo tempo, com identificadores 0x120 e 0x0F0. O que acontece?', options: [
+      { text: 'O 0x0F0 ganha a arbitragem e o 0x120 espera, sem perder nenhuma mensagem', correct: true, feedback: 'Identificador menor tem mais bits dominantes no começo e ganha.' },
+      { text: 'Há uma colisão e os dois repetem depois de um tempo aleatório', feedback: 'Isso é Ethernet antiga. No CAN, a arbitragem não destrói nenhuma mensagem.' },
+      { text: 'O 0x120 ganha por ser maior', feedback: 'No CAN, identificador menor tem prioridade maior.' },
+    ] },
+    { type: 'numerica', prompt: 'Um nó em erro ativo, com TEC = 0, erra todas as transmissões. Depois de quantas tentativas ele entra em bus-off?', answer: 32, tolerance: 0, explanation: '256 ÷ 8 = 32 transmissões com erro.' },
+    { type: 'multipla', prompt: 'Com máscara 0x7F0 e filtro 0x120, qual destes identificadores passa?', options: [
+      { text: '0x12A', correct: true, feedback: '0x12A & 0x7F0 = 0x120.' },
+      { text: '0x130', feedback: '0x130 & 0x7F0 = 0x130, diferente de 0x120.' },
+      { text: '0x220', feedback: '0x220 & 0x7F0 = 0x220.' },
+    ] },
+    { type: 'vf', prompt: 'Um nó CAN sozinho na bancada, sem nenhum outro nó, consegue transmitir normalmente.', answer: false, explanation: 'Sem ninguém para dar o ACK, cada quadro conta como erro e o transmissor repete. Use outro nó ou o modo de laço interno.' },
+  ]}
+/>
+
+## Resumo
+
+- CAN: par diferencial, bit 0 dominante, qualquer nó fala, identificador menor ganha a arbitragem sem destruir mensagens.
+- O hardware faz CRC, ACK, quadros de erro e retransmissão.
+- Taxa = f ÷ (prescaler × (1 + seg1 + seg2)). Ponto de amostragem entre 75 % e 90 %, igual em todos os nós.
+- Contadores de erro levam o nó a erro passivo (128) e a bus-off (256). Monitore e decida a recuperação com limite.
+- Use filtros para o núcleo só ver as mensagens que interessam.

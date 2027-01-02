@@ -72,7 +72,12 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4
+      # The engine benchmark measures CPU time, so it runs alone after the rest.
+      - run: pnpm test:e2e --shard=${{ matrix.shard }}/4 --grep-invert @desempenho
+
+      - name: Engine benchmark, alone
+        if: matrix.shard == 1 && (success() || failure())
+        run: pnpm test:e2e --grep @desempenho --workers=1
 
       - name: Upload Playwright report
         if: failure()

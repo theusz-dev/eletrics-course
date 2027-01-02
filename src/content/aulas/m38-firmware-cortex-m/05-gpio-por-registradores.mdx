@@ -1,0 +1,183 @@
+---
+titulo: GPIO por registradores
+modulo: m38-firmware-cortex-m
+ordem: 5
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Configurar um pino pelos registradores MODER, OTYPER, OSPEEDR, PUPDR e AFR
+  - Escolher entre push-pull e open-drain, e entre pull-up, pull-down ou nenhum
+  - Mudar um pino de forma atômica com o BSRR e explicar por que o ODR não é atômico
+  - Pôr um pino na função alternativa certa a partir da tabela do datasheet
+prerequisitos:
+  - m38-firmware-cortex-m/04-arvore-de-clock
+  - m12-microcontroladores/05-programando-um-microcontrolador
+tags: [GPIO, MODER, push-pull, open-drain, pull-up, BSRR, função alternativa, AFR, IDR, ODR]
+seguranca: baixa-tensao
+---
+
+import PinoPorRegistrador from '../../../lessons/m38/PinoPorRegistrador.tsx';
+
+No módulo de microcontroladores, `pinMode(13, OUTPUT)` e `digitalWrite(13, HIGH)` bastavam. Agora você vai ver o que essas funções fazem: escrevem bits em cinco ou seis registradores. Entender esses bits não é capricho. Um pino na configuração errada pode queimar, pode pegar ruído e ler valores ao acaso, ou pode simplesmente não sair para o periférico. Nesta aula, cada campo do <Term id="gpio">GPIO</Term> vira uma decisão consciente.
+
+## Os registradores de uma porta
+
+Na placa de estudo, cada porta (GPIOA, GPIOB...) controla 16 pinos e tem estes registradores, todos de 32 bits:
+
+| Registrador | Bits por pino | O que define |
+| --- | --- | --- |
+| MODER | 2 | Modo: 00 entrada, 01 saída, 10 função alternativa, 11 analógico |
+| OTYPER | 1 | Tipo de saída: 0 push-pull, 1 open-drain |
+| OSPEEDR | 2 | Velocidade das bordas: baixa, média, alta, muito alta |
+| PUPDR | 2 | Resistor interno: 00 nenhum, 01 pull-up, 10 pull-down |
+| IDR | 1 | O que o pino está lendo agora (só leitura) |
+| ODR | 1 | O nível que a saída deve ter |
+| BSRR | 1 + 1 | Liga (bits 0 a 15) ou desliga (bits 16 a 31) pinos, de forma atômica (só escrita) |
+| AFR[0], AFR[1] | 4 | Qual função alternativa: de AF0 a AF15 |
+
+Com dois bits por pino, o campo do pino `n` no MODER fica nos bits `2n+1` e `2n`. Para o PA5, bits 11 e 10. É o "campo de vários bits" da aula <LinkAula id="m37-c-para-embarcados/03-bits-e-mascaras" />, agora de verdade.
+
+## Saída: push-pull ou open-drain
+
+**Push-pull** tem dois transistores: um liga o pino ao 3,3 V, o outro ao GND. O pino **força** os dois níveis. É o modo para LED, relé com driver, sinal para outro chip.
+
+**<Term id="open-drain">Open-drain</Term>** tem só o transistor de baixo. Em 0, ele puxa o pino para o GND. Em 1, ele **solta** o pino, e quem define a tensão é um resistor de pull-up. Serve para duas coisas:
+
+- **Linhas compartilhadas**, como o I2C. Vários chips na mesma linha, cada um só puxando para baixo. Se todos fossem push-pull e dois discordassem, um forçaria 3,3 V e o outro 0 V: curto, dezenas de miliampères, pino danificado.
+- **Níveis diferentes**: com o pull-up ligado a 5 V num pino tolerante a 5 V, a linha vai a 5 V mesmo com o chip a 3,3 V. Confira no datasheet se o pino é tolerante (marcado como FT).
+
+## Entrada: pull-up, pull-down ou nada
+
+Um pino de entrada tem impedância altíssima. Se nada estiver ligado a ele, **ele flutua**: pega ruído, a mão perto muda o valor, e o IDR lê 0 ou 1 ao acaso. Um botão ligado ao GND só define o nível quando está apertado; solto, o pino flutua. Por isso o botão precisa de um <Term id="pull-up">pull-up</Term>.
+
+O pull-up interno tem cerca de 40 kΩ. Serve para botões e linhas lentas. Para I2C a 400 kHz ou cabos longos, é fraco demais e você põe um resistor externo menor (de 1 a 10 kΩ).
+
+## Analógico e função alternativa
+
+**Analógico (11)** desliga o circuito digital do pino. É obrigatório para o ADC e também o modo de menor consumo para um pino sem uso. O IDR sempre lê 0 nesse modo.
+
+**Função alternativa (10)** entrega o pino a um periférico: serial, SPI, timer. Qual periférico, quem diz é o AFR, com 4 bits por pino. O número vem da tabela de pinos do datasheet: na placa de estudo, o PA2 é USART2_TX na AF7 e TIM2_CH3 na AF1. Escolher o AF errado é um bug comum e silencioso: a serial "funciona" no código e nada sai no pino.
+
+```c
+/* PA2 como USART2_TX: AF7 */
+GPIOA->MODER = (GPIOA->MODER & ~(3u << (2 * 2))) | (2u << (2 * 2));
+GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2 * 4))) | (7u << (2 * 4));
+```
+
+## Explore: o pino por dentro
+
+<PinoPorRegistrador client:visible />
+
+<Steps>
+  <Step title="O LED">Saída push-pull em 1 com LED para o GND: 3,7 mA. Mude para open-drain e veja o LED apagar. Agora ligue o LED ao 3,3 V e ponha a saída em 0: com open-drain, acende.</Step>
+  <Step title="O botão">Mude para entrada e ligue o botão. Sem pull, o IDR lê ao acaso. Com pull-up, lê 1 solto e 0 apertado. Tente o pull-down e veja o botão sumir.</Step>
+  <Step title="A linha compartilhada">Saída push-pull em 1 na linha compartilhada. Marque "outro dispositivo puxa a linha": curto. Mude para open-drain e repita.</Step>
+  <Step title="Analógico">Ponha o pino em analógico com o botão apertado. O IDR lê 0, qualquer que seja a tensão.</Step>
+</Steps>
+
+## Mudar um pino sem estragar os outros: o BSRR
+
+O jeito óbvio de ligar o PA5 é `GPIOA->ODR |= (1u << 5);`. Funciona, mas é um **ler-modificar-escrever**: o processador lê o ODR, faz o OU e escreve de volta. Se uma interrupção mudar o PA6 entre a leitura e a escrita, o main escreve de volta o valor antigo do PA6, e a mudança da interrupção se perde.
+
+O **BSRR** resolve isso. É só escrita: 1 nos bits 0 a 15 liga os pinos correspondentes; 1 nos bits 16 a 31 desliga; 0 não muda nada. Uma escrita só, sem ler antes:
+
+```c
+GPIOA->BSRR = (1u << 5);          /* PA5 em 1 */
+GPIOA->BSRR = (1u << (5 + 16));   /* PA5 em 0 */
+GPIOA->BSRR = (1u << 5) | (1u << (6 + 16));   /* PA5 em 1 e PA6 em 0, ao mesmo tempo */
+```
+
+Como nenhuma leitura acontece, não há janela para uma interrupção atrapalhar. Use o BSRR sempre que um pino puder ser mudado por mais de um lugar do código.
+
+## Velocidade: mais rápido nem sempre é melhor
+
+O OSPEEDR não muda a frequência máxima que você consegue fazer com o pino por software; muda **quão rápido as bordas sobem e descem**. Bordas rápidas são necessárias para SPI a dezenas de MHz. Para um LED ou um relé, bordas rápidas só geram ruído eletromagnético e oscilação no sinal. Use a velocidade mais baixa que atende.
+
+## Exemplo resolvido: botão e LED por registradores
+
+PC13 com botão para o GND, PA5 com LED para o GND. O LED acende enquanto o botão está apertado.
+
+```c
+int main(void) {
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_GPIOCEN;
+
+    /* PA5: saída push-pull, velocidade baixa, sem pull */
+    GPIOA->MODER   = (GPIOA->MODER & ~(3u << 10)) | (1u << 10);
+    GPIOA->OTYPER &= ~(1u << 5);
+    GPIOA->OSPEEDR &= ~(3u << 10);
+    GPIOA->PUPDR  &= ~(3u << 10);
+
+    /* PC13: entrada com pull-up */
+    GPIOC->MODER &= ~(3u << 26);
+    GPIOC->PUPDR  = (GPIOC->PUPDR & ~(3u << 26)) | (1u << 26);
+
+    while (1) {
+        bool apertado = (GPIOC->IDR & (1u << 13)) == 0;   /* pull-up: apertado lê 0 */
+        GPIOA->BSRR = apertado ? (1u << 5) : (1u << (5 + 16));
+    }
+}
+```
+
+Repare nos detalhes: o clock das duas portas ligado numa linha; o campo de 2 bits limpo antes de escrever; o botão com lógica invertida por causa do pull-up; o BSRR para mudar o LED. O laço lê o botão sem parar. Nas próximas aulas, você troca isso por uma interrupção e um filtro de debounce.
+
+<Callout type="atencao" title="Limites do pino">
+  Cada pino aguenta cerca de 25 mA, e o chip inteiro tem um limite total (por volta de 120 mA) que o
+  datasheet informa. LED comum a 3 ou 5 mA está tranquilo. Motor, relé, buzzer e fita de LED
+  precisam de um transistor ou driver, como no módulo de transistores. Pino de GPIO nunca liga carga
+  na rede elétrica diretamente.
+</Callout>
+
+<RealCase title="O I2C que queimava pinos">
+  Numa linha de montagem de painéis de controle, uma em cada trinta placas saía com o barramento I2C
+  morto depois do teste. O firmware de teste, escrito às pressas, configurava o SDA como saída
+  push-pull para "gerar um pulso de reset" no barramento. Quando um sensor respondia puxando a linha
+  para baixo no mesmo instante, o curto passava de 60 mA. Mudar para open-drain resolveu. Push-pull em
+  linha compartilhada é um dos erros de GPIO que mais estraga hardware.
+</RealCase>
+
+## Erros comuns
+
+- **Escrever o campo de 2 bits sem limpar antes.** `MODER |= (1u << 10)` numa posição que estava em `10` (função alternativa) dá `11` (analógico).
+- **Esquecer o pull-up num botão.** Funciona na bancada, falha com a mão perto ou com um cabo comprido.
+- **Usar o ODR em código com interrupções.** Prefira o BSRR.
+- **Função alternativa errada.** Confira o número na tabela do datasheet, não no manual.
+- **Deixar pinos sem uso flutuando.** Consomem energia e pegam ruído. Ponha em analógico.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Em que bits do MODER fica o campo do pino 9?', options: [
+      { text: 'Bits 19 e 18', correct: true, feedback: '2 × 9 = 18; o campo ocupa 18 e 19.' },
+      { text: 'Bit 9', feedback: 'O MODER tem 2 bits por pino.' },
+      { text: 'Bits 9 e 10', feedback: 'Seria o caso de 1 bit por pino começando no 9.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual configuração serve para a linha SDA de um barramento I2C?', options: [
+      { text: 'Função alternativa, open-drain, com pull-up', correct: true, feedback: 'Linha compartilhada: cada chip só puxa para baixo.' },
+      { text: 'Saída push-pull', feedback: 'Dois chips discordando geram curto.' },
+      { text: 'Analógico', feedback: 'Desliga o circuito digital.' },
+    ] },
+    { type: 'numerica', prompt: 'Que valor escrever no BSRR para desligar o pino 3 (e não mexer em mais nada)? Responda em decimal.', answer: 524288, tolerance: 0, explanation: '1 << (3 + 16) = 1 << 19 = 524.288 (0x0008_0000).' },
+    { type: 'vf', prompt: 'GPIOA->ODR |= (1u << 5); e GPIOA->BSRR = (1u << 5); têm o mesmo resultado, mas só o segundo é seguro se uma interrupção também mexe no GPIOA.', answer: true, explanation: 'O primeiro lê, modifica e escreve; uma interrupção no meio perde a mudança dela. O segundo é uma escrita só.' },
+    { type: 'multipla', prompt: 'Um botão ligado ao GND, no pino configurado como entrada com pull-down. O que o IDR lê?', options: [
+      { text: '0, com o botão solto ou apertado', correct: true, feedback: 'O pull-down puxa para 0 e o botão também. O botão some.' },
+      { text: '1 solto e 0 apertado', feedback: 'Seria o caso com pull-up.' },
+      { text: 'Valores ao acaso', feedback: 'Com pull-down, o nível está definido.' },
+    ] },
+    { type: 'associar', prompt: 'Associe cada código do MODER ao modo.', pairs: [
+      ['00', 'Entrada'],
+      ['01', 'Saída'],
+      ['10', 'Função alternativa'],
+      ['11', 'Analógico'],
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- MODER escolhe o modo (2 bits por pino); OTYPER, push-pull ou open-drain; PUPDR, o resistor interno; AFR, a função alternativa.
+- Push-pull força os dois níveis; open-drain só puxa para baixo e é obrigatório em linha compartilhada.
+- Entrada sem pull flutua. Botão para o GND precisa de pull-up.
+- O BSRR liga e desliga pinos numa escrita só, sem a janela do ler-modificar-escrever.
+- Use a menor velocidade de borda que atende e ponha pinos sem uso em analógico.
+- Cada pino aguenta cerca de 25 mA; cargas maiores precisam de driver.
