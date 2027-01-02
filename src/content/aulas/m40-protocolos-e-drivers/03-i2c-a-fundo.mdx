@@ -5,7 +5,7 @@ ordem: 3
 nivel: A
 duracaoMin: 60
 objetivos:
-  - Ler uma transação I2C bit a bit: START, endereço, ACK e NACK, START repetido e STOP
+  - 'Ler uma transação I2C bit a bit: START, endereço, ACK e NACK, START repetido e STOP'
   - Ler e escrever um registrador de um sensor com a sequência certa
   - Dimensionar o pull-up pela capacitância do barramento e pela velocidade
   - Reconhecer e recuperar um barramento travado
@@ -69,7 +69,7 @@ O START repetido existe para que nenhum outro controlador tome o barramento entr
 
 É o engano mais comum de I2C, e vale uma seção só para ele. Alguns datasheets escrevem o endereço de **7 bits** (0x44); outros escrevem o **byte inteiro**, já deslocado, com o bit de direção (0x88 para escrita, 0x89 para leitura). As bibliotecas também variam: algumas querem o de 7 bits e deslocam sozinhas, outras querem o byte.
 
-Se você passa 0x88 para uma função que espera 7 bits, ela desloca de novo: 0x88 << 1 = 0x110, que não cabe em 8 bits e vira 0x10 no fio. Ninguém responde. O analisador mostra na hora: **"0x08 escrita, NACK"**. Sempre confira no analisador qual byte saiu no fio.
+Se você passa 0x88 para uma função que espera 7 bits, ela desloca de novo: `0x88 << 1 = 0x110`, que não cabe em 8 bits e vira 0x10 no fio. Ninguém responde. O analisador mostra na hora: **"0x08 escrita, NACK"**. Sempre confira no analisador qual byte saiu no fio.
 
 ## O pull-up certo
 
