@@ -1,8 +1,11 @@
 /*
  * A short C listing with one or more highlighted lines, shared by the
- * embedded systems track. Plain text (no syntax colors) so it reads the same
- * in both themes; `on` marks the running line, `bad` a line with a bug.
+ * embedded systems track, with line numbers and syntax colors (realce.ts) that
+ * follow the theme. `on` marks the running line, `bad` a line with a bug.
  */
+import { Fragment, useMemo } from 'react';
+import { tokenize } from './realce';
+
 export interface CodeListingProps {
   code: string;
   label: string;
@@ -11,7 +14,7 @@ export interface CodeListingProps {
 }
 
 export default function CodeListing({ code, label, on = [], bad = [] }: CodeListingProps) {
-  const lines = code.replace(/\n$/, '').split('\n');
+  const lines = useMemo(() => tokenize(code.replace(/\n$/, '').split('\n')), [code]);
   return (
     <pre className="emb__code" tabIndex={0} aria-label={label}>
       <code>
@@ -24,7 +27,17 @@ export default function CodeListing({ code, label, on = [], bad = [] }: CodeList
               : 'emb__line';
           return (
             <span key={i} className={cls} data-line={n}>
-              {l || ' '}
+              {l.length === 0
+                ? ' '
+                : l.map((t, k) =>
+                    t.kind === 'texto' ? (
+                      <Fragment key={k}>{t.text}</Fragment>
+                    ) : (
+                      <span key={k} className={`emb__tk-${t.kind}`}>
+                        {t.text}
+                      </span>
+                    ),
+                  )}
             </span>
           );
         })}

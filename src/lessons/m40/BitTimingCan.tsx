@@ -5,6 +5,7 @@
 import { useId, useState } from 'react';
 import { formatNumber } from '../m00/formato';
 import { bitTiming, compatible, nodeState, sendFrames, type BitTiming } from './can';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m40.css';
@@ -60,7 +61,7 @@ function NodeControls({
   );
 }
 
-export default function BitTimingCan() {
+export default function BitTimingCan({ poster }: { poster?: string }) {
   const titleId = useId();
   const [a, setA] = useState<BitTiming>({ fclk: FCLK, prescaler: 6, seg1: 11, seg2: 2 });
   const [b, setB] = useState<BitTiming>({ fclk: FCLK, prescaler: 7, seg1: 11, seg2: 2 });
@@ -84,6 +85,20 @@ export default function BitTimingCan() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="can-bench"
+          props={{ sync: c.ok, state: state }}
+          label="Três nós no mesmo barramento CAN"
+          description={`Três placas no mesmo par trançado. ${c.ok ? '' : 'Os nós não se entendem e acendem o LED de erro. '}Nó B: ${state}.`}
+          poster={poster}
+          caption={
+            !c.ok
+              ? 'Com taxas diferentes, todos os nós acusam erro.'
+              : state === 'bus-off'
+                ? 'O nó B saiu do barramento. Os outros dois seguem conversando.'
+                : 'Os três nós dividem o mesmo par de fios. O nó B é o que você vai fazer errar.'
+          }
+        />
         <div className="m40__cols">
           <NodeControls name="nó A" value={a} onChange={setA} />
           <NodeControls name="nó B" value={b} onChange={setB} />

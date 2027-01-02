@@ -6,13 +6,14 @@ import { useId, useState } from 'react';
 import LogicAnalyzer from '../embarcados/LogicAnalyzer';
 import { hex2, type SpiMode } from '../embarcados/logica';
 import { FLASH_ID, PAGE, flashApply, freshFlash, readIdCapture, type FlashOp } from './spi';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m40.css';
 
 const SHOW = 32;
 
-export default function ModosSpi() {
+export default function ModosSpi({ poster }: { poster?: string }) {
   const titleId = useId();
   const modeId = useId();
   const addrId = useId();
@@ -48,6 +49,14 @@ export default function ModosSpi() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="logger-bench"
+          props={{ focus: 'spi', capturing: true }}
+          label="A flash SPI na bancada, com o analisador lógico"
+          description="Placa de estudo ligada a uma memória flash por quatro fios de sinal: CS, SCK, MOSI e MISO. Um analisador lógico escuta os quatro."
+          poster={poster}
+          caption="Quatro fios de sinal: CS (laranja), SCK (verde), MOSI (violeta) e MISO (rosa). Conte os fios e compare com os dois do I2C."
+        />
         <label className="lw__field" htmlFor={modeId}>
           <span className="lw__legend">Modo do controlador (CPOL e CPHA)</span>
           <select

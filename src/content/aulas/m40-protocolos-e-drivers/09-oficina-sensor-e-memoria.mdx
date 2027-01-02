@@ -16,6 +16,7 @@ tags: [oficina, portfólio, registrador de dados, I2C, SPI, flash, CRC, driver, 
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import BancadaDoRegistrador from '../../../lessons/m40/BancadaDoRegistrador.tsx';
 
 Esta oficina fecha o módulo com um produto que existe de verdade em milhares de versões: um **registrador de dados**. Um sensor I2C mede temperatura e umidade a cada 10 segundos, uma memória flash SPI guarda as medidas, e um console serial descarrega tudo para o computador. É pequeno, mas tem o que as empresas procuram em quem vai escrever firmware: drivers próprios, tratamento de erro, um formato de dados pensado e medidas de instrumento que provam que funciona.
@@ -36,7 +37,7 @@ Antes de montar, você vai fazer o trabalho mais comum do dia a dia: **achar o d
 
 Sete placas chegaram da montagem com um defeito cada: alguns de hardware, outros de firmware. Leia a reclamação, olhe o que o boot e os registros mostram e escolha a causa.
 
-<BancadaDoRegistrador client:visible />
+<BancadaDoRegistrador client:visible poster={getPoster('logger-bench')} />
 
 <Steps>
   <Step title="Classifique primeiro">Antes de escolher, pergunte: o defeito está no fio (hardware) ou no código (firmware)? O widget mostra a resposta depois.</Step>

@@ -41,7 +41,7 @@ import { KeyLight } from './KeyLight';
 import { transitionStep } from './motion';
 import { SoftShadow } from './SoftShadow';
 import { renderStats } from './stats';
-import { Tabletop } from './Tabletop';
+import { Tabletop, type Surface } from './Tabletop';
 
 export { fitDistance };
 
@@ -93,6 +93,8 @@ export interface StageProps {
   shadows?: boolean;
   /** The surface under the content: the wooden bench top, or none (scenes with their own floor). */
   ground?: 'bancada' | 'nenhum';
+  /** What covers the bench: bare wood or the antistatic mat with a 10 mm grid. */
+  surface?: Surface;
   /** Ambient occlusion and bloom; `undefined` follows the quality level. */
   ao?: boolean;
   bloom?: boolean;
@@ -121,6 +123,7 @@ export function Stage({
   background = 'studio',
   shadows = true,
   ground = 'bancada',
+  surface = 'madeira',
   ao,
   bloom,
   view = [1, 0.75, 1.6],
@@ -197,6 +200,7 @@ export function Stage({
             y={shadowY - bounds.radius * 0.002}
             radius={Math.max(shadowSpan * 2.6, bounds.radius * 9)}
             dark={theme === 'dark'}
+            surface={surface}
           />
         </Suspense>
       )}

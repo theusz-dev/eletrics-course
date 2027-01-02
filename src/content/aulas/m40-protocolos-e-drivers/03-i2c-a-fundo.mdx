@@ -16,6 +16,7 @@ tags: [I2C, SDA, SCL, endereço, ACK, NACK, START repetido, pull-up, capacitânc
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import TransacaoI2C from '../../../lessons/m40/TransacaoI2C.tsx';
 
 O <Term id="i2c">I2C</Term> liga dezenas de chips com dois fios e é o protocolo dos sensores: temperatura, umidade, pressão, acelerômetros, relógios, EEPROMs, expansores de pinos. É simples de começar e cheio de detalhes que derrubam projetos: o endereço deslocado, o pull-up errado, o barramento que trava depois de um reset. Esta aula passa por todos eles, olhando os bits.
@@ -56,7 +57,7 @@ O START repetido existe para que nenhum outro controlador tome o barramento entr
 
 ## Explore: a transação e a borda
 
-<TransacaoI2C client:visible />
+<TransacaoI2C client:visible poster={getPoster('logger-bench')} />
 
 <Steps>
   <Step title="Siga os bits">Na leitura do registrador, ache o START, o byte 0x88 (0x44 com escrita), os ACKs, o START repetido e o NACK no último byte.</Step>

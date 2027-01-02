@@ -15,6 +15,7 @@ import {
   type I2cCase,
   type ModeId,
 } from './i2c';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m40.css';
@@ -25,7 +26,7 @@ const CASES: readonly [I2cCase, string][] = [
 ];
 const RES = [1_000, 2_200, 4_700, 10_000, 40_000] as const;
 
-export default function TransacaoI2C() {
+export default function TransacaoI2C({ poster }: { poster?: string }) {
   const titleId = useId();
   const ids = [useId(), useId(), useId()];
   const [c, setC] = useState<I2cCase>('leitura');
@@ -50,6 +51,14 @@ export default function TransacaoI2C() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="logger-bench"
+          props={{ focus: 'i2c', capturing: true }}
+          label="O sensor I2C na bancada, com o analisador lógico"
+          description="Placa de estudo ligada a um sensor por dois fios de sinal, SCL amarelo e SDA azul. Um analisador lógico escuta os dois."
+          poster={poster}
+          caption="Dois fios de sinal bastam: SCL (amarelo) e SDA (azul). O analisador escuta os mesmos dois fios que aparecem na tela."
+        />
         <div className="emb__tabs" role="group" aria-label="Transação">
           {CASES.map(([k, l]) => (
             <button

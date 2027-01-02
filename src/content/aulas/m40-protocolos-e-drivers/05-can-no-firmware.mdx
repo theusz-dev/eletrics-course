@@ -16,6 +16,7 @@ tags: [CAN, bit timing, ponto de amostragem, arbitragem, identificador, filtros,
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import BitTimingCan from '../../../lessons/m40/BitTimingCan.tsx';
 
 O <Term id="barramento-can">CAN</Term> nasceu nos carros, nos anos 1980, para substituir quilômetros de fios por um par trançado. Hoje está em máquinas agrícolas, empilhadeiras, elevadores, equipamentos médicos, robôs e baterias de veículos elétricos. É o protocolo em que o hardware faz mais trabalho sozinho: arbitragem, confirmação, CRC, retransmissão e até a expulsão de um nó defeituoso. O firmware precisa configurar direito duas coisas: o **tempo de bit** e os **filtros**. E precisa saber ler os **contadores de erro**.
@@ -51,7 +52,7 @@ O ponto de amostragem recomendado pelas normas de automóveis e máquinas (CiA) 
 
 ## Explore: bit timing e bus-off
 
-<BitTimingCan client:visible />
+<BitTimingCan client:visible poster={getPoster('can-bench')} />
 
 <Steps>
   <Step title="O nó B está errado">Com prescaler 7, o nó B roda a 428,6 kbit/s. Os dois não se entendem. Ache uma combinação para o B que dê 500 kbit/s.</Step>

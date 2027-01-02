@@ -4,6 +4,7 @@
  */
 import { useId, useState } from 'react';
 import { CAFE, CAFE_EVENTS, dispatch, path, start, type CafeEvent } from './hsm';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m41.css';
@@ -31,7 +32,7 @@ function StateBox({ id, active }: { id: string; active: string[] }) {
   );
 }
 
-export default function MaquinaDeCafe() {
+export default function MaquinaDeCafe({ poster }: { poster?: string }) {
   const titleId = useId();
   const [init] = useState(() => start(CAFE));
   const [leaf, setLeaf] = useState(init.leaf);
@@ -63,6 +64,14 @@ export default function MaquinaDeCafe() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="coffee-machine"
+          props={{ state: leaf, cup: copo }}
+          label="A máquina de café"
+          description={`Máquina de café no estado ${CAFE.states[leaf]!.label}, ${copo ? 'com' : 'sem'} a xícara no lugar.`}
+          poster={poster}
+          height={420}
+        />
         <div className="m41__cols">
           <div className="m41__card" aria-label="Estados">
             {roots.map((r) => (

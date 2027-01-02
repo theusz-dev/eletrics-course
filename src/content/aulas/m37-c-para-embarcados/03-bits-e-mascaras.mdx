@@ -16,6 +16,7 @@ tags: [bits, máscara, operadores bit a bit, registrador, hexadecimal, deslocame
 seguranca: nenhum
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import RegistradorVivo from '../../../lessons/m37/RegistradorVivo.tsx';
 
 Abra o manual de qualquer microcontrolador na parte dos pinos e você vai ver tabelas assim: "bits 11:10, MODER5: 00 entrada, 01 saída, 10 função alternativa, 11 analógico". Cada periférico do chip (pinos, timers, serial, conversor) é comandado por <Term id="registrador">registradores</Term>: palavras de 32 bits em endereços fixos, em que cada bit ou grupo de bits liga, desliga ou configura alguma coisa. Firmware é, em boa parte, escrever os bits certos sem estragar os outros. Esta aula é a ferramenta para isso.
@@ -93,7 +94,7 @@ uint32_t modo = (GPIOA->MODER >> 10) & 0x3u;   // 0, 1, 2 ou 3
 
 ## Explore: o registrador vivo
 
-<RegistradorVivo client:visible />
+<RegistradorVivo client:visible poster={getPoster('cortex-board')} />
 
 <Steps>
   <Step title="Acenda o LED">

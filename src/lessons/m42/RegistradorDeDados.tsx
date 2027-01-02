@@ -5,11 +5,12 @@
 import { useId, useState } from 'react';
 import { LOGGER_CASES, loggerSystem, runLogger } from './oficina';
 import Gantt, { GanttLegend } from './Gantt';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m42.css';
 
-export default function RegistradorDeDados() {
+export default function RegistradorDeDados({ poster }: { poster?: string }) {
   const titleId = useId();
   const selId = useId();
   const [board, setBoard] = useState(0);
@@ -33,6 +34,17 @@ export default function RegistradorDeDados() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="logger-bench"
+          props={{
+            analyzer: false,
+            display: true,
+            text: s.stuck.length ? 'SEM RESPOSTA' : `24,6 °C|GRAVADAS ${s.saved}`,
+          }}
+          label="O registrador de dados"
+          description={`Placa de estudo com sensor, memória flash e um display que mostra ${s.stuck.length ? 'sem resposta' : `24,6 °C e ${s.saved} amostras gravadas`}.`}
+          poster={poster}
+        />
         <label className="lw__field" htmlFor={selId}>
           <span className="lw__legend">Placa</span>
           <select id={selId} value={board} onChange={(e) => setBoard(Number(e.target.value))}>

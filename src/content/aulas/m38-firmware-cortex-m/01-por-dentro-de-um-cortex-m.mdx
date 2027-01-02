@@ -16,6 +16,7 @@ tags: [Cortex-M, ARM, núcleo, mapa de memória, barramento, registradores, STM3
 seguranca: nenhum
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import MapaCortexM from '../../../lessons/m38/MapaCortexM.tsx';
 
 Abra a vaga de firmware de qualquer empresa brasileira de automação, agro, medição ou eletrodomésticos e é bem provável que apareça "ARM Cortex-M", às vezes com "STM32" do lado. É a família de processadores mais usada em microcontroladores de 32 bits no mundo: está em medidores de energia, fechaduras, drones, marcapassos, mouses e no controle do motor da sua máquina de lavar. Este módulo ensina a programar um Cortex-M do jeito que as vagas pedem: **pelos registradores**, entendendo o que cada linha faz no chip, sem depender de uma biblioteca que esconde tudo.
@@ -42,6 +43,14 @@ Pense no microcontrolador como uma pequena cidade:
 - **A SRAM** guarda as variáveis, a pilha e o heap. De 4 KB a 1 MB. Some quando desliga.
 - **Os periféricos** fazem o trabalho com o mundo de fora: GPIO (pinos), timers, serial (UART), I2C, SPI, conversor AD, DMA, USB, CAN.
 - **Os barramentos** ligam tudo. O principal (AHB) é rápido e liga núcleo, memórias e DMA. Dele saem barramentos mais lentos (APB) para os periféricos. É por isso que cada periférico tem "seu" barramento, e na aula <LinkAula id="m38-firmware-cortex-m/04-arvore-de-clock" /> você vai ver que cada barramento tem seu clock.
+
+Por fora, tudo isso cabe num quadrado de plástico de 1 cm. Esta é a placa de estudo que o módulo inteiro usa como exemplo:
+
+<Model3D
+  part="cortex-board"
+  annotations
+  caption="A placa de estudo: microcontrolador Cortex-M4, dois cristais, reguladores, botões e a sonda de depuração. Os blocos da lista acima ficam todos dentro do chip do meio; no simulador mais abaixo, você o vê aberto."
+/>
 
 Para o firmware, a ideia mais importante é esta: **todo periférico é um conjunto de <Term id="registrador">registradores</Term> em endereços fixos**. Ligar um LED é escrever num endereço. Ler um botão é ler um endereço. Configurar a serial é escrever meia dúzia de endereços. Não há instruções especiais para periféricos: o processador usa os mesmos `LDR` e `STR` com que lê e grava variáveis.
 
@@ -81,7 +90,7 @@ Dentro de cada região, **a maior parte é buraco**. A placa de estudo deste mó
 
 ## Explore: onde cai cada endereço
 
-<MapaCortexM client:visible />
+<MapaCortexM client:visible poster={getPoster('mcu-die')} />
 
 <Steps>
   <Step title="Os exemplos">Clique em cada exemplo e leia a região e o bloco. Repare que `GPIOA->ODR` é só um endereço dentro da região de periféricos.</Step>

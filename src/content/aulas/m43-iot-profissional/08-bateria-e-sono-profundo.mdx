@@ -16,6 +16,7 @@ tags: [bateria, sono profundo, deep sleep, orçamento de energia, corrente médi
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import OrcamentoDeEnergia from '../../../lessons/m43/OrcamentoDeEnergia.tsx';
 
 "Dura anos com duas pilhas" é uma frase que vende produto. Chegar a ela é uma conta, e a conta tem um nome: **<Term id="orcamento-de-energia">orçamento de energia</Term>**. Quase sempre, quem monta o orçamento pela primeira vez descobre que a bateria não vai para onde imaginava.
@@ -54,7 +55,7 @@ Duas técnicas aparecem nessas linhas: **guardar na memória RTC** (`RTC_DATA_AT
 
 ## Explore: quanto dura
 
-<OrcamentoDeEnergia client:visible />
+<OrcamentoDeEnergia client:visible poster={getPoster('iot-node')} />
 
 <Steps>
   <Step title="A placa de desenvolvimento">Com a placa de desenvolvimento, as duas pilhas AA duram 13 dias. O sono profundo do chip é de microampères, mas o regulador comum e o conversor USB da placa puxam 6 mA o tempo todo.</Step>
