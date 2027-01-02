@@ -1,0 +1,211 @@
+---
+titulo: 'Oficina: projeto final integrador'
+modulo: m45-carreira-em-embarcados
+ordem: 8
+nivel: A
+duracaoMin: 180
+objetivos:
+  - Planejar um projeto de firmware completo a partir de requisitos, com arquitetura, marcos e critérios de pronto
+  - Integrar sensores, RTOS, MQTT com TLS, atualização remota com volta automática, testes e CI num só produto
+  - Provar o funcionamento com medições e um teste de longa duração
+  - Publicar o projeto como peça principal do portfólio e preparar a conversa sobre ele na entrevista
+prerequisitos:
+  - m45-carreira-em-embarcados/03-testes-unitarios
+  - m45-carreira-em-embarcados/04-git-revisao-e-ci
+  - m45-carreira-em-embarcados/06-portfolio
+tags: [oficina, projeto final, portfólio, ESP32, FreeRTOS, MQTT, TLS, OTA, I2C, sensores, CI, testes, IoT]
+seguranca: baixa-tensao
+---
+
+import RubricaProjetoFinal from '../../../lessons/m45/RubricaProjetoFinal.tsx';
+
+Este é o projeto que fecha a trilha e abre as entrevistas. Uma estação de monitoramento que mede temperatura, umidade e luz, publica os dados pela internet, atualiza o próprio firmware sem ninguém encostar nela, e volta sozinha para a versão anterior se a nova falhar. Parece um projeto de fim de semana com Arduino, e a versão que "funciona na bancada" é mesmo. A diferença entre essa versão e a que vai no topo do seu portfólio é tudo o que a trilha ensinou: drivers que tratam erro, tarefas que não travam, testes, CI, medições e um README que explica cada decisão. É essa diferença que um entrevistador procura.
+
+## O produto
+
+Imagine que um cliente encomendou estações para monitorar salas de servidores, estufas ou depósitos. Os requisitos:
+
+1. Medir temperatura, umidade e luz a cada 10 s e publicar a média a cada 60 s.
+2. Funcionar sem ninguém olhar por semanas: reconectar sozinha quando o Wi-Fi ou o broker caírem, guardando as leituras enquanto isso.
+3. Receber comandos pela rede: mudar o intervalo, o nome da estação, pedir uma atualização.
+4. Atualizar o firmware pela rede sem risco de ficar sem funcionar.
+5. Se travar, reiniciar sozinha e dizer por quê.
+6. Ser segura o suficiente para ficar na rede de um cliente.
+
+Escreva esses requisitos no repositório (`docs/requisitos.md`) antes de qualquer código. Cada um vai virar um teste, uma medição ou uma seção do README.
+
+## A arquitetura
+
+O desenho em camadas da aula 45.3, com tarefas do FreeRTOS (M42) conversando por filas:
+
+```text
+                ┌───────────────────────────────────────────────┐
+   app/         │ média e filtro │ comandos │ máquina da conexão │  ← testado no PC
+                └───────▲────────────▲──────────────▲───────────┘
+                        │ fila        │ fila          │
+        ┌───────────────┴───┐  ┌──────┴────────┐  ┌───┴──────────────┐
+tarefas │ sensores (10 s)    │  │ interface     │  │ rede: Wi-Fi, MQTT │
+        └───────┬────────────┘  └──────┬────────┘  └───┬──────────────┘
+                │                      │               │
+drivers │ temp./umid. │ luz │   botão, LED, OLED  │ esp-mqtt, OTA     │  ← PC, com dublês
+                │                      │               │
+plataf. │ I2C, GPIO, NVS, partições, watchdog (ESP-IDF)               │  ← só na placa
+```
+
+Algumas decisões já tomadas, para você questionar e documentar:
+
+- **ESP32 com ESP-IDF**, não com a biblioteca do Arduino: o ESP-IDF já vem com FreeRTOS, cliente MQTT, TLS, partições de OTA com volta automática e o watchdog de tarefas. É o que as empresas usam em produto. Se preferir outra placa, o desenho vale igual.
+- **Filas, não variáveis globais**, entre as tarefas: cada dado tem um dono, e não há corrida.
+- **Buffer de 30 leituras** enquanto a rede está fora: 30 minutos de dados, com memória conhecida e fixa, sem `malloc`.
+- **A lógica não conhece o ESP-IDF**: média, parser de comandos e máquina de estados da conexão compilam no computador e têm testes.
+
+## Materiais
+
+| Item | Sugestão | Observação |
+| --- | --- | --- |
+| Placa | ESP32 DevKit com USB | Qualquer variante com Wi-Fi serve; ESP32-S3 e ESP32-C3 têm JTAG pelo USB |
+| Temperatura e umidade | SHT31, SHT40, AHT20 ou BME280 em placa I2C | O exemplo da aula 45.3 usa o SHT3x |
+| Luz | BH1750 ou VEML7700 em placa I2C | Ou um LDR com resistor no ADC, se preferir analógico |
+| Display (opcional) | OLED 0,96" I2C | Três dispositivos no mesmo barramento I2C, cada um com seu endereço |
+| Interface | Um botão, um LED e um resistor de 330 Ω | O botão força uma publicação; o LED mostra o estado da conexão |
+| Bancada | Multímetro, analisador lógico USB de 8 canais | O analisador genérico funciona com o PulseView, gratuito |
+| Software | ESP-IDF, Git, Mosquitto (broker), Unity | Todos gratuitos |
+
+Todas as peças trabalham em 3,3 V e são alimentadas pelo USB. Confira se a placa do sensor aceita 3,3 V (a maioria tem regulador e resistores de pull-up já montados; anote no esquema se a sua tem).
+
+## Os marcos
+
+Um projeto deste tamanho precisa de marcos, cada um terminado, commitado e funcionando antes do próximo. Um ritmo possível, com 10 horas por semana:
+
+| Semana | Marco | Critério de pronto |
+| --- | --- | --- |
+| 1 | Repositório, CI e requisitos | O CI roda num "olá" e num teste vazio, com `-Werror` |
+| 2 | Drivers dos sensores | Leitura correta conferida no analisador lógico; testes dos drivers com stub |
+| 3 | Tarefas e filas | Três tarefas rodando uma hora, pilha medida, watchdog de tarefas ativo |
+| 4 | Wi-Fi e MQTT | Publica a cada minuto; reconecta sozinha depois de tirar o roteador da tomada |
+| 5 | Atualização remota | Atualiza pela rede e volta sozinha de uma versão que trava de propósito |
+| 6 | Segurança | TLS no MQTT, senha fora do repositório, usuário por dispositivo |
+| 7 | Prova de longa duração | Sete dias publicando, com os números registrados |
+| 8 | README e medições | Alguém segue o README do zero e consegue rodar |
+
+<Workshop id="projeto-final-integrador" />
+
+## Os pontos onde os projetos costumam falhar
+
+Cada um destes vira uma boa história de entrevista, se você achar e resolver:
+
+- **O I2C trava.** Se o ESP32 reiniciar no meio de uma leitura, um sensor pode ficar segurando a linha SDA em zero. A saída clássica: no boot, antes de iniciar o I2C, gere até nove pulsos de clock no SCL até o SDA subir. Documente no driver.
+- **A pilha da tarefa de rede estoura.** O TLS usa bastante pilha. Meça com `uxTaskGetStackHighWaterMark` e dimensione com folga. Um estouro aparece como reinício "aleatório" (o FreeRTOS tem uma opção para detectar, M42).
+- **O watchdog reinicia durante a conexão.** Conexão TLS pode levar segundos. Não desligue o watchdog: garanta que nenhuma tarefa fique bloqueada sem avisar que está viva.
+- **A volta da OTA nunca foi testada.** Grave de propósito uma versão que trava antes de conectar. Se a estação não voltar sozinha para a anterior, a atualização remota não está pronta. Este é o teste que diferencia o seu projeto.
+- **Senha no repositório.** Use o `menuconfig` ou um arquivo `sdkconfig.defaults.local` no `.gitignore`, e documente no README como configurar.
+
+## Exemplo resolvido: dimensionar o buffer offline
+
+Requisito 2: guardar leituras enquanto a rede está fora. Quanto de RAM isso custa?
+
+Cada leitura publicada tem a média de temperatura (`int16_t`, centésimos de °C), de umidade (`uint16_t`, centésimos de %), de luz (`uint32_t`, lux) e o horário (`uint32_t`, segundos). Em ordem decrescente de tamanho, sem preenchimento (aula 37.7):
+
+$$
+4 + 4 + 2 + 2 = 12\ \text{bytes por leitura}
+$$
+
+Com uma leitura por minuto e 30 posições:
+
+$$
+30 \times 12 = 360\ \text{bytes} \quad\text{para}\quad 30\ \text{min sem rede}
+$$
+
+Um dia inteiro sem rede seria $1.440 \times 12 = 17.280$ bytes, cerca de 17 KiB, que ainda cabe folgado na RAM de um ESP32. Então por que só 30? Porque é uma **decisão de produto**, não de memória: depois de meia hora, o cliente já recebeu o alarme de estação offline pela mensagem de última vontade, e dados muito velhos pouco valem. Escreva isso na seção de decisões do README. E se o requisito mudar para "não perder nada por um dia", a resposta é a flash (NVS ou uma partição própria), com o cuidado do desgaste por escrita.
+
+Esse tipo de conta, com o porquê escrito, é exatamente o que um entrevistador quer ver.
+
+## Critérios de avaliação
+
+<RubricaProjetoFinal client:visible />
+
+Use a rubrica assim:
+
+<Steps>
+  <Step title="No começo">
+    Leia os níveis 2 de cada critério. São o mínimo para o projeto contar como pronto. Eles são os
+    seus requisitos de engenharia.
+  </Step>
+  <Step title="A cada marco">
+    Volte e marque o nível atual, com honestidade: só conta o que tem prova no repositório (teste,
+    medição, captura, trecho do README).
+  </Step>
+  <Step title="Antes de publicar">
+    Todos os obrigatórios no nível 2. Escolha um ou dois critérios para levar ao nível 3: eles vão
+    ser o assunto da entrevista.
+  </Step>
+</Steps>
+
+<DeepDive title="Indo além: extensões que valem ponto">
+
+- **Placa própria.** Desenhe no KiCad uma placa com o ESP32 em módulo, os sensores e um regulador (M24, M39). Fabrique em um serviço de prototipagem. Poucos candidatos júnior têm placa própria no portfólio.
+- **Bateria.** Troque o USB por bateria, use o sono profundo entre as leituras (M32, M43) e meça quanto ela dura. Publique a curva de consumo.
+- **Painel.** Integre ao Home Assistant pelo MQTT (aula 21.3) e publique uma captura de tela com a semana de dados.
+- **Hardware no laço.** Um script em Python (M44) que grava a placa, manda comandos pela serial e confere as respostas, rodando num computador ligado à placa a cada versão.
+- **Segurança.** Boot seguro e criptografia da flash do ESP32, e a porta JTAG desativada na versão de produção (M51).
+
+</DeepDive>
+
+## Como contar este projeto na entrevista
+
+Prepare, a partir do projeto, três respostas no formato STAR (aula 45.7):
+
+1. **"Me fale do seu projeto principal."** Dois minutos: o que faz, a arquitetura, as duas decisões de que você mais se orgulha, o resultado dos sete dias.
+2. **"Conte um problema difícil."** O defeito mais difícil que você achou, com sintoma, investigação, causa e prevenção.
+3. **"O que você faria diferente?"** Uma limitação real e como resolveria com mais tempo. Esta pergunta mede maturidade: todo projeto tem limitações, e saber quais são é sinal de que você entende o que fez.
+
+<RealCase title="Um projeto, três entrevistas">
+  Projetos integradores deste tipo costumam render a mesma conversa em empresas diferentes. Numa
+  empresa de IoT, as perguntas vão para a reconexão e a atualização remota. Numa de automação, para
+  o watchdog e o que acontece quando um sensor falha. Numa de produtos de consumo, para o consumo e
+  o custo das peças. O mesmo repositório serve às três, desde que cada decisão esteja escrita e cada
+  número esteja medido.
+</RealCase>
+
+## Erros comuns
+
+- **Começar pelo código.** Sem requisitos e marcos, o projeto cresce sem fim e não termina.
+- **Deixar testes e CI para o fim.** Vira um trabalho enorme e chato, e quase sempre é abandonado.
+- **Um commit por semana.** O histórico é parte da avaliação.
+- **Não provocar as falhas.** Tirar o roteador da tomada, derrubar o broker, gravar uma versão que trava: se você não testou, não sabe se funciona.
+- **README escrito no último dia.** Escreva a cada marco, enquanto as decisões estão frescas.
+- **Querer todas as extensões.** Termine o núcleo, publique, e só então acrescente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que escrever os requisitos antes do código?', options: [
+      { text: 'Cada requisito vira um teste, uma medição ou uma seção do README, e define quando o projeto está pronto', correct: true, feedback: 'Sem requisitos, não há critério de pronto.' },
+      { text: 'Porque o ESP-IDF exige', feedback: 'É uma prática de engenharia, não da ferramenta.' },
+      { text: 'Para o repositório ter mais arquivos', feedback: 'Quantidade de arquivos não conta.' },
+    ] },
+    { type: 'numerica', prompt: 'Cada leitura ocupa 12 bytes. Quantos bytes ocupa um buffer para 2 horas de leituras, com uma leitura por minuto?', answer: 1440, tolerance: 0.001, unit: 'bytes', explanation: '2 h = 120 leituras; 120 × 12 = 1.440 bytes.' },
+    { type: 'multipla', prompt: 'Qual é o teste que prova que a atualização remota está pronta?', options: [
+      { text: 'Gravar de propósito uma versão que trava e ver a estação voltar sozinha para a anterior', correct: true, feedback: 'Sem testar a volta, você não sabe se ela funciona.' },
+      { text: 'Atualizar uma vez com sucesso', feedback: 'Mostra que o caminho feliz funciona; o risco está na falha.' },
+      { text: 'Conferir que a partição de OTA existe', feedback: 'Existir não quer dizer que a volta funciona.' },
+    ] },
+    { type: 'vf', prompt: 'Para a estação não reiniciar durante a conexão TLS, o certo é desligar o watchdog.', answer: false, explanation: 'O certo é garantir que nenhuma tarefa fique bloqueada sem avisar que está viva. Desligar o watchdog tira a proteção que o requisito 5 pede.' },
+    { type: 'multipla', prompt: 'Depois de um reinício no meio de uma leitura, o barramento I2C fica travado com SDA em zero. O que fazer no boot?', options: [
+      { text: 'Gerar pulsos de clock no SCL até o sensor soltar o SDA, e só então iniciar o I2C', correct: true, feedback: 'O sensor termina o byte que estava mandando e libera a linha.' },
+      { text: 'Trocar os resistores de pull-up por valores menores', feedback: 'Não destrava um dispositivo que está segurando a linha.' },
+      { text: 'Aumentar a frequência do I2C', feedback: 'Não tem relação com o travamento.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O projeto final é uma estação conectada com sensores, tarefas, MQTT com TLS, OTA com volta, testes, CI e medições.
+- Comece pelos requisitos, o repositório e o CI; avance por marcos com critério de pronto.
+- Provoque as falhas: rede fora, broker fora, versão que trava.
+- Use a rubrica a cada marco; só conta o que tem prova no repositório.
+- Publique com o README completo e prepare três relatos STAR a partir do projeto.
+
+Você terminou o núcleo da trilha de sistemas embarcados. Os aprofundamentos levam a direções que o mercado paga bem: <LinkAula id="m46-assembly-arm" />, <LinkAula id="m47-linux-embarcado" />, <LinkAula id="m51-seguranca-de-firmware" /> e os demais módulos da trilha.

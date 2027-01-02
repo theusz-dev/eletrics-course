@@ -1,8 +1,9 @@
 ---
 termo: "Dublê de teste"
-resumo: "Objeto que substitui o hardware ou outra dependência durante um teste, devolvendo o que o teste mandar e registrando o que recebeu."
-sinonimos: ["mock", "fake", "test double"]
-relacionados: [polimorfismo-estatico]
-aula: m48-cpp-para-embarcados/06-polimorfismo-estatico
+resumo: "Peça falsa que substitui uma dependência real num teste, como um driver de sensor que devolve o valor que o teste escolheu."
+sinonimos: ["mock", "stub", "fake", "test double"]
+relacionados: [teste-unitario, polimorfismo-estatico]
+aula: m45-carreira-em-embarcados/03-testes-unitarios
 ---
-Permite testar um driver no computador, sem placa, inclusive situações difíceis de reproduzir na bancada, como temperaturas negativas e falhas do barramento.
+Stub devolve respostas prontas; fake tem uma implementação simples; mock confere se foi chamado do jeito esperado.
+Com um dublê, dá para testar um driver no computador, sem placa, inclusive situações difíceis de reproduzir na bancada, como temperaturas negativas e falhas do barramento.

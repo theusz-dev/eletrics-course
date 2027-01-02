@@ -1,0 +1,283 @@
+---
+titulo: Testes unitários de firmware
+modulo: m45-carreira-em-embarcados
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Separar a lógica do firmware do hardware para poder testá-la no computador
+  - Escrever testes unitários em C com o Unity e rodar a suíte com um Makefile
+  - Usar dublês (stub, fake e mock) para testar um driver sem o sensor
+  - Aplicar o ciclo do TDD e escolher o que testar para pegar os defeitos reais
+prerequisitos:
+  - m45-carreira-em-embarcados/02-depuracao-com-swd
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [testes, testes unitários, Unity, Ceedling, CMock, CppUTest, GoogleTest, TDD, mock, stub, fake, host testing]
+seguranca: nenhum
+---
+
+import SuiteDeTestes from '../../../lessons/m45/SuiteDeTestes.tsx';
+
+Na oficina 37.11 você encontrou sete defeitos em sete placas, conversando com cada uma pelo terminal. Levou tempo, e você sabia que havia um defeito em cada. Agora imagine o contrário: o parser muda, alguém refatora uma função, e nenhum defeito novo pode passar. Testar na mão a cada mudança não escala. A saída é a mesma do software de computador: **testes automáticos**, que rodam em segundos a cada commit. A diferença é o truque para testar firmware sem a placa.
+
+## O truque: a lógica não sabe que existe uma placa
+
+A maior parte de um firmware não é código de hardware. É lógica: parsers, filtros, conversões, máquinas de estado, cálculos de calibração, regras de negócio. Essa lógica só toca o hardware através de algumas funções: ler um registrador, escrever um pino, mandar um byte.
+
+Se essas funções forem **separadas** num arquivo próprio, a lógica pode ser compilada com o GCC do computador e testada ali, com todo o conforto: sanitizadores (aula 37.10), depurador do computador, milhares de testes por segundo. Só a camada fina que toca o hardware precisa da placa.
+
+```text
+┌──────────────────────────────┐
+│  app/  lógica do produto     │  ← testada no computador
+├──────────────────────────────┤
+│  drivers/  sensor, display   │  ← testada no computador, com dublês
+├──────────────────────────────┤
+│  plataforma/  HAL, registr.  │  ← testada na placa
+└──────────────────────────────┘
+```
+
+É o mesmo desenho que o parser da oficina já tinha: entrada por `parser_receber_byte()`, saída por um callback. Nada dentro dele sabe o que é uma UART. O <LinkAula id="m41-arquitetura-de-firmware" /> aprofunda essa organização em camadas; aqui interessa o efeito: **o que não depende do hardware pode ser testado sem ele**.
+
+## O que é um teste unitário
+
+Um <Term id="teste-unitario">teste unitário</Term> é uma função que prepara uma situação, chama o código e confere o resultado, sem intervenção humana. Em C, o framework mais usado em firmware é o **Unity** (parte do projeto ThrowTheSwitch, gratuito, um arquivo `.c` e dois `.h`):
+
+```c
+/* test/test_parser.c */
+#include "unity.h"
+#include "parser.h"
+#include <string.h>
+
+static char ultima_resposta[64];
+
+static void capturar(const char *texto) {       /* o callback de saída */
+    strncpy(ultima_resposta, texto, sizeof ultima_resposta - 1);
+}
+
+static void enviar(const char *linha) {
+    for (const char *c = linha; *c; c++) parser_receber_byte((uint8_t)*c);
+}
+
+void setUp(void) {                               /* roda antes de cada teste */
+    memset(ultima_resposta, 0, sizeof ultima_resposta);
+    parser_iniciar(capturar);
+}
+
+void tearDown(void) {}
+
+void test_canal_5_recusado(void) {
+    enviar("LIGA 5\n");
+    TEST_ASSERT_EQUAL_STRING("ERRO canal invalido", ultima_resposta);
+}
+
+int main(void) {
+    UNITY_BEGIN();
+    RUN_TEST(test_canal_5_recusado);
+    return UNITY_END();
+}
+```
+
+Compile e rode no computador:
+
+```bash
+gcc -Wall -Wextra -Werror -fsanitize=undefined,address -Ivendor/unity -Isrc \
+    src/parser.c test/test_parser.c vendor/unity/unity.c -o build/test_parser
+./build/test_parser
+```
+
+Cada teste segue o mesmo molde, conhecido como **preparar, agir, conferir**. E cada teste tem um nome que diz o que ele protege: quando falhar daqui a um ano, o nome é a primeira pista.
+
+Outras opções comuns:
+
+- **Ceedling**: ferramenta em Ruby que organiza Unity e CMock, acha os testes sozinha e gera os mocks. Muito usada em projetos C.
+- **CppUTest**: C e C++, com detecção de vazamento de memória. É a do livro *Test-Driven Development for Embedded C*, de James Grenning, a referência do assunto.
+- **GoogleTest**: C++, muito popular em empresas grandes. Testa código C também, com `extern "C"`.
+
+## Explore: a suíte que pega os defeitos
+
+<SuiteDeTestes client:visible />
+
+<Steps>
+  <Step title="Rode a suíte do colega">
+    Ela vem com três testes do caminho feliz. Rode `make test` na versão de referência: tudo passa.
+    Agora escolha a placa 1, a 2, a 6. Tudo passa também. Quantos defeitos essa suíte pegaria?
+  </Step>
+  <Step title="Acrescente um teste por vez">
+    Marque `test_canal_5_recusado` e rode na placa 1. Leia a mensagem do Unity: ela diz o que esperava
+    e o que veio. Veja o placar embaixo subir.
+  </Step>
+  <Step title="Chegue a sete de sete">
+    Qual é o menor conjunto de testes que pega todos os defeitos? Repare que nenhum dos testes
+    necessários é do caminho feliz.
+  </Step>
+</Steps>
+
+A lição do Explore é a mais importante da aula: **os defeitos moram nas bordas.** O primeiro valor, o último, o um-a-mais, o vazio, o gigante, o caractere estranho. Uma suíte que só confirma que o código funciona com entradas normais passa em todo código com defeito.
+
+Uma lista de bordas para qualquer função de firmware:
+
+- Zero, um, o máximo e o máximo mais um.
+- Negativo, quando o tipo tem sinal; número grande que cabe no tipo do teste mas não no tipo de destino (o `PWM 1 300`).
+- Vazio, nulo, só espaços, texto no lugar de número.
+- Tamanho exato do buffer, um a mais, muito mais.
+- Variações de formato que o mundo real produz (o `\r\n` do Windows).
+- Sequências: o que acontece se o mesmo comando vier duas vezes, ou fora de ordem.
+
+## Dublês: testar um driver sem o sensor
+
+E o driver do sensor? Ele depende do I2C. O truque é o mesmo: o driver não chama o I2C diretamente, e sim uma função que ele recebe. No teste, você entrega um <Term id="duble-de-teste">dublê</Term>, uma versão falsa que faz o que o teste precisa.
+
+| Tipo | O que faz | Exemplo |
+| --- | --- | --- |
+| **Stub** | Devolve uma resposta pronta | `i2c_ler()` sempre devolve os bytes `0x66 0x66 0x93` |
+| **Fake** | Uma implementação simples, mas que funciona | Uma "flash" que é um vetor na RAM do computador |
+| **Mock** | Confere se foi chamado do jeito esperado | "o driver mandou o comando 0x2400 para o endereço 0x44?" |
+
+O **CMock** gera mocks automaticamente a partir dos `.h`. Para começar, escrever um stub à mão é suficiente e ensina mais.
+
+## Exemplo resolvido: o driver de um sensor de temperatura
+
+Um sensor de temperatura e umidade I2C da família SHT3x devolve seis bytes: temperatura (2 bytes), um CRC, umidade (2 bytes), outro CRC. A folha de dados dá a conversão:
+
+$$
+T = -45 + 175 \cdot \frac{S_T}{65.535} \quad [°\text{C}]
+$$
+
+onde $S_T$ é o valor de 16 bits lido. Em firmware, sem `float`, em centésimos de grau (aula 37.2):
+
+$$
+T_{c} = -4.500 + \frac{17.500 \cdot S_T}{65.535}
+$$
+
+E o CRC é um CRC-8 com polinômio 0x31 e valor inicial 0xFF. A folha de dados traz um exemplo para conferir: o CRC de `0xBE 0xEF` é `0x92`.
+
+O driver, separado do hardware:
+
+```c
+/* drivers/sht3x.h */
+typedef int (*i2c_ler_t)(uint8_t endereco, uint8_t *dados, size_t n);
+
+typedef enum { SHT_OK, SHT_ERRO_I2C, SHT_ERRO_CRC } sht_status_t;
+
+uint8_t      sht_crc8(const uint8_t *dados, size_t n);
+sht_status_t sht_ler(i2c_ler_t ler, int16_t *centi_graus);
+```
+
+Os testes, com um stub que o teste controla:
+
+```c
+static uint8_t  resposta[6];
+static int      retorno_i2c;
+
+static int i2c_stub(uint8_t end, uint8_t *dados, size_t n) {
+    (void)end;
+    memcpy(dados, resposta, n);
+    return retorno_i2c;
+}
+
+void test_crc_do_exemplo_da_folha_de_dados(void) {
+    const uint8_t d[2] = { 0xBE, 0xEF };
+    TEST_ASSERT_EQUAL_HEX8(0x92, sht_crc8(d, 2));
+}
+
+void test_converte_25_graus(void) {
+    /* 0x6666 = 26.214; 17.500 × 26.214 / 65.535 = 7.000; −4.500 + 7.000 = 2.500 */
+    const uint8_t t[2] = { 0x66, 0x66 };
+    memcpy(resposta, (uint8_t[]){ 0x66, 0x66, sht_crc8(t, 2), 0, 0, 0 }, 6);
+    retorno_i2c = 0;
+    int16_t c;
+    TEST_ASSERT_EQUAL(SHT_OK, sht_ler(i2c_stub, &c));
+    TEST_ASSERT_EQUAL_INT16(2500, c);
+}
+
+void test_crc_errado_e_recusado(void) {
+    memcpy(resposta, (uint8_t[]){ 0x66, 0x66, 0x00, 0, 0, 0 }, 6);
+    retorno_i2c = 0;
+    int16_t c = 1234;
+    TEST_ASSERT_EQUAL(SHT_ERRO_CRC, sht_ler(i2c_stub, &c));
+    TEST_ASSERT_EQUAL_INT16(1234, c);    /* não mexe no valor anterior */
+}
+
+void test_sensor_nao_responde(void) {
+    retorno_i2c = -1;                    /* NACK: nada ligado no barramento */
+    int16_t c;
+    TEST_ASSERT_EQUAL(SHT_ERRO_I2C, sht_ler(i2c_stub, &c));
+}
+```
+
+Repare em três coisas. A conta do teste de 25 °C está escrita no comentário, conferida à mão: o teste documenta a fórmula. O teste do CRC usa o exemplo da própria folha de dados, a fonte mais confiável que existe. E dois dos quatro testes são de **erro**: sensor desligado e dado corrompido, as situações que em campo acontecem (um fio solto, ruído no cabo) e que na bancada quase nunca aparecem.
+
+<DeepDive title="Uma conta que estoura no teste e não na sua cabeça">
+
+$17.500 \times 65.535 = 1.146.862.500$, que cabe num `int32_t` (limite 2.147.483.647), mas por pouco. Se alguém trocar a escala para milésimos de grau, $175.000 \times 65.535$ passa de 11 bilhões e estoura. Um teste com $S_T = 65.535$ (a borda de cima) pega isso na hora, com o sanitizador acusando `signed integer overflow`. É mais um motivo para testar os extremos: o valor máximo de um sensor é exatamente o que aparece num dia quente.
+
+</DeepDive>
+
+## TDD: o teste primeiro
+
+No <Term id="tdd">TDD</Term> (desenvolvimento guiado por testes), você escreve o teste **antes** do código, num ciclo curto:
+
+1. **Vermelho:** escreva um teste pequeno para o próximo comportamento. Rode. Ele falha (e precisa falhar; um teste que nunca falhou pode não testar nada).
+2. **Verde:** escreva o mínimo de código para ele passar.
+3. **Refatorar:** melhore o código, com a suíte garantindo que nada quebrou.
+
+Em firmware, o TDD tem uma vantagem extra: você escreve e testa o driver **antes de a placa chegar**. Quando o protótipo sai da fábrica, a lógica já está pronta e testada, e o bring-up (aula 39.7) só precisa acertar a camada de hardware.
+
+Não é obrigatório usar TDD sempre. Mas escrever o teste que reproduz um defeito **antes** de consertá-lo deveria ser regra: prova que você entendeu o defeito e garante que ele não volta.
+
+## O que não dá para testar no computador
+
+Testes no computador não substituem a placa. Ficam para ela: o tempo real (latência de interrupção, tempo de uma transação), o comportamento elétrico, os erros da errata do chip, a interação com periféricos de verdade. Para isso existem os testes com **hardware no laço** (o <LinkAula id="m44-python-para-embarcados" /> mostra como automatizar com pytest), e os testes de sistema e de longa duração. A pirâmide costuma ser: muitos testes unitários, rápidos; alguns de integração na placa; poucos de sistema, demorados.
+
+<RealCase title="O filtro testado antes do protótipo">
+  Numa empresa de equipamentos para o agro, a placa nova de um monitor de plantio atrasou seis
+  semanas na fábrica. A equipe de firmware usou o tempo para escrever, com TDD, a contagem de
+  sementes com os dados gravados de um sensor óptico em campo: um arquivo com milhões de amostras
+  virou a entrada dos testes. Quando a placa chegou, a contagem funcionou no primeiro dia, e os
+  problemas do bring-up ficaram restritos ao hardware. O mesmo arquivo de campo ainda roda no CI a
+  cada mudança, anos depois.
+</RealCase>
+
+## Erros comuns
+
+- **Testar só o caminho feliz.** Como o Explore mostrou, não pega nada.
+- **Lógica misturada com registrador.** Se a função que calcula também escreve em `GPIOA->ODR`, ela não compila no computador. Separe.
+- **Testes que dependem uns dos outros.** Cada teste prepara tudo o que precisa no `setUp`. A ordem não pode importar.
+- **Testar a implementação, não o comportamento.** Teste o que a função promete (a resposta ao comando), não como ela faz por dentro. Assim a refatoração não quebra os testes.
+- **Corrigir o teste para passar.** Quando um teste falha, primeiro decida quem está errado: o código ou o teste.
+- **Não rodar os testes sempre.** Testes que rodam só "de vez em quando" quebram e ninguém vê. A aula seguinte coloca a suíte no CI.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que o parser da oficina 37.11 pode ser testado no computador?', options: [
+      { text: 'Porque ele não toca o hardware: recebe bytes por uma função e responde por um callback', correct: true, feedback: 'A separação é o que permite compilar com o GCC do computador.' },
+      { text: 'Porque o computador tem uma UART', feedback: 'O teste nem usa UART: chama parser_receber_byte() direto.' },
+      { text: 'Porque o computador também é ARM', feedback: 'Não precisa ser: o código é C padrão, compila em qualquer processador.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma suíte com três testes do caminho feliz passa em todas as sete versões com defeito. O que isso mostra?', options: [
+      { text: 'Que os defeitos estão nas bordas, e a suíte não testa nenhuma', correct: true, feedback: 'Valores no limite, entradas inválidas e formatos diferentes.' },
+      { text: 'Que os defeitos não são importantes', feedback: 'Cada um deles causou uma reclamação de cliente.' },
+      { text: 'Que o Unity tem um defeito', feedback: 'O Unity está fazendo o que os testes pedem.' },
+    ] },
+    { type: 'associar', prompt: 'Associe o dublê ao que ele faz.', pairs: [
+      ['Stub', 'Devolve uma resposta pronta'],
+      ['Fake', 'Implementação simples que funciona, como uma flash num vetor'],
+      ['Mock', 'Confere se foi chamado com os argumentos esperados'],
+    ] },
+    { type: 'numerica', prompt: 'Um sensor SHT3x devolve S_T = 0x8000 (32.768). Qual a temperatura em °C, com T = −45 + 175 × S_T / 65.535?', answer: 42.5, tolerance: 0.005, unit: '°C', explanation: '175 × 32.768 / 65.535 ≈ 87,50; −45 + 87,50 ≈ 42,5 °C.' },
+    { type: 'ordenar', prompt: 'Ordene o ciclo do TDD.', items: ['Escrever um teste pequeno para o próximo comportamento', 'Rodar e ver o teste falhar', 'Escrever o mínimo de código para passar', 'Refatorar com a suíte verde'] },
+    { type: 'vf', prompt: 'Com testes unitários no computador, não é preciso testar o firmware na placa.', answer: false, explanation: 'Tempo real, comportamento elétrico e periféricos reais só se testam na placa, com hardware no laço e testes de sistema.' },
+  ]}
+/>
+
+## Resumo
+
+- Separe a lógica do hardware: o que não toca registradores pode ser compilado e testado no computador.
+- Um teste unitário prepara, age e confere; Unity, CppUTest e GoogleTest são as opções mais comuns.
+- Os defeitos moram nas bordas: zero, máximo, um a mais, vazio, inválido, formatos diferentes.
+- Dublês (stub, fake, mock) substituem o hardware nos testes dos drivers.
+- No TDD, o teste vem primeiro; em qualquer caso, escreva o teste que reproduz um defeito antes de consertá-lo.
+
+Testes só protegem se rodarem sempre. A próxima aula os coloca para rodar a cada commit: <LinkAula id="m45-carreira-em-embarcados/04-git-revisao-e-ci" />.

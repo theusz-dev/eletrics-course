@@ -1,0 +1,222 @@
+---
+titulo: Entrevistas técnicas
+modulo: m45-carreira-em-embarcados
+ordem: 7
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Saber como costuma ser o processo seletivo para firmware e como se preparar para cada etapa
+  - Responder às perguntas clássicas (volatile, ponteiros, interrupções, endianness, RTOS) mostrando entendimento, não decoreba
+  - Resolver um exercício de código em voz alta, do jeito que o entrevistador quer ver
+  - Ler um esquema na entrevista e contar um projeto com começo, meio e fim
+prerequisitos:
+  - m45-carreira-em-embarcados/06-portfolio
+  - m37-c-para-embarcados/06-volatile-const-e-static
+tags: [entrevista, entrevista técnica, processo seletivo, perguntas de entrevista, volatile, ponteiros, interrupções, RTOS, STAR, live coding]
+seguranca: nenhum
+---
+
+import SimuladoEntrevista from '../../../lessons/m45/SimuladoEntrevista.tsx';
+
+A entrevistadora vira o notebook para você e pergunta: "O que é `volatile`?" Você sabe. Responde "é para o compilador não otimizar a variável". Ela espera. Você não sabe se ela queria mais. Ela pergunta: "E isso resolve uma condição de corrida?" Aí você trava. Entrevistas técnicas de firmware têm esse formato: começam numa pergunta simples e descem, uma camada de cada vez, até achar onde o seu conhecimento termina. Esta aula mostra como se preparar para isso e como transformar cada pergunta numa conversa em que você mostra o que sabe.
+
+## Como costuma ser o processo
+
+Cada empresa faz do seu jeito, mas as etapas mais comuns para firmware são:
+
+1. **Triagem.** Uma conversa curta com recrutamento: o que você procura, disponibilidade, expectativa salarial, nível de inglês. Tenha uma resposta de um minuto para "me fale sobre você" que termine no seu projeto principal.
+2. **Entrevista técnica.** Uma ou duas pessoas da equipe. Perguntas de C, de hardware e sobre os seus projetos. Às vezes com código no quadro ou num editor compartilhado.
+3. **Teste prático.** Um exercício para casa (um driver, um parser, uma máquina de estados) com alguns dias de prazo, ou uma sessão ao vivo. Algumas empresas fazem na bancada: "esta placa não funciona; descubra por quê".
+4. **Conversa com a liderança.** Comportamento, trabalho em equipe, como você lida com prazo e erro.
+
+Em vagas para empresas de fora, acrescente uma ou mais etapas em inglês, e às vezes uma plataforma de exercícios de algoritmo. Para firmware, esses exercícios tendem a ser de manipulação de bits, buffers e strings, e não de estruturas de dados complexas.
+
+## O que o entrevistador está avaliando
+
+Não é a resposta certa. São quatro coisas:
+
+- **Fundamentos.** Você entende o que acontece por baixo, ou só repete?
+- **Raciocínio.** Quando não sabe, você pensa em voz alta, faz perguntas, propõe um caminho?
+- **Cuidado.** Você pensa nos limites, nos erros, no que pode dar errado?
+- **Comunicação.** Dá para trabalhar com você? Você explica bem? Admite quando não sabe?
+
+"Não sei, mas eu começaria por..." é uma ótima resposta. Inventar é a pior.
+
+## As perguntas clássicas
+
+Há um conjunto de perguntas que aparece em quase toda entrevista de firmware. Todas foram assunto da trilha:
+
+| Tema | Pergunta típica | Onde estudar |
+| --- | --- | --- |
+| `volatile` | Para que serve? Resolve corrida? | 37.6 |
+| Ponteiros | O que faz `*(volatile uint32_t *)0x40020014 \|= 1u << 5`? | 37.3, 37.4 |
+| Memória | Onde fica uma variável `static` dentro de uma função? E uma `const`? | 37.5, 37.6 |
+| Struct | Qual o `sizeof`? Por que há preenchimento? | 37.7 |
+| Endianness | Como descobrir o endianness do processador em código? | 37.7 |
+| Interrupções | O que não fazer numa ISR? Como passar dados para o laço? | 38.6 |
+| Concorrência | O que é seção crítica? Quando `volatile` não basta? | 38.6, M42 |
+| RTOS | Mutex e semáforo: diferença? O que é inversão de prioridade? | M42 |
+| Protocolos | Diferença entre I2C, SPI e UART; por que I2C precisa de pull-up? | M40 |
+| Depuração | O firmware cai em HardFault; por onde começa? | 45.2 |
+| Hardware | Pull-up, debounce, por que um capacitor de desacoplamento? | 11.4, 39.2 |
+
+Para cada uma, prepare a resposta em três camadas: **a definição em uma frase**, **um exemplo de onde aparece em firmware** e **a pegadinha** (o caso em que a ideia simples não basta). No `volatile`: "impede o compilador de guardar o valor em registrador e de apagar acessos"; "registrador de periférico e flag de ISR"; "não torna nada atômico". Quem chega à terceira camada sozinho se destaca.
+
+## Explore: simulado de entrevista
+
+<SimuladoEntrevista client:visible />
+
+<Steps>
+  <Step title="Responda em voz alta primeiro">
+    Antes de escolher a alternativa, fale a resposta como se estivesse na entrevista, de
+    preferência gravando no celular. Só depois marque.
+  </Step>
+  <Step title="Compare com o que o entrevistador quer ouvir">
+    A alternativa certa é o mínimo. O texto "o que o entrevistador quer ouvir" mostra as camadas
+    seguintes. A sua resposta falada chegou lá?
+  </Step>
+  <Step title="Revise os temas errados">
+    No fim, o placar lista os temas a rever. Volte às aulas da tabela acima e tente de novo em
+    alguns dias.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: um exercício de código em voz alta
+
+Um exercício clássico: **"Escreva uma função que conte quantos bits estão em 1 num `uint32_t`."**
+
+O que o entrevistador quer ver não é só a função. É o caminho. Um jeito de fazer:
+
+**1. Confirme o enunciado.** "O que a função devolve para zero? Zero. Para `0xFFFFFFFF`? 32. Posso usar funções do compilador? Vou começar sem."
+
+**2. A solução simples primeiro.** Diga em voz alta: "Vou olhar o bit mais baixo e deslocar, 32 vezes."
+
+```c
+uint8_t contar_bits(uint32_t x) {
+    uint8_t n = 0;
+    while (x != 0u) {
+        n += (uint8_t)(x & 1u);
+        x >>= 1;
+    }
+    return n;
+}
+```
+
+**3. Teste com exemplos, em voz alta.** `0` dá 0 (não entra no laço). `0b1011` dá 3. `0xFFFFFFFF` dá 32, e `x` é sem sinal, então o deslocamento enche de zeros e o laço termina. Se `x` fosse `int32_t` negativo, o deslocamento à direita poderia repetir o bit de sinal e nunca chegar a zero: **comente isso**, é o tipo de cuidado que conta ponto.
+
+**4. Melhore, se houver tempo.** "Dá para fazer um passo por bit ligado, em vez de 32":
+
+```c
+uint8_t contar_bits(uint32_t x) {
+    uint8_t n = 0;
+    while (x != 0u) {
+        x &= x - 1u;   /* apaga o bit 1 mais baixo */
+        n++;
+    }
+    return n;
+}
+```
+
+Explique por que `x & (x - 1)` apaga o bit mais baixo: subtrair 1 inverte esse bit e todos os zeros abaixo dele.
+
+**5. Cite o que existe pronto.** "No GCC há `__builtin_popcount`, e em alguns processadores isso vira uma instrução só. No Cortex-M não há instrução de contagem, mas o compilador gera um código eficiente." Mostra que você conhece a ferramenta e não reinventa sem motivo.
+
+Outros exercícios que aparecem muito, todos com as mesmas etapas: inverter a ordem dos bits de um byte; descobrir o endianness em código; escrever `memcpy` ou `strlen`; implementar um buffer circular (aula 37.8); macros para ligar, desligar e testar um bit; uma máquina de estados para um botão com debounce; converter um número em texto sem `printf`.
+
+<Callout type="dica" title="Fale enquanto escreve">
+  Silêncio de três minutos e uma resposta pronta valem menos que três minutos de raciocínio em voz
+  alta com uma resposta com um defeito que você mesmo acha no teste. O entrevistador quer saber como
+  será trabalhar com você.
+</Callout>
+
+## Ler um esquema na entrevista
+
+Em vagas de firmware, é comum a pessoa mostrar um esquema (muitas vezes de um produto da empresa, com partes cobertas) e perguntar: "Como você programaria este pino?" ou "Por que este resistor está aqui?".
+
+Um roteiro para não travar:
+
+1. **Ache os blocos** (aula 39.1): alimentação, microcontrolador, clock, reset, conector de depuração, periféricos.
+2. **Siga o sinal pedido** do pino até o destino. Há resistor série? Pull-up? Transistor? Optoacoplador?
+3. **Diga o que o firmware precisa saber**: nível ativo (aceso em 0 ou em 1), se precisa de pull-up interno, se é entrada analógica, se está num pino com função alternativa (UART, PWM).
+4. **Comente o que você estranhou.** "Não vejo capacitor de desacoplamento neste chip" ou "este pino de boot tem pull-down, então o chip sobe no modo normal" mostra que você leu de verdade.
+
+## Contar um projeto
+
+Quase toda entrevista tem "me conte um projeto" e "me conte um problema difícil". O formato **STAR** ajuda a não se perder:
+
+- **Situação:** o contexto, em duas frases. "Eu queria uma estação de monitoramento que funcionasse sem eu olhar por uma semana."
+- **Tarefa:** o seu objetivo ou o problema. "Ela reiniciava uma vez por dia, e eu não sabia por quê."
+- **Ação:** o que **você** fez, com detalhes técnicos. "Gravei a causa do reset e o PC da falha numa RAM que sobrevive ao reset, publiquei no MQTT, achei a tarefa de rede com a pilha no limite..."
+- **Resultado:** com número. "Sete dias sem reinício, e o uso máximo de pilha de cada tarefa está no README."
+
+Prepare dois ou três relatos assim, a partir dos seus projetos. O relato de defeito da aula 45.6 já está nesse formato.
+
+## Perguntas para você fazer
+
+No fim, quase sempre vem "alguma pergunta?". Tenha três ou quatro, que mostram interesse real e ajudam você a decidir:
+
+- Que microcontroladores e ferramentas a equipe usa? Há CI e testes automatizados?
+- Como é a revisão de código?
+- Como é o primeiro mês de uma pessoa júnior na equipe? Há alguém para acompanhar?
+- Qual foi o último defeito difícil que a equipe resolveu?
+
+As respostas dizem muito sobre o lugar. Uma equipe sem controle de versão, sem revisão e sem ninguém para orientar vai ensinar pouco.
+
+<RealCase title="A pergunta que desceu até o assembly">
+  Numa entrevista para uma empresa de automação, a pergunta começou em "o que é volatile?". O
+  candidato respondeu bem e comentou a questão da atomicidade. A entrevistadora perguntou: "E um
+  contador de 64 bits incrementado numa ISR, lido no laço de um Cortex-M4, tem problema?" Ele não
+  sabia de cabeça, mas raciocinou em voz alta: o processador é de 32 bits, então a leitura de 64
+  bits são duas instruções, e a interrupção pode entrar no meio e dar um valor com metade velha e
+  metade nova. Propôs desligar a interrupção durante a leitura, ou ler duas vezes até as duas
+  leituras baterem. Estava certo, e foi isso que ela anotou: não a resposta decorada, o raciocínio.
+</RealCase>
+
+## Erros comuns
+
+- **Decorar definições.** A segunda pergunta derruba. Entenda o porquê.
+- **Ficar em silêncio quando trava.** Fale o que você sabe, o que pensou, e pergunte.
+- **Inventar.** "Não tenho certeza, mas acho que..." é honesto; afirmar algo errado com segurança é pior que não saber.
+- **Falar "a gente fez" o tempo todo.** Em projeto de equipe, deixe claro qual parte foi sua.
+- **Não conhecer o próprio portfólio.** Releia o seu código antes da entrevista. O entrevistador leu.
+- **Não testar o código do quadro.** Passe dois exemplos e um caso de borda antes de dizer que terminou.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Numa entrevista, você não sabe a resposta de uma pergunta. O que fazer?', options: [
+      { text: 'Dizer o que sabe do assunto, raciocinar em voz alta e propor como descobriria', correct: true, feedback: 'O raciocínio é o que está sendo avaliado.' },
+      { text: 'Inventar uma resposta com segurança', feedback: 'Quem entrevista percebe, e a confiança no resto cai.' },
+      { text: 'Ficar em silêncio até lembrar', feedback: 'Silêncio não mostra nada do que você sabe.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene o jeito de resolver um exercício de código na entrevista.', items: ['Confirmar o enunciado e os casos de borda', 'Escrever a solução simples', 'Testar com exemplos em voz alta', 'Melhorar a solução se houver tempo'] },
+    { type: 'multipla', prompt: 'x &= x - 1 faz o quê com x?', options: [
+      { text: 'Apaga o bit 1 mais baixo', correct: true, feedback: 'Subtrair 1 inverte esse bit e os zeros abaixo; o E apaga todos eles.' },
+      { text: 'Apaga o bit mais alto', feedback: 'Experimente com 0b1100: dá 0b1000, o mais baixo sumiu.' },
+      { text: 'Subtrai 1 de x', feedback: 'Seria x -= 1; aqui há um E bit a bit.' },
+    ] },
+    { type: 'numerica', prompt: 'Quantos bits estão em 1 no número 0xF0F0?', answer: 8, tolerance: 0.001, explanation: 'Cada F tem 4 bits em 1; são dois F: 8.' },
+    { type: 'associar', prompt: 'Associe cada parte do formato STAR.', pairs: [
+      ['Situação', 'O contexto, em duas frases'],
+      ['Tarefa', 'O objetivo ou o problema'],
+      ['Ação', 'O que você fez, com detalhes técnicos'],
+      ['Resultado', 'O que mudou, de preferência com número'],
+    ] },
+    { type: 'multipla', prompt: 'Um contador de 64 bits é incrementado numa ISR e lido no laço principal de um Cortex-M4. Há risco?', options: [
+      { text: 'Sim: a leitura de 64 bits são duas instruções e a interrupção pode entrar entre elas', correct: true, feedback: 'Proteja a leitura com uma seção crítica curta ou leia até duas leituras baterem.' },
+      { text: 'Não, se a variável for volatile', feedback: 'volatile não torna a leitura de 64 bits atômica.' },
+      { text: 'Não: o Cortex-M4 é de 64 bits', feedback: 'É um processador de 32 bits.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O processo costuma ter triagem, entrevista técnica, teste prático e conversa com a liderança.
+- O entrevistador avalia fundamentos, raciocínio, cuidado e comunicação, mais que a resposta certa.
+- Prepare as perguntas clássicas em três camadas: definição, exemplo e pegadinha.
+- Em exercícios de código: confirme o enunciado, faça o simples, teste em voz alta, depois melhore.
+- Conte projetos no formato STAR e chegue com perguntas para fazer à equipe.
+
+Falta a última peça, a que junta tudo e vira o centro do seu portfólio: <LinkAula id="m45-carreira-em-embarcados/08-oficina-projeto-final" />.
