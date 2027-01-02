@@ -1,0 +1,186 @@
+---
+titulo: Erros, logs e diagnóstico em campo
+modulo: m41-arquitetura-de-firmware
+ordem: 7
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Projetar códigos de erro e decidir o que é erro esperado e o que é defeito de programação
+  - Usar assert corretamente em firmware, com o que fazer quando ele falha
+  - Montar um log com níveis que cabe na RAM e sobrevive a resets
+  - Guardar a causa do reset e um registro de HardFault para investigar falhas de campo
+prerequisitos:
+  - m41-arquitetura-de-firmware/05-interfaces-em-c
+  - m38-firmware-cortex-m/09-baixo-consumo-e-watchdog
+tags: [erros, códigos de erro, assert, log, níveis de log, noinit, HardFault, causa do reset, diagnóstico em campo]
+seguranca: nenhum
+---
+
+import LogDeCampo from '../../../lessons/m41/LogDeCampo.tsx';
+
+Na bancada, um defeito tem depurador, analisador lógico e você olhando. Em campo, o equipamento está numa câmara fria no interior, reinicia às três da manhã e volta a funcionar antes de alguém perceber. Quando o suporte liga, a única coisa que existe é **o que o firmware guardou**. Esta aula é sobre decidir, antes de o produto sair, o que guardar e onde.
+
+## Dois tipos de erro
+
+Nem todo erro é igual, e a arquitetura trata cada tipo de um jeito:
+
+- **Erros esperados**: o sensor não respondeu, o CRC não bateu, a rede caiu, o usuário digitou um valor fora da faixa. Acontecem em produtos que funcionam. São tratados com **códigos de erro**, voltando para quem pode decidir (aula <LinkAula id="m40-protocolos-e-drivers/06-como-se-escreve-um-driver" />).
+- **Defeitos de programação**: um ponteiro nulo onde nunca deveria haver um, um índice fora do vetor, um estado que "não existe". Não deveriam acontecer nunca. São verificados com **assert**.
+
+A confusão entre os dois é a fonte de muitos problemas. Um `assert(sensor_ler(...) == OK)` derruba o produto porque um cabo balançou. Um `if (p == NULL) return;` esconde um defeito que vai aparecer de outra forma, pior, mais tarde.
+
+## Códigos de erro
+
+Um padrão comum: cada módulo tem seu `enum`, e os módulos de cima traduzem para o que faz sentido no seu nível.
+
+```c
+typedef enum {
+    SENSOR_OK = 0,
+    SENSOR_ERRO_NACK,     /* ninguém respondeu: cabo ou sensor */
+    SENSOR_ERRO_CRC,      /* respondeu com ruído */
+    SENSOR_ERRO_TEMPO,    /* barramento travado */
+} sensor_status_t;
+```
+
+Três regras práticas:
+
+- **Zero é sucesso.** `if (st) { ... }` trata qualquer erro.
+- **Não descarte um erro sem decidir.** Se a decisão é ignorar, escreva `(void)` e um comentário dizendo por quê.
+- **Conte os erros esperados.** Um contador de CRCs errados por dia, mandado no relatório, mostra um cabo se degradando meses antes de ele falhar.
+
+## assert em firmware
+
+O `assert` da biblioteca padrão imprime uma mensagem e chama `abort()`, o que num microcontrolador não faz sentido. Firmware define o próprio:
+
+```c
+#define ASSERT(c) do { if (!(c)) falha_fatal(__FILE__, __LINE__); } while (0)
+
+void falha_fatal(const char *arq, int linha) {
+    __disable_irq();
+    registro_falha_salvar(FALHA_ASSERT, arq, linha);   /* na .noinit */
+    saidas_em_estado_seguro();                         /* desliga o aquecedor */
+    NVIC_SystemReset();
+}
+```
+
+O que acontece num assert que falha é uma **decisão de produto**: quase sempre, guardar o que aconteceu, pôr as saídas em estado seguro e reiniciar. E ele fica **ligado em produção**: é exatamente lá que os defeitos raros aparecem. Se o custo de guardar o nome do arquivo em flash for alto, guarde só o endereço de retorno; o arquivo `.map` traduz depois.
+
+## O log
+
+Um log em firmware é um **buffer circular** de mensagens curtas na RAM, com **nível** e **hora**:
+
+```c
+LOG_INFO("sensor", "leitura ok, %d", c);
+LOG_AVISO("i2c", "tempo limite no START, recuperando");
+LOG_ERRO("flash", "ID inesperado %02X", id);
+```
+
+- **Níveis** (depuração, informação, aviso, erro): em produção, o nível mínimo sobe e as mensagens de depuração nem são compiladas.
+- **Curto e barato.** Formatar texto com `printf` custa tempo e flash. Muitos produtos guardam só um código numérico e os parâmetros, e o texto é montado no computador (log "binário").
+- **Nunca dentro de interrupção com formatação.** Ponha o evento numa fila; o laço formata.
+- **Com hora**, mesmo que seja "milissegundos desde o boot". Um log sem hora não conta uma história.
+
+## Onde o log mora
+
+É aqui que a maioria dos firmwares falha. Um log na RAM comum **some no reset**, porque o código de startup zera a `.bss` (aula <LinkAula id="m38-firmware-cortex-m/03-do-reset-ao-main" />). Justamente quando ele seria útil.
+
+| Onde | Sobrevive a um reset | Sobrevive a uma queda de energia | Custo |
+| --- | --- | --- | --- |
+| RAM comum | Não | Não | Nenhum |
+| **<Term id="secao-noinit">RAM .noinit</Term>** | Sim | Não | Uma seção no linker script |
+| Flash | Sim | Sim | Tempo de gravação e desgaste |
+
+A combinação mais comum: o log corre na **.noinit**, e é **copiado para a flash** em momentos escolhidos (um erro grave, um HardFault, uma queda de tensão detectada, ou uma vez por hora).
+
+```c
+__attribute__((section(".noinit"))) static log_t log_ram;
+
+void log_iniciar(void) {
+    if (log_ram.marca != LOG_MARCA || !log_crc_ok(&log_ram)) log_zerar(&log_ram);  /* primeira vez */
+    /* senão: o log de antes do reset está aí, inteiro */
+}
+```
+
+A **marca** e o CRC dizem se a .noinit tem um log válido ou lixo da energização.
+
+## A causa do reset e o registro de falha
+
+Duas informações valem mais que qualquer log:
+
+- **A causa do último reset.** O microcontrolador guarda num registrador (no STM32, o RCC_CSR) se o reset foi por energização, pino de reset, watchdog, software ou queda de tensão. Leia no boot, guarde e **limpe** o registrador (senão, o próximo boot vê a mesma causa).
+- **O registro de HardFault.** Quando o processador falha (aula de reset e startup), o tratador de HardFault pode ler da pilha o **PC** (onde estava), o **LR** (quem chamou) e os registradores de falha (**CFSR**, **BFAR**), e guardar tudo na .noinit antes de reiniciar. Com o PC e o arquivo `.map` do build, você acha a linha exata.
+
+## Explore: o equipamento que voltou do cliente
+
+<LogDeCampo client:visible />
+
+<Steps>
+  <Step title="O padrão">Com o log em RAM comum e nada mais, tente diagnosticar o travamento. Não sobra nada: só o relato do cliente.</Step>
+  <Step title="Travou e reiniciou">Passe o log para a .noinit e guarde a causa do reset. As duas linhas do I2C aparecem, e o watchdog confirma.</Step>
+  <Step title="Falha do processador">Troque de incidente. Sem o registro do HardFault, o log só diz que chegou um comando. Ligue o registro: o PC aponta a função.</Step>
+  <Step title="Queda de energia">Agora a .noinit não ajuda: a energia acabou. Só a flash guarda. Por que o firmware conseguiu gravar antes de apagar?</Step>
+</Steps>
+
+Na queda de energia, o firmware detectou a tensão caindo (pelo detector de tensão do microcontrolador, ou pelo ADC na entrada da fonte) e teve alguns milissegundos, graças aos capacitores da fonte, para gravar o essencial. Projetar esse tempo é um trabalho conjunto de hardware e firmware.
+
+## Como o log sai do equipamento
+
+- **Pelo console** (aula <LinkAula id="m40-protocolos-e-drivers/09-oficina-sensor-e-memoria" />): o técnico conecta e digita `log`.
+- **Pela rede**, num relatório periódico ou no primeiro boot depois de uma falha.
+- **Pelo depurador**, lendo a RAM diretamente (o log em .noinit está num endereço conhecido).
+
+Em produtos conectados, o relatório de falha automático é a fonte número um de defeitos corrigidos: a equipe vê o PC do HardFault de mil equipamentos, agrupa pelos mais frequentes e corrige em ordem.
+
+<RealCase title="A função que aparecia em 80 % das falhas">
+  Um fabricante de medidores conectados passou a mandar, no primeiro boot depois de um HardFault, o
+  PC, o LR e o CFSR para o servidor. Em duas semanas, havia quatrocentos relatórios. Agrupados pelo
+  PC, 80 % caíam na mesma função, que tratava uma mensagem de configuração vinda do servidor quando um
+  campo vinha vazio. Um teste com o campo vazio reproduziu a falha na hora. Sem os relatórios, o
+  defeito aparecia como "medidor reiniciou", sem pista nenhuma.
+</RealCase>
+
+## Erros comuns
+
+- **assert para erros esperados.** Um cabo solto não pode derrubar o produto.
+- **Esconder defeitos com if.** `if (p == NULL) return;` onde p nunca deveria ser nulo.
+- **Log em RAM comum.** Some justamente no reset.
+- **Não guardar a causa do reset.** "Reiniciou sozinho" vira um mistério.
+- **Não limpar a causa do reset no boot.** Todos os boots parecem ter a mesma causa.
+- **printf dentro de interrupção.** Lento e, muitas vezes, não reentrante.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe cada situação ao tratamento certo.', pairs: [
+      ['O sensor não respondeu', 'Código de erro para a aplicação decidir'],
+      ['Um índice passou do fim do vetor de estados', 'ASSERT e reinício seguro'],
+      ['O usuário digitou 900 °C no setpoint', 'Recusar e avisar o usuário'],
+      ['Um CRC errado por dia no cabo do sensor', 'Contar e mandar no relatório'],
+    ] },
+    { type: 'multipla', prompt: 'O equipamento reiniciou por watchdog. O log estava na RAM comum. O que sobrou dele?', options: [
+      { text: 'Nada: o startup zerou a RAM no reset', correct: true, feedback: 'Por isso o log vai para a .noinit.' },
+      { text: 'O log inteiro', feedback: 'A .bss é zerada a cada reset.' },
+      { text: 'Só a última linha', feedback: 'O startup não poupa nenhuma parte.' },
+    ] },
+    { type: 'vf', prompt: 'Um log em RAM .noinit sobrevive a uma queda de energia.', answer: false, explanation: 'Sem alimentação, a RAM perde o conteúdo. Só a flash guarda.' },
+    { type: 'multipla', prompt: 'Qual informação, guardada no HardFault, leva à linha exata do defeito?', options: [
+      { text: 'O PC da pilha de exceção, traduzido pelo arquivo .map', correct: true, feedback: 'O LR mostra quem chamou, e o CFSR, o tipo de falha.' },
+      { text: 'A hora da falha', feedback: 'Ajuda a correlacionar, mas não aponta o código.' },
+      { text: 'A temperatura do processador', feedback: 'Não tem relação com o defeito.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que o firmware deve limpar o registrador de causa do reset depois de ler?', options: [
+      { text: 'Porque as flags acumulam, e o próximo boot veria a causa antiga', correct: true, feedback: 'No STM32, isso se faz com o bit RMVF do RCC_CSR.' },
+      { text: 'Para economizar energia', feedback: 'Não há efeito no consumo.' },
+      { text: 'Porque o watchdog exige', feedback: 'O watchdog não depende disso.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Erros esperados voltam como códigos; defeitos de programação param em ASSERT.
+- O ASSERT de firmware guarda o que aconteceu, põe as saídas em estado seguro, reinicia e fica ligado em produção.
+- Log curto, com nível e hora, em buffer circular. Nada de printf em interrupção.
+- RAM comum some no reset; .noinit sobrevive ao reset; flash sobrevive à queda de energia.
+- Guarde a causa do reset e o registro de HardFault (PC, LR, CFSR). Com eles e o .map, a falha de campo vira uma linha de código.
