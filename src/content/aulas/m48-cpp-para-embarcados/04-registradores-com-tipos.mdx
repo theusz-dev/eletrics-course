@@ -1,0 +1,255 @@
+---
+titulo: Registradores com tipos
+modulo: m48-cpp-para-embarcados
+ordem: 4
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Usar enum class para que valores de campos diferentes não se misturem
+  - Criar tipos fortes para unidades e usar std::chrono para tempo
+  - Montar uma camada de acesso a registradores que recusa pino, campo e valor errados na compilação
+  - Confirmar no assembly que a camada com tipos não custa nada
+prerequisitos:
+  - m48-cpp-para-embarcados/03-templates-e-constexpr
+  - m37-c-para-embarcados/03-bits-e-mascaras
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [C++, enum class, tipo forte, registrador, GPIO, std::chrono, unidades, static_assert, HAL]
+seguranca: nenhum
+---
+
+import RegistradorTipado from '../../../lessons/m48/RegistradorTipado.tsx';
+
+Em 1999, a sonda Mars Climate Orbiter se perdeu ao chegar a Marte porque um programa entregava um número em libras-força por segundo e outro o lia como newtons por segundo. Os dois números eram só `double`, e nenhum compilador teria como saber que eram grandezas diferentes. No firmware, o mesmo tipo de engano acontece toda semana em escala menor: um pino trocado, uma constante do registrador vizinho, milissegundos lidos como microssegundos. O C não tem como avisar, porque para ele tudo é `uint32_t`. Nesta aula você vai dar ao compilador informação suficiente para recusar esses enganos antes de gravar.
+
+## O problema: tudo é número
+
+Na aula <LinkAula id="m37-c-para-embarcados/03-bits-e-mascaras" /> você configurou um pino assim:
+
+```c
+#define MODO_SAIDA       0x1u
+#define VELOCIDADE_ALTA  0x2u
+
+GPIOA->MODER   |= MODO_SAIDA      << (2 * 5);
+GPIOA->OSPEEDR |= VELOCIDADE_ALTA << (2 * 5);
+```
+
+Agora imagine a linha `GPIOA->MODER |= VELOCIDADE_ALTA << (2 * 5);`. É o valor de um campo escrito no registrador de outro. Para o compilador, `VELOCIDADE_ALTA` é o número 2, e 2 é um valor perfeitamente aceitável no `MODER`: quer dizer "função alternativa". O programa compila, grava, e o LED não acende porque o pino foi entregue a um periférico. Você vai descobrir olhando o manual de referência linha por linha.
+
+## `enum class`: valores que não se misturam
+
+O C++ tem um tipo de enumeração que não vira número sozinho, o `enum class`:
+
+```cpp
+enum class Modo : uint32_t { Entrada = 0b00, Saida = 0b01, Alternativa = 0b10, Analogica = 0b11 };
+enum class Velocidade : uint32_t { Baixa = 0b00, Media = 0b01, Alta = 0b10, MuitoAlta = 0b11 };
+
+Modo m = Modo::Saida;            // certo
+Modo n = Velocidade::Alta;       // erro: tipos diferentes
+Modo o = 1;                      // erro: inteiro não vira Modo
+uint32_t x = m;                  // erro: Modo não vira inteiro sozinho
+uint32_t y = uint32_t(m);        // certo: conversão explícita, visível
+```
+
+Três diferenças para o `enum` do C:
+
+1. **Tipo próprio.** `Modo` e `Velocidade` não se misturam, mesmo que os números por dentro sejam iguais.
+2. **Sem conversão escondida.** Para virar número, só com um cast escrito, que chama a atenção na revisão de código.
+3. **Nomes dentro do tipo.** Escreve-se `Modo::Saida`, e dois `enum class` podem ter um valor chamado `Alta` sem conflito.
+
+O `: uint32_t` escolhe o tamanho por dentro, o que importa quando o valor vai para um registrador ou para um protocolo.
+
+## Tipos fortes: a unidade no tipo
+
+Um <Term id="tipo-forte">tipo forte</Term> é um tipo criado só para dar nome a um número, de forma que números com significados diferentes não se misturem:
+
+```cpp
+struct Milivolts { int32_t valor; };
+struct Porcento  { uint8_t valor; };
+
+void ajustar_pwm(Porcento p);
+Milivolts ler_bateria();
+
+ajustar_pwm(Porcento{75});       // certo, e quem lê entende
+ajustar_pwm(75);                 // erro: 75 o quê?
+ajustar_pwm(ler_bateria());      // erro: milivolts não é porcentagem
+```
+
+Por dentro, `Porcento` é um `uint8_t` e nada mais: mesmo tamanho, mesmo código. Só que o compilador passa a conferir o significado. Dá para acrescentar operações que fazem sentido (somar dois `Milivolts`) e deixar de fora as que não fazem (multiplicar dois `Milivolts` e obter `Milivolts`).
+
+Para o tempo, a biblioteca padrão já tem tudo pronto em `<chrono>`:
+
+```cpp
+#include <chrono>
+using namespace std::chrono_literals;
+
+void esperar(std::chrono::milliseconds t);
+
+esperar(500ms);                  // certo
+esperar(2s);                     // certo: vira 2000ms sozinho, sem perda
+esperar(500us);                  // erro: de µs para ms perderia informação
+esperar(500);                    // erro: número sem unidade
+```
+
+O `std::chrono` converte sozinho quando não perde nada (segundos para milissegundos) e recusa quando perderia (microssegundos para milissegundos, que com inteiros arredondaria para zero). Um `std::chrono::milliseconds` é só um inteiro por dentro.
+
+## Uma camada de registradores com tipos
+
+Juntando `enum class`, templates e `static_assert`, dá para descrever um pino de GPIO de forma que os enganos mais comuns nem compilem:
+
+```cpp
+enum class Porta : uint8_t { A, B, C };
+
+constexpr uint32_t base(Porta p) { return 0x4002'0000u + 0x400u * uint32_t(p); }
+
+template <Porta P, uint8_t N>
+struct Pino {
+    static_assert(N < 16, "cada porta tem 16 pinos, de 0 a 15");
+
+    static void modo(Modo m) {
+        auto &r = reg(0x00);                             // MODER
+        r = (r & ~(0b11u << (2 * N))) | (uint32_t(m) << (2 * N));
+    }
+    static void velocidade(Velocidade v) {
+        auto &r = reg(0x08);                             // OSPEEDR
+        r = (r & ~(0b11u << (2 * N))) | (uint32_t(v) << (2 * N));
+    }
+    static void ligar()    { reg(0x18) = 1u << N; }         // BSRR, metade de cima
+    static void desligar() { reg(0x18) = 1u << (N + 16); }  // BSRR, metade de baixo
+
+private:
+    static volatile uint32_t &reg(uint32_t desloc) {
+        return *reinterpret_cast<volatile uint32_t *>(base(P) + desloc);
+    }
+};
+
+using LedStatus = Pino<Porta::A, 5>;     // o nome diz o que é
+
+LedStatus::modo(Modo::Saida);
+LedStatus::ligar();
+```
+
+A porta e o número do pino são parâmetros do template: estão no **tipo**, não numa variável. O compilador sabe que `LedStatus` é o pino 5 da porta A em qualquer lugar do programa, confere o limite com `static_assert` e calcula endereços e máscaras na compilação.
+
+Repare também no `using LedStatus = ...`. O resto do firmware usa o nome `LedStatus` e não sabe em que pino ele está. Se a placa nova mudar o LED de lugar, muda uma linha. É o começo da camada de abstração de hardware que o <LinkAula id="m41-arquitetura-de-firmware/02-camadas" /> organiza.
+
+## Explore: erros pegos antes de gravar
+
+<RegistradorTipado client:visible />
+
+<Steps>
+  <Step title="Compile em C">
+    Em cada um dos cinco enganos, clique em "Compilar em C e gravar". Quantos deles o compilador de C avisou?
+  </Step>
+  <Step title="Compile em C++">
+    Agora compile em C++. Leia a mensagem de erro: ela diz o que está errado ou só onde?
+  </Step>
+  <Step title="O engano mais caro">
+    Qual dos cinco você acha que levaria mais tempo para descobrir na bancada? Por quê?
+  </Step>
+</Steps>
+
+As mensagens são as que o g++ 13 imprime para o cabeçalho desta aula. Nos dois casos do `std::chrono`, os nomes longos dos templates foram encurtados para caber na tela.
+
+## Exemplo resolvido: quanto custa a camada com tipos
+
+A pergunta natural é se tanta verificação custa flash. Compilando as duas funções abaixo com `-Os` para Cortex-M4, primeiro em C com máscaras escritas à mão, depois com a camada `Pino`:
+
+```c
+/* C */
+void iniciar(void) { GPIOA_MODER = (GPIOA_MODER & ~(3u << 10)) | (1u << 10); }
+void acender(void) { GPIOA_BSRR = 1u << 5; }
+```
+
+```cpp
+// C++
+void iniciar() { LedStatus::modo(Modo::Saida); }
+void acender() { LedStatus::ligar(); }
+```
+
+Os dois arquivos objeto têm **32 bytes** de código, e o assembly do C++ é este:
+
+```text
+iniciar():
+    ldr     r2, =0x40020000        @ base do GPIOA, calculada na compilação
+    ldr     r3, [r2]               @ lê MODER
+    bic.w   r3, r3, #0xC00         @ limpa os bits 10 e 11 (pino 5)
+    orr.w   r3, r3, #0x400         @ põe 01 = saída
+    str     r3, [r2]
+    bx      lr
+acender():
+    ldr     r3, =0x40020000
+    movs    r2, #32                @ 1 << 5
+    str     r2, [r3, #24]          @ BSRR fica em base + 0x18
+    bx      lr
+```
+
+É o mesmo que você escreveria em assembly à mão. Toda a verificação aconteceu na compilação; na placa, sobrou só o ler-modificar-escrever da aula 37.3.
+
+<DeepDive title="Campos que só podem ser lidos">
+  Alguns registradores são só de leitura, como o IDR do GPIO, e outros têm campos que se limpam
+  escrevendo 1 (os bits de flag de muitos periféricos). Uma camada completa descreve isso no tipo:
+  um `Campo<Registrador, Posicao, Largura, Acesso>` em que `Acesso` é `SoLeitura`, `SoEscrita` ou
+  `LeituraEscrita`, e o método `escrever()` tem um `static_assert` que recusa escrever num campo
+  `SoLeitura`. Bibliotecas abertas como a Kvasir e a modm geram essas descrições a partir dos
+  arquivos SVD que os fabricantes publicam, o mesmo arquivo que o depurador usa para mostrar os
+  registradores pelo nome.
+</DeepDive>
+
+<RealCase title="A HAL que não deixa configurar errado">
+  Frameworks de C++ embarcado, como o modm e a libopencm3 nas versões com C++, geram a camada de
+  pinos a partir da descrição do chip, e um pino que não tem a função pedida (por exemplo, usar como
+  TX da UART um pino que não pode ser TX) dá erro de compilação, não um periférico mudo. Em
+  empresas que fazem várias placas com o mesmo firmware, descrever o mapa de pinos em tipos é o que
+  permite trocar de placa mudando um arquivo, com o compilador conferindo tudo.
+</RealCase>
+
+## Erros comuns
+
+- **Voltar para o inteiro cedo demais.** Se a primeira linha da função é `uint32_t m = uint32_t(modo);` e o resto usa `m`, a proteção acabou ali. Converta no último momento, dentro da camada.
+- **Cast em todo lugar** para calar o compilador. Cada `static_cast` de um `enum class` é um ponto para a revisão olhar.
+- **Tipos fortes com operações demais.** `Milivolts * Milivolts` não é `Milivolts`; só defina as operações que fazem sentido físico.
+- **Esquecer o `volatile`** no acesso ao registrador dentro da camada. A camada com tipos não substitui o que a aula 37.6 ensinou.
+- **`using namespace std::chrono_literals` num cabeçalho**, espalhando os nomes para todo arquivo que o inclui. Use dentro dos `.cpp`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que Modo m = Velocidade::Alta; não compila, se os dois valem 0b10 por dentro?', options: [
+      { text: 'Porque Modo e Velocidade são enum class diferentes, e um não vira o outro', correct: true, feedback: 'O número é o mesmo; o significado não.' },
+      { text: 'Porque 0b10 não é um valor válido para Modo', feedback: 'É válido: quer dizer Alternativa. O problema é o tipo.' },
+      { text: 'Porque enum class não pode ter valores repetidos', feedback: 'Cada enum class tem os seus valores; os dois podem ter o mesmo número.' },
+    ] },
+    { type: 'multipla', prompt: 'Com void esperar(std::chrono::milliseconds t), qual chamada compila?', options: [
+      { text: 'esperar(3s)', correct: true, feedback: '3 segundos viram 3000 ms sem perder nada.' },
+      { text: 'esperar(3)', feedback: 'Número sem unidade não é aceito.' },
+      { text: 'esperar(300us)', feedback: 'De µs para ms perderia informação, e o chrono recusa.' },
+    ] },
+    { type: 'vf', prompt: 'A camada Pino<Porta::A, 5> gera mais instruções que a máscara escrita à mão em C.', answer: false, explanation: 'Na medição da aula, as duas versões tiveram 32 bytes de código, com o mesmo assembly.' },
+    { type: 'multipla', prompt: 'O que impede alguém de escrever Pino<Porta::A, 20>?', options: [
+      { text: 'O static_assert(N < 16) dentro do template, conferido na compilação', correct: true, feedback: 'O erro aparece com a mensagem escrita no static_assert.' },
+      { text: 'Uma verificação que roda no construtor', feedback: 'Pino não tem construtor, e a verificação não espera o programa rodar.' },
+      { text: 'Nada; o pino 20 acende um pino da porta B', feedback: 'Sem o static_assert, esse seria o resultado; com ele, não compila.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual é a vantagem de escrever using LedStatus = Pino<Porta::A, 5>; e usar LedStatus no resto do código?', options: [
+      { text: 'O resto do firmware não depende do pino; mudar o LED de lugar é mudar uma linha', correct: true, feedback: 'É o começo da camada de abstração de hardware.' },
+      { text: 'O código fica menor', feedback: 'O tamanho é o mesmo.' },
+      { text: 'O pino passa a ser escolhido ao rodar', feedback: 'Continua decidido na compilação.' },
+    ] },
+    { type: 'multipla', prompt: 'struct Porcento { uint8_t valor; }; ocupa quantos bytes na RAM?', options: [
+      { text: '1 byte, o mesmo que um uint8_t', correct: true, feedback: 'O tipo forte não acrescenta nada por dentro.' },
+      { text: '4 bytes, por causa do alinhamento da struct', feedback: 'A struct tem só um uint8_t; o alinhamento é de 1 byte.' },
+      { text: '8 bytes, por causa das informações de tipo', feedback: 'Sem virtual, não há informação de tipo guardada no objeto.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Para o C, valores de campos, pinos e unidades diferentes são todos números; o compilador não tem como avisar.
+- `enum class` cria valores que não viram número sozinhos e não se misturam entre campos.
+- Tipos fortes e `std::chrono` põem a unidade no tipo; a conversão só acontece quando não perde informação.
+- Templates com `static_assert` descrevem pinos e registradores de forma que pino, campo e valor errados não compilem.
+- Tudo isso acontece na compilação: o assembly é o mesmo das máscaras escritas à mão.
+
+Até aqui, os enganos viraram erros de compilação. Os erros que só aparecem ao rodar, como um sensor que não responde, precisam de outra estratégia, e ela não pode usar heap nem exceções: <LinkAula id="m48-cpp-para-embarcados/05-sem-heap-e-sem-excecoes" />.

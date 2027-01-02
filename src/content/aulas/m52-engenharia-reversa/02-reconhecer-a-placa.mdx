@@ -1,0 +1,171 @@
+---
+titulo: Reconhecer a placa
+modulo: m52-engenharia-reversa
+ordem: 2
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Fotografar e inspecionar uma placa de um jeito que sirva de registro
+  - Identificar um chip pela marcação, pelo encapsulamento e pelo circuito em volta
+  - Ler o código de um microcontrolador e achar a folha de dados certa
+  - Seguir trilhas com o multímetro e desenhar o diagrama de blocos da placa
+prerequisitos:
+  - m52-engenharia-reversa/01-para-que-serve-e-o-limite
+  - m14-placas/03-identificando-componentes
+  - m03-medicoes/04-resistencia-continuidade-e-diodo
+tags: [marcação de chips, encapsulamento, LQFP, SOIC, SOT-23, folha de dados, datasheet, trilhas, continuidade, diagrama de blocos, STM32]
+seguranca: baixa-tensao
+---
+
+import MapaDaPlaca from '../../../lessons/m52/MapaDaPlaca.tsx';
+
+Chega à bancada uma placa de controle de estufa: 80 por 50 mm, dois bornes, nenhum manual. Em cima dela, um chip quadrado grande, dois de oito pernas, um regulador e uma fileira de transistores pequenos. Antes de pensar em firmware, você precisa responder uma pergunta mais simples: **o que é cada peça e como elas se ligam?** Com isso, metade do trabalho de engenharia reversa está feito, porque o hardware limita o que o firmware pode fazer.
+
+## Primeiro, o registro
+
+Antes de mexer em qualquer coisa, documente a placa como ela chegou. Se algo der errado depois, é esse registro que mostra como estava.
+
+- **Fotos dos dois lados**, de frente, com boa luz e sem reflexo. Uma régua ou papel milimetrado ao lado dá a escala. O celular com a câmera macro já resolve na maioria dos casos.
+- **Foto de cada chip de perto**, com a luz inclinada: a marcação a laser aparece melhor quando a luz bate de lado.
+- **Anote o que está escrito na serigrafia**: nomes de peças (U1, J3), versões ("REV B"), números de série.
+- **Procure sinais de conserto**: solda diferente, fios soldados por cima, peças trocadas. Eles contam a história da placa.
+
+Com as fotos no computador, você pode espelhar a foto de baixo e sobrepor à de cima, com transparência: as trilhas de um lado encontram as do outro nos furos.
+
+## Explore: a placa em 3D
+
+<Model3D part="undocumented-board" annotations caption="A placa do módulo. Gire, afaste as camadas e leia as anotações. No modelo, os chips têm códigos genéricos; na placa real, a marcação é a do fabricante, como no mapa abaixo." />
+
+Repare em três coisas: o chip de 64 terminais no centro, para onde quase todas as trilhas correm; os quatro furos vazios em linha na borda de baixo (J3); e os cinco pads dourados à direita (J4). Peças que a fábrica usa e o cliente não, como esses pads, são as primeiras pistas de onde estão as portas de depuração.
+
+## Ler a marcação de um chip
+
+Quase todo chip traz três informações gravadas:
+
+1. **O código da peça**, às vezes abreviado. Num microcontrolador da família STM32, por exemplo, `STM32F401 RCT6`.
+2. **O código de data e lote**, muitas vezes no formato ano e semana, como `2346` (2023, semana 46), ou uma sequência de letras e números que só o fabricante decifra. Ajuda a datar a placa, mas raramente identifica a peça.
+3. **O logotipo do fabricante.** Sozinho, ele já reduz muito a busca.
+
+O código da peça segue uma lógica que a folha de dados explica, normalmente numa seção chamada "Ordering information". No `STM32F401RCT6`:
+
+| Parte | O que diz |
+| --- | --- |
+| `STM32` | Família de microcontroladores ARM da ST |
+| `F4` | Série F4: núcleo Cortex-M4 com unidade de ponto flutuante |
+| `01` | Linha 401 |
+| `R` | 64 terminais |
+| `C` | 256 KB de flash |
+| `T` | Encapsulamento LQFP |
+| `6` | Faixa de temperatura de −40 a 85 °C |
+
+Com isso, você busca a <Term id="folha-de-dados">folha de dados</Term> e o manual de referência. A folha de dados dá a função de cada pino; o manual de referência, os registradores (o M38 ensina a ler os dois).
+
+### Quando a marcação não ajuda
+
+- **Chips pequenos demais** (SOT-23, SOD-323) levam só um código de 2 a 4 caracteres. Existem tabelas de códigos SMD que traduzem esses códigos, mas o mesmo código pode significar peças diferentes em fabricantes diferentes. Confirme pelo circuito em volta.
+- **Marcação apagada ou lixada.** Alguns fabricantes fazem isso de propósito. O encapsulamento, a quantidade de pinos e, principalmente, **quais pinos vão para terra e para alimentação** costumam bastar para achar a família.
+- **Chips do próprio fabricante da placa**, com código interno. O circuito em volta é a única pista.
+
+## Seguir as trilhas
+
+Com a placa **desligada**, o multímetro em continuidade (aula 03.4) liga cada pino ao destino. A ordem que economiza tempo:
+
+<Steps>
+  <Step title="Ache o terra">
+    O furo de fixação, a carcaça do conector USB ou o pino negativo do capacitor eletrolítico maior costumam ser terra. Tudo o que bipa com ele é terra.
+  </Step>
+  <Step title="Siga a alimentação">
+    Do conector de entrada ao regulador, e do regulador a todos os pinos de alimentação (VDD) dos chips. Isso desenha a árvore de energia.
+  </Step>
+  <Step title="Ligue os chips entre si">
+    Um barramento SPI são quatro trilhas do microcontrolador até a memória; um I2C, duas trilhas com resistores de pull-up; uma UART, duas trilhas até um transceptor ou um conector.
+  </Step>
+  <Step title="Ligue o microcontrolador ao mundo">
+    Para cada conector, anote em qual pino do microcontrolador cada terminal chega, passando por resistor, transistor ou o que houver no caminho.
+  </Step>
+</Steps>
+
+Placas de duas camadas se seguem assim. Com quatro ou mais camadas, parte das trilhas fica escondida no meio; aí a continuidade é a única ferramenta, e a paciência conta.
+
+## Explore: mapeie a placa
+
+<MapaDaPlaca client:visible />
+
+Toque em cada peça, leia a marcação e as pistas, e diga o que ela é. Comece pelo U1, o mais fácil, e deixe os pads para o fim. Quando todas estiverem identificadas, o widget mostra o diagrama de blocos. Confira se ele bate com o que você desenharia à mão.
+
+## Exemplo resolvido: a memória U2
+
+A marcação do U2 é `25Q32JVSIQ`, num encapsulamento SOIC-8 de corpo largo. A busca por "25Q32JV" leva à folha de dados de uma flash SPI da série W25Q da Winbond. Dela, tiramos:
+
+- **Capacidade:** o `32` é em megabits. Em bytes:
+
+$$
+\frac{32\ \text{Mbit}}{8\ \text{bit/byte}} = 4\ \text{MB} = 4 \times 1.048.576 = 4.194.304\ \text{bytes}
+$$
+
+- **Pinos:** 1 é o CS (seleção), 2 é a saída de dados (DO), 3 é a proteção de escrita, 4 é o terra, 5 a entrada de dados (DI), 6 o clock, 7 o HOLD e 8 a alimentação.
+- **Tensão:** a versão JV trabalha com 2,7 a 3,6 V. Isso importa na aula 52.4, na hora de ligar um gravador.
+
+Para confirmar, a continuidade mostra o pino 4 no terra, o 8 na saída de 3,3 V do regulador, e os pinos 1, 2, 5 e 6 indo para quatro pinos vizinhos do microcontrolador. Na folha de dados do STM32F401, esses pinos podem ser o SPI1. Conclusão: o firmware guarda alguma coisa numa flash externa de 4 MB. O que é, a aula 52.4 descobre.
+
+## O diagrama de blocos
+
+O produto desta aula é um desenho de uma página: cada chip como uma caixa, as ligações entre eles com o nome do barramento, e os conectores nas bordas. Não precisa ser um esquema completo, com cada resistor. Precisa responder: de onde vem a energia, que memórias existem, que comunicações saem da placa e onde estão as portas escondidas.
+
+Guarde também uma **tabela de pinos do microcontrolador**, com o que você já sabe de cada um: "pino 42, PA9, vai para o furo 3 do J3". Ela vai crescer até o fim do módulo e vira a base do relatório da oficina.
+
+<RealCase title="O controlador de estufa que voltou a falar">
+  Uma cooperativa de flores tinha doze controladores de estufa iguais, de um fabricante que saiu do
+  mercado. Um técnico fotografou uma placa dos dois lados, identificou o microcontrolador, a memória
+  e o transceptor RS-485 pela marcação e seguiu as trilhas com o multímetro. Em duas tardes, tinha o
+  diagrama de blocos e sabia que a comunicação saía por RS-485. Sem ler um byte de firmware, isso já
+  mostrou que dava para integrar os controladores a um sistema novo por um conversor RS-485 para USB.
+  O resto do trabalho foi descobrir o protocolo, como nas próximas aulas.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Medir continuidade com a placa ligada.** O multímetro injeta corrente e pode queimar um pino; e a leitura não vale nada. Desligue e, se houver capacitores grandes, espere descarregarem.
+- **Confiar só no código curto de um chip SOT-23.** Confirme pelo circuito.
+- **Esquecer de fotografar antes.** Depois de dessoldar uma peça, não há como voltar a ver como estava.
+- **Confundir a linha do microcontrolador.** `STM32F401` e `STM32F411` têm pinagens parecidas, mas memória e periféricos diferentes. Leia o código inteiro.
+- **Ligar a placa numa fonte sem limite de corrente.** Na primeira energização de uma placa desconhecida, use a fonte de bancada com limite baixo, como na aula 03.6.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Uma flash SPI tem a marcação 25Q64. Se o número é a capacidade em megabits, quantos MB ela tem?', answer: 8, tolerance: 0, unit: 'MB', explanation: '64 Mbit / 8 = 8 MB.' },
+    { type: 'multipla', prompt: 'No código STM32F401RCT6, o que a letra R indica?', options: [
+      { text: 'O número de terminais: 64', correct: true, feedback: 'A tabela "Ordering information" da folha de dados traduz cada letra.' },
+      { text: 'O tamanho da flash', feedback: 'A flash é a letra seguinte, C = 256 KB.' },
+      { text: 'A faixa de temperatura', feedback: 'A temperatura é o último dígito, 6.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual ordem economiza tempo ao seguir trilhas de uma placa desconhecida?', options: [
+      { text: 'Terra, alimentação, ligações entre chips e, por fim, conectores', correct: true, feedback: 'O terra e a alimentação eliminam muitos pinos de uma vez.' },
+      { text: 'Começar pelos conectores e ir até o microcontrolador', feedback: 'Funciona, mas sem saber o terra você vai medir cada pino várias vezes.' },
+      { text: 'Medir todos os pinos do microcontrolador contra todos os outros', feedback: 'São milhares de combinações. O método por etapas é muito mais rápido.' },
+    ] },
+    { type: 'vf', prompt: 'Medir continuidade com a placa energizada dá o mesmo resultado que com ela desligada.', answer: false, explanation: 'Com tensão, a leitura não vale e o multímetro pode danificar a placa. Sempre desligada.' },
+    { type: 'multipla', prompt: 'Cinco pads dourados sem conector, com duas trilhas finas indo a dois pinos vizinhos do microcontrolador. O que é o mais provável?', options: [
+      { text: 'A porta de depuração, usada na fábrica para gravar o chip', correct: true, feedback: 'É o que a aula 52.3 confirma: SWDIO e SWCLK, reset, terra e 3,3 V.' },
+      { text: 'A entrada de alimentação da placa', feedback: 'Alimentação usa trilhas largas e conector, não pads finos.' },
+      { text: 'A antena de rádio', feedback: 'Antenas de placa são trilhas desenhadas, não pads.' },
+    ] },
+    { type: 'multipla', prompt: 'O que um diagrama de blocos precisa responder, no mínimo?', options: [
+      { text: 'De onde vem a energia, que memórias há, que comunicações saem e onde estão as portas escondidas', correct: true, feedback: 'É o mapa que guia o resto do trabalho.' },
+      { text: 'O valor de cada resistor e capacitor', feedback: 'Isso é um esquema completo, e pode vir depois se for preciso.' },
+      { text: 'O código-fonte do firmware', feedback: 'O diagrama é do hardware; o firmware vem nas próximas aulas.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Registre antes de mexer: fotos dos dois lados, fotos de cada chip com luz inclinada e tudo o que está na serigrafia.
+- A marcação dá o código da peça; a folha de dados traduz cada letra. Chips pequenos e marcações apagadas se confirmam pelo circuito.
+- Siga as trilhas com a placa desligada: terra, alimentação, barramentos entre chips e conectores.
+- Pads e furos sem conector são pistas fortes de portas de fábrica.
+- O produto da aula é o diagrama de blocos e a tabela de pinos do microcontrolador, que crescem até o fim do módulo.
+
+Com o mapa na mão, vamos ligar a placa e descobrir qual daqueles furos fala: <LinkAula id="m52-engenharia-reversa/03-achar-as-portas-de-depuracao" />.

@@ -1,0 +1,162 @@
+---
+titulo: Para que serve e onde fica o limite
+modulo: m52-engenharia-reversa
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar para que a engenharia reversa de firmware serve no mercado de trabalho
+  - Reconhecer o que a lei brasileira diz sobre programas de computador, invasão de dispositivo e dados pessoais
+  - Decidir se um trabalho pode ser feito, com quais condições, ou se deve ser recusado
+  - Montar o combinado por escrito antes de abrir uma placa que não é sua
+prerequisitos:
+  - m37-c-para-embarcados/11-oficina-parser-de-comandos
+tags: [engenharia reversa, ética, lei 9.609, lei do software, código penal, 154-A, LGPD, autorização, interoperabilidade, auditoria]
+seguranca: nenhum
+---
+
+import PodeOuNaoPode from '../../../lessons/m52/PodeOuNaoPode.tsx';
+
+Uma fábrica de ração tem uma balança de silo que funciona há quinze anos. O fabricante fechou, a placa queimou um componente e o único técnico que sabia o protocolo se aposentou. Comprar uma balança nova custa o preço de um carro. Alguém precisa abrir a placa, entender o que ela faz e documentar tudo, para consertar agora e integrar ao sistema novo depois. Esse trabalho tem nome: <Term id="engenharia-reversa">engenharia reversa</Term>. Neste módulo você vai aprender a fazê-lo do jeito profissional. E o primeiro passo profissional é saber **quando não fazer**.
+
+## O que é, e o que não é
+
+Engenharia reversa de firmware é descobrir como uma placa e o programa dentro dela funcionam **a partir deles mesmos**, quando não há esquema, código-fonte nem manual. O caminho deste módulo é o mesmo que se segue no trabalho:
+
+<Steps>
+  <Step title="Reconhecer a placa">
+    Identificar cada chip pela marcação, achar a folha de dados e desenhar o diagrama de blocos (aula 52.2).
+  </Step>
+  <Step title="Achar as portas">
+    Descobrir a serial de fábrica e a porta de depuração (SWD ou JTAG) com multímetro e analisador lógico (52.3).
+  </Step>
+  <Step title="Ler a memória">
+    Copiar o conteúdo da flash para um arquivo e descobrir o que há dentro (52.4).
+  </Step>
+  <Step title="Analisar o binário">
+    Abrir o arquivo no Ghidra, achar as funções e entender o que elas fazem (52.5 e 52.6).
+  </Step>
+  <Step title="Documentar">
+    Escrever o que descobriu de um jeito que outra pessoa consiga usar: mapa de pinos, protocolo, versões (52.7 e 52.8).
+  </Step>
+</Steps>
+
+Não é pirataria, não é "desbloquear" aparelho e não é invadir nada. A diferença entre um técnico respeitado e alguém que está cometendo crime, com exatamente as mesmas ferramentas na bancada, é **de quem é o aparelho e quem autorizou**.
+
+## Para que o mercado usa
+
+Quem trabalha com firmware usa engenharia reversa com mais frequência do que parece:
+
+- **Manutenção de equipamento órfão.** Máquinas industriais, equipamentos médicos antigos e controladores de automação que ficaram sem fabricante, como a balança do começo.
+- **Interoperabilidade.** Fazer o sistema novo conversar com o equipamento antigo: descobrir o protocolo da serial de um inversor, de um CLP ou de um medidor.
+- **Auditoria de segurança.** Empresas contratam especialistas para procurar falhas nos **próprios** produtos antes que outra pessoa encontre. É uma área inteira de trabalho, com contrato e escopo.
+- **Recuperar o próprio trabalho.** O código-fonte de um produto se perdeu e só sobrou a placa gravada. Acontece mais do que as empresas admitem.
+- **Análise de concorrência e de compatibilidade**, dentro dos limites da lei: entender como um produto resolve um problema, sem copiar o código.
+- **Depurar o seu firmware.** Tudo o que você aprende aqui também serve para ler o que o *seu* compilador gerou, achar um travamento num dispositivo em campo ou conferir se a versão gravada é a que você pensa.
+
+## O que a lei brasileira diz
+
+Este curso não é consultoria jurídica, e a lei muda. O objetivo aqui é você saber quais leis existem e **quando parar e perguntar**. Três conjuntos de regras aparecem o tempo todo.
+
+### O programa tem dono: a Lei do Software
+
+A Lei 9.609/1998, a Lei do Software, diz que programa de computador é protegido por direito autoral. Copiar, vender ou distribuir o firmware de outra empresa sem autorização é crime (art. 12). O art. 6º lista o que **não** viola esse direito, entre outras coisas: fazer uma cópia de salvaguarda de uma cópia comprada legalmente, citar trechos para ensino identificando o autor, e a semelhança que aparece porque as funções ou as normas técnicas obrigam.
+
+A lei brasileira **não tem** uma regra explícita sobre descompilar um programa para entender como ele funciona. A União Europeia, por exemplo, tem uma exceção escrita para descompilar quando é indispensável para a interoperabilidade; nos Estados Unidos, a lei contra contornar proteções tem exceções específicas, renovadas de tempos em tempos. No Brasil, o espaço fica menos claro. Na prática: entender e documentar o funcionamento de um equipamento seu, para consertar ou integrar, é o uso mais defensável; copiar o código para outro produto não é.
+
+Duas outras coisas pesam: o **contrato** (a licença de uso do produto pode proibir a análise, e quebrar o contrato tem consequências mesmo quando não é crime) e o **segredo de negócio**. A Lei de Propriedade Industrial (9.279/1996) trata como concorrência desleal usar informação confidencial obtida por meio ilícito ou quebrando um contrato de trabalho.
+
+### O dispositivo tem dono: o Código Penal
+
+O art. 154-A do Código Penal, com a redação da Lei 14.155/2021, descreve como crime **invadir dispositivo informático de uso alheio**, conectado ou não a uma rede, para obter, adulterar ou destruir dados sem autorização expressa ou tácita do usuário. Repare em três detalhes: vale também para aparelho **sem rede**, como uma placa com uma serial; o que conta é ser de **uso alheio**; e o que afasta o crime é a **autorização**. Ligar-se à serial do roteador do condomínio "só para ver" se encaixa nisso.
+
+### Os dados têm dono: a LGPD
+
+Flash de equipamento guarda registros, e registros às vezes têm nomes, telefones, placas de carro e horários de pessoas. A Lei Geral de Proteção de Dados (13.709/2018) vale para esses dados mesmo que você os tenha encontrado por acaso numa <Term id="imagem-de-flash">imagem de flash</Term>. Não publique imagens inteiras, mostre só o trecho técnico e apague as cópias que não for usar.
+
+## As regras deste curso
+
+Com isso em mente, o módulo segue quatro regras, as mesmas do plano do curso:
+
+1. **Só em placas e firmwares seus, do curso, ou com autorização por escrito do dono.** Os exemplos das aulas são firmwares do próprio curso, compilados sem símbolos para imitar um produto real.
+2. **Proteção de leitura é um ponto final.** Se o microcontrolador diz que a flash está protegida, a análise do firmware termina ali. O curso não ensina a contornar proteção de produto comercial, nem em aparelho seu. O que dá para fazer por fora (pinos, protocolo, consumo) continua valendo.
+3. **Nada de clonar ou redistribuir.** Documentar como um aparelho funciona, com as suas palavras, é diferente de copiar o código dele.
+4. **Dados de pessoas ficam protegidos.** Se aparecerem, pare, isole e avise o dono do equipamento.
+
+## Explore: pode ou não pode?
+
+<PodeOuNaoPode client:visible />
+
+Responda os oito casos antes de continuar. Depois, olhe os que você errou: em quase todos, a pergunta que resolve é "de quem é o aparelho, de quem é o programa e quem autorizou?".
+
+## Exemplo resolvido: o combinado antes de abrir
+
+Volte à balança de silo. Você é o técnico contratado. Antes de encostar o ferro de solda, o profissional escreve um combinado curto, mesmo numa empresa pequena. Um e-mail do responsável já ajuda muito; um documento assinado é melhor. O que não pode faltar:
+
+| Item | Exemplo |
+| --- | --- |
+| Quem é o dono do equipamento | Fábrica de ração, CNPJ e o nome de quem autoriza |
+| Qual equipamento | Balança do silo 2, placa de controle, número de série |
+| Para quê | Consertar e documentar o protocolo para integração com o sistema novo |
+| O que pode ser feito | Medir, ler a flash externa e a interna se estiverem liberadas, analisar o binário |
+| O que não pode | Publicar o firmware, usar o código em outro produto, contornar proteção |
+| O que será entregue | Relatório com mapa de pinos, protocolo e o estado da placa |
+| O que fazer com cópias e dados | Imagens guardadas só no computador do projeto e apagadas no fim |
+
+Parece burocracia, mas protege você, o cliente e o trabalho. E dá uma boa pergunta de entrevista: "como você começaria um trabalho de engenharia reversa?" A resposta de quem tem experiência começa pelo combinado, não pelo multímetro.
+
+<RealCase title="O direito de consertar o trator">
+  Nos Estados Unidos, agricultores passaram anos sem conseguir consertar os próprios tratores, porque
+  o firmware exigia ferramentas que só as concessionárias tinham. Técnicos independentes começaram a
+  fazer engenharia reversa das centrais e dos protocolos de diagnóstico para poder trabalhar. O caso
+  virou o símbolo do movimento pelo "direito de consertar", que levou estados americanos e a União
+  Europeia a aprovar leis obrigando fabricantes a fornecer peças, manuais e ferramentas. O mesmo
+  conhecimento, nas mãos certas e com o dono do equipamento pedindo, manteve fazendas funcionando.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que "é só para estudar" é autorização.** Autorização vem do dono do aparelho e do programa, não da intenção de quem analisa.
+- **Começar pelo multímetro.** O combinado por escrito vem antes, inclusive dentro da empresa onde você trabalha.
+- **Tratar proteção de leitura como desafio.** É o fabricante dizendo não. Documente que a flash está protegida e siga pelo que dá para ver por fora.
+- **Publicar a imagem inteira** num fórum para pedir ajuda. Ela tem código de terceiros e, às vezes, dados de pessoas.
+- **Copiar trechos do firmware** para o seu produto "porque já funcionam". É exatamente o que a Lei do Software protege.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que mais pesa para decidir se uma análise de firmware pode ser feita?', options: [
+      { text: 'De quem é o aparelho, de quem é o programa e quem autorizou', correct: true, feedback: 'É isso que separa o trabalho profissional do crime, com as mesmas ferramentas.' },
+      { text: 'Se a análise é só para estudo', feedback: 'A intenção não substitui a autorização do dono.' },
+      { text: 'Se o aparelho está ligado à internet', feedback: 'O art. 154-A vale para dispositivos conectados ou não a uma rede.' },
+    ] },
+    { type: 'vf', prompt: 'O art. 154-A do Código Penal só vale para aparelhos ligados à internet.', answer: false, explanation: 'O texto diz "conectado ou não à rede de computadores". Uma placa com uma serial já é um dispositivo informático.' },
+    { type: 'multipla', prompt: 'Ao tentar ler a flash de um produto comercial que você comprou, o chip responde que a leitura está protegida. O que fazer?', options: [
+      { text: 'Parar a análise do firmware e documentar o que dá para ver por fora', correct: true, feedback: 'A proteção é a decisão do fabricante; o curso não ensina a contorná-la.' },
+      { text: 'Procurar um jeito de derrubar a proteção, já que o aparelho é seu', feedback: 'O aparelho é seu, mas o programa não. Contornar proteção de produto comercial está fora do curso.' },
+      { text: 'Apagar o chip e gravar outro firmware', feedback: 'Isso destrói o que você queria entender e pode violar o contrato de uso.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual lei trata do direito autoral sobre programas de computador no Brasil?', options: [
+      { text: 'Lei 9.609/1998, a Lei do Software', correct: true, feedback: 'Ela protege o programa e lista, no art. 6º, o que não viola esse direito.' },
+      { text: 'Lei 13.709/2018, a LGPD', feedback: 'A LGPD trata de dados pessoais, não do programa.' },
+      { text: 'Lei 14.155/2021', feedback: 'Essa lei mudou o art. 154-A do Código Penal, sobre invasão de dispositivo.' },
+    ] },
+    { type: 'multipla', prompt: 'Você encontra nomes e telefones de clientes numa imagem de flash de um equipamento da sua empresa. O que fazer com a imagem?', options: [
+      { text: 'Guardar só onde o projeto precisa, nunca publicar e apagar as cópias no fim', correct: true, feedback: 'A LGPD vale para os dados mesmo encontrados por acaso.' },
+      { text: 'Publicar num fórum para pedir ajuda, já que o equipamento é da empresa', feedback: 'A imagem tem dados de pessoas e código de terceiros.' },
+      { text: 'Apagar os dados da flash do equipamento', feedback: 'Mexer no equipamento não é o seu papel na análise, e os dados podem ser necessários ao dono.' },
+    ] },
+    { type: 'vf', prompt: 'Documentar com as suas palavras como um aparelho seu conversa pela serial, sem copiar código, é diferente de copiar o firmware para outro produto.', answer: true, explanation: 'O primeiro é interoperabilidade; o segundo é reprodução do programa, protegida pela Lei do Software.' },
+  ]}
+/>
+
+## Resumo
+
+- Engenharia reversa de firmware é entender placa e programa a partir deles mesmos: reconhecer, achar portas, ler a memória, analisar e documentar.
+- O mercado usa para manutenção, interoperabilidade, auditoria contratada e para recuperar o próprio trabalho.
+- A Lei do Software protege o programa; o art. 154-A do Código Penal protege o dispositivo alheio, com ou sem rede; a LGPD protege os dados de pessoas.
+- O curso só trabalha em placas suas, do curso ou com autorização por escrito, e para na proteção de leitura.
+- Antes de abrir uma placa que não é sua, escreva o combinado: dono, equipamento, objetivo, o que pode, o que não pode e o que será entregue.
+
+Com o combinado feito, começa o trabalho de bancada: olhar a placa e descobrir o que é cada peça em <LinkAula id="m52-engenharia-reversa/02-reconhecer-a-placa" />.

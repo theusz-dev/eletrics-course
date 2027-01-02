@@ -1,0 +1,192 @@
+---
+titulo: Analisar o binário no Ghidra
+modulo: m52-engenharia-reversa
+ordem: 5
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Carregar um binário cru de Cortex-M no Ghidra com a arquitetura e o endereço base certos
+  - Usar a tabela de vetores para achar o reset e as interrupções
+  - Montar o mapa de memória com RAM e periféricos
+  - Identificar registradores de periféricos pelos endereços e dar nome a uma função
+  - Conferir o que o código mostra com o que a bancada mediu
+prerequisitos:
+  - m52-engenharia-reversa/04-ler-a-flash
+  - m37-c-para-embarcados/03-bits-e-mascaras
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [Ghidra, descompilador, desmontador, binário, Cortex-M, Thumb, tabela de vetores, endereço base, mapa de memória, periféricos, SVD, STM32, USART, BRR]
+seguranca: nenhum
+---
+
+import CarregarNoGhidra from '../../../lessons/m52/CarregarNoGhidra.tsx';
+
+Você tem o arquivo `interna.bin`, com o firmware que roda na placa. São 14.912 bytes, e nenhum deles diz o que é. Não há nomes de funções, nem de variáveis, nem comentários: o compilador jogou tudo fora. Mas o processador precisa saber por onde começar, e o que ele precisa saber está escrito no próprio arquivo. Nesta aula você vai usar o Ghidra, a ferramenta gratuita de análise de binários mais usada do mundo, para transformar esses bytes num programa que dá para ler.
+
+## O que o Ghidra faz
+
+O Ghidra é um <Term id="descompilador">descompilador</Term> gratuito e de código aberto, publicado pela agência de segurança dos Estados Unidos em 2019 e mantido desde então. Ele faz três coisas:
+
+1. **Desmonta**: transforma os bytes em instruções de <Term id="assembly">assembly</Term> (o M46 ensina a ler Thumb-2).
+2. **Descompila**: junta as instruções em algo parecido com C, com `if`, laços e chamadas.
+3. **Organiza**: lista funções, strings e quem chama quem, e deixa você dar nomes a tudo.
+
+O que ele **não** recupera: nomes, comentários, tipos exatos e a forma original do código. Isso é o seu trabalho, e é o que as aulas 52.5 e 52.6 ensinam.
+
+Alternativas: IDA (comercial, com versão gratuita limitada), Binary Ninja (comercial) e radare2 ou Cutter (gratuitos). As ideias desta aula valem para todos.
+
+## Carregar o binário: a arquitetura e a base
+
+Um arquivo `.elf` traz a arquitetura e os endereços dentro dele. Um `.bin` cru, como o que sai de um `dump_image`, não traz nada: você precisa dizer ao Ghidra duas coisas.
+
+**A arquitetura.** No diálogo de importação, escolha o formato **Raw Binary** e a linguagem **ARM:LE:32:Cortex**: ARM, little endian, 32 bits, variante Cortex (que usa só instruções Thumb).
+
+**O endereço base.** É o <Term id="endereco-base">endereço</Term> onde o primeiro byte do arquivo fica quando o programa roda. Se estiver errado, todo ponteiro do programa aponta para o lugar errado e nada faz sentido. Como descobrir? Pela tabela de vetores.
+
+## A tabela de vetores entrega tudo
+
+Todo Cortex-M começa a flash com a **tabela de vetores** (aula 37.5; o M38 detalha): uma lista de endereços de 32 bits, um por tipo de exceção e interrupção. As duas primeiras palavras são as mais importantes:
+
+| Posição | Nome | Na placa do módulo |
+| --- | --- | --- |
+| `+0x00` | Valor inicial da pilha (MSP) | `0x20010000` |
+| `+0x04` | Endereço do reset | `0x080001ED` |
+| `+0x08` em diante | NMI, HardFault e as outras exceções | `0x0800023D`... |
+| `+0x3C` | SysTick | `0x080004B1` |
+| `+0x40` em diante | Interrupções dos periféricos | |
+
+O valor da pilha, `0x20010000`, é o topo de 64 KB de RAM a partir de `0x2000_0000`: bate com o STM32F401RC. Os endereços das funções começam com `0x0800...`. Se o arquivo fosse carregado em `0x0000_0000`, esses endereços cairiam fora dele. Carregado em `0x0800_0000`, todos caem dentro. A base certa é a que faz os ponteiros da tabela apontarem para o próprio arquivo.
+
+### O bit 0 e o modo Thumb
+
+O reset está em `0x080001ED`, um endereço **ímpar**. Instruções Thumb ficam sempre em endereços pares; o bit 0 ligado é a marca de que o destino é código Thumb, exigida pelo Cortex-M. O código do reset começa em `0x080001EC`. Quando o Ghidra não achar sozinho uma função apontada pela tabela, vá ao endereço par e peça para desmontar ali.
+
+Para achar o vetor de uma interrupção de periférico, some 16 ao número dela (as 16 primeiras posições são do núcleo) e multiplique por 4. A USART1 do STM32F4 é a interrupção 37:
+
+$$
+(16 + 37) \times 4 = 212 = \texttt{0xD4}
+$$
+
+Na posição `0xD4` da tabela está o endereço da função que trata a serial. Essa é uma das funções mais interessantes do firmware.
+
+## O mapa de memória
+
+O binário só cobre a flash. Para o descompilador entender os acessos, acrescente na janela **Memory Map**:
+
+- **RAM**: de `0x2000_0000`, 64 KB, sem conteúdo inicial. As variáveis globais aparecem como `DAT_2000xxxx`.
+- **Periféricos**: de `0x4000_0000` em diante, marcados como **voláteis**, para o descompilador não "otimizar" leituras repetidas do mesmo registrador (o mesmo motivo do `volatile` da aula 37.6).
+
+Existe um atalho: os fabricantes publicam arquivos **SVD** (System View Description), em XML, com todos os periféricos e registradores de cada chip. Um script da comunidade para o Ghidra, o SVD-Loader, lê o SVD e cria os blocos e os nomes de todos os registradores de uma vez. Sem o SVD, você faz à mão com o manual de referência, como no widget abaixo, e entende muito melhor o que está acontecendo.
+
+## Explore: do binário cru às funções
+
+<CarregarNoGhidra client:visible />
+
+<Steps>
+  <Step title="Escolha a base">
+    Tente as três bases. Com qual delas os vetores caem dentro da imagem? Onde está o código do reset?
+  </Step>
+  <Step title="Identifique os registradores">
+    A função `FUN_08000240` só mexe em endereços fixos. Use o mapa de memória do STM32F401: RCC em `0x4002_3800`, GPIOA em `0x4002_0000`, USART1 em `0x4001_1000`. Cada endereço é a base do periférico mais um deslocamento.
+  </Step>
+  <Step title="Dê um nome à função">
+    Com os registradores nomeados, o que ela faz? No Ghidra, o nome se muda com a tecla L sobre o nome.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: a função que configura a serial
+
+A função descompilada, como o Ghidra mostra:
+
+```c
+void FUN_08000240(void)
+{
+  *(uint *)0x40023830 = *(uint *)0x40023830 | 1;
+  *(uint *)0x40023844 = *(uint *)0x40023844 | 0x10;
+  *(uint *)0x40020000 = (*(uint *)0x40020000 & 0xffc3ffff) | 0x280000;
+  *(uint *)0x40020024 = (*(uint *)0x40020024 & 0xfffff00f) | 0x770;
+  *(uint *)0x40011008 = 0x8b;
+  *(uint *)0x4001100c = 0x202c;
+  return;
+}
+```
+
+Linha por linha, com o manual de referência do STM32F401 (RM0368) aberto:
+
+1. `0x40023830` = RCC + `0x30`: **AHB1ENR**. Liga o bit 0, o clock do GPIOA.
+2. `0x40023844` = RCC + `0x44`: **APB2ENR**. Liga o bit 4 (`0x10`), o clock da USART1.
+3. `0x40020000` = GPIOA + `0x00`: **MODER**. A máscara `0xffc3ffff` zera os bits 18 a 21, que são os modos dos pinos 9 e 10; o `0x280000` põe `10` (função alternativa) nos dois. É o ler-modificar-escrever da aula 37.3.
+4. `0x40020024` = GPIOA + `0x24`: **AFRH**. Põe a função alternativa 7 nos pinos 9 e 10: no STM32F4, AF7 nesses pinos é a USART1 (PA9 é o TX, PA10 o RX).
+5. `0x40011008` = USART1 + `0x08`: **BRR**, o divisor do baud rate.
+6. `0x4001100C` = USART1 + `0x0C`: **CR1**. `0x202C` tem os bits 13 (UE, liga a USART), 5 (RXNEIE, interrupção ao receber), 3 (TE, transmissor) e 2 (RE, receptor).
+
+A função é `uart1_init`. E ela confirma a bancada: com 16 sobreamostragens por bit, o baud rate é o clock dividido pelo BRR. Depois do reset, o STM32F401 roda no oscilador interno de 16 MHz:
+
+$$
+\text{baud} = \frac{16.000.000}{\texttt{0x8B}} = \frac{16.000.000}{139} \approx 115.108\ \text{bit/s}
+$$
+
+A diferença para 115.200 é de 0,08 %, bem dentro do que a UART tolera. É a mesma velocidade que o analisador lógico mediu na aula 52.3, por outro caminho. E o PA9 é justamente o pino que vai para o furo 3 do J3, o TX. Quando duas evidências independentes concordam, você pode escrever no relatório com segurança.
+
+## Um método para não se perder
+
+Um firmware real tem centenas de funções. Não leia em ordem. Comece pelas pontas que você já conhece:
+
+- **Strings**: na janela **Defined Strings**, procure as mensagens que apareceram no terminal (`CTRL-4 v1.3`). As referências cruzadas (o botão direito em "References") levam à função que as imprime.
+- **Vetores**: o reset leva ao `main`; o vetor da USART1 leva à função que recebe bytes.
+- **Periféricos**: procure quem escreve no registrador de dados da serial, do SPI ou do GPIO que liga uma saída.
+- **Nomeie assim que entender.** Cada nome novo deixa as funções vizinhas mais fáceis de ler. Use prefixos quando ainda tiver dúvida: `talvez_pwm_set`.
+
+<RealCase title="O firmware perdido do equipamento de laboratório">
+  Um laboratório tinha uma centrífuga cujo firmware fazia o motor parar de repente quando o contador
+  de horas passava de 65.535. O fabricante da placa tinha sido comprado por outra empresa, e ninguém
+  sabia onde estava o código-fonte. Com autorização do dono, um engenheiro leu a flash pela SWD, que
+  estava liberada, carregou no Ghidra em 0x0800_0000 e procurou onde o contador de horas era usado.
+  Achou um uint16_t que dava a volta (o estouro da aula 37.2) e uma comparação que tratava a volta
+  como falha. O relatório explicou o defeito e o procedimento de zerar o contador, e o laboratório
+  usou isso até trocar o equipamento.
+</RealCase>
+
+## Erros comuns
+
+- **Carregar na base 0.** Os vetores apontam para fora e o Ghidra não acha funções. A tabela de vetores diz a base.
+- **Esquecer o bit 0.** O código fica no endereço par; o ímpar é só a marca de Thumb.
+- **Escolher ARM em vez de Cortex.** Na variante errada, o Ghidra tenta desmontar instruções de 32 bits do modo ARM, que o Cortex-M não tem, e sai lixo.
+- **Não criar a RAM e os periféricos.** O descompilador mostra ponteiros soltos, e leituras de registradores somem por "otimização".
+- **Confiar no descompilador como se fosse o código original.** Ele reconstrói uma versão possível; tipos e estruturas podem vir errados até você corrigir.
+- **Tentar entender tudo.** Siga as pontas conhecidas até a parte que você precisa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A segunda palavra de um binário cru de Cortex-M vale 0x080001ED. O que ela diz?', options: [
+      { text: 'Que o reset começa em 0x080001EC, em modo Thumb, e que a base provável é 0x0800_0000', correct: true, feedback: 'O bit 0 é a marca de Thumb, e o endereço mostra onde a flash fica.' },
+      { text: 'Que a pilha começa em 0x080001ED', feedback: 'A pilha é a primeira palavra e fica na RAM.' },
+      { text: 'Que o arquivo tem 0x1ED bytes', feedback: 'É um endereço, não um tamanho.' },
+    ] },
+    { type: 'numerica', prompt: 'Num STM32F4, em que deslocamento (decimal) da tabela de vetores está o endereço da interrupção 37, a da USART1?', answer: 212, tolerance: 0, unit: 'B', explanation: '(16 + 37) × 4 = 212 = 0xD4.' },
+    { type: 'multipla', prompt: 'A USART1 do STM32F401 fica em 0x4001_1000. Que registrador está em 0x4001_1008?', options: [
+      { text: 'BRR, o divisor do baud rate', correct: true, feedback: 'Deslocamento 0x08 da USART.' },
+      { text: 'DR, o registrador de dados', feedback: 'O DR está em +0x04.' },
+      { text: 'CR1, o controle', feedback: 'O CR1 está em +0x0C.' },
+    ] },
+    { type: 'numerica', prompt: 'Com clock de 16 MHz e sobreamostragem de 16, qual baud rate o BRR = 0x683 (1.667) dá, em bit/s?', answer: 9598, tolerance: 0.005, unit: 'bit/s', explanation: '16.000.000 / 1.667 ≈ 9.598 bit/s: é a configuração para 9.600.' },
+    { type: 'vf', prompt: 'O descompilador recupera os nomes originais das funções quando o binário foi compilado sem símbolos.', answer: false, explanation: 'Os nomes não estão no binário. O Ghidra chama as funções de FUN_ mais o endereço, e você dá os nomes.' },
+    { type: 'multipla', prompt: 'Por que marcar a região dos periféricos como volátil no mapa de memória do Ghidra?', options: [
+      { text: 'Para o descompilador não juntar ou apagar leituras repetidas de registradores que mudam sozinhos', correct: true, feedback: 'É o mesmo motivo do volatile na aula 37.6.' },
+      { text: 'Para o Ghidra não gravar nada no chip', feedback: 'O Ghidra não grava no chip; ele só analisa o arquivo.' },
+      { text: 'Porque os periféricos ficam na flash', feedback: 'Periféricos ficam em endereços próprios, a partir de 0x4000_0000.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um `.bin` cru precisa de arquitetura (ARM:LE:32:Cortex) e endereço base; a tabela de vetores revela a base.
+- A primeira palavra é a pilha inicial, a segunda o reset; o bit 0 ligado marca código Thumb.
+- O vetor de uma interrupção de periférico fica em (16 + número) × 4.
+- Crie a RAM e os periféricos (voláteis) no mapa de memória, à mão ou com o SVD.
+- Registrador = base do periférico + deslocamento, pelo manual de referência. Nomeie as funções assim que entender.
+- Confira o código com a bancada: o BRR de 0x8B a 16 MHz dá os 115.200 bit/s medidos.
+
+Com as funções aparecendo, falta a parte que o cliente quer: o protocolo. <LinkAula id="m52-engenharia-reversa/06-recuperar-logica-e-protocolos" />.

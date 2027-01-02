@@ -1,0 +1,232 @@
+---
+titulo: C++ no microcontrolador
+modulo: m48-cpp-para-embarcados
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Separar os recursos do C++ que não custam nada no microcontrolador dos que custam caro
+  - Medir o custo de um recurso com arm-none-eabi-size em vez de acreditar em boatos
+  - Montar as opções de compilação de um projeto C++ embarcado
+  - Saber o que acontece antes do main num programa C++ e por que isso importa
+prerequisitos:
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+tags: [C++, firmware, custo zero, exceções, RTTI, heap, iostream, tamanho do programa, arm-none-eabi-size]
+seguranca: nenhum
+---
+
+import CustoDoCpp from '../../../lessons/m48/CustoDoCpp.tsx';
+
+Em quase toda empresa de firmware alguém já ouviu a frase "C++ é pesado demais para microcontrolador". Em outra, do outro lado da rua, o firmware do carro, da impressora ou do medidor de energia é escrito em C++ há anos. As duas têm um pouco de razão: o C++ tem recursos que saem de graça e outros que sozinhos não cabem na flash. Quem sabe separar um do outro escreve código mais seguro sem pagar nada por isso, e é exatamente o que as vagas que pedem "C/C++" esperam de você.
+
+Este módulo parte do C do <LinkAula id="m37-c-para-embarcados" /> e da arquitetura do <LinkAula id="m41-arquitetura-de-firmware" />. Você não precisa saber C++ antes: cada recurso é apresentado do zero, sempre comparado com o C que você já conhece.
+
+## A regra de ouro: você só paga pelo que usa
+
+O criador do C++, Bjarne Stroustrup, resumiu o princípio da linguagem assim: **o que você não usa, você não paga; e o que você usa, não daria para escrever melhor à mão**. É o chamado *zero-overhead principle* (princípio do custo zero).
+
+Na prática, isso quer dizer que uma classe com métodos gera o mesmo código que a struct com funções que você escreveria em C. O compilador não acrescenta nada escondido. Já outros recursos, como exceções e streams, trazem uma máquina inteira da biblioteca, e essa máquina custa caro mesmo quando você usa só um pedacinho.
+
+Dá para dividir o C++ em três grupos:
+
+| Grupo | Recursos | No microcontrolador |
+| --- | --- | --- |
+| De graça | Classes, construtores e destrutores, referências, `namespace`, `enum class`, templates, `constexpr`, `static_assert`, `std::array`, `std::span`, `std::optional` | Use à vontade |
+| Custa pouco, com motivo | Funções `virtual` | Use quando precisa escolher o comportamento enquanto o programa roda |
+| Caro | Exceções, RTTI, `new` e `delete`, `std::vector`, `std::string`, `std::function` que guarda objetos grandes, `<iostream>` | Desligue ou evite |
+
+Nenhuma dessas afirmações vale por ser repetida. O jeito profissional de decidir é **medir**.
+
+## Explore: o mesmo firmware em C e em C++
+
+O firmware abaixo é pequeno de propósito: um LED num pino e um sensor lido por um registrador. Ele foi compilado de verdade, em C e em C++, com o compilador GCC para ARM (`arm-none-eabi-g++` 13.2), otimização `-Os`, para um Cortex-M4 e com a biblioteca newlib-nano, que é a configuração mais comum em projetos reais.
+
+<CustoDoCpp client:visible />
+
+<Steps>
+  <Step title="O medo infundado">
+    Compare "C puro" com "C++ com classe" e "C++ com template". Quantos bytes a classe custou?
+  </Step>
+  <Step title="O que custa pouco">
+    Escolha "+ função virtual". De onde vieram os bytes a mais de flash? E os 12 bytes a mais de RAM?
+  </Step>
+  <Step title="O que custa caro">
+    Escolha "+ exceções" e depois "+ std::cout". Quantas vezes o programa original cabe na diferença?
+  </Step>
+</Steps>
+
+A classe saiu com **exatamente** o mesmo tamanho do C: 1.056 bytes de flash e 496 de RAM. Já um único `throw` acrescentou quase 12 kB, e um `std::cout` levou o programa para 289 kB, mais do que a flash inteira de muitos microcontroladores.
+
+<Callout type="dica" title="Os números são deste programa">
+  Outro compilador, outra versão ou outra biblioteca mudam alguns bytes. As proporções não mudam: a
+  classe empata com o C, o `virtual` custa dezenas de bytes, as exceções custam dezenas de
+  quilobytes. Na oficina (48.8) você vai medir o seu próprio projeto.
+</Callout>
+
+## Por que a classe sai de graça
+
+Compare as duas versões lado a lado:
+
+```c
+/* C */
+typedef struct { uint8_t pino; } led_t;
+
+static void led_ligar(led_t *l) {
+    GPIOA_ODR |= 1u << l->pino;
+}
+
+led_ligar(&led);
+```
+
+```cpp
+// C++
+class Led {
+public:
+    void ligar() { GPIOA_ODR |= 1u << pino_; }
+private:
+    uint8_t pino_;
+};
+
+led.ligar();
+```
+
+Quando você escreve `led.ligar()`, o compilador chama uma função que recebe um ponteiro escondido para o objeto, chamado `this`. É o mesmo `led_t *l` da versão em C, só que você não precisa escrever. O `private` não gera nenhuma instrução: é uma regra que o compilador confere e que impede outro arquivo de mexer no pino por engano, o papel que o `static` fazia em C (aula <LinkAula id="m37-c-para-embarcados/06-volatile-const-e-static" />).
+
+## Por que as exceções custam tanto
+
+Quando uma exceção é lançada, o programa precisa sair de cada função no caminho até o `catch`, chamando os destrutores dos objetos que estavam vivos. Para isso, o compilador grava na flash **tabelas de desenrolamento** (*unwind tables*) que descrevem cada função, e a biblioteca traz o código que lê essas tabelas, identifica o tipo da exceção e procura o `catch` certo. Tudo isso entra no programa assim que existe um único `throw`.
+
+Há ainda um problema que pesa mais que o tamanho: o tempo para lançar e pegar uma exceção **não tem um limite conhecido e pequeno**. Num firmware de tempo real, isso é difícil de aceitar. Por isso quase todo projeto embarcado em C++ compila com `-fno-exceptions`, e o tratamento de erros usa tipos de resultado, que você vai ver na aula 48.5.
+
+O mesmo vale para a **RTTI** (*run-time type information*, informação de tipo em tempo de execução), que guarda uma descrição de cada classe para o `dynamic_cast` e o `typeid` funcionarem. Quase nunca faz falta num firmware e se desliga com `-fno-rtti`.
+
+## As opções de compilação de um projeto C++ embarcado
+
+Um projeto típico para Cortex-M compila o C++ com algo assim:
+
+```bash
+arm-none-eabi-g++ -std=c++20 -Os -mcpu=cortex-m4 -mthumb \
+    -fno-exceptions -fno-rtti -fno-threadsafe-statics \
+    -ffunction-sections -fdata-sections \
+    -Wall -Wextra -Werror \
+    -c driver.cpp -o driver.o
+
+arm-none-eabi-g++ ... -Wl,--gc-sections --specs=nano.specs \
+    -Wl,-Map=firmware.map -o firmware.elf
+
+arm-none-eabi-size firmware.elf
+```
+
+| Opção | O que faz |
+| --- | --- |
+| `-std=c++20` | Escolhe o padrão da linguagem. C++17 já é muito bom; C++20 traz `std::span` e concepts (48.7) |
+| `-fno-exceptions` | Proíbe `throw` e `try`. O código da biblioteca que lançaria uma exceção passa a abortar |
+| `-fno-rtti` | Tira a informação de tipo das classes; `dynamic_cast` deixa de compilar |
+| `-fno-threadsafe-statics` | Tira a trava que o C++ põe em volta de variáveis `static` dentro de funções; só use se elas não forem criadas por duas tarefas ao mesmo tempo |
+| `-ffunction-sections`, `--gc-sections` | Cada função numa seção, e o ligador joga fora as que ninguém chama |
+| `--specs=nano.specs` | Usa a newlib-nano, versão enxuta da biblioteca padrão do C |
+
+E sempre confira o resultado com `arm-none-eabi-size`, que mostra as três colunas que você já conhece da aula <LinkAula id="m37-c-para-embarcados/05-onde-cada-variavel-mora" />: `text` (código e constantes, na flash), `data` (variáveis com valor inicial, na flash e na RAM) e `bss` (variáveis zeradas, só na RAM).
+
+## O que roda antes do main
+
+Em C, antes do `main` o código de partida copia a `.data` e zera a `.bss`. Em C++ existe um passo a mais: os **construtores dos objetos globais**. Se você escreve
+
+```cpp
+Led led_status(5);     // objeto global
+
+int main() { ... }
+```
+
+o construtor de `Led` precisa rodar antes do `main`. O compilador guarda a lista desses construtores numa seção chamada `.init_array`, e o código de partida chama cada um (na newlib, pela função `__libc_init_array`). Duas consequências práticas:
+
+1. **Se o seu startup não chama `__libc_init_array`, os objetos globais ficam sem construir.** Os startups gerados pelas ferramentas dos fabricantes já chamam; um startup escrito à mão, como o da aula 38.3, precisa lembrar.
+2. **A ordem entre arquivos diferentes não é garantida.** Se o construtor de um objeto global em `a.cpp` usa um objeto global de `b.cpp`, ele pode encontrar o outro ainda sem construir. É o *static initialization order fiasco* (o fiasco da ordem de inicialização). A saída é não depender disso: construtores globais que só guardam valores, e uma função `iniciar()` chamada no `main` para o que precisa de hardware.
+
+<Callout type="atencao" title="Construtor global não mexe no hardware">
+  Quando os construtores globais rodam, o clock ainda está no valor do reset e os periféricos ainda
+  estão sem clock. Um construtor que configura a UART antes de o clock dela estar ligado não faz
+  nada, e você vai procurar o defeito no lugar errado.
+</Callout>
+
+## Exemplo resolvido: o medo da classe, medido
+
+Uma colega defende que o driver novo seja em C "porque C++ gasta mais". Você compila as duas versões do firmware da simulação e roda:
+
+```text
+$ arm-none-eabi-size led_c.elf led_cpp.elf
+   text    data     bss     dec     hex filename
+   1048       8     488    1544     608 led_c.elf
+   1048       8     488    1544     608 led_cpp.elf
+```
+
+Flash: $1048 + 8 = 1056$ bytes nos dois. RAM: $8 + 488 = 496$ bytes nos dois. A diferença é **zero**. Dos 1.056 bytes, cerca de 1.000 são da biblioteca e do código de partida: um programa vazio já ocupa isso.
+
+Depois, você acrescenta um `throw` no caminho de erro do sensor:
+
+$$
+\begin{aligned}
+\Delta_{\text{flash}} &= (12917 + 104) - 1056 = 11965\ \text{bytes} \approx 11{,}7\ \text{kB}
+\end{aligned}
+$$
+
+Num microcontrolador de 32 kB, isso é mais de um terço da flash para tratar um único erro. A discussão termina com números, não com opinião: classes sim, exceções não.
+
+<RealCase title="C++ onde o firmware não pode falhar">
+  Boa parte do software embarcado dos carros modernos segue a norma de codificação AUTOSAR C++14, e
+  o padrão MISRA C++:2023 orienta o uso de C++ em sistemas críticos. As duas restringem exatamente
+  os recursos caros desta aula: nada de heap depois da inicialização e, na prática, nada de
+  exceções. O sistema operacional de tempo real Zephyr (M49) e o framework ESP-IDF aceitam C++
+  nas aplicações, e a própria plataforma Arduino é C++. Saber explicar por que uma
+  classe não custa nada e um `throw` custa 12 kB é uma pergunta comum em entrevistas para essas
+  vagas.
+</RealCase>
+
+## Erros comuns
+
+- **Julgar pelo boato.** "C++ é pesado" e "C++ é sempre melhor" são ambos preguiçosos. Meça com `arm-none-eabi-size` e leia o `.map`.
+- **Esquecer `-fno-exceptions` e `-fno-rtti`.** O código pode até não ter `throw`, mas uma biblioteca que você incluiu pode ter.
+- **Incluir `<iostream>`** para depurar. Use `snprintf` num buffer e mande pela serial.
+- **Usar `std::vector` ou `std::string` sem pensar.** Eles usam o heap por baixo (48.5).
+- **Construtor global que mexe no hardware**, rodando antes de o clock estar configurado.
+- **Startup que não chama `__libc_init_array`**: os objetos globais nunca são construídos.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um driver em C com struct e funções foi reescrito como uma classe C++ com os mesmos métodos, compilado com -Os -fno-exceptions -fno-rtti. O que esperar do tamanho?', options: [
+      { text: 'Praticamente igual ao C', correct: true, feedback: 'Um método é uma função com o ponteiro this escondido, o mesmo ponteiro que a versão em C recebe.' },
+      { text: 'Pelo menos o dobro', feedback: 'Classes não trazem código escondido. Foi exatamente igual na medição da aula.' },
+      { text: 'Menor, porque C++ otimiza mais', feedback: 'O otimizador é o mesmo; pode sair alguns bytes diferente, mas não há ganho sistemático.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que um único throw num firmware aumenta a flash em cerca de 12 kB?', options: [
+      { text: 'Traz as tabelas de desenrolamento e o código da biblioteca que procura o catch e desfaz a pilha', correct: true, feedback: 'É uma máquina inteira, e ela entra com o primeiro throw.' },
+      { text: 'Porque cada throw copia a pilha inteira para a flash', feedback: 'Nada é copiado para a flash; o custo é de código e tabelas.' },
+      { text: 'Porque a exceção é guardada em flash como texto', feedback: 'O objeto da exceção é pequeno; o custo é o mecanismo.' },
+    ] },
+    { type: 'numerica', prompt: 'arm-none-eabi-size mostra text = 5049, data = 88 e bss = 576. Quantos bytes de RAM o programa usa?', answer: 664, tolerance: 0, unit: 'B', explanation: 'RAM = data + bss = 88 + 576 = 664 bytes. A data ocupa RAM e também flash, para guardar os valores iniciais.' },
+    { type: 'multipla', prompt: 'Qual opção impede o uso de dynamic_cast e tira a informação de tipo das classes?', options: [
+      { text: '-fno-rtti', correct: true, feedback: 'RTTI é a informação de tipo em tempo de execução.' },
+      { text: '-fno-exceptions', feedback: 'Essa desliga throw e try.' },
+      { text: '-Os', feedback: '-Os otimiza para tamanho, mas mantém a RTTI se ela for usada.' },
+    ] },
+    { type: 'vf', prompt: 'O construtor de um objeto global roda antes do main, e por isso é um bom lugar para configurar a UART.', answer: false, explanation: 'Roda antes do main, quando o clock ainda está no valor do reset e os periféricos podem estar sem clock. Configure o hardware numa função chamada pelo main.' },
+    { type: 'multipla', prompt: 'Um colega quer imprimir valores de depuração com std::cout no firmware. Qual a melhor resposta?', options: [
+      { text: 'Usar snprintf num buffer e mandar pela serial, porque iostream traz centenas de kB', correct: true, feedback: 'Na medição da aula, std::cout levou o programa a 289 kB; snprintf custa cerca de 4 kB.' },
+      { text: 'Tudo bem, desde que seja só na versão de teste', feedback: 'Nem cabe na flash de muitos microcontroladores, e nem liga com a newlib-nano.' },
+      { text: 'Usar printf da biblioteca padrão, que é de graça', feedback: 'printf também custa alguns kB; a diferença é que cabe.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O C++ segue o princípio do custo zero: o que você não usa, não paga.
+- Classes, templates, `constexpr`, referências e `enum class` saem do mesmo tamanho que o C equivalente.
+- `virtual` custa pouco e tem motivo; exceções, RTTI, heap e `<iostream>` custam caro e costumam ser desligados.
+- Compile com `-fno-exceptions -fno-rtti`, `--gc-sections` e newlib-nano, e confira com `arm-none-eabi-size`.
+- Objetos globais são construídos antes do `main`, sem ordem garantida entre arquivos: não mexa no hardware nesses construtores.
+
+A primeira ferramenta de graça que muda o jeito de escrever firmware é o destrutor: <LinkAula id="m48-cpp-para-embarcados/02-classes-e-raii" />.
