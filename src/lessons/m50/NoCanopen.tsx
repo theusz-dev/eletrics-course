@@ -73,10 +73,19 @@ export default function NoCanopen() {
           </span>
         </p>
         <div className="emb__tabs" role="group" aria-label="Energia e tempo">
-          <button type="button" className="lw__btn lw__btn--primary" onClick={() => fazer(ligar(no))}>
+          <button
+            type="button"
+            className="lw__btn lw__btn--primary"
+            onClick={() => fazer(ligar(no))}
+          >
             Ligar o nó
           </button>
-          <button type="button" className="lw__btn" disabled={!ligado} onClick={() => fazer({ no, quadros: passarTempo(no, 1000) })}>
+          <button
+            type="button"
+            className="lw__btn"
+            disabled={!ligado}
+            onClick={() => fazer({ no, quadros: passarTempo(no, 1000) })}
+          >
             Passar 1 segundo
           </button>
           <button
@@ -92,14 +101,26 @@ export default function NoCanopen() {
         </div>
         <div className="emb__tabs" role="group" aria-label="Comandos NMT">
           {NMTS.map((a) => (
-            <button key={a.label} type="button" className="lw__btn" disabled={!ligado} onClick={() => fazer(a.run(no))}>
+            <button
+              key={a.label}
+              type="button"
+              className="lw__btn"
+              disabled={!ligado}
+              onClick={() => fazer(a.run(no))}
+            >
               {a.label}
             </button>
           ))}
         </div>
         <div className="emb__tabs" role="group" aria-label="Pedidos SDO">
           {SDOS.map((a) => (
-            <button key={a.label} type="button" className="lw__btn" disabled={!ligado} onClick={() => fazer(a.run(no))}>
+            <button
+              key={a.label}
+              type="button"
+              className="lw__btn"
+              disabled={!ligado}
+              onClick={() => fazer(a.run(no))}
+            >
               {a.label}
             </button>
           ))}
@@ -133,8 +154,8 @@ export default function NoCanopen() {
           </table>
         </div>
         <p className="lw__note">
-          IDs do nó 5: 705h boot-up e heartbeat · 185h TPDO1 · 605h pedido SDO · 585h resposta SDO · 000h
-          comandos NMT (para todos).
+          IDs do nó 5: 705h boot-up e heartbeat · 185h TPDO1 · 605h pedido SDO · 585h resposta SDO ·
+          000h comandos NMT (para todos).
         </p>
       </div>
     </section>

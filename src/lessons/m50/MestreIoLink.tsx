@@ -53,8 +53,8 @@ export default function MestreIoLink() {
           O mestre configura o sensor
         </h3>
         <p className="lw__lead">
-          Um sensor de distância na porta 1 do mestre IO-Link. A peça está a {DISTANCIA_MM} mm dele; a
-          saída liga quando a peça está mais perto que o ponto de comutação.
+          Um sensor de distância na porta 1 do mestre IO-Link. A peça está a {DISTANCIA_MM} mm dele;
+          a saída liga quando a peça está mais perto que o ponto de comutação.
         </p>
       </div>
       <div className="lw__body">
@@ -70,32 +70,65 @@ export default function MestreIoLink() {
           Data Storage ligado na porta (o mestre guarda uma cópia dos parâmetros)
         </label>
         <div className="emb__tabs" role="group" aria-label="Sensor">
-          <button type="button" className="lw__btn lw__btn--primary" disabled={porta.estado !== 'vazia'} onClick={() => aplicar(conectar(porta, SENSOR_ORIGINAL))}>
+          <button
+            type="button"
+            className="lw__btn lw__btn--primary"
+            disabled={porta.estado !== 'vazia'}
+            onClick={() => aplicar(conectar(porta, SENSOR_ORIGINAL))}
+          >
             Conectar o sensor
           </button>
-          <button type="button" className="lw__btn" disabled={porta.estado === 'vazia'} onClick={() => trocar(sensorNovoIgual())}>
+          <button
+            type="button"
+            className="lw__btn"
+            disabled={porta.estado === 'vazia'}
+            onClick={() => trocar(sensorNovoIgual())}
+          >
             Trocar por um novo igual, de fábrica
           </button>
-          <button type="button" className="lw__btn" disabled={porta.estado === 'vazia'} onClick={() => trocar(sensorOutroModelo())}>
+          <button
+            type="button"
+            className="lw__btn"
+            disabled={porta.estado === 'vazia'}
+            onClick={() => trocar(sensorOutroModelo())}
+          >
             Trocar por outro modelo
           </button>
         </div>
         <div className="emb__tabs" role="group" aria-label="Parâmetros (ISDU)">
-          <button type="button" className="lw__btn" onClick={() => aplicar(escreverPonto(porta, 150))}>
+          <button
+            type="button"
+            className="lw__btn"
+            onClick={() => aplicar(escreverPonto(porta, 150))}
+          >
             Escrever ponto de comutação = 150 mm
           </button>
-          <button type="button" className="lw__btn" onClick={() => aplicar(escreverPonto(porta, 500))}>
+          <button
+            type="button"
+            className="lw__btn"
+            onClick={() => aplicar(escreverPonto(porta, 500))}
+          >
             Escrever 500 mm
           </button>
-          <button type="button" className="lw__btn" onClick={() => setLog((l) => [...l, ...lerIndice(porta, 0x12)])}>
+          <button
+            type="button"
+            className="lw__btn"
+            onClick={() => setLog((l) => [...l, ...lerIndice(porta, 0x12)])}
+          >
             Ler o nome do produto (0012h)
           </button>
-          <button type="button" className="lw__btn" onClick={() => setLog((l) => [...l, ...lerIndice(porta, 0x15)])}>
+          <button
+            type="button"
+            className="lw__btn"
+            onClick={() => setLog((l) => [...l, ...lerIndice(porta, 0x15)])}
+          >
             Ler o número de série (0015h)
           </button>
         </div>
         <div className="emb__tiles">
-          <p className={`emb__tile ${porta.estado === 'erro' ? 'emb__tile--danger' : porta.estado === 'operando' ? 'emb__tile--ok' : ''}`}>
+          <p
+            className={`emb__tile ${porta.estado === 'erro' ? 'emb__tile--danger' : porta.estado === 'operando' ? 'emb__tile--ok' : ''}`}
+          >
             <span>Porta 1</span>
             <strong data-porta={porta.estado}>{ESTADO[porta.estado]}</strong>
           </p>
@@ -124,14 +157,17 @@ export default function MestreIoLink() {
           ) : (
             log.map((e, i) => (
               <li key={i} className={e.tipo === 'erro' ? 'm50__etapa--falha' : undefined}>
-                <strong>{e.tipo === 'sensor' ? 'Sensor' : e.tipo === 'erro' ? 'Erro' : 'Mestre'}:</strong>&nbsp;{e.texto}
+                <strong>
+                  {e.tipo === 'sensor' ? 'Sensor' : e.tipo === 'erro' ? 'Erro' : 'Mestre'}:
+                </strong>
+                &nbsp;{e.texto}
               </li>
             ))
           )}
         </ol>
         <p className="lw__note">
-          De fábrica o ponto é {PONTO_DE_FABRICA} mm. Dados de processo: 15 bits de distância e 1 bit
-          de saída, empacotados em 2 bytes.
+          De fábrica o ponto é {PONTO_DE_FABRICA} mm. Dados de processo: 15 bits de distância e 1
+          bit de saída, empacotados em 2 bytes.
         </p>
       </div>
     </section>

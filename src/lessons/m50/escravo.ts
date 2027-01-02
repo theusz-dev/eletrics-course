@@ -38,16 +38,32 @@ export const EXCECOES: Record<number, string> = {
 /** Holding registers (functions 03, 06 and 16). */
 export const HOLDING = [
   { reg: 0, nome: 'Endereço Modbus', unidade: '1 a 247', min: 1, max: 247 },
-  { reg: 1, nome: 'Taxa (0 = 9.600, 1 = 19.200, 2 = 38.400, 3 = 115.200)', unidade: 'código', min: 0, max: 3 },
+  {
+    reg: 1,
+    nome: 'Taxa (0 = 9.600, 1 = 19.200, 2 = 38.400, 3 = 115.200)',
+    unidade: 'código',
+    min: 0,
+    max: 3,
+  },
   { reg: 2, nome: 'Ajuste de calibração', unidade: '0,01 °C, com sinal', min: -500, max: 500 },
   { reg: 3, nome: 'Filtro', unidade: '0,1 s', min: 0, max: 100 },
-  { reg: 4, nome: 'Alarme de temperatura alta', unidade: '0,01 °C, com sinal', min: -4000, max: 15000 },
+  {
+    reg: 4,
+    nome: 'Alarme de temperatura alta',
+    unidade: '0,01 °C, com sinal',
+    min: -4000,
+    max: 15000,
+  },
 ] as const;
 
 /** Input registers (function 04), read only. */
 export const INPUT = [
   { reg: 0, nome: 'Temperatura', unidade: '0,01 °C, com sinal (int16)' },
-  { reg: 1, nome: 'Estado', unidade: 'bit 0: sensor aberto · bit 1: em curto · bit 2: alarme alto' },
+  {
+    reg: 1,
+    nome: 'Estado',
+    unidade: 'bit 0: sensor aberto · bit 1: em curto · bit 2: alarme alto',
+  },
   { reg: 2, nome: 'Horas de operação, palavra alta', unidade: 'uint32 em 2 registradores' },
   { reg: 3, nome: 'Horas de operação, palavra baixa', unidade: '' },
   { reg: 4, nome: 'Quadros com CRC errado', unidade: 'contador de diagnóstico' },
@@ -107,13 +123,7 @@ export function crcConfere(q: readonly number[]): boolean {
 
 // --- The server firmware ---------------------------------------------------------
 
-export type Motivo =
-  | 'resposta'
-  | 'excecao'
-  | 'incompleto'
-  | 'outro-endereco'
-  | 'crc'
-  | 'broadcast';
+export type Motivo = 'resposta' | 'excecao' | 'incompleto' | 'outro-endereco' | 'crc' | 'broadcast';
 
 export interface Etapa {
   texto: string;
@@ -151,9 +161,7 @@ function executar(
   if (fn === 6 || fn === 16) {
     const ini = word(q, 2);
     const vals =
-      fn === 6
-        ? [word(q, 4)]
-        : Array.from({ length: word(q, 4) }, (_, i) => word(q, 7 + 2 * i));
+      fn === 6 ? [word(q, 4)] : Array.from({ length: word(q, 4) }, (_, i) => word(q, 7 + 2 * i));
     if (fn === 16 && (vals.length < 1 || q[6] !== vals.length * 2))
       return { excecao: 3, estado: t };
     if (ini + vals.length > HOLDING.length) return { excecao: 2, estado: t };
@@ -178,18 +186,30 @@ function executar(
 export function atender(q: readonly number[], t: Transmissor, incompleto = false): Atendimento {
   const etapas: Etapa[] = [];
   if (incompleto || q.length < 4) {
-    etapas.push({ texto: 'Pausa maior que t1,5 no meio do quadro: quadro incompleto, descartado', ok: false });
+    etapas.push({
+      texto: 'Pausa maior que t1,5 no meio do quadro: quadro incompleto, descartado',
+      ok: false,
+    });
     return { motivo: 'incompleto', etapas, resposta: null, estado: t };
   }
   etapas.push({ texto: `Silêncio de t3,5: quadro de ${q.length} bytes completo`, ok: true });
   const addr = q[0]!;
   if (addr !== t.endereco && addr !== 0) {
-    etapas.push({ texto: `Endereço ${addr}: não é para mim (sou o ${t.endereco}), fico quieto`, ok: false });
+    etapas.push({
+      texto: `Endereço ${addr}: não é para mim (sou o ${t.endereco}), fico quieto`,
+      ok: false,
+    });
     return { motivo: 'outro-endereco', etapas, resposta: null, estado: t };
   }
-  etapas.push({ texto: addr === 0 ? 'Endereço 0: broadcast, para todos' : `Endereço ${addr}: é para mim`, ok: true });
+  etapas.push({
+    texto: addr === 0 ? 'Endereço 0: broadcast, para todos' : `Endereço ${addr}: é para mim`,
+    ok: true,
+  });
   if (!crcConfere(q)) {
-    etapas.push({ texto: 'CRC não confere: descarto, conto no diagnóstico e não respondo', ok: false });
+    etapas.push({
+      texto: 'CRC não confere: descarto, conto no diagnóstico e não respondo',
+      ok: false,
+    });
     return {
       motivo: 'crc',
       etapas,
@@ -311,7 +331,17 @@ export function trocar(
   else if (!resposta) resultado = 'sem-resposta';
   else if (tempoResposta! > timeoutMs) resultado = 'tarde';
   else resultado = resposta[1]! & 0x80 ? 'excecao' : 'ok';
-  return { pedido, naLinha, quadros, atendimentos, resposta, tempoResposta, timeoutMs, resultado, estado };
+  return {
+    pedido,
+    naLinha,
+    quadros,
+    atendimentos,
+    resposta,
+    tempoResposta,
+    timeoutMs,
+    resultado,
+    estado,
+  };
 }
 
 /** Register values of a normal response to 03 or 04. */

@@ -40,7 +40,12 @@ export default function PiramideDoDispositivo() {
             </button>
           ))}
         </div>
-        <div className="m50__piramide" role="list" aria-label="Níveis da pirâmide" data-niveis={d.niveis.join(',')}>
+        <div
+          className="m50__piramide"
+          role="list"
+          aria-label="Níveis da pirâmide"
+          data-niveis={d.niveis.join(',')}
+        >
           {NIVEIS.map((n, i) => {
             const on = d.niveis.includes(n.id);
             return (
@@ -63,7 +68,9 @@ export default function PiramideDoDispositivo() {
         <div className="emb__tiles">
           <p className="emb__tile">
             <span>Redes que costuma falar</span>
-            <strong style={{ fontFamily: 'inherit', fontSize: '0.95rem' }}>{d.redes.join(' · ')}</strong>
+            <strong style={{ fontFamily: 'inherit', fontSize: '0.95rem' }}>
+              {d.redes.join(' · ')}
+            </strong>
           </p>
           <p className="emb__tile">
             <span>Ciclo típico da rede</span>

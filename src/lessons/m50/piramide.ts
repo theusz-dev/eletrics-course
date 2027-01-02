@@ -30,8 +30,17 @@ export const DISPOSITIVOS: Dispositivo[] = [
     niveis: [0],
     redes: ['4 a 20 mA com HART', 'Modbus RTU', 'IO-Link'],
     ciclo: '100 ms a 1 s',
-    firmware: ['Ler o sensor e linearizar', 'Filtrar e aplicar a calibração', 'Detectar sensor aberto ou em curto', 'Responder à rede'],
-    exige: ['Medida certa e estável por anos', 'Diagnóstico que diga o que falhou', 'Configuração que não se perde quando a energia cai'],
+    firmware: [
+      'Ler o sensor e linearizar',
+      'Filtrar e aplicar a calibração',
+      'Detectar sensor aberto ou em curto',
+      'Responder à rede',
+    ],
+    exige: [
+      'Medida certa e estável por anos',
+      'Diagnóstico que diga o que falhou',
+      'Configuração que não se perde quando a energia cai',
+    ],
   },
   {
     id: 'inversor',
@@ -39,8 +48,16 @@ export const DISPOSITIVOS: Dispositivo[] = [
     niveis: [0, 1],
     redes: ['Modbus RTU', 'PROFINET', 'EtherNet/IP', 'EtherCAT'],
     ciclo: '1 a 10 ms',
-    firmware: ['Controle do motor a cada dezenas de microssegundos', 'Proteções (sobrecorrente, temperatura)', 'Receber velocidade e mandar corrente pela rede'],
-    exige: ['Resposta a tempo, sempre', 'Parar de forma segura se a rede cair', 'Arquivo de descrição para o CLP (GSDML, EDS, ESI)'],
+    firmware: [
+      'Controle do motor a cada dezenas de microssegundos',
+      'Proteções (sobrecorrente, temperatura)',
+      'Receber velocidade e mandar corrente pela rede',
+    ],
+    exige: [
+      'Resposta a tempo, sempre',
+      'Parar de forma segura se a rede cair',
+      'Arquivo de descrição para o CLP (GSDML, EDS, ESI)',
+    ],
   },
   {
     id: 'remota',
@@ -48,8 +65,15 @@ export const DISPOSITIVOS: Dispositivo[] = [
     niveis: [0],
     redes: ['EtherCAT', 'PROFINET', 'Modbus TCP'],
     ciclo: '0,1 a 10 ms',
-    firmware: ['Ler entradas e escrever saídas no ciclo da rede', 'Estado seguro das saídas quando a comunicação falha'],
-    exige: ['Ciclo fixo, sem atrasos variáveis', 'Saídas em estado conhecido numa falha', 'Troca a quente sem reconfigurar'],
+    firmware: [
+      'Ler entradas e escrever saídas no ciclo da rede',
+      'Estado seguro das saídas quando a comunicação falha',
+    ],
+    exige: [
+      'Ciclo fixo, sem atrasos variáveis',
+      'Saídas em estado conhecido numa falha',
+      'Troca a quente sem reconfigurar',
+    ],
   },
   {
     id: 'servo',
@@ -57,8 +81,14 @@ export const DISPOSITIVOS: Dispositivo[] = [
     niveis: [0, 1],
     redes: ['EtherCAT com relógios distribuídos', 'PROFINET IRT'],
     ciclo: '125 µs a 1 ms',
-    firmware: ['Malhas de corrente, velocidade e posição', 'Sincronizar com os outros eixos a menos de 1 µs'],
-    exige: ['Determinismo de microssegundos', 'Perfil padrão (CiA 402) para o CLP comandar qualquer marca'],
+    firmware: [
+      'Malhas de corrente, velocidade e posição',
+      'Sincronizar com os outros eixos a menos de 1 µs',
+    ],
+    exige: [
+      'Determinismo de microssegundos',
+      'Perfil padrão (CiA 402) para o CLP comandar qualquer marca',
+    ],
   },
   {
     id: 'gateway',
@@ -66,8 +96,16 @@ export const DISPOSITIVOS: Dispositivo[] = [
     niveis: [1, 2, 3],
     redes: ['Modbus RTU e TCP de um lado', 'MQTT ou OPC UA do outro'],
     ciclo: '1 s a 1 min',
-    firmware: ['Varrer os aparelhos', 'Guardar dados quando a internet cai', 'Publicar com segurança (TLS)'],
-    exige: ['Não perder dados', 'Atualização remota sem ir à fábrica', 'Segurança: a rede da fábrica não pode ficar exposta'],
+    firmware: [
+      'Varrer os aparelhos',
+      'Guardar dados quando a internet cai',
+      'Publicar com segurança (TLS)',
+    ],
+    exige: [
+      'Não perder dados',
+      'Atualização remota sem ir à fábrica',
+      'Segurança: a rede da fábrica não pode ficar exposta',
+    ],
   },
   {
     id: 'medidor',
@@ -75,8 +113,16 @@ export const DISPOSITIVOS: Dispositivo[] = [
     niveis: [0, 2],
     redes: ['Modbus RTU', 'Modbus TCP'],
     ciclo: '1 s',
-    firmware: ['Amostrar tensão e corrente', 'Calcular potência, energia e harmônicos', 'Guardar a energia acumulada sem perder nenhum kWh'],
-    exige: ['Precisão de medidor (classe)', 'Energia acumulada que sobrevive a qualquer queda', 'Mapa de registradores estável entre versões'],
+    firmware: [
+      'Amostrar tensão e corrente',
+      'Calcular potência, energia e harmônicos',
+      'Guardar a energia acumulada sem perder nenhum kWh',
+    ],
+    exige: [
+      'Precisão de medidor (classe)',
+      'Energia acumulada que sobrevive a qualquer queda',
+      'Mapa de registradores estável entre versões',
+    ],
   },
 ];
 

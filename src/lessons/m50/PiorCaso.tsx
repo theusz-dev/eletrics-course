@@ -11,7 +11,10 @@ import './m50.css';
 
 const OPCOES: { id: Arquitetura; label: string }[] = [
   { id: 'laco', label: 'Responde no laço principal (que às vezes grava log na flash)' },
-  { id: 'eventos', label: 'Responde assim que o quadro termina (interrupção + máquina de estados)' },
+  {
+    id: 'eventos',
+    label: 'Responde assim que o quadro termina (interrupção + máquina de estados)',
+  },
 ];
 
 const LARGURA = 5;
@@ -43,7 +46,12 @@ export default function PiorCaso() {
           <div className="lw__choices lw__choices--stack">
             {OPCOES.map((o) => (
               <label key={o.id} className="lw__choice">
-                <input type="radio" name={`${titleId}-arq`} checked={arq === o.id} onChange={() => setArq(o.id)} />
+                <input
+                  type="radio"
+                  name={`${titleId}-arq`}
+                  checked={arq === o.id}
+                  onChange={() => setArq(o.id)}
+                />
                 {o.label}
               </label>
             ))}
@@ -54,15 +62,28 @@ export default function PiorCaso() {
             <span>Tempo limite do CLP</span>
             <strong>{prazo} ms</strong>
           </span>
-          <input type="range" min={5} max={60} step={5} value={prazo} onChange={(ev) => setPrazo(Number(ev.target.value))} />
+          <input
+            type="range"
+            min={5}
+            max={60}
+            step={5}
+            value={prazo}
+            onChange={(ev) => setPrazo(Number(ev.target.value))}
+          />
         </label>
         <div>
-          <div className="m50__hist" role="img" aria-label={`Histograma dos tempos de resposta; ${e.atrasados} de 1.000 passaram do prazo`}>
+          <div
+            className="m50__hist"
+            role="img"
+            aria-label={`Histograma dos tempos de resposta; ${e.atrasados} de 1.000 passaram do prazo`}
+          >
             {h.map((c, i) => (
               <span
                 key={i}
                 className={i * LARGURA >= prazo ? 'm50__hist--tarde' : undefined}
-                style={{ height: `${c === 0 ? 0 : Math.max(3, (100 * Math.sqrt(c)) / Math.sqrt(max))}%` }}
+                style={{
+                  height: `${c === 0 ? 0 : Math.max(3, (100 * Math.sqrt(c)) / Math.sqrt(max))}%`,
+                }}
                 title={`${c} respostas entre ${i * LARGURA} e ${(i + 1) * LARGURA} ms`}
               />
             ))}
@@ -73,7 +94,9 @@ export default function PiorCaso() {
             ))}
           </div>
           <p className="emb__legend">
-            <span>Tempo de resposta (ms); altura em escala de raiz, para as barras pequenas aparecerem</span>
+            <span>
+              Tempo de resposta (ms); altura em escala de raiz, para as barras pequenas aparecerem
+            </span>
           </p>
         </div>
         <div className="emb__tiles">
@@ -94,7 +117,10 @@ export default function PiorCaso() {
             <strong data-atrasados>{e.atrasados}</strong>
           </p>
         </div>
-        <p className={`lw__status ${e.atrasados ? 'lw__status--danger' : 'lw__status--ok'}`} aria-live="polite">
+        <p
+          className={`lw__status ${e.atrasados ? 'lw__status--danger' : 'lw__status--ok'}`}
+          aria-live="polite"
+        >
           <span className="lw__status-dot" aria-hidden="true" />
           {e.atrasados
             ? `${e.atrasados} falhas de comunicação em 1.000 perguntas, com média de ${formatNumber(e.media, 1)} ms. Em campo, isso vira um alarme intermitente que ninguém consegue reproduzir.`

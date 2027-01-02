@@ -79,7 +79,13 @@ export function percurso(lista: readonly NoEcat[], desligado?: number): Passo[] 
   const passos: Passo[] = [];
   const trocou = Array(n).fill(false) as boolean[];
   let wkc = 0;
-  passos.push({ onde: -1, volta: false, trocou: [...trocou], wkc, texto: 'O mestre envia um quadro com as saídas de todos e espaço para as entradas.' });
+  passos.push({
+    onde: -1,
+    volta: false,
+    trocou: [...trocou],
+    wkc,
+    texto: 'O mestre envia um quadro com as saídas de todos e espaço para as entradas.',
+  });
   for (let i = 0; i < fim; i++) {
     trocou[i] = true;
     wkc += 3; // LRW: +1 read, +2 write

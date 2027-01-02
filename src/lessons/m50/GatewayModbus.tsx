@@ -25,7 +25,12 @@ const ESTADOS: { id: EstadoEscravo; label: string }[] = [
   { id: 'lento', label: 'Lento (80 ms)' },
 ];
 
-const DESFECHO = { ok: 'ok', timeout: 'sem resposta', colisao: 'colisão', pulado: 'pulado' } as const;
+const DESFECHO = {
+  ok: 'ok',
+  timeout: 'sem resposta',
+  colisao: 'colisão',
+  pulado: 'pulado',
+} as const;
 
 export default function GatewayModbus() {
   const titleId = useId();
@@ -72,7 +77,11 @@ export default function GatewayModbus() {
               </span>
               <select
                 value={estados[i]}
-                onChange={(ev) => setEstados((s) => s.map((x, j) => (j === i ? (ev.target.value as EstadoEscravo) : x)))}
+                onChange={(ev) =>
+                  setEstados((s) =>
+                    s.map((x, j) => (j === i ? (ev.target.value as EstadoEscravo) : x)),
+                  )
+                }
               >
                 {ESTADOS.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -89,7 +98,14 @@ export default function GatewayModbus() {
               <span>Tempo limite</span>
               <strong>{timeoutMs} ms</strong>
             </span>
-            <input type="range" min={20} max={500} step={10} value={timeoutMs} onChange={(e) => setTimeoutMs(Number(e.target.value))} />
+            <input
+              type="range"
+              min={20}
+              max={500}
+              step={10}
+              value={timeoutMs}
+              onChange={(e) => setTimeoutMs(Number(e.target.value))}
+            />
           </label>
           <label className="lw__field">
             <span className="lw__legend">Repetições depois da falha</span>
@@ -102,8 +118,13 @@ export default function GatewayModbus() {
             </select>
           </label>
           <label className="lw__check">
-            <input type="checkbox" checked={pularOffline} onChange={(e) => setPular(e.target.checked)} />
-            Depois de 3 falhas seguidas, marcar sem comunicação e tentar só a cada {REVISITA_A_CADA} ciclos
+            <input
+              type="checkbox"
+              checked={pularOffline}
+              onChange={(e) => setPular(e.target.checked)}
+            />
+            Depois de 3 falhas seguidas, marcar sem comunicação e tentar só a cada {REVISITA_A_CADA}{' '}
+            ciclos
           </label>
         </div>
         <div>
@@ -123,10 +144,18 @@ export default function GatewayModbus() {
             ))}
           </div>
           <p className="emb__legend">
-            <span><i className="m50__t-ok" /> respondeu</span>
-            <span><i className="m50__t-timeout" /> tempo esgotado</span>
-            <span><i className="m50__t-colisao" /> colisão com resposta atrasada</span>
-            <span><i className="m50__t-pulado" /> pulado</span>
+            <span>
+              <i className="m50__t-ok" /> respondeu
+            </span>
+            <span>
+              <i className="m50__t-timeout" /> tempo esgotado
+            </span>
+            <span>
+              <i className="m50__t-colisao" /> colisão com resposta atrasada
+            </span>
+            <span>
+              <i className="m50__t-pulado" /> pulado
+            </span>
           </p>
         </div>
         <div className="emb__tiles">
@@ -158,8 +187,18 @@ export default function GatewayModbus() {
                   <td>
                     {e.endereco} · {e.nome}
                   </td>
-                  <td className="emb__num">{r.idadeMax[e.endereco] == null ? '—' : `${formatNumber(r.idadeMax[e.endereco]!, 0)} ms`}</td>
-                  <td>{r.offline[e.endereco] ? 'sem comunicação' : r.idadeMax[e.endereco] == null ? 'nunca lido' : 'em dia'}</td>
+                  <td className="emb__num">
+                    {r.idadeMax[e.endereco] == null
+                      ? '—'
+                      : `${formatNumber(r.idadeMax[e.endereco]!, 0)} ms`}
+                  </td>
+                  <td>
+                    {r.offline[e.endereco]
+                      ? 'sem comunicação'
+                      : r.idadeMax[e.endereco] == null
+                        ? 'nunca lido'
+                        : 'em dia'}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -187,7 +226,11 @@ export default function GatewayModbus() {
             </label>
           </div>
           <div className="emb__tabs">
-            <button type="button" className="lw__btn lw__btn--primary" onClick={() => setTcp(perguntarGateway(unidade, modo, cfg, r))}>
+            <button
+              type="button"
+              className="lw__btn lw__btn--primary"
+              onClick={() => setTcp(perguntarGateway(unidade, modo, cfg, r))}
+            >
               Perguntar
             </button>
           </div>
@@ -197,7 +240,9 @@ export default function GatewayModbus() {
                 <span>Pergunta (MBAP + PDU)</span>
                 <strong>{hexBytes(tcp.pergunta)}</strong>
               </p>
-              <p className={`emb__tile ${tcp.resposta[7]! & 0x80 ? 'emb__tile--warn' : 'emb__tile--ok'}`}>
+              <p
+                className={`emb__tile ${tcp.resposta[7]! & 0x80 ? 'emb__tile--warn' : 'emb__tile--ok'}`}
+              >
                 <span>Resposta</span>
                 <strong data-tcp-resposta>{hexBytes(tcp.resposta)}</strong>
               </p>

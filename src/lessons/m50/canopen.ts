@@ -64,13 +64,52 @@ export interface Objeto {
 
 export function dicionarioNovo(): Objeto[] {
   return [
-    { indice: 0x1000, sub: 0, nome: 'Tipo do aparelho', tamanho: 4, acesso: 'ro', valor: 0x00020191 },
+    {
+      indice: 0x1000,
+      sub: 0,
+      nome: 'Tipo do aparelho',
+      tamanho: 4,
+      acesso: 'ro',
+      valor: 0x00020191,
+    },
     { indice: 0x1001, sub: 0, nome: 'Registro de erros', tamanho: 1, acesso: 'ro', valor: 0 },
-    { indice: 0x1017, sub: 0, nome: 'Período do heartbeat (ms)', tamanho: 2, acesso: 'rw', valor: 0, max: 60000 },
-    { indice: 0x1018, sub: 1, nome: 'Identificação: fabricante', tamanho: 4, acesso: 'ro', valor: 0x000000ab },
-    { indice: 0x1800, sub: 5, nome: 'TPDO1: envio a cada (ms)', tamanho: 2, acesso: 'rw', valor: 0, max: 60000, soPreOp: true },
+    {
+      indice: 0x1017,
+      sub: 0,
+      nome: 'Período do heartbeat (ms)',
+      tamanho: 2,
+      acesso: 'rw',
+      valor: 0,
+      max: 60000,
+    },
+    {
+      indice: 0x1018,
+      sub: 1,
+      nome: 'Identificação: fabricante',
+      tamanho: 4,
+      acesso: 'ro',
+      valor: 0x000000ab,
+    },
+    {
+      indice: 0x1800,
+      sub: 5,
+      nome: 'TPDO1: envio a cada (ms)',
+      tamanho: 2,
+      acesso: 'rw',
+      valor: 0,
+      max: 60000,
+      soPreOp: true,
+    },
     { indice: 0x6000, sub: 1, nome: 'Temperatura (0,1 °C)', tamanho: 2, acesso: 'ro', valor: 235 },
-    { indice: 0x6001, sub: 1, nome: 'Alarme alto (0,1 °C)', tamanho: 2, acesso: 'rw', valor: 800, max: 1500 },
+    {
+      indice: 0x6001,
+      sub: 1,
+      nome: 'Alarme alto (0,1 °C)',
+      tamanho: 2,
+      acesso: 'rw',
+      valor: 800,
+      max: 1500,
+    },
   ];
 }
 
@@ -151,7 +190,14 @@ export function lerSdo(n: No, indice: number, sub: number): { no: No; quadros: Q
       pedido,
       {
         id: COB.sdoResposta + n.id,
-        dados: [cmd, indice & 0xff, indice >> 8, sub, ...le(o.valor, o.tamanho), ...Array(4 - o.tamanho).fill(0)],
+        dados: [
+          cmd,
+          indice & 0xff,
+          indice >> 8,
+          sub,
+          ...le(o.valor, o.tamanho),
+          ...Array(4 - o.tamanho).fill(0),
+        ],
         de: 'no',
         texto: `${o.nome} = ${o.valor}`,
       },
@@ -170,7 +216,14 @@ export function escreverSdo(
   const cmd = { 1: 0x2f, 2: 0x2b, 4: 0x23 }[tamanho];
   const pedido: QuadroCan = {
     id: COB.sdoPedido + n.id,
-    dados: [cmd, indice & 0xff, indice >> 8, sub, ...le(valor, tamanho), ...Array(4 - tamanho).fill(0)],
+    dados: [
+      cmd,
+      indice & 0xff,
+      indice >> 8,
+      sub,
+      ...le(valor, tamanho),
+      ...Array(4 - tamanho).fill(0),
+    ],
     de: 'mestre',
     texto: `SDO: escrever ${valor} em ${hx(indice, 4)}:${sub}`,
   };
@@ -187,7 +240,12 @@ export function escreverSdo(
     no: { ...n, od },
     quadros: [
       pedido,
-      { id: COB.sdoResposta + n.id, dados: [0x60, indice & 0xff, indice >> 8, sub, 0, 0, 0, 0], de: 'no', texto: 'Escrita confirmada' },
+      {
+        id: COB.sdoResposta + n.id,
+        dados: [0x60, indice & 0xff, indice >> 8, sub, 0, 0, 0, 0],
+        de: 'no',
+        texto: 'Escrita confirmada',
+      },
     ],
   };
 }

@@ -49,14 +49,51 @@ describe('50.2 RS-485', () => {
   });
 
   it('diagnoses the default bus and the fixed bus', () => {
-    const mau = bus.diagnosticar({ terminacao: 'nenhuma', polarizacao: 'nenhuma', metros: 300, baud: 115200, difTerra: 0, isolado: false });
+    const mau = bus.diagnosticar({
+      terminacao: 'nenhuma',
+      polarizacao: 'nenhuma',
+      metros: 300,
+      baud: 115200,
+      difTerra: 0,
+      isolado: false,
+    });
     expect(mau.problemas).toEqual(expect.arrayContaining(['repouso', 'reflexao']));
-    const bom = bus.diagnosticar({ terminacao: 'duas', polarizacao: 'certa', metros: 300, baud: 115200, difTerra: 0, isolado: false });
+    const bom = bus.diagnosticar({
+      terminacao: 'duas',
+      polarizacao: 'certa',
+      metros: 300,
+      baud: 115200,
+      difTerra: 0,
+      isolado: false,
+    });
     expect(bom.problemas).toEqual([]);
-    const terra = bus.diagnosticar({ ...bom, ...{ terminacao: 'duas', polarizacao: 'certa', metros: 300, baud: 115200 }, difTerra: 12, isolado: false });
+    const terra = bus.diagnosticar({
+      ...bom,
+      ...{ terminacao: 'duas', polarizacao: 'certa', metros: 300, baud: 115200 },
+      difTerra: 12,
+      isolado: false,
+    });
     expect(terra.problemas).toContain('modo-comum');
-    expect(bus.diagnosticar({ terminacao: 'duas', polarizacao: 'certa', metros: 300, baud: 115200, difTerra: 12, isolado: true }).problemas).toEqual([]);
-    expect(bus.diagnosticar({ terminacao: 'duas', polarizacao: 'certa', metros: 1200, baud: 115200, difTerra: 0, isolado: false }).problemas).toContain('limite');
+    expect(
+      bus.diagnosticar({
+        terminacao: 'duas',
+        polarizacao: 'certa',
+        metros: 300,
+        baud: 115200,
+        difTerra: 12,
+        isolado: true,
+      }).problemas,
+    ).toEqual([]);
+    expect(
+      bus.diagnosticar({
+        terminacao: 'duas',
+        polarizacao: 'certa',
+        metros: 1200,
+        baud: 115200,
+        difTerra: 0,
+        isolado: false,
+      }).problemas,
+    ).toContain('limite');
     expect(bus.amplitude('todas')).toBeLessThan(bus.AMPLITUDE_MIN + 0.2);
   });
 });
@@ -64,8 +101,14 @@ describe('50.2 RS-485', () => {
 describe('50.3 Modbus RTU server', () => {
   it('uses the real CRC and the lesson frames', () => {
     expect(mb.crc16([1, 3, 0, 0, 0, 1])).toBe(0x0a84);
-    expect(mb.hexBytes(mb.montarPedido({ endereco: 1, funcao: 4, registrador: 0, quantidade: 1 }))).toBe('01 04 00 00 00 01 31 CA');
-    const t = mb.trocar({ endereco: 1, funcao: 4, registrador: 0, quantidade: 1 }, mb.transmissorNovo(), 19200);
+    expect(
+      mb.hexBytes(mb.montarPedido({ endereco: 1, funcao: 4, registrador: 0, quantidade: 1 })),
+    ).toBe('01 04 00 00 00 01 31 CA');
+    const t = mb.trocar(
+      { endereco: 1, funcao: 4, registrador: 0, quantidade: 1 },
+      mb.transmissorNovo(),
+      19200,
+    );
     expect(mb.hexBytes(t.resposta!)).toBe('01 04 02 09 08 BE A6');
     expect(t.resultado).toBe('ok');
     expect(mb.crcConfere(t.resposta!)).toBe(true);
@@ -81,20 +124,32 @@ describe('50.3 Modbus RTU server', () => {
   it('answers exceptions and stays quiet when it must', () => {
     const t0 = mb.transmissorNovo();
     const exc = (p: mb.Pedido) => mb.trocar(p, t0, 19200).resposta;
-    expect(mb.hexBytes(exc({ endereco: 1, funcao: 6, registrador: 2, valor: 900 })!)).toBe('01 86 03 02 61');
+    expect(mb.hexBytes(exc({ endereco: 1, funcao: 6, registrador: 2, valor: 900 })!)).toBe(
+      '01 86 03 02 61',
+    );
     expect(exc({ endereco: 1, funcao: 6, registrador: 7, valor: 1 })![2]).toBe(2);
     expect(exc({ endereco: 1, funcao: 5, registrador: 0, quantidade: 0xff00 })![1]).toBe(0x85);
-    expect(mb.trocar({ endereco: 7, funcao: 4, registrador: 0, quantidade: 1 }, t0, 19200).resultado).toBe('sem-resposta');
+    expect(
+      mb.trocar({ endereco: 7, funcao: 4, registrador: 0, quantidade: 1 }, t0, 19200).resultado,
+    ).toBe('sem-resposta');
     const bc = mb.trocar({ endereco: 0, funcao: 6, registrador: 3, valor: 50 }, t0, 19200);
     expect(bc.resposta).toBeNull();
     expect(bc.estado.holding[3]).toBe(50);
   });
 
   it('writes, calibrates and applies the offset', () => {
-    const w = mb.trocar({ endereco: 1, funcao: 6, registrador: 2, valor: 150 }, mb.transmissorNovo(), 19200);
+    const w = mb.trocar(
+      { endereco: 1, funcao: 6, registrador: 2, valor: 150 },
+      mb.transmissorNovo(),
+      19200,
+    );
     expect(w.resposta).toEqual(w.pedido);
     expect(mb.inputRegs(w.estado)[0]).toBe(2462);
-    const m = mb.trocar({ endereco: 1, funcao: 16, registrador: 3, valores: [20, 9000] }, mb.transmissorNovo(), 19200);
+    const m = mb.trocar(
+      { endereco: 1, funcao: 16, registrador: 3, valores: [20, 9000] },
+      mb.transmissorNovo(),
+      19200,
+    );
     expect(m.resultado).toBe('ok');
     expect(m.resposta!.length).toBe(8);
     expect(m.estado.holding.slice(3)).toEqual([20, 9000]);
@@ -108,7 +163,9 @@ describe('50.3 Modbus RTU server', () => {
     const bit = mb.trocar(p, t0, 19200, { bitTrocado: 2 });
     expect(bit.resultado).toBe('sem-resposta');
     expect(bit.estado.crcErrados).toBe(1);
-    expect(mb.trocar(p, t0, 19200, { pausa: { antes: 4, ms: 1.5 } }).atendimentos[0]!.motivo).toBe('incompleto');
+    expect(mb.trocar(p, t0, 19200, { pausa: { antes: 4, ms: 1.5 } }).atendimentos[0]!.motivo).toBe(
+      'incompleto',
+    );
     expect(mb.trocar(p, t0, 9600, { pausa: { antes: 4, ms: 1.5 } }).resultado).toBe('ok');
     const longa = mb.trocar(p, t0, 19200, { pausa: { antes: 4, ms: 3 } });
     expect(longa.quadros.length).toBe(2);
@@ -128,8 +185,15 @@ describe('50.3 Modbus RTU server', () => {
 });
 
 describe('50.4 polling and gateway', () => {
-  const base: vr.Config = { baud: 19200, timeoutMs: 100, tentativas: 2, pularOffline: false, escravos: vr.ESCRAVOS_PADRAO };
-  const com = (end: number, estado: vr.EstadoEscravo) => base.escravos.map((s) => (s.endereco === end ? { ...s, estado } : s));
+  const base: vr.Config = {
+    baud: 19200,
+    timeoutMs: 100,
+    tentativas: 2,
+    pularOffline: false,
+    escravos: vr.ESCRAVOS_PADRAO,
+  };
+  const com = (end: number, estado: vr.EstadoEscravo) =>
+    base.escravos.map((s) => (s.endereco === end ? { ...s, estado } : s));
 
   it('a dead server costs (1 + retries) × timeout every cycle', () => {
     const ok = vr.varrer(base);
@@ -150,7 +214,9 @@ describe('50.4 polling and gateway', () => {
   });
 
   it('builds Modbus TCP frames and gateway exceptions', () => {
-    expect(mb.hexBytes(vr.quadroTcp(1, 3, [3, 0, 0, 0, 2]))).toBe('00 01 00 00 00 06 03 03 00 00 00 02');
+    expect(mb.hexBytes(vr.quadroTcp(1, 3, [3, 0, 0, 0, 2]))).toBe(
+      '00 01 00 00 00 06 03 03 00 00 00 02',
+    );
     const c = { ...base, escravos: com(3, 'desligado') };
     const r = vr.varrer(c);
     const pass = vr.perguntarGateway(3, 'passagem', c, r);
@@ -190,7 +256,9 @@ describe('50.5 CANopen and J1939', () => {
     expect(co.lerLe(ro.dados.slice(4))).toBe(0x06010002);
     expect(co.lerLe(co.lerSdo(n, 0x2000, 0).quadros[1]!.dados.slice(4))).toBe(0x06020000);
     const op = co.comandoNmt(n, co.NMT.iniciar).no;
-    expect(co.lerLe(co.escreverSdo(op, 0x1800, 5, 100).quadros[1]!.dados.slice(4))).toBe(0x08000022);
+    expect(co.lerLe(co.escreverSdo(op, 0x1800, 5, 100).quadros[1]!.dados.slice(4))).toBe(
+      0x08000022,
+    );
     expect(co.lerSdo(n, 0x6000, 1).quadros[1]!.dados).toEqual([0x4b, 0x00, 0x60, 1, 235, 0, 0, 0]);
     const parado = co.comandoNmt(n, co.NMT.parar).no;
     expect(co.lerSdo(parado, 0x6000, 1).quadros).toHaveLength(1);
@@ -229,7 +297,10 @@ describe('50.7 IO-Link and 4–20 mA', () => {
     expect(novo.sensor!.pontoMm).toBe(150);
     let q = io.conectar(io.portaNova(false), io.SENSOR_ORIGINAL).porta;
     q = io.escreverPonto(q, 150).porta;
-    const semBackup = io.conectar({ ...q, estado: 'vazia', sensor: null }, io.sensorNovoIgual()).porta;
+    const semBackup = io.conectar(
+      { ...q, estado: 'vazia', sensor: null },
+      io.sensorNovoIgual(),
+    ).porta;
     expect(io.dadosDeProcesso(semBackup)!.saida).toBe(false);
     expect(io.conectar(p, io.sensorOutroModelo()).porta.estado).toBe('erro');
     expect(io.escreverPonto(p, 500).porta.sensor!.pontoMm).toBe(150);
@@ -243,7 +314,10 @@ describe('50.7 IO-Link and 4–20 mA', () => {
 
 describe('50.8 workshop transmitters', () => {
   const run = (d: tr.Defeito, op: tr.Operacao) =>
-    tr.executarOperacao(d, op, tr.transmissorNovo()).linhas.map((l) => l.texto).join('\n');
+    tr
+      .executarOperacao(d, op, tr.transmissorNovo())
+      .linhas.map((l) => l.texto)
+      .join('\n');
 
   it('the reference works', () => {
     expect(run('nenhum', 'temperatura')).toContain('23,12 °C');

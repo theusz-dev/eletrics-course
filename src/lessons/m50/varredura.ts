@@ -96,7 +96,13 @@ export function varrer(c: Config, n = 30): Resultado {
     const ciclo: Ciclo = { inicio: t, fim: t, transacoes: [] };
     for (const e of c.escravos) {
       if (c.pularOffline && offline[e.endereco] && k % REVISITA_A_CADA !== 0) {
-        ciclo.transacoes.push({ endereco: e.endereco, tentativa: 0, inicio: t, fim: t, desfecho: 'pulado' });
+        ciclo.transacoes.push({
+          endereco: e.endereco,
+          tentativa: 0,
+          inicio: t,
+          fim: t,
+          desfecho: 'pulado',
+        });
         continue;
       }
       for (let tentativa = 0; tentativa <= c.tentativas; tentativa++) {
@@ -164,7 +170,9 @@ export function varrer(c: Config, n = 30): Resultado {
 
 /** Time of one good transaction, ms: request, answer delay, response, t3.5. */
 export function tempoTransacao(baud: number, regs: number, atraso = RESPOSTA_OK_MS): number {
-  return duracao(BYTES_PEDIDO, baud) + atraso + duracao(bytesResposta(regs), baud) + tempos(baud).t35;
+  return (
+    duracao(BYTES_PEDIDO, baud) + atraso + duracao(bytesResposta(regs), baud) + tempos(baud).t35
+  );
 }
 
 // --- Modbus TCP --------------------------------------------------------------------
@@ -210,7 +218,12 @@ export function perguntarGateway(
     esperaMs: espera,
     texto,
   });
-  if (!e) return exc(EXCECAO_GATEWAY_CAMINHO, 0, `Nenhum aparelho ${u} configurado no gateway: exceção 0A (caminho indisponível).`);
+  if (!e)
+    return exc(
+      EXCECAO_GATEWAY_CAMINHO,
+      0,
+      `Nenhum aparelho ${u} configurado no gateway: exceção 0A (caminho indisponível).`,
+    );
   const dados = Array.from({ length: regs * 2 }, (_, i) => (u * 16 + i) & 0xff);
   const ok = (espera: number, texto: string): RespostaGateway => ({
     pergunta,
@@ -219,19 +232,38 @@ export function perguntarGateway(
     texto,
   });
   if (modo === 'passagem') {
-    const espera = tempoTransacao(c.baud, regs, e.estado === 'lento' ? RESPOSTA_LENTA_MS : RESPOSTA_OK_MS);
+    const espera = tempoTransacao(
+      c.baud,
+      regs,
+      e.estado === 'lento' ? RESPOSTA_LENTA_MS : RESPOSTA_OK_MS,
+    );
     const ruim =
       e.estado === 'desligado' ||
-      (e.estado === 'lento' && RESPOSTA_LENTA_MS + duracao(bytesResposta(regs), c.baud) > c.timeoutMs);
+      (e.estado === 'lento' &&
+        RESPOSTA_LENTA_MS + duracao(bytesResposta(regs), c.baud) > c.timeoutMs);
     if (ruim) {
       const w = (c.tentativas + 1) * (duracao(BYTES_PEDIDO, c.baud) + c.timeoutMs);
-      return exc(EXCECAO_GATEWAY_SEM_RESPOSTA, w, `O aparelho ${u} não respondeu em ${c.tentativas + 1} tentativa(s): exceção 0B (aparelho não respondeu).`);
+      return exc(
+        EXCECAO_GATEWAY_SEM_RESPOSTA,
+        w,
+        `O aparelho ${u} não respondeu em ${c.tentativas + 1} tentativa(s): exceção 0B (aparelho não respondeu).`,
+      );
     }
-    return ok(espera, `O gateway perguntou ao aparelho ${u} pela linha RS-485 e repassou a resposta.`);
+    return ok(
+      espera,
+      `O gateway perguntou ao aparelho ${u} pela linha RS-485 e repassou a resposta.`,
+    );
   }
   if (r.offline[u] || r.idadeMax[u] === null)
-    return exc(EXCECAO_GATEWAY_SEM_RESPOSTA, 0.5, `A tabela marca o aparelho ${u} como sem comunicação: exceção 0B na hora, sem esperar.`);
-  return ok(0.5, `Resposta na hora, da tabela. O dado pode ter até ${Math.round(r.idadeMax[u]!)} ms.`);
+    return exc(
+      EXCECAO_GATEWAY_SEM_RESPOSTA,
+      0.5,
+      `A tabela marca o aparelho ${u} como sem comunicação: exceção 0B na hora, sem esperar.`,
+    );
+  return ok(
+    0.5,
+    `Resposta na hora, da tabela. O dado pode ter até ${Math.round(r.idadeMax[u]!)} ms.`,
+  );
 }
 
 export { hexBytes };

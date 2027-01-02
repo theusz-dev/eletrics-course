@@ -17,7 +17,10 @@ export default function CicloEthercat() {
   const [desligado, setDesligado] = useState(-1);
   const [passo, setPasso] = useState(0);
   const lista = useMemo(() => nos(n, bytes), [n, bytes]);
-  const passos = useMemo(() => percurso(lista, desligado >= 0 ? desligado : undefined), [lista, desligado]);
+  const passos = useMemo(
+    () => percurso(lista, desligado >= 0 ? desligado : undefined),
+    [lista, desligado],
+  );
   const p = passos[Math.min(passo, passos.length - 1)]!;
   const ec = cicloEthercat(lista);
   const pa = cicloPorAparelho(lista);
@@ -32,8 +35,8 @@ export default function CicloEthercat() {
           Um quadro para todos
         </h3>
         <p className="lw__lead">
-          Em vez de perguntar a cada aparelho, o mestre manda um quadro só, que atravessa todos os nós
-          e volta. Avance passo a passo.
+          Em vez de perguntar a cada aparelho, o mestre manda um quadro só, que atravessa todos os
+          nós e volta. Avance passo a passo.
         </p>
       </div>
       <div className="lw__body">
@@ -90,17 +93,30 @@ export default function CicloEthercat() {
           </label>
         </div>
         <div className="m50__nos" role="list" aria-label="Nós EtherCAT">
-          <div role="listitem" className={`m50__no ${p.onde === -1 || p.onde === n ? 'm50__no--aqui' : ''}`}>
+          <div
+            role="listitem"
+            className={`m50__no ${p.onde === -1 || p.onde === n ? 'm50__no--aqui' : ''}`}
+          >
             <strong>Mestre</strong>
             <span>{p.onde === n ? 'recebeu' : p.onde === -1 ? 'enviando' : ''}</span>
           </div>
           {lista.map((x, i) => {
             const morto = desligado >= 0 && i >= desligado;
-            const cls = ['m50__no', p.trocou[i] ? 'm50__no--feito' : '', p.onde === i ? 'm50__no--aqui' : '', morto ? 'm50__no--morto' : '']
+            const cls = [
+              'm50__no',
+              p.trocou[i] ? 'm50__no--feito' : '',
+              p.onde === i ? 'm50__no--aqui' : '',
+              morto ? 'm50__no--morto' : '',
+            ]
               .filter(Boolean)
               .join(' ');
             return (
-              <div key={x.nome} role="listitem" className={cls} aria-label={`${x.nome}${p.trocou[i] ? ', dados trocados' : ''}${morto ? ', sem comunicação' : ''}`}>
+              <div
+                key={x.nome}
+                role="listitem"
+                className={cls}
+                aria-label={`${x.nome}${p.trocou[i] ? ', dados trocados' : ''}${morto ? ', sem comunicação' : ''}`}
+              >
                 <strong>{i + 1}</strong>
                 <span>{x.nome.replace(/ \d+$/, '')}</span>
               </div>
@@ -111,10 +127,20 @@ export default function CicloEthercat() {
           {p.texto}
         </p>
         <div className="emb__tabs">
-          <button type="button" className="lw__btn" disabled={passo === 0} onClick={() => setPasso((x) => x - 1)}>
+          <button
+            type="button"
+            className="lw__btn"
+            disabled={passo === 0}
+            onClick={() => setPasso((x) => x - 1)}
+          >
             Voltar
           </button>
-          <button type="button" className="lw__btn lw__btn--primary" disabled={fim} onClick={() => setPasso((x) => x + 1)}>
+          <button
+            type="button"
+            className="lw__btn lw__btn--primary"
+            disabled={fim}
+            onClick={() => setPasso((x) => x + 1)}
+          >
             Avançar o quadro
           </button>
           <button type="button" className="lw__btn" onClick={reset}>
@@ -144,7 +170,10 @@ export default function CicloEthercat() {
         <p className="emb__legend">
           <span>100 Mbit/s: 80 ns por byte</span>
           <span>Atraso de cada nó: cerca de 1 µs (ilustrativo)</span>
-          <span>Um por vez: pedido e resposta mínimos e 200 µs de pilha TCP/IP em cada aparelho (ilustrativo)</span>
+          <span>
+            Um por vez: pedido e resposta mínimos e 200 µs de pilha TCP/IP em cada aparelho
+            (ilustrativo)
+          </span>
         </p>
       </div>
     </section>

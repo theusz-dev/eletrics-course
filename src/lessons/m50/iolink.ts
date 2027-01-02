@@ -80,12 +80,18 @@ export interface Evento {
 /** The sensor is plugged into the port: from wake-up to Operate (or to an error). */
 export function conectar(p: Porta, s: Sensor): { porta: Porta; eventos: Evento[] } {
   const ev: Evento[] = [
-    { tipo: 'mestre', texto: 'Pulso de wake-up no pino 4 (C/Q): "tem alguém aí que fala IO-Link?"' },
+    {
+      tipo: 'mestre',
+      texto: 'Pulso de wake-up no pino 4 (C/Q): "tem alguém aí que fala IO-Link?"',
+    },
   ];
   const ordem: Com[] = ['COM3', 'COM2', 'COM1'];
   for (const c of ordem) {
     if (c === s.com) {
-      ev.push({ tipo: 'sensor', texto: `Responde em ${c} (${String(COM[c]).replace('.', ',')} kbit/s).` });
+      ev.push({
+        tipo: 'sensor',
+        texto: `Responde em ${c} (${String(COM[c]).replace('.', ',')} kbit/s).`,
+      });
       break;
     }
     ev.push({ tipo: 'mestre', texto: `Tenta ${c}: sem resposta.` });
@@ -113,12 +119,21 @@ export function conectar(p: Porta, s: Sensor): { porta: Porta; eventos: Evento[]
       });
     } else if (!backup) {
       backup = { pontoMm: s.pontoMm };
-      ev.push({ tipo: 'mestre', texto: 'Data Storage: não havia cópia; o mestre guarda os parâmetros deste sensor.' });
+      ev.push({
+        tipo: 'mestre',
+        texto: 'Data Storage: não havia cópia; o mestre guarda os parâmetros deste sensor.',
+      });
     }
   } else {
-    ev.push({ tipo: 'mestre', texto: 'Data Storage desligado: o sensor fica com os parâmetros que trouxe.' });
+    ev.push({
+      tipo: 'mestre',
+      texto: 'Data Storage desligado: o sensor fica com os parâmetros que trouxe.',
+    });
   }
-  ev.push({ tipo: 'ok', texto: 'Operate: dados de processo a cada ciclo (distância e o bit da saída).' });
+  ev.push({
+    tipo: 'ok',
+    texto: 'Operate: dados de processo a cada ciclo (distância e o bit da saída).',
+  });
   return { porta: { ...p, estado: 'operando', sensor, backup }, eventos: ev };
 }
 
@@ -142,14 +157,18 @@ export function escreverPonto(p: Porta, mm: number): { porta: Porta; eventos: Ev
   let backup = p.backup;
   if (p.backupLigado) {
     backup = { pontoMm: mm };
-    ev.push({ tipo: 'mestre', texto: 'O sensor pede upload e o mestre atualiza a cópia guardada.' });
+    ev.push({
+      tipo: 'mestre',
+      texto: 'O sensor pede upload e o mestre atualiza a cópia guardada.',
+    });
   }
   return { porta: { ...p, sensor, backup }, eventos: ev };
 }
 
 /** ISDU read of a standard index. */
 export function lerIndice(p: Porta, indice: number): Evento[] {
-  if (p.estado !== 'operando' || !p.sensor) return [{ tipo: 'erro', texto: 'Sem sensor em operação nesta porta.' }];
+  if (p.estado !== 'operando' || !p.sensor)
+    return [{ tipo: 'erro', texto: 'Sem sensor em operação nesta porta.' }];
   const s = p.sensor;
   const valor: Record<number, string> = {
     0x10: 'Fabricante do curso',
@@ -164,7 +183,9 @@ export function lerIndice(p: Porta, indice: number): Evento[] {
 }
 
 /** Process data the port delivers to the PLC: 2 bytes of distance and the switching bit. */
-export function dadosDeProcesso(p: Porta): { distancia: number; saida: boolean; bytes: number[] } | null {
+export function dadosDeProcesso(
+  p: Porta,
+): { distancia: number; saida: boolean; bytes: number[] } | null {
   if (p.estado !== 'operando' || !p.sensor) return null;
   const saida = DISTANCIA_MM <= p.sensor.pontoMm;
   const v = (DISTANCIA_MM << 1) | (saida ? 1 : 0);
@@ -172,6 +193,8 @@ export function dadosDeProcesso(p: Porta): { distancia: number; saida: boolean; 
 }
 
 /** 4–20 mA: current for a value in the configured range, mA. */
-export const corrente = (valor: number, min: number, max: number) => 4 + (16 * (valor - min)) / (max - min);
+export const corrente = (valor: number, min: number, max: number) =>
+  4 + (16 * (valor - min)) / (max - min);
 /** And back. */
-export const valorDaCorrente = (mA: number, min: number, max: number) => min + ((mA - 4) * (max - min)) / 16;
+export const valorDaCorrente = (mA: number, min: number, max: number) =>
+  min + ((mA - 4) * (max - min)) / 16;

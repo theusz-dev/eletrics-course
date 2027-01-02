@@ -26,16 +26,46 @@ import '../embarcados/embarcados.css';
 import './m50.css';
 
 const PEDIDOS: { label: string; p: Pedido }[] = [
-  { label: 'Ler a temperatura (04, reg. 0, 1 reg.)', p: { endereco: 1, funcao: 4, registrador: 0, quantidade: 1 } },
-  { label: 'Ler todos os registradores de entrada (04, reg. 0, 5 reg.)', p: { endereco: 1, funcao: 4, registrador: 0, quantidade: 5 } },
-  { label: 'Ler a configuração (03, reg. 0, 5 reg.)', p: { endereco: 1, funcao: 3, registrador: 0, quantidade: 5 } },
-  { label: 'Gravar ajuste de +1,50 °C (06, reg. 2 = 150)', p: { endereco: 1, funcao: 6, registrador: 2, valor: 150 } },
-  { label: 'Gravar ajuste de +9,00 °C (06, reg. 2 = 900)', p: { endereco: 1, funcao: 6, registrador: 2, valor: 900 } },
-  { label: 'Escrever no registrador 7, que não existe (06)', p: { endereco: 1, funcao: 6, registrador: 7, valor: 1 } },
-  { label: 'Filtro 2,0 s e alarme 90,00 °C juntos (16, reg. 3, 2 reg.)', p: { endereco: 1, funcao: 16, registrador: 3, valores: [20, 9000] } },
-  { label: 'Ligar uma bobina (05), função que ele não tem', p: { endereco: 1, funcao: 5, registrador: 0, quantidade: 0xff00 } },
-  { label: 'Ler o aparelho 7 (outro endereço)', p: { endereco: 7, funcao: 4, registrador: 0, quantidade: 1 } },
-  { label: 'Broadcast: filtro de 5,0 s em todos (06, end. 0)', p: { endereco: 0, funcao: 6, registrador: 3, valor: 50 } },
+  {
+    label: 'Ler a temperatura (04, reg. 0, 1 reg.)',
+    p: { endereco: 1, funcao: 4, registrador: 0, quantidade: 1 },
+  },
+  {
+    label: 'Ler todos os registradores de entrada (04, reg. 0, 5 reg.)',
+    p: { endereco: 1, funcao: 4, registrador: 0, quantidade: 5 },
+  },
+  {
+    label: 'Ler a configuração (03, reg. 0, 5 reg.)',
+    p: { endereco: 1, funcao: 3, registrador: 0, quantidade: 5 },
+  },
+  {
+    label: 'Gravar ajuste de +1,50 °C (06, reg. 2 = 150)',
+    p: { endereco: 1, funcao: 6, registrador: 2, valor: 150 },
+  },
+  {
+    label: 'Gravar ajuste de +9,00 °C (06, reg. 2 = 900)',
+    p: { endereco: 1, funcao: 6, registrador: 2, valor: 900 },
+  },
+  {
+    label: 'Escrever no registrador 7, que não existe (06)',
+    p: { endereco: 1, funcao: 6, registrador: 7, valor: 1 },
+  },
+  {
+    label: 'Filtro 2,0 s e alarme 90,00 °C juntos (16, reg. 3, 2 reg.)',
+    p: { endereco: 1, funcao: 16, registrador: 3, valores: [20, 9000] },
+  },
+  {
+    label: 'Ligar uma bobina (05), função que ele não tem',
+    p: { endereco: 1, funcao: 5, registrador: 0, quantidade: 0xff00 },
+  },
+  {
+    label: 'Ler o aparelho 7 (outro endereço)',
+    p: { endereco: 7, funcao: 4, registrador: 0, quantidade: 1 },
+  },
+  {
+    label: 'Broadcast: filtro de 5,0 s em todos (06, end. 0)',
+    p: { endereco: 0, funcao: 6, registrador: 3, valor: 50 },
+  },
 ];
 
 type Falha = 'nenhuma' | 'bit' | 'pausa-curta' | 'pausa-longa' | 'flash';
@@ -59,12 +89,24 @@ function defeitos(f: Falha): Defeitos {
 const RESULTADO = {
   ok: 'Resposta certa dentro do tempo limite.',
   excecao: 'Resposta de exceção: o pedido chegou inteiro, mas não pôde ser atendido.',
-  'sem-resposta': 'Tempo esgotado: o transmissor ficou quieto. O mestre vai repetir ou acusar falha.',
-  tarde: 'Tempo esgotado: a resposta veio, mas depois do limite. O mestre já desistiu, e ela ainda pode atropelar a próxima pergunta.',
+  'sem-resposta':
+    'Tempo esgotado: o transmissor ficou quieto. O mestre vai repetir ou acusar falha.',
+  tarde:
+    'Tempo esgotado: a resposta veio, mas depois do limite. O mestre já desistiu, e ela ainda pode atropelar a próxima pergunta.',
   broadcast: 'Broadcast: o mestre não espera resposta de ninguém.',
 };
 
-function Bytes({ bytes, original, pausaAntes, label }: { bytes: number[]; original?: number[]; pausaAntes?: number; label: string }) {
+function Bytes({
+  bytes,
+  original,
+  pausaAntes,
+  label,
+}: {
+  bytes: number[];
+  original?: number[];
+  pausaAntes?: number;
+  label: string;
+}) {
   return (
     <div className="m50__bytes" role="list" aria-label={label}>
       {bytes.map((b, i) => {
@@ -77,7 +119,10 @@ function Bytes({ bytes, original, pausaAntes, label }: { bytes: number[]; origin
                 ‖ pausa
               </span>
             )}
-            <span role="listitem" className={`m50__byte ${mudou ? 'm50__byte--mudou' : crc ? 'm50__byte--crc' : ''}`}>
+            <span
+              role="listitem"
+              className={`m50__byte ${mudou ? 'm50__byte--mudou' : crc ? 'm50__byte--crc' : ''}`}
+            >
               <strong>{hex2(b)}</strong>
               <small>{i === 0 ? 'end.' : i === 1 ? 'função' : crc ? 'CRC' : `byte ${i + 1}`}</small>
             </span>
@@ -214,7 +259,8 @@ export default function EscravoModbus() {
                     : valoresDaResposta(troca.resposta).length
                       ? `Valores: ${valoresDaResposta(troca.resposta).join(', ')}`
                       : 'Confirmação da escrita.'}
-                  {troca.tempoResposta !== null && ` Tempo de resposta: ${formatNumber(troca.tempoResposta, 1)} ms.`}
+                  {troca.tempoResposta !== null &&
+                    ` Tempo de resposta: ${formatNumber(troca.tempoResposta, 1)} ms.`}
                 </p>
               </div>
             )}
@@ -246,7 +292,11 @@ export default function EscravoModbus() {
             <strong data-crc-errados>{estado.crcErrados}</strong>
           </p>
         </div>
-        <CodeListing code={ESCRAVO_C} label="O fim do quadro no firmware, em C" on={linha ? [linha] : []} />
+        <CodeListing
+          code={ESCRAVO_C}
+          label="O fim do quadro no firmware, em C"
+          on={linha ? [linha] : []}
+        />
       </div>
     </section>
   );

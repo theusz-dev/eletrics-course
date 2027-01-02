@@ -4,7 +4,15 @@
  * Modbus bug. Run the PLC's requests, read the bytes, pick the diagnosis.
  */
 import { useId, useMemo, useState } from 'react';
-import { CASOS, OPERACOES, executarOperacao, transmissorNovo, type Defeito, type Leitura, type Operacao } from './transmissor';
+import {
+  CASOS,
+  OPERACOES,
+  executarOperacao,
+  transmissorNovo,
+  type Defeito,
+  type Leitura,
+  type Operacao,
+} from './transmissor';
 import type { Transmissor } from './escravo';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -90,9 +98,16 @@ export default function TransmissoresComDefeito() {
           ))}
         </div>
         <div className="emb__term">
-          <pre className="emb__term-log" aria-live="polite" aria-label="Analisador da linha e leituras do CLP" data-terminal>
+          <pre
+            className="emb__term-log"
+            aria-live="polite"
+            aria-label="Analisador da linha e leituras do CLP"
+            data-terminal
+          >
             {log.length === 0 ? (
-              <span className="emb__sys">Linha RS-485 a 19.200 bit/s, 8E1. Escolha uma operação do CLP.{'\n'}</span>
+              <span className="emb__sys">
+                Linha RS-485 a 19.200 bit/s, 8E1. Escolha uma operação do CLP.{'\n'}
+              </span>
             ) : (
               log.map((l, i) => (
                 <span key={i} className={CLASSE[l.tipo]}>
@@ -109,7 +124,12 @@ export default function TransmissoresComDefeito() {
             <div className="lw__choices lw__choices--stack">
               {opcoes.map((o, i) => (
                 <label key={i} className="lw__choice">
-                  <input type="radio" name={`tt-${k}`} checked={escolhida === i} onChange={() => setResposta((r) => ({ ...r, [k]: i }))} />
+                  <input
+                    type="radio"
+                    name={`tt-${k}`}
+                    checked={escolhida === i}
+                    onChange={() => setResposta((r) => ({ ...r, [k]: i }))}
+                  />
                   {o.texto}
                 </label>
               ))}

@@ -56,7 +56,9 @@ export default function BarramentoRs485() {
   const vmax = 8;
   const sx = (t: number) => PAD + ((t + 0.25) / 2.25) * (W - PAD - 8);
   const sy = (v: number) => H / 2 - (Math.max(-vmax, Math.min(vmax, v)) / vmax) * (H / 2 - 12);
-  const path = o.pontos.map((p, i) => `${i ? 'L' : 'M'}${sx(p.t).toFixed(1)},${sy(p.v).toFixed(1)}`).join('');
+  const path = o.pontos
+    .map((p, i) => `${i ? 'L' : 'M'}${sx(p.t).toFixed(1)},${sy(p.v).toFixed(1)}`)
+    .join('');
   const ok = d.problemas.length === 0;
 
   return (
@@ -75,7 +77,10 @@ export default function BarramentoRs485() {
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">
             <span className="lw__legend">Terminação de 120 Ω</span>
-            <select value={b.terminacao} onChange={(e) => set({ terminacao: e.target.value as Terminacao })}>
+            <select
+              value={b.terminacao}
+              onChange={(e) => set({ terminacao: e.target.value as Terminacao })}
+            >
               {TERMINACOES.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.label}
@@ -85,7 +90,10 @@ export default function BarramentoRs485() {
           </label>
           <label className="lw__field">
             <span className="lw__legend">Polarização (no mestre)</span>
-            <select value={b.polarizacao} onChange={(e) => set({ polarizacao: e.target.value as Polarizacao })}>
+            <select
+              value={b.polarizacao}
+              onChange={(e) => set({ polarizacao: e.target.value as Polarizacao })}
+            >
               {POLARIZACOES.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.label}
@@ -136,7 +144,14 @@ export default function BarramentoRs485() {
             return (
               <g key={t}>
                 <line x1={sx(t)} x2={sx(t)} y1={8} y2={H - 8} className="m50__amostra" />
-                <circle cx={sx(t)} cy={sy(v)} r={4} className={certo ? 'm50__amostra-ponto' : 'm50__amostra-ponto m50__amostra-ponto--erro'} />
+                <circle
+                  cx={sx(t)}
+                  cy={sy(v)}
+                  r={4}
+                  className={
+                    certo ? 'm50__amostra-ponto' : 'm50__amostra-ponto m50__amostra-ponto--erro'
+                  }
+                />
                 <text x={sx(t) + 4} y={16}>
                   bit {i === 0 ? 1 : 0}
                 </text>
@@ -156,10 +171,21 @@ export default function BarramentoRs485() {
               <span>Terra do último aparelho abaixo do mestre</span>
               <strong>{b.difTerra} V</strong>
             </span>
-            <input type="range" min={0} max={15} step={1} value={b.difTerra} onChange={(e) => set({ difTerra: Number(e.target.value) })} />
+            <input
+              type="range"
+              min={0}
+              max={15}
+              step={1}
+              value={b.difTerra}
+              onChange={(e) => set({ difTerra: Number(e.target.value) })}
+            />
           </label>
           <label className="lw__check">
-            <input type="checkbox" checked={b.isolado} onChange={(e) => set({ isolado: e.target.checked })} />
+            <input
+              type="checkbox"
+              checked={b.isolado}
+              onChange={(e) => set({ isolado: e.target.checked })}
+            />
             Transceptor isolado no último aparelho
           </label>
         </div>
@@ -176,12 +202,18 @@ export default function BarramentoRs485() {
             <span>Modo comum no receptor</span>
             <strong>{formatNumber(d.modoComum, 1)} V</strong>
           </p>
-          <p className={`emb__tile ${o.amostrasCertas && o.transicoes === 2 ? 'emb__tile--ok' : 'emb__tile--danger'}`}>
+          <p
+            className={`emb__tile ${o.amostrasCertas && o.transicoes === 2 ? 'emb__tile--ok' : 'emb__tile--danger'}`}
+          >
             <span>Mudanças de nível vistas</span>
             <strong data-transicoes>{o.transicoes} (o certo é 2)</strong>
           </p>
         </div>
-        <div className={`lw__status ${ok ? 'lw__status--ok' : 'lw__status--danger'}`} aria-live="polite" data-barramento={ok ? 'ok' : d.problemas.join(' ')}>
+        <div
+          className={`lw__status ${ok ? 'lw__status--ok' : 'lw__status--danger'}`}
+          aria-live="polite"
+          data-barramento={ok ? 'ok' : d.problemas.join(' ')}
+        >
           <span className="lw__status-dot" aria-hidden="true" />
           {ok ? (
             'Linha robusta: nível definido em repouso, sinal limpo no meio de cada bit e modo comum dentro da faixa.'
