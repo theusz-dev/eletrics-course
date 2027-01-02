@@ -1,0 +1,216 @@
+---
+titulo: MISRA C na prática
+modulo: m53-sistemas-criticos
+ordem: 3
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Explicar o que é o MISRA C, por que ele existe e como está organizado (diretivas, regras e categorias)
+  - Reconhecer e corrigir as violações que mais aparecem em código de firmware
+  - Escrever um desvio justificado quando uma regra não pode ser seguida
+  - Montar um fluxo gratuito de verificação com cppcheck e os avisos do compilador
+prerequisitos:
+  - m53-sistemas-criticos/02-normas-de-seguranca-funcional
+  - m37-c-para-embarcados/10-comportamento-indefinido
+tags: [MISRA C, regras de codificação, desvio, tipo essencial, cppcheck, análise estática, C para embarcados]
+seguranca: nenhum
+---
+
+import CacaMisra from '../../../lessons/m53/CacaMisra.tsx';
+
+Você manda seu primeiro pull request numa empresa de eletrônica automotiva. Dez minutos depois, o CI falha com 14 mensagens: "Rule 15.6", "Rule 10.4", "Rule 14.4". O código funciona, você testou na placa. Mas ele não passa. Bem-vindo ao <Term id="misra-c">MISRA C</Term>, o conjunto de regras que define qual C pode entrar num sistema crítico. Esta aula explica o que as regras querem, as que você mais vai encontrar, e como trabalhar com elas sem brigar.
+
+## Por que restringir a linguagem
+
+O C é pequeno, rápido e roda em qualquer chip. Também está cheio de armadilhas: comportamento indefinido (aula 37.10), conversões implícitas (aula 37.2), construções que o padrão deixa a cargo do compilador. Um programador experiente evita quase todas. Quase todas, e nem sempre, e nem todos os colegas.
+
+Em 1998, um grupo de fabricantes de carros e fornecedores do Reino Unido, a MISRA (_Motor Industry Software Reliability Association_), publicou uma lista de regras para usar um **subconjunto mais seguro** do C. A ideia se espalhou para aviação, ferrovias, equipamentos médicos e indústria. As normas da aula anterior pedem "uma regra de codificação"; na prática, quase todo mundo usa o MISRA.
+
+O documento tem algumas edições. A de **2012** reorganizou tudo e é a mais citada: a numeração das regras que você vai ver nesta aula vem dela e foi mantida nas edições seguintes (de 2023 e de 2025), que incorporaram emendas e regras novas. O texto é pago, barato para uma empresa, e vem com um exemplo de certo e errado para cada regra.
+
+<Callout type="atencao" title="MISRA não é estilo">
+  O MISRA não fala de indentação, nome de variável ou onde pôr as chaves. Cada regra existe para
+  evitar um tipo de defeito: comportamento indefinido, código difícil de analisar, ou construções que
+  enganam quem lê.
+</Callout>
+
+## Como as regras estão organizadas
+
+Há dois tipos de orientação:
+
+- **Diretivas**: pedidos que dependem do processo ou do projeto, e que nem sempre uma ferramenta consegue conferir sozinha. Exemplo: "use tipos que indiquem tamanho e sinal" (a diretiva 4.6, que é o `stdint.h` da aula 37.2).
+- **Regras**: descrições precisas, que uma ferramenta de análise estática consegue verificar no código. Exemplo: "o corpo de um `if` ou de um laço é sempre um bloco entre chaves" (regra 15.6).
+
+E cada uma tem uma **categoria**:
+
+| Categoria | O que quer dizer | Pode desviar? |
+| --- | --- | --- |
+| Obrigatória | Nunca pode ser violada | Não |
+| Requerida | Deve ser seguida; a exceção exige um desvio formal, justificado e aprovado | Sim, com justificativa |
+| Recomendada | Boa prática; a equipe pode decidir não seguir, registrando | Sim, com menos formalidade |
+
+Um projeto pode ainda mudar a categoria para mais rigorosa (tornar uma recomendada em requerida), mas não o contrário para as obrigatórias.
+
+## As regras que mais aparecem
+
+Existem bem mais de cem regras. No código de firmware do dia a dia, um grupo pequeno responde pela maioria das mensagens:
+
+| Regra | Categoria | Em poucas palavras | Por quê |
+| --- | --- | --- | --- |
+| 9.1 | Obrigatória | Não leia uma variável antes de dar valor a ela | Comportamento indefinido |
+| 10.1 a 10.8 | Requeridas, em geral | O "modelo de tipo essencial": não misture com sinal e sem sinal, booleano e número, nem converta para um tipo menor sem cast explícito | Os bugs de conversão da aula 37.2 |
+| 12.1 | Recomendada | Use parênteses para deixar a precedência explícita | `a & b == c` não faz o que parece |
+| 14.4 | Requerida | A condição de `if`, `while` e `for` precisa ser booleana | `if (n)` esconde a intenção |
+| 15.5 | Recomendada | Uma função tem um único ponto de saída, no fim | Fica mais fácil de analisar e liberar recursos |
+| 15.6 | Requerida | Corpo de `if`, `else`, laço e `switch` sempre entre chaves | O erro da linha a mais "dentro" do `if` |
+| 16.4 | Requerida | Todo `switch` tem `default` | O caso que "nunca acontece" acontece |
+| 17.2 | Requerida | Nada de recursão | O uso de pilha deixa de ser previsível (aula 42.7) |
+| 17.7 | Requerida | Use o valor devolvido por uma função (ou descarte com `(void)`) | Erros devolvidos e ignorados |
+| 20.7 | Requerida | Parâmetros de macro entre parênteses | `QUADRADO(a + 1)` |
+| 21.3 | Requerida | Nada de `malloc` e `free` | Falta e fragmentação do heap, tempo imprevisível |
+| 21.6 | Requerida | Nada de `printf` e das funções de E/S padrão | Comportamento dependente da biblioteca, pilha grande |
+
+Algumas regras parecem exageradas no começo. A 15.6 é a mais citada como "frescura", até você ler a história de uma falha de segurança famosa de 2014, no sistema de criptografia de um grande fabricante de celulares: uma linha `goto fail;` duplicada, fora de um `if` sem chaves, fazia o programa pular a verificação do certificado. Com chaves obrigatórias, a linha duplicada ficaria dentro do bloco e não causaria nada.
+
+## O modelo de tipo essencial, em uma página
+
+As regras 10.x são as que mais aparecem e as que mais confundem. A ideia: além do tipo que o C enxerga, cada expressão tem um **tipo essencial**, que é o que ela "quer dizer". Há seis categorias: booleano, caractere, com sinal, sem sinal, ponto flutuante e enumeração. As regras proíbem misturar categorias sem deixar explícito:
+
+```c
+uint16_t n = 10U;
+int32_t soma = 500;
+
+int32_t m1 = soma / n;             /* viola 10.4: com sinal / sem sinal */
+int32_t m2 = soma / (int32_t)n;    /* ok: a conversão é uma decisão sua */
+
+uint8_t  b = n;                    /* viola 10.3: guarda num tipo menor */
+uint8_t  c = (uint8_t)(n & 0xFFU); /* ok, e mostra que você sabe que corta */
+
+bool pronto = 1;                   /* viola 10.3: número num booleano */
+bool ok = (n > 0U);                /* ok */
+```
+
+Por que isso importa tanto? Porque a promoção inteira do C (aula 37.2) faz contas em `int` sem avisar, e o resultado de comparar com sinal e sem sinal depende do tamanho de `int` na placa. O modelo de tipo essencial ignora essas regras complicadas e pede que você escreva o que quer.
+
+## Explore: ache as violações
+
+<CacaMisra client:visible />
+
+<Steps>
+  <Step title="Leia a função inteira">
+    Ela calcula a energia média de um sinal lido no ADC. Antes de marcar, descubra o que ela deveria
+    fazer.
+  </Step>
+  <Step title="Marque e confira">
+    Toque nas linhas que você acha que violam alguma regra e aperte Conferir. Há seis. As marcadas
+    sem violação também contam: num projeto real, um alarme falso custa tempo de revisão.
+  </Step>
+  <Step title="Ache o bug escondido">
+    Uma das violações esconde um defeito de verdade, que daria resultado errado mesmo com `soma`
+    inicializada. Qual? Dica: quantas vezes o ADC é lido em cada volta do laço?
+  </Step>
+</Steps>
+
+## Desvios: quando a regra não pode ser seguida
+
+Às vezes seguir uma regra requerida é impossível ou pior. O caso clássico em firmware é o acesso a um registrador: a regra 11.4 desaconselha converter um número inteiro em ponteiro, mas é exatamente isso que `(volatile uint32_t *)0x40020014u` faz (aula 37.4).
+
+Para isso existe o **desvio** (em inglês, _deviation_). Ele é um registro formal com:
+
+1. A regra e o local (ou a categoria de locais) afetados.
+2. Por que a regra não pode ser seguida ali.
+3. Por que isso não cria risco, ou qual outra medida cobre o risco.
+4. Quem aprovou.
+
+```c
+/* Desvio DEV-004 (regra 11.4): acesso a registrador de periférico.
+ * O endereço vem do manual de referência e é conferido em teste na placa.
+ * Aplica-se somente a regs.h. Aprovado por: revisão de arquitetura 12/03. */
+#define GPIOA ((gpio_regs_t *)0x40020000u)
+```
+
+Um bom projeto concentra os desvios em poucos arquivos (aqui, um `regs.h` gerado a partir do manual) e tem a lista completa num documento. A ferramenta de análise é configurada para aceitar exatamente esses desvios, e nenhum outro. O documento **MISRA Compliance**, publicado pela própria MISRA, descreve como fazer isso e como declarar que um projeto "segue o MISRA".
+
+## Exemplo resolvido: a verificação gratuita no seu computador
+
+Ferramentas comerciais que conferem o MISRA inteiro (como Polyspace, Helix QAC, PC-lint Plus, LDRA e Parasoft) custam caro. Para estudar, dá para montar um fluxo gratuito que pega boa parte:
+
+1. **Instale o cppcheck**, gratuito, no Linux (`sudo apt install cppcheck`), no macOS (`brew install cppcheck`) ou no Windows (instalador do site oficial).
+2. **Rode com o complemento do MISRA**, que vem junto:
+
+```text
+cppcheck --addon=misra --enable=style --inline-suppr src/
+```
+
+3. **Leia a saída.** Sem o texto das regras (que é pago), ele mostra só o número: `[misra-c2012-15.6]`. Com uma cópia do PDF, você pode gerar um arquivo com os títulos e passar em `--rule-texts`.
+4. **Junte com o compilador** (aula 37.10): `-Wall -Wextra -Wconversion -Wsign-conversion` já pegam boa parte das violações das regras 10.x.
+5. **Ponha no CI** (aula 45.4), para que nenhum commit novo traga violação nova.
+
+Rodando esse fluxo na função do Explore, você veria algo assim (o formato exato muda de versão para versão):
+
+```text
+energia.c:4:  style: misra violation (rule 20.7) [misra-c2012-20.7]
+energia.c:12: style: misra violation (rule 21.3) [misra-c2012-21.3]
+energia.c:15: style: misra violation (rule 15.6) [misra-c2012-15.6]
+energia.c:17: style: misra violation (rule 14.4) [misra-c2012-14.4]
+energia.c:19: style: misra violation (rule 10.4) [misra-c2012-10.4]
+energia.c:15: error: Uninitialized variable: soma [uninitvar]
+```
+
+O cppcheck gratuito não cobre todas as regras; a versão paga dele e as ferramentas comerciais cobrem. Para um portfólio, mostrar que o seu projeto passa no cppcheck com o complemento do MISRA, e listar os desvios num arquivo, já diferencia muito.
+
+<RealCase title="Código herdado com 3.000 violações">
+  Um fabricante de controladores industriais decide certificar um produto antigo em SIL 2 e roda pela
+  primeira vez uma ferramenta MISRA: 3.000 violações. A equipe não corrige tudo de uma vez. Primeiro
+  separa as obrigatórias e as que indicam defeito provável (9.1, 17.7, 10.x), que somam poucas
+  centenas, e corrige essas com testes. Depois define, para as outras, quais viram desvio documentado
+  (o acesso a registradores) e quais serão corrigidas quando cada arquivo for mexido. O CI passa a
+  bloquear violações novas. Em um ano, o número cai a algumas dezenas de desvios justificados.
+</RealCase>
+
+## Erros comuns
+
+- **Calar a ferramenta com cast.** Um `(uint8_t)` para sumir com a mensagem 10.3 sem pensar se o valor cabe troca um aviso por um bug.
+- **Desvio sem justificativa.** "Desvio aprovado" sem o porquê não passa numa auditoria.
+- **Tratar recomendada como opcional sem registrar.** A equipe pode não seguir, mas decide isso uma vez, por escrito.
+- **Achar que MISRA garante código correto.** Ele reduz armadilhas da linguagem. Um algoritmo errado escrito em MISRA perfeito continua errado.
+- **Aplicar só no fim do projeto.** Corrigir milhares de violações de uma vez é caro e arriscado. Ligue a verificação no primeiro commit.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual destas regras do MISRA C nunca pode ter desvio?', options: [
+      { text: 'Uma regra obrigatória, como a 9.1 (não ler variável sem valor)', correct: true, feedback: 'Obrigatórias não admitem desvio.' },
+      { text: 'Uma regra requerida, como a 15.6 (chaves)', feedback: 'Requeridas admitem desvio formal, justificado e aprovado.' },
+      { text: 'Uma recomendada, como a 15.5 (um ponto de saída)', feedback: 'Recomendadas podem até não ser seguidas, com registro.' },
+    ] },
+    { type: 'multipla', prompt: 'A macro #define DOBRO(x) x * 2 é chamada como DOBRO(a + 1). Qual o resultado?', options: [
+      { text: 'a + 2, porque vira a + 1 * 2', correct: true, feedback: 'Por isso a regra 20.7 pede parênteses: ((x) * 2).' },
+      { text: '2a + 2', feedback: 'Seria o certo com parênteses.' },
+      { text: 'Erro de compilação', feedback: 'Compila sem aviso, o que é o problema.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual versão de if segue a regra 14.4?', options: [
+      { text: 'if (contador > 0U)', correct: true, feedback: 'A condição é uma comparação, essencialmente booleana.' },
+      { text: 'if (contador)', feedback: 'Testa um número como booleano.' },
+      { text: 'if (!contador == 0)', feedback: 'Além de não seguir, é confuso: ! tem precedência maior que ==.' },
+    ] },
+    { type: 'vf', prompt: 'Um acesso a registrador como (volatile uint32_t *)0x40020000u pode ser aceito num projeto MISRA por meio de um desvio documentado.', answer: true, explanation: 'É o desvio mais comum em firmware: registrado, justificado e restrito aos arquivos de registradores.' },
+    { type: 'multipla', prompt: 'Por que o MISRA proíbe malloc e free (regra 21.3)?', options: [
+      { text: 'O heap pode acabar ou fragmentar depois de muito tempo ligado, e o tempo de alocação não é previsível', correct: true, feedback: 'Num sistema que roda por anos sem reiniciar, isso vira falha em campo.' },
+      { text: 'Porque essas funções não existem em microcontroladores', feedback: 'Existem na maioria das bibliotecas C para microcontroladores.' },
+      { text: 'Porque ocupam muita flash', feedback: 'Ocupam alguma, mas o motivo é o comportamento em funcionamento.' },
+    ] },
+    { type: 'ordenar', prompt: 'Ordene a adoção do MISRA num código herdado, do primeiro ao último passo.', items: ['Rodar a ferramenta e contar as violações por regra', 'Corrigir as obrigatórias e as que indicam defeito provável', 'Documentar os desvios aceitos', 'Bloquear no CI qualquer violação nova'] },
+  ]}
+/>
+
+## Resumo
+
+- O MISRA C é um subconjunto mais seguro do C, exigido na prática pelas normas de segurança funcional.
+- Diretivas tratam do processo; regras podem ser conferidas por ferramenta. Cada uma é obrigatória, requerida ou recomendada.
+- As mais comuns: tipo essencial (10.x), condição booleana (14.4), chaves (15.6), `default` (16.4), sem recursão, sem `malloc`, macros com parênteses.
+- Quando uma regra requerida não pode ser seguida, faz-se um desvio documentado, justificado e aprovado.
+- cppcheck com o complemento do MISRA e os avisos do compilador formam um fluxo gratuito para estudar e para o portfólio.
+
+O MISRA é uma parte da análise estática. A próxima aula mostra o resto, e como medir se os seus testes realmente testam: <LinkAula id="m53-sistemas-criticos/04-analise-estatica-e-cobertura" />.

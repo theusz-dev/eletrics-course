@@ -1,0 +1,202 @@
+---
+titulo: FMEA e árvore de falhas
+modulo: m53-sistemas-criticos
+ordem: 7
+nivel: A
+duracaoMin: 50
+objetivos:
+  - Montar uma FMEA de um produto pequeno, com modos de falha, efeitos, severidade, ocorrência e detecção
+  - Usar o número de prioridade de risco com consciência dos seus limites
+  - Desenhar uma árvore de falhas com portas E e OU e calcular a probabilidade do evento de topo
+  - Reconhecer uma causa comum na árvore e explicar por que ela destrói a redundância
+prerequisitos:
+  - m53-sistemas-criticos/06-estado-seguro
+tags: [FMEA, árvore de falhas, FTA, NPR, severidade, ocorrência, detecção, causa comum, probabilidade, análise de falhas]
+seguranca: nenhum
+---
+
+import FmeaAquecedor from '../../../lessons/m53/FmeaAquecedor.tsx';
+
+Na aula anterior você escolheu mecanismos de segurança para o aquecedor: segundo sensor, watchdog, limitador. Escolheu bem, mas como saber se **esqueceu** alguma falha? E como convencer o seu chefe de que o limitador vale os R\$ 4 por unidade e o terceiro sensor não? A indústria tem duas ferramentas clássicas para isso, que aparecem em quase todo projeto crítico e em muitas entrevistas: a <Term id="fmea">FMEA</Term>, que parte de cada peça e pergunta "o que acontece se ela falhar?", e a <Term id="arvore-de-falhas">árvore de falhas</Term>, que parte do acidente e pergunta "o que precisa acontecer para ele ocorrer?".
+
+## FMEA: de baixo para cima
+
+FMEA quer dizer _Failure Mode and Effects Analysis_, análise dos modos de falha e seus efeitos. O método é simples e trabalhoso:
+
+1. **Liste os itens** do sistema: peças, blocos do circuito, funções do firmware.
+2. **Para cada item, liste os modos de falha**: de que jeitos ele pode falhar. Um NTC pode abrir, entrar em curto, descolar, derivar. Um relé pode colar ou não fechar.
+3. **Para cada modo, descreva o efeito** no sistema e nas pessoas.
+4. **Dê três notas, de 1 a 10:**
+   - **Severidade (S):** quão grave é o efeito. 10 é risco de morte sem aviso; 1 é imperceptível.
+   - **Ocorrência (O):** com que frequência a causa acontece. 10 é quase certo; 1 é praticamente impossível.
+   - **Detecção (D):** a chance de o projeto **não** perceber a falha antes do dano. 10 é "nada detecta"; 1 é "detecção certa". Repare que a escala é invertida: detecção ruim é nota alta.
+5. **Calcule o número de prioridade de risco** e ordene:
+
+$$
+\text{NPR} = S \times O \times D
+$$
+
+O NPR vai de 1 a 1.000. Os modos com NPR mais alto, e **qualquer um com severidade 9 ou 10**, recebem ações: mudar o projeto para a causa acontecer menos (reduz O) ou acrescentar um diagnóstico (reduz D). Depois das ações, as notas são refeitas.
+
+Repare no que **não** muda: a severidade. Um diagnóstico melhor não torna a queimadura menos grave; só a torna menos provável. Para reduzir S, é preciso mudar o efeito, por exemplo com um limitador que transforma "superaquece" em "para e precisa de conserto".
+
+### Os limites do NPR
+
+O NPR é útil para ordenar, mas tem defeitos conhecidos. Um modo com S = 10, O = 2, D = 2 dá NPR 40 e fica abaixo de um com S = 4, O = 5, D = 5, que dá 100, embora o primeiro possa matar alguém. Por isso, em 2019, o manual conjunto da indústria automotiva americana e alemã (AIAG e VDA) trocou o NPR por uma tabela de **prioridade de ação**, que dá peso maior à severidade. A ideia é a mesma; a regra de ordenação é melhor. Use o NPR para estudar, e sempre olhe a severidade separado.
+
+## Explore: a FMEA do aquecedor
+
+<FmeaAquecedor client:visible />
+
+<Steps>
+  <Step title="Leia a FMEA sem ações">
+    Na aba FMEA, as linhas estão ordenadas pelo NPR. Qual modo de falha está no topo? Ele bate com a
+    sua intuição da aula anterior?
+  </Step>
+  <Step title="Aplique uma ação por linha">
+    Escolha uma ação para cada modo e veja a tabela se reorganizar. Repare em qual coluna cada ação
+    mexe. Alguma reduziu a severidade?
+  </Step>
+  <Step title="Passe para a árvore">
+    Na aba Árvore de falhas, compare a probabilidade de superaquecer com e sem o limitador. Quantas
+    vezes ela cai?
+  </Step>
+  <Step title="Crie uma causa comum">
+    Marque "O limitador desliga pelo mesmo relé do controle". Quanto a probabilidade sobe? Por quê?
+  </Step>
+</Steps>
+
+## Árvore de falhas: de cima para baixo
+
+A árvore de falhas (em inglês, _Fault Tree Analysis_, FTA) começa no **evento de topo**, o acidente que você quer evitar, e desce perguntando "o que causa isto?" até chegar em falhas básicas, como uma peça que falha. As causas se juntam por portas lógicas, as mesmas da aula 11.2:
+
+- **Porta OU:** o evento acontece se **qualquer** uma das causas acontecer. É onde mora o perigo: cada entrada é um caminho para o acidente.
+- **Porta E:** o evento só acontece se **todas** as causas acontecerem juntas. É o desenho da redundância: duas barreiras precisam falhar.
+
+A árvore do aquecedor, simplificada:
+
+```text
+                 Água passa de 90 °C
+                         |
+                        (E)
+               +---------+----------+
+               |                    |
+     Controle falha ligado    Limitador falha
+               |
+              (OU)
+     +---------+-----------+
+     |         |           |
+ Sensor lê  Firmware     Relé
+   baixo    travado     colado
+```
+
+### As contas
+
+Se as falhas básicas são **independentes** e raras, as probabilidades se combinam assim:
+
+$$
+\begin{aligned}
+P_{\text{OU}} &= 1 - (1 - p_1)(1 - p_2)(1 - p_3) \approx p_1 + p_2 + p_3 \\
+P_{\text{E}} &= p_1 \cdot p_2
+\end{aligned}
+$$
+
+em que cada $p$ é a probabilidade de aquela falha acontecer num período, aqui um ano.
+
+Com os números do Explore (ilustrativos, por aparelho e por ano): sensor $10^{-3}$, firmware $5 \times 10^{-4}$, relé $2 \times 10^{-4}$, limitador $10^{-3}$.
+
+$$
+\begin{aligned}
+P_{\text{controle}} &\approx 10^{-3} + 5 \times 10^{-4} + 2 \times 10^{-4} = 1{,}7 \times 10^{-3} \\
+P_{\text{topo}} &= 1{,}7 \times 10^{-3} \times 10^{-3} = 1{,}7 \times 10^{-6}
+\end{aligned}
+$$
+
+Sem o limitador, 1 aparelho em cerca de 590 superaquece por ano. Com ele, 1 em cerca de 590.000. A porta E multiplicou duas probabilidades pequenas, e o resultado ficou mil vezes menor.
+
+### A causa comum estraga tudo
+
+Agora suponha que, para economizar, o limitador não tenha contato próprio: ele só manda um sinal para abrir o **mesmo relé** do controle. Se o relé colar, as duas barreiras falham juntas. Na árvore, o relé colado sai de baixo do OU e sobe para cima do E:
+
+$$
+P_{\text{topo}} \approx p_{\text{relé}} + (p_{\text{sensor}} + p_{\text{firmware}}) \cdot p_{\text{limitador}} \approx 2 \times 10^{-4}
+$$
+
+Cerca de 1 em 5.000: **cem vezes pior** do que com o limitador independente, por causa de uma única peça compartilhada. Essa é a <Term id="falha-de-causa-comum">falha de causa comum</Term>, o mesmo defeito dos dois computadores do Ariane 5 (aula 53.1). Procurar causas comuns (mesma fonte, mesmo relé, mesmo conector, mesmo lote, mesmo software) é uma etapa obrigatória das análises de segurança.
+
+<DeepDive title="FMEA e FTA na norma, e a FMEDA">
+
+As duas análises se completam. A FMEA é **indutiva**: parte das causas e acha os efeitos; é boa para não esquecer nenhuma peça. A FTA é **dedutiva**: parte do efeito e acha as combinações de causas; é boa para ver redundâncias e causas comuns, e para fazer contas.
+
+Na IEC 61508 e na ISO 26262 aparece uma variante da FMEA chamada **FMEDA** (com "D" de diagnóstico). Para cada modo de falha de cada componente, ela registra a taxa de falha (de bancos de dados de confiabilidade), se a falha é perigosa ou segura, e que fração dela os diagnósticos detectam. O resultado são números que a norma cobra, como a **cobertura de diagnóstico** (que fração das falhas perigosas é detectada) e a taxa de falhas perigosas não detectadas, que precisa ficar abaixo da meta do SIL ou do ASIL. É aí que os testes de RAM, o watchdog e o segundo sensor da aula anterior viram porcentagens numa planilha.
+
+</DeepDive>
+
+## Exemplo resolvido: uma linha da FMEA, do começo ao fim
+
+Item: **relé principal do aquecedor**. Modo: **contatos colados** (soldados pelo arco elétrico depois de muitos ciclos).
+
+1. **Efeito:** o firmware manda desligar, a resistência continua ligada e a água passa do limite. Sem outra proteção, pode queimar quem usa e danificar o reservatório. **S = 10.**
+2. **Causa e ocorrência:** desgaste dos contatos; o fabricante dá uma vida de contatos que o produto pode ultrapassar em alguns anos de uso. Acontece, mas é incomum: **O = 3.**
+3. **Detecção atual:** nenhuma. O firmware acha que desligou. **D = 9.**
+4. **NPR = 10 × 3 × 9 = 270.** É o maior da tabela, e a severidade é 10: ação obrigatória.
+5. **Ação A, diagnóstico:** medir a corrente da resistência (um resistor shunt ou um sensor de corrente, aula 39.6) e comparar com o comando. D cai para 3, NPR para 90. Mas detectar não desliga: o relé continua colado.
+6. **Ação B, mudar o efeito:** um limitador térmico independente em série, com contato próprio. S cai para 5, porque o efeito vira "para e precisa de conserto". NPR = 5 × 3 × 9 = 135.
+7. **Decisão da equipe:** as duas ações, mais um segundo relé em série comandado pelo firmware, para que a detecção da ação A consiga cortar a energia sem depender do limitador. Cada ação vira um requisito (aula 53.5), com teste (aula 53.8).
+
+<RealCase title="A FMEA na linha de produção">
+  Em fábricas de eletrônicos, a FMEA não é só do projeto. Existe a FMEA de processo, que olha cada
+  etapa da montagem: a solda que pode ficar fria, o componente que pode entrar invertido, o firmware
+  que pode ser gravado na versão errada. A mesma lógica de S, O e D leva a ações como inspeção óptica
+  automática depois da solda, um teste elétrico de cada placa e a conferência do CRC do firmware
+  gravado. Quem vem do firmware costuma participar da FMEA de processo para definir o teste de
+  fábrica, um assunto da aula 45.5.
+</RealCase>
+
+## Erros comuns
+
+- **Fazer a FMEA sozinho.** Ela precisa de quem conhece o hardware, o firmware, a fabricação e o uso. Cada um lembra de falhas diferentes.
+- **Confundir detecção com prevenção.** Detectar uma falha que você não consegue cortar não protege ninguém.
+- **Ordenar só pelo NPR** e ignorar uma severidade 10 com NPR baixo.
+- **Supor independência sem conferir.** Duas barreiras que dividem a fonte, o relé ou o software estão na mesma porta OU, não numa porta E.
+- **Inventar números e tratá-los como medidos.** As probabilidades de uma árvore valem o que valem as fontes. Diga de onde vieram.
+- **Fazer a FMEA uma vez e arquivar.** Cada mudança de projeto, e cada falha vinda do campo, atualiza a análise.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um modo de falha tem severidade 8, ocorrência 4 e detecção 6. Qual é o NPR?', answer: 192, tolerance: 0, explanation: '8 × 4 × 6 = 192.' },
+    { type: 'multipla', prompt: 'Acrescentar um diagnóstico que detecta a falha muda qual nota da FMEA?', options: [
+      { text: 'A detecção (D)', correct: true, feedback: 'A severidade do efeito continua a mesma; a falha só fica mais fácil de perceber.' },
+      { text: 'A severidade (S)', feedback: 'S só muda se o efeito mudar, como com um limitador que corta sozinho.' },
+      { text: 'A ocorrência (O)', feedback: 'O muda quando a causa passa a acontecer menos, por uma peça melhor ou uma montagem diferente.' },
+    ] },
+    { type: 'multipla', prompt: 'Duas barreiras independentes, cada uma com probabilidade de falha de 1 em 1.000 por ano, estão ligadas por uma porta E. Qual a probabilidade de as duas falharem no mesmo ano?', options: [
+      { text: '1 em 1.000.000', correct: true, feedback: '10⁻³ × 10⁻³ = 10⁻⁶.' },
+      { text: '1 em 2.000', feedback: 'Não há conta da árvore que dê isso. Na porta E as probabilidades se multiplicam.' },
+      { text: '1 em 500', feedback: 'Seria a conta de uma porta OU: somar as duas probabilidades.' },
+    ] },
+    { type: 'vf', prompt: 'Se as duas barreiras da questão anterior dividirem o mesmo relé, a probabilidade de falharem juntas continua 1 em 1.000.000.', answer: false, explanation: 'O relé compartilhado é uma causa comum: se ele falhar, as duas barreiras falham juntas, e a probabilidade fica perto da do próprio relé.' },
+    { type: 'multipla', prompt: 'Qual é a diferença de direção entre FMEA e árvore de falhas?', options: [
+      { text: 'A FMEA parte das falhas das peças e acha os efeitos; a árvore parte do acidente e acha as combinações de causas', correct: true, feedback: 'Uma é de baixo para cima, a outra de cima para baixo. Elas se completam.' },
+      { text: 'São a mesma análise com nomes diferentes', feedback: 'Têm direções e usos diferentes.' },
+      { text: 'A FMEA é só para software e a árvore só para hardware', feedback: 'As duas servem para os dois.' },
+    ] },
+    { type: 'multipla', prompt: 'Um modo com S = 10, O = 2 e D = 2 tem NPR 40, menor que outro com S = 4, O = 5 e D = 5 (NPR 100). O que fazer?', options: [
+      { text: 'Tratar também o de severidade 10, olhando a severidade separado do NPR', correct: true, feedback: 'É o defeito conhecido do NPR, que levou a indústria automotiva à tabela de prioridade de ação.' },
+      { text: 'Tratar só o de NPR 100', feedback: 'Um modo que pode matar não fica para depois por causa de uma multiplicação.' },
+      { text: 'Tratar os dois igualmente, sem prioridade', feedback: 'A severidade maior dá prioridade ao primeiro.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A FMEA parte de cada peça e cada modo de falha, dá notas de severidade, ocorrência e detecção, e prioriza ações.
+- NPR = S × O × D ordena, mas a severidade sempre deve ser olhada à parte.
+- Diagnósticos reduzem D; peças e montagem melhores reduzem O; só mudar o efeito reduz S.
+- A árvore de falhas parte do acidente: porta OU soma caminhos, porta E multiplica barreiras.
+- Uma causa comum tira uma falha de baixo da porta E e pode piorar o resultado em ordens de grandeza.
+
+Agora você tem tudo para a oficina: requisitos, arquitetura com estado seguro, código MISRA, testes com cobertura e falhas injetadas. <LinkAula id="m53-sistemas-criticos/08-oficina-aquecedor-critico" />.
