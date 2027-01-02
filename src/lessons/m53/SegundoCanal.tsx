@@ -239,7 +239,7 @@ export default function SegundoCanal({ poster }: { poster?: string }) {
             </g>
           ))}
           {[0, 60, 120, 180, 240].map((t) => (
-            <text key={t} x={x(t)} y={H - 6} textAnchor="middle">
+            <text key={t} x={x(t)} y={H - 6} textAnchor={t === 240 ? 'end' : 'middle'}>
               {t} s
             </text>
           ))}
