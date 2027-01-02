@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import SenhaPeloTempo from '../../../lessons/m51/SenhaPeloTempo.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 O teclado da fechadura aceita um código de 4 dígitos: são 10.000 combinações, e com uma tentativa por segundo um ladrão levaria quase três horas no pior caso. Agora imagine que, a cada tentativa errada, a fechadura demore um pouquinho mais para dizer "não" quando o primeiro dígito está certo. Com um osciloscópio medindo o tempo da resposta, o ladrão descobre o primeiro dígito em 10 tentativas, o segundo em mais 10, e abre a porta em 40. O código não tem estouro nem erro de lógica: ele só **leva tempos diferentes** para respostas diferentes. Essa informação que escapa por fora dos dados se chama <Term id="canal-lateral">canal lateral</Term>.
 
@@ -45,7 +46,7 @@ Com `1234` contra `7305`, a função compara um dígito e sai. Com `7000`, compa
 
 ## Explore: a senha que vaza pelo tempo
 
-<SenhaPeloTempo client:visible />
+<SenhaPeloTempo client:visible poster={getPoster('smart-lock')} />
 
 <Steps>
   <Step title="Tente à mão">
@@ -135,7 +136,7 @@ if (resultado == OK && resultado != FALHOU) {
 modo_recuperacao();   /* qualquer caminho inesperado termina aqui */
 ```
 
-O `volatile` (aula 37.6) impede o compilador de juntar as duas conferências numa só, achando que são redundantes.
+O `volatile` (aula 37.6) obriga o compilador a ler `resultado` da memória em cada teste. Sem ele, o segundo teste do `if` final sumiria: para o compilador, um valor igual a `OK` já é diferente de `FALHOU`. As duas chamadas de `verificar_assinatura()` também precisam sobreviver à otimização, e a única prova é olhar o assembly gerado (M46).
 
 ## Exemplo resolvido: quanto tempo o atacante economiza
 

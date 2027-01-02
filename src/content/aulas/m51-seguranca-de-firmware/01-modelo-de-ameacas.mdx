@@ -17,8 +17,9 @@ seguranca: nenhum
 ---
 
 import ModeloDeAmeacas from '../../../lessons/m51/ModeloDeAmeacas.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
-Em 2018, um cadeado com leitor de impressão digital e Bluetooth era vendido como "inquebrável". Pesquisadores descobriram que dava para abri-la pelo celular em poucos segundos: a chave de desbloqueio era calculada a partir do endereço Bluetooth do próprio cadeado, que ele anuncia para qualquer um por perto. O chip, a criptografia e o aplicativo existiam; faltou alguém perguntar, antes de escrever o código, **o que um atacante faria**. É essa pergunta, feita de um jeito organizado, que você vai aprender nesta aula.
+Em 2018, um cadeado com leitor de impressão digital e Bluetooth era vendido como "inquebrável". Pesquisadores descobriram que dava para abri-lo pelo celular em poucos segundos: a chave de desbloqueio era calculada a partir do endereço Bluetooth do próprio cadeado, que ele anuncia para qualquer um por perto. O chip, a criptografia e o aplicativo existiam; faltou alguém perguntar, antes de escrever o código, **o que um atacante faria**. É essa pergunta, feita de um jeito organizado, que você vai aprender nesta aula.
 
 ## Segurança começa por uma lista, não por um algoritmo
 
@@ -97,7 +98,7 @@ Para não esquecer nenhum tipo de ameaça, use a lista **STRIDE**, criada na Mic
 
 A equipe de uma fechadura conectada levantou nove ameaças. Faltam 14 semanas para o lançamento, e cada mitigação custa semanas de engenharia.
 
-<ModeloDeAmeacas client:visible />
+<ModeloDeAmeacas client:visible poster={getPoster('smart-lock')} />
 
 <Steps>
   <Step title="Leia antes de marcar">
@@ -135,7 +136,7 @@ Segurança deixou de ser opcional em produtos conectados:
 
 Para quem vai trabalhar com firmware, a consequência prática é que "você sabe fazer um modelo de ameaças?" virou pergunta de entrevista em empresas de produtos conectados.
 
-<RealCase title="Mirai: as câmeras que derrubaram metade da internet">
+<RealCase title="Mirai: as câmeras que derrubaram parte da internet">
   Em outubro de 2016, uma rede de centenas de milhares de câmeras e gravadores de vídeo infectados
   atacou um grande provedor de DNS dos Estados Unidos e deixou fora do ar, por horas, sites como
   Twitter, Netflix e GitHub. O programa, chamado Mirai, não explorava nenhuma falha sofisticada: ele

@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import DepuradorSimulado from '../../../lessons/m45/DepuradorSimulado.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 A placa funciona por alguns segundos e reinicia. Você coloca `printf` no código, e o defeito muda de lugar. Coloca mais `printf`, e ele some, mas só enquanto os `printf` estão lá. Quem já passou por isso sabe quanto tempo se perde. Um depurador de verdade resolve em minutos: ele **para o processador** no ponto que você escolher, mostra todas as variáveis e registradores sem mudar nada no programa, e diz exatamente em que instrução a falha aconteceu. Esta aula mostra como usar essa ferramenta, que é obrigatória em qualquer vaga de firmware.
 
@@ -92,7 +93,7 @@ Com esses quatro números você sabe **onde** (PC), **o quê** (CFSR) e **em que
 
 ## Explore: caçar um HardFault
 
-<DepuradorSimulado client:visible />
+<DepuradorSimulado client:visible poster={getPoster('cortex-board')} />
 
 O firmware da simulação renomeia um canal duas vezes e envia um byte depois de cada nome. Na segunda vez, a placa cai em HardFault. Faça a investigação como faria na bancada:
 

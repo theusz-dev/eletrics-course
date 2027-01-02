@@ -6,6 +6,7 @@
 import { useId, useState } from 'react';
 import CodeListing from '../embarcados/CodeListing';
 import { VERIFICAR_C, bootar, type Ataque } from './boot';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m51.css';
@@ -24,7 +25,19 @@ const FIM = {
     'O boot para antes de rodar código alterado. A fechadura fica inoperante, mas não abre.',
 } as const;
 
-export default function BootSeguro() {
+const CENA = {
+  original: { open: false, light: 'azul', display: 'OK' },
+  alterado: { open: true, light: 'verde', display: '0000' },
+  recusado: { open: false, light: 'laranja', display: 'ERRO', keys: false },
+} as const;
+
+const LEGENDA = {
+  original: 'A fechadura espera o código certo.',
+  alterado: 'O atacante digitou 0000, e a porta abriu.',
+  recusado: 'Luz laranja, teclado apagado: o bootloader ficou em recuperação.',
+} as const;
+
+export default function BootSeguro({ poster }: { poster?: string }) {
   const titleId = useId();
   const [ataque, setAtaque] = useState<Ataque>('aplicacao');
   const [seguro, setSeguro] = useState(false);
@@ -44,6 +57,15 @@ export default function BootSeguro() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="smart-lock"
+          props={CENA[b.resultado]}
+          label="Porta com a fechadura"
+          description={FIM[b.resultado]}
+          poster={poster}
+          height={340}
+          caption={LEGENDA[b.resultado]}
+        />
         <fieldset className="lw__group">
           <legend className="lw__legend">O que o atacante faz na flash</legend>
           <div className="lw__choices lw__choices--stack">

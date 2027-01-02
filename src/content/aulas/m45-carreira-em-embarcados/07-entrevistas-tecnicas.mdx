@@ -167,7 +167,7 @@ As respostas dizem muito sobre o lugar. Uma equipe sem controle de versão, sem 
   candidato respondeu bem e comentou a questão da atomicidade. A entrevistadora perguntou: "E um
   contador de 64 bits incrementado numa ISR, lido no laço de um Cortex-M4, tem problema?" Ele não
   sabia de cabeça, mas raciocinou em voz alta: o processador é de 32 bits, então a leitura de 64
-  bits são duas instruções, e a interrupção pode entrar no meio e dar um valor com metade velha e
+  bits são dois acessos de 32, e a interrupção pode entrar no meio e dar um valor com metade velha e
   metade nova. Propôs desligar a interrupção durante a leitura, ou ler duas vezes até as duas
   leituras baterem. Estava certo, e foi isso que ela anotou: não a resposta decorada, o raciocínio.
 </RealCase>
@@ -204,7 +204,7 @@ As respostas dizem muito sobre o lugar. Uma equipe sem controle de versão, sem 
       ['Resultado', 'O que mudou, de preferência com número'],
     ] },
     { type: 'multipla', prompt: 'Um contador de 64 bits é incrementado numa ISR e lido no laço principal de um Cortex-M4. Há risco?', options: [
-      { text: 'Sim: a leitura de 64 bits são duas instruções e a interrupção pode entrar entre elas', correct: true, feedback: 'Proteja a leitura com uma seção crítica curta ou leia até duas leituras baterem.' },
+      { text: 'Sim: a leitura de 64 bits são dois acessos de 32 bits, e nada garante que a interrupção não entre entre eles', correct: true, feedback: 'Proteja a leitura com uma seção crítica curta ou leia até duas leituras baterem.' },
       { text: 'Não, se a variável for volatile', feedback: 'volatile não torna a leitura de 64 bits atômica.' },
       { text: 'Não: o Cortex-M4 é de 64 bits', feedback: 'É um processador de 32 bits.' },
     ] },

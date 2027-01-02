@@ -14,6 +14,7 @@ import {
   type Comando,
   type Estado,
 } from './depurador';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m45.css';
@@ -44,7 +45,7 @@ const CAUSAS = [
   },
 ];
 
-export default function DepuradorSimulado() {
+export default function DepuradorSimulado({ poster }: { poster?: string }) {
   const titleId = useId();
   const [estado, setEstado] = useState<Estado>(ESTADO_INICIAL);
   const [log, setLog] = useState<string[]>([
@@ -77,6 +78,27 @@ export default function DepuradorSimulado() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="cortex-board"
+          props={{
+            focus: falhou ? 'mcu' : 'depuracao',
+            led: falhou ? 0 : 1,
+            serial: log.length > 1,
+          }}
+          label="Placa em depuração"
+          description={
+            falhou
+              ? 'O microcontrolador está em destaque: caiu em HardFault, e o LED do usuário apagou.'
+              : 'A sonda de depuração, na parte da placa com o conector USB, está em destaque.'
+          }
+          poster={poster}
+          height={340}
+          caption={
+            falhou
+              ? 'O processador parou no HardFault_Handler, e a sonda ainda lê tudo.'
+              : 'A parte com o USB é a sonda. Ela fala com o microcontrolador por SWDIO e SWCLK.'
+          }
+        />
         <CodeListing
           code={PROGRAMA}
           label="Firmware em depuração"
