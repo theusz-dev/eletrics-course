@@ -5,13 +5,14 @@
  */
 import { useId, useState } from 'react';
 import { AMEACAS, ORCAMENTO, SUPERFICIES, nivel, resumir, risco } from './ameacas';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m51.css';
 
 const NOME = { alto: 'Alto', medio: 'Médio', baixo: 'Baixo' } as const;
 
-export default function ModeloDeAmeacas() {
+export default function ModeloDeAmeacas({ poster }: { poster?: string }) {
   const titleId = useId();
   const [sel, setSel] = useState<ReadonlySet<string>>(new Set());
   const r = resumir(sel);
@@ -38,6 +39,18 @@ export default function ModeloDeAmeacas() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="smart-lock"
+          props={{
+            light: r.altos ? 'vermelha' : 'verde',
+            display: r.altos ? `RISCO ${r.altos}` : 'OK',
+          }}
+          label="A fechadura conectada"
+          description={`Porta de madeira com a fechadura eletrônica. Riscos altos: ${r.altos}.`}
+          poster={poster}
+          height={340}
+          caption="A fechadura que este módulo ataca e protege: teclado, Bluetooth, Wi-Fi e um motor no trinco."
+        />
         <div className="emb__tiles">
           <p className={`emb__tile ${r.estourou ? 'emb__tile--danger' : ''}`}>
             <span>Semanas usadas</span>

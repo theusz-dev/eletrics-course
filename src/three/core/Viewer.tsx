@@ -274,6 +274,7 @@ export default function Viewer({
                     margin={stage.margin}
                     background={stage.background}
                     ground={stage.surface === false ? 'nenhum' : 'bancada'}
+                    surface={stage.surface === 'tapete' ? 'tapete' : 'madeira'}
                     fitKey={`${part}:${fitKey}`}
                     followKey={exploded ? 'explodido' : 'montado'}
                     interactive={interactive}

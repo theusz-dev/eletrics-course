@@ -50,6 +50,7 @@ export default function PonteiroNaMemoria() {
           cells={cells(s)}
           label="Memória de 0x20000100 a 0x2000010F"
           target={targetAddresses(s)}
+          pointer="p"
           danger={danger}
           alt={['p']}
         />

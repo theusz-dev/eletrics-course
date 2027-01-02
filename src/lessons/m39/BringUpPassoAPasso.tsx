@@ -15,6 +15,7 @@ import {
   type PlacaId,
   type Resultado,
 } from './bringup';
+import Palco from '../embarcados/Palco';
 import LogSerial from './LogSerial';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -27,9 +28,39 @@ interface Estado {
   perdida: boolean;
 }
 
+/** What the bench has on the board at each step. */
+const CENA: Partial<Record<PassoId, { probe?: string; cable?: string; legenda: string }>> = {
+  inspecao: {
+    legenda: 'Gire a placa, aproxime e procure: peças faltando, solda em excesso, LED virado.',
+  },
+  resistencia: { probe: '3v3', legenda: 'Sem energia: ponta vermelha no 3V3, preta no GND.' },
+  energizar: {
+    cable: 'fonte',
+    legenda: 'Os fios da fonte de bancada entram nos pads de 5 V e de GND.',
+  },
+  tensoes: {
+    probe: 'vdda',
+    cable: 'fonte',
+    legenda: 'Ponta vermelha no VDDA, preta no terra da placa.',
+  },
+  swd: { cable: 'swd', legenda: 'A sonda usa o J2: 3V3, SWDIO, SWCLK, NRST e GND.' },
+  clock: {
+    probe: 'osc',
+    cable: 'swd',
+    legenda: 'O osciloscópio mede o clock; a ponta fica ao lado do cristal Y1.',
+  },
+  led: { cable: 'swd', legenda: 'O pisca-pisca entra pela sonda e D1 tem de piscar.' },
+  serial: { cable: 'serial', legenda: 'O conversor USB-serial usa o J3: TX, RX e GND.' },
+  perifericos: {
+    probe: 'sda',
+    cable: 'serial',
+    legenda: 'O sensor U3 fica no I2C; R3 e R4 são os pull-ups.',
+  },
+};
+
 const NOVO: Estado = { feitos: [], consertados: [], pendente: null, perdida: false };
 
-export default function BringUpPassoAPasso() {
+export default function BringUpPassoAPasso({ poster }: { poster?: string }) {
   const id = useId();
   const [placa, setPlaca] = useState<PlacaId>('placa-1');
   const [limite, setLimite] = useState(true);
@@ -57,6 +88,16 @@ export default function BringUpPassoAPasso() {
     setE({ ...e, feitos: [...e.feitos, { passo: passo.id, r: e.pendente }], pendente: null });
   };
 
+  const cena = passo ? CENA[passo.id] : undefined;
+  const defeito = e.perdida
+    ? 'queimada'
+    : placa === 'placa-2' && !e.consertados.includes('resistencia') && (i > 1 || e.pendente)
+      ? 'ponte'
+      : placa === 'placa-4' && !e.consertados.includes('perifericos')
+        ? 'sem-pullups'
+        : 'nenhum';
+  const ledOk = e.feitos.some((f) => f.passo === 'led' && f.r.ok);
+
   const log = e.feitos.map((f) =>
     registro(
       PASSOS.find((p) => p.id === f.passo)!,
@@ -79,6 +120,25 @@ export default function BringUpPassoAPasso() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="sensor-board"
+          props={{
+            probe: cena?.probe ?? 'nenhum',
+            cable: cena?.cable ?? 'nenhum',
+            fault: defeito,
+            led: ledOk ? 1 : 0,
+          }}
+          label={`${PLACAS[placa].nome} na bancada`}
+          description="A placa do sensor em 3D com o que o passo atual usa: pontas de prova, fios da fonte, sonda SWD ou conversor serial. Um defeito que se vê a olho aparece no lugar."
+          poster={poster}
+          caption={
+            e.perdida
+              ? 'O regulador queimou e a máscara em volta escureceu.'
+              : fim
+                ? 'Placa pronta, com D1 aceso pelo firmware.'
+                : cena?.legenda
+          }
+        />
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">
             <span className="lw__legend">Placa do lote</span>

@@ -7,11 +7,12 @@ import { useEffect, useId, useState } from 'react';
 import { formatNumber, formatSI } from '../m00/formato';
 import { pwmPath } from './timer';
 import { CASES, bench, type FanBug } from './ventoinha';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m38.css';
 
-export default function BancadaVentoinha() {
+export default function BancadaVentoinha({ poster }: { poster?: string }) {
   const titleId = useId();
   const buildId = useId();
   const tempId = useId();
@@ -46,6 +47,13 @@ export default function BancadaVentoinha() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="fan-bench"
+          props={{ rpm: r.realRpm, temperature: temp, led: 1 }}
+          label="A bancada da ventoinha"
+          description={`Bancada com a placa de estudo, a ventoinha de 12 V a ${formatNumber(r.realRpm, 0)} rpm e o sensor no dissipador a ${temp} °C.`}
+          poster={poster}
+        />
         <label className="lw__field" htmlFor={buildId}>
           <span className="lw__legend">Firmware gravado</span>
           <select

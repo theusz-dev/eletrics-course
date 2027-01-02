@@ -18,8 +18,9 @@ seguranca: nenhum
 ---
 
 import SegundoCanal from '../../../lessons/m53/SegundoCanal.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
-Um aquecedor de água mantém 60 °C com um sensor e um relé. Numa manhã, o sensor descola da resistência e fica pendurado no ar da caixa. Ele continua funcionando: lê 25 °C, um valor perfeitamente razoável. O firmware, obediente, liga o aquecedor para chegar a 60 °C. A água passa de 90 °C em menos de meio minuto. Não houve bug. O código fez exatamente o que foi escrito. O que faltou foi uma arquitetura que **duvidasse** do sensor. Esta aula mostra como se constrói essa dúvida, e para onde o firmware vai quando ela se confirma.
+Um aquecedor de água mantém 60 °C com um sensor e um relé. Numa manhã, o sensor descola da resistência e fica pendurado no ar da caixa. Ele continua funcionando: lê 25 °C, um valor perfeitamente razoável. O firmware, obediente, liga o aquecedor para chegar a 60 °C. A água passa de 90 °C em menos de meio minuto e ferve logo depois. Não houve bug. O código fez exatamente o que foi escrito. O que faltou foi uma arquitetura que **duvidasse** do sensor. Esta aula mostra como se constrói essa dúvida, e para onde o firmware vai quando ela se confirma.
 
 ## O estado seguro
 
@@ -31,7 +32,7 @@ Nem sempre é tão simples:
 | --- | --- | --- |
 | Aquecedor, forno, ferro de passar | Desligado | Sem energia, não há perigo térmico |
 | Prensa industrial | Parada, com a ferramenta travada no alto | Parar no meio do curso pode prender a mão de alguém |
-| Portão eletrônico | Parado, com a fotocélula e a reversão ativas | A aula 05 do portão mostra o porquê |
+| Portão eletrônico | Parado, com a fotocélula e a reversão ativas | Continuar fechando pode prensar quem está no caminho |
 | Freio de um trem | Freio aplicado | O trem parado é o estado seguro; por isso a falta de ar aplica o freio |
 | Marca-passo | **Continuar** estimulando num ritmo fixo | Desligar mataria o paciente |
 | Avião em voo | Não existe "desligar": continuar funcionando com menos recursos | O sistema precisa ser tolerante a falhas, não só seguro em falha |
@@ -58,13 +59,14 @@ Repare no tempo de confirmação: sem ele, um ruído de um ciclo desligaria o ap
 
 ## Explore: o sensor que mente
 
-<SegundoCanal client:visible />
+<SegundoCanal client:visible poster={getPoster('water-heater')} />
 
 O sensor A falha em t = 60 s. A linha vermelha é a temperatura real; as tracejadas, o que cada sensor lê. As faixas amarelas mostram quando o aquecedor está ligado.
 
 <Steps>
   <Step title="Sensor descolado, um canal">
-    Com a falha "Sensor descolado" e um sensor só, veja a temperatura real passar de 90 °C. Ligue a
+    Com a falha "Sensor descolado" e um sensor só, aperte Rodar e compare a água do tanque com o
+    visor. A temperatura real passa de 90 °C e a água ferve, com o visor em 25 °C. Ligue a
     verificação de faixa: muda alguma coisa?
   </Step>
   <Step title="Fio rompido, um canal">
@@ -178,7 +180,7 @@ Passo a passo das decisões:
 <RealCase title="O limitador que ninguém vê">
   Abra um aquecedor de água elétrico, um ferro de passar ou uma cafeteira e você vai achar, além do
   termostato ou do sensor do controle, uma pecinha presa no metal: um limitador térmico ou um fusível
-  térmico (aula sobre proteções). Ele não tem firmware, não tem fio para o microcontrolador e abre o
+  térmico. Ele não tem firmware, não tem fio para o microcontrolador e abre o
   circuito sozinho se a temperatura passar de um valor fixo. É a fatia de queijo independente da aula
   53.1. Em produtos com firmware, ele continua lá por um motivo: se tudo o que você aprendeu nesta aula
   falhar ao mesmo tempo, ainda sobra uma barreira que não depende de código.

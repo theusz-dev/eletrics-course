@@ -139,7 +139,7 @@ $$
 
 Faltam $2.504 - 2.284 = 220$ bytes. O reinício acontecia quando a interrupção caía durante a `decifrar`.
 
-Tornar o vetor `static` não resolveria sozinho: os 1.500 bytes sairiam da pilha e entrariam na `.bss`, e a pilha disponível cairia para 784 bytes. Pelo menos o build passaria a mostrar a RAM de verdade. A correção foi decifrar o cartão em blocos de 256 bytes. O quadro da `decifrar` caiu para 336 bytes e o pior caso ficou em $120 + 700 + 336 + 104 = 1.260$ bytes, com mais de 1 KB de folga.
+Tornar o vetor `static` não resolveria sozinho: os 1.500 bytes sairiam da pilha e entrariam na `.bss`, e a pilha disponível cairia para 784 bytes. Pelo menos o build passaria a mostrar a RAM de verdade. A correção foi decifrar o cartão em blocos de 256 bytes. O quadro da `decifrar` caiu para 336 bytes e o pior caso ficou em $120 + 700 + 336 + 104 = 1.260$ bytes, com 1 KB de folga.
 
 <RealCase title="Aceleração sem comando">
   Em processos nos Estados Unidos sobre aceleração involuntária de carros, especialistas que

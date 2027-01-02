@@ -44,7 +44,10 @@ export default function MapaDaAplicacao() {
                 onClick={() => setSel(a.id)}
                 data-arquivo={a.id}
               >
-                <span className="emb__mono">{a.caminho}</span>
+                <span className="emb__mono">
+                  <span className="z49__pasta">{a.caminho.replace(/[^/]+$/, '')}</span>
+                  <span className="z49__arq">{a.caminho.split('/').pop()}</span>
+                </span>
                 <small>{a.seu ? 'você escreve' : 'gerado'}</small>
               </button>
             </li>

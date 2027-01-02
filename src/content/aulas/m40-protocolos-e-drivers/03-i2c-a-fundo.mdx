@@ -16,6 +16,7 @@ tags: [I2C, SDA, SCL, endereço, ACK, NACK, START repetido, pull-up, capacitânc
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import TransacaoI2C from '../../../lessons/m40/TransacaoI2C.tsx';
 
 O <Term id="i2c">I2C</Term> liga dezenas de chips com dois fios e é o protocolo dos sensores: temperatura, umidade, pressão, acelerômetros, relógios, EEPROMs, expansores de pinos. É simples de começar e cheio de detalhes que derrubam projetos: o endereço deslocado, o pull-up errado, o barramento que trava depois de um reset. Esta aula passa por todos eles, olhando os bits.
@@ -56,12 +57,12 @@ O START repetido existe para que nenhum outro controlador tome o barramento entr
 
 ## Explore: a transação e a borda
 
-<TransacaoI2C client:visible />
+<TransacaoI2C client:visible poster={getPoster('logger-bench')} />
 
 <Steps>
   <Step title="Siga os bits">Na leitura do registrador, ache o START, o byte 0x88 (0x44 com escrita), os ACKs, o START repetido e o NACK no último byte.</Step>
   <Step title="Ninguém em casa">Troque para "Endereço sem dispositivo". O nono bit fica em 1: NACK. Um firmware que não confere isso segue adiante e lê lixo.</Step>
-  <Step title="O pull-up">No modo rápido (400 kHz), com 200 pF, troque o pull-up de 4,7 kΩ para 2,2 kΩ e veja a borda ficar quadrada. Agora teste o pull-up interno.</Step>
+  <Step title="O pull-up">No modo rápido (400 kHz), com 200 pF, troque o pull-up de 4,7 kΩ para 2,2 kΩ: a borda melhora, mas ainda passa dos 300 ns. Com 1,5 kΩ, ela cabe no limite. Agora teste o pull-up interno.</Step>
   <Step title="Forte demais">Tente 1 kΩ com 50 pF: a borda é ótima, mas o limite de 3 mA de corrente dos chips fica perto. Abaixo de 967 Ω, o nível baixo sobe demais.</Step>
 </Steps>
 
@@ -128,7 +129,7 @@ Repare que a função devolve um status, e que um NACK no endereço interrompe a
 
 - **Endereço de 8 bits numa função de 7 bits.** Confira o byte no analisador.
 - **Pull-up de 4,7 kΩ "por padrão" a 400 kHz com muitos chips.** Calcule pela capacitância.
-- **Pull-ups de vários módulos em paralelo.** Some as resistências.
+- **Pull-ups de vários módulos em paralelo.** O conjunto fica menor que qualquer um deles: quatro de 4,7 kΩ viram 1,2 kΩ.
 - **Ignorar o NACK.** O firmware lê lixo achando que é dado.
 - **Esperar sem tempo limite.** Um sensor travado trava o firmware junto.
 - **Não recuperar o barramento no boot.** Depois de um reset no meio de uma leitura, ele continua travado.

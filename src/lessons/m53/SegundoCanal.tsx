@@ -3,8 +3,10 @@
  * sensor A at t = 60 s and see the real temperature, what each sensor reads,
  * and whether the firmware reaches the safe state.
  */
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import {
+  DT,
   DURACAO,
   fmt,
   LIMITADOR,
@@ -69,7 +71,7 @@ function linhaSvg(pts: { t: number; v: number }[]): string {
     .join('');
 }
 
-export default function SegundoCanal() {
+export default function SegundoCanal({ poster }: { poster?: string }) {
   const titleId = useId();
   const [cfg, setCfg] = useState<ConfigAquecedor>({
     arquitetura: 'um',
@@ -79,6 +81,22 @@ export default function SegundoCanal() {
   });
   const r = useMemo(() => simular(cfg), [cfg]);
   const s = r.serie;
+  const [t, setT] = useState(DURACAO);
+  const [tocando, setTocando] = useState(false);
+  useEffect(() => {
+    if (!tocando) return;
+    const id = window.setInterval(() => {
+      setT((v) => {
+        if (v + 2 < DURACAO) return v + 2;
+        setTocando(false);
+        return DURACAO;
+      });
+    }, 120);
+    return () => window.clearInterval(id);
+  }, [tocando]);
+  const agora = s[Math.min(s.length - 1, Math.round(t / DT))]!;
+  const falhou = t >= T_FALHA;
+  const emSeguro = r.desfecho === 'seguro' && t >= r.tDeteccao!;
   const set = <K extends keyof ConfigAquecedor>(k: K, v: ConfigAquecedor[K]) =>
     setCfg((c) => ({ ...c, [k]: v }));
 
@@ -106,6 +124,53 @@ export default function SegundoCanal() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="water-heater"
+          props={{
+            temp: Math.round(agora.T),
+            reading: Math.round(agora.a),
+            heating: agora.ligado,
+            safe: emSeguro,
+            sensors: { um: 1, dois: 2, tres: 3 }[cfg.arquitetura],
+            cutoff: cfg.limitador,
+            fault:
+              falhou && (cfg.falha === 'solto' || cfg.falha === 'aberto') ? cfg.falha : 'nenhuma',
+          }}
+          label="Aquecedor de água na bancada"
+          description={`Tanque de vidro com resistência, sensores e controlador. Em ${fmt(t)} segundos, a água está a ${fmt(agora.T)} graus e o visor mostra ${fmt(agora.a)} graus.`}
+          poster={poster}
+          height={400}
+          caption={`t = ${fmt(t)} s: a água está a ${fmt(Math.round(agora.T))} °C e o sensor A diz ${fmt(Math.round(agora.a))} °C.`}
+        />
+        <div className="m53__tempo">
+          <button
+            type="button"
+            className="lw__btn lw__btn--primary"
+            onClick={() => {
+              if (!tocando && t >= DURACAO) setT(40);
+              setTocando((v) => !v);
+            }}
+          >
+            {tocando ? 'Pausar' : 'Rodar'}
+          </button>
+          <label className="lw__range">
+            <span className="lw__range-head">
+              <span>Instante</span>
+              <output className="emb__mono">{fmt(t)} s</output>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={DURACAO}
+              step={2}
+              value={t}
+              onChange={(e) => {
+                setTocando(false);
+                setT(Number(e.target.value));
+              }}
+            />
+          </label>
+        </div>
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">
             <span className="lw__legend">Falha no sensor A</span>
@@ -174,16 +239,18 @@ export default function SegundoCanal() {
             </g>
           ))}
           {[0, 60, 120, 180, 240].map((t) => (
-            <text key={t} x={x(t)} y={H - 6} textAnchor="middle">
+            <text key={t} x={x(t)} y={H - 6} textAnchor={t === 240 ? 'end' : 'middle'}>
               {t} s
             </text>
           ))}
           <line className="m53__limit" x1={L} x2={W - 6} y1={y(PERIGO)} y2={y(PERIGO)} />
           <line className="m53__fault" x1={x(T_FALHA)} x2={x(T_FALHA)} y1={8} y2={H - B} />
+          <line className="m53__agora" x1={x(t)} x2={x(t)} y1={8} y2={H - B} />
           <path className="m53__real" d={linhaSvg(s.map((p) => ({ t: p.t, v: p.T })))} />
           <path className="m53__a" d={linhaSvg(s.map((p) => ({ t: p.t, v: p.a })))} />
           <path className="m53__b" d={linhaSvg(s.map((p) => ({ t: p.t, v: p.b })))} />
           <path className="m53__c" d={linhaSvg(s.map((p) => ({ t: p.t, v: p.c })))} />
+          <circle className="m53__ponto" cx={x(t)} cy={y(agora.T)} r={4} />
         </svg>
         <p className="emb__legend">
           <span>

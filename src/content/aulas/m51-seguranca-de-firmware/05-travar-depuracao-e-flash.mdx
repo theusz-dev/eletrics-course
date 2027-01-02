@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import SondaNaPlaca from '../../../lessons/m51/SondaNaPlaca.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Na bancada, a sonda de depuração é a sua melhor amiga: com dois fios (SWDIO e SWCLK) você para o processador, lê qualquer variável, grava firmware novo. Agora imagine essa mesma sonda na mão de quem comprou seu produto numa loja. Sem proteção, em poucos minutos ela copia a flash inteira: o seu firmware, que custou meses de trabalho, e todos os segredos que estiverem dentro. Fechar essa porta antes de o produto sair da fábrica é uma das defesas mais baratas que existem, e uma das mais esquecidas.
 
@@ -47,7 +48,7 @@ O **nível 2** desliga a porta de depuração para sempre. Nem você consegue re
 
 ## Explore: a placa diante de uma sonda
 
-<SondaNaPlaca client:visible />
+<SondaNaPlaca client:visible poster={getPoster('lock-board')} />
 
 <Steps>
   <Step title="A placa aberta">

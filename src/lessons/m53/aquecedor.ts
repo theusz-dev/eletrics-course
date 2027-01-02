@@ -6,8 +6,8 @@
  *
  * Thermal model (first order, typical numbers for a small heater):
  *   dT/dt = 2,5 °C/s · ligado − 0,02 /s · (T − 25 °C)
- * Always on, it would settle at 150 °C; from 60 °C it passes 90 °C in about
- * 20 s, which is why a wrong sensor becomes a hazard quickly.
+ * From 60 °C it passes 90 °C in about 20 s, which is why a wrong sensor
+ * becomes a hazard quickly. The water boils at 100 °C and gets no hotter.
  */
 
 export type Arquitetura = 'um' | 'dois' | 'tres';
@@ -51,6 +51,8 @@ export const AMBIENTE = 25;
 export const ALVO = 60;
 export const HISTERESE = 1;
 export const PERIGO = 90;
+/** Boiling point at sea level. */
+export const FERVE = 100;
 export const LIMITADOR = 80;
 export const DISCREPANCIA = 5;
 export const TEMPO_CONFIRMA = 2;
@@ -170,14 +172,14 @@ export function simular(cfg: ConfigAquecedor): ResultadoAquecedor {
 
     if (T > PERIGO && tPerigo === undefined) tPerigo = t;
     Tmax = Math.max(Tmax, T);
-    T += DT * ((aquecendo ? AQUECE : 0) - PERDA * (T - AMBIENTE));
+    T = Math.min(FERVE, T + DT * ((aquecendo ? AQUECE : 0) - PERDA * (T - AMBIENTE)));
   }
 
   let desfecho: Desfecho;
   let mensagem: string;
   if (tPerigo !== undefined) {
     desfecho = 'superaquecido';
-    mensagem = `A temperatura real passou de ${PERIGO} °C em t = ${fmt(tPerigo)} s e chegou a ${fmt(Tmax)} °C. Ninguém percebeu que o sensor mentia.`;
+    mensagem = `A temperatura real passou de ${PERIGO} °C em t = ${fmt(tPerigo)} s ${Tmax >= FERVE ? 'e, logo depois, a água ferveu' : `e chegou a ${fmt(Tmax)} °C`}. Ninguém percebeu que o sensor mentia.`;
   } else if (seguro) {
     desfecho = 'seguro';
     mensagem = `${motivo} Detecção em t = ${fmt(tDeteccao!)} s, ${fmt(tDeteccao! - T_FALHA)} s depois da falha. O aquecedor esfria e o alarme fica aceso até a assistência.`;

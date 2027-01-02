@@ -5,6 +5,7 @@
 import { useId, useState } from 'react';
 import { formatNumber } from '../m00/formato';
 import { ESTRATEGIAS, FALHAS, simularSemana, type EstrategiaId, type FalhaId } from './estacao';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 
@@ -12,10 +13,40 @@ function alterna<T>(lista: T[], x: T, on: boolean): T[] {
   return on ? [...lista, x] : lista.filter((y) => y !== x);
 }
 
-export default function EstacaoComFalhas() {
+/** What the station looks like on a given day of the week. */
+function cena(dia: number, falhas: FalhaId[], est: EstrategiaId[]) {
+  const fora = falhas.includes('reset') && !est.includes('sessao') && dia >= 4;
+  const solto = falhas.includes('sensor') && dia === 5;
+  const chuva = dia === 1 || dia === 6;
+  const gateway = falhas.includes('gateway') && dia === 2;
+  const direto = falhas.includes('downlink') && !est.includes('validar') && dia >= 3;
+  return {
+    props: {
+      state: fora ? 'fora' : 'transmitindo',
+      probe: !solto,
+      rain: chuva,
+      moisture: [0.9, 0.7, 0.5, 0.35, 0.2, 1, 0.8][dia - 1]!,
+    },
+    texto: fora
+      ? `Fora da rede, com a luz vermelha acesa.${solto ? ' O fio do sensor de solo também está solto.' : ''}`
+      : solto
+        ? 'O fio do sensor de solo está solto, mas o rádio continua transmitindo.'
+        : gateway
+          ? 'A estação transmite, e o gateway está sem internet por 12 h.'
+          : direto
+            ? 'O rádio transmite sem parar e gasta as pilhas.'
+            : chuva
+              ? 'Dia de chuva: o pluviômetro conta e o solo escurece.'
+              : 'Tudo normal: mede e transmite a cada 15 minutos.',
+  };
+}
+
+export default function EstacaoComFalhas({ poster }: { poster?: string }) {
   const titleId = useId();
   const [falhas, setFalhas] = useState<FalhaId[]>(FALHAS.map((f) => f.id));
   const [est, setEst] = useState<EstrategiaId[]>([]);
+  const [dia, setDia] = useState(1);
+  const c = cena(dia, falhas, est);
   const s = simularSemana(falhas, est);
   const pctEntregue = (100 * s.entregues) / s.total;
 
@@ -32,6 +63,28 @@ export default function EstacaoComFalhas() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="field-station"
+          props={c.props}
+          label="Estação de campo"
+          description={`Estação num poste, com antena, pluviômetro e sensor enterrado, no dia ${dia}. ${c.texto}`}
+          poster={poster}
+          height={420}
+          caption={`Dia ${dia}. ${c.texto}`}
+        />
+        <div className="emb__tabs" role="group" aria-label="Dia da semana">
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+            <button
+              key={d}
+              type="button"
+              className="lw__btn"
+              aria-pressed={dia === d}
+              onClick={() => setDia(d)}
+            >
+              Dia {d}
+            </button>
+          ))}
+        </div>
         <fieldset className="lw__group">
           <legend className="lw__legend">O que acontece na semana</legend>
           {FALHAS.map((f) => (

@@ -127,12 +127,17 @@ export default function PerfilDeConsumo() {
                 </text>
               ))}
               <path d={d} className="m39-chart__area" />
-              <text x={xOf(0.02)} y={yOf(6e-3) - 5} textAnchor="middle" className="m39-chart__text">
+              <text
+                x={xOf(0.02)}
+                y={yOf(Math.max(6e-3 + sono, sono)) - 6}
+                textAnchor="middle"
+                className="m39-chart__text"
+              >
                 mede
               </text>
               <text
                 x={xOf(0.045)}
-                y={yOf(40e-3) - 5}
+                y={yOf(40e-3 + sono) - 6}
                 textAnchor="middle"
                 className="m39-chart__text"
               >
@@ -167,7 +172,7 @@ export default function PerfilDeConsumo() {
 
         <fieldset className="lw__group">
           <legend className="lw__legend">Correções</legend>
-          <div className="lw__choices lw__choices--stack">
+          <div className="m39-correcoes">
             {(Object.keys(CORRECOES) as Correcao[]).map((k) => (
               <label key={k} className="lw__check">
                 <input
@@ -199,8 +204,8 @@ export default function PerfilDeConsumo() {
         {inst === 'perfil' && (
           <table className="emb__table">
             <caption className="lw__note" style={{ textAlign: 'left' }}>
-              Quem consome enquanto a placa dorme (o medidor de perfil separa por trilha com a placa
-              de teste certa; aqui a conta já vem pronta)
+              Quem consome enquanto a placa dorme. Na bancada, você descobre isso desligando um
+              bloco de cada vez; aqui a conta já vem pronta.
             </caption>
             <thead>
               <tr>

@@ -5,6 +5,7 @@
  */
 import { useId, useState } from 'react';
 import { formatNumber, formatSI } from '../m00/formato';
+import { CircuitoDeEntrada, CircuitoDeSaida } from './CircuitoDoPino';
 import {
   CARGAS,
   DRIVERS,
@@ -136,6 +137,14 @@ export default function PinoNoLimite() {
                 Diodo de roda livre na bobina
               </label>
             )}
+            <CircuitoDeSaida
+              carga={carga}
+              driver={driver}
+              rLed={rLed === 0 ? null : fmtR(rLed)}
+              diodo={diodo}
+              funciona={s.funciona}
+              veredito={s.veredito}
+            />
             <div className="emb__tiles">
               <p
                 className={`emb__tile ${s.iPino > I_MAXIMA ? 'emb__tile--danger' : s.iPino > I_RECOMENDADA ? 'emb__tile--warn' : 'emb__tile--ok'}`}
@@ -190,6 +199,7 @@ export default function PinoNoLimite() {
                 ))}
               </div>
             </fieldset>
+            <CircuitoDeEntrada entrada={entrada} veredito={e.veredito} />
             <div className="emb__tiles">
               <p className={`emb__tile ${TILE[e.veredito]}`}>
                 <span>Corrente no diodo de proteção</span>

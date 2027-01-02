@@ -11,6 +11,8 @@ import {
   type Gravacao,
   type Radio,
 } from './produto';
+import type { PartProps } from '../../three/types';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m45.css';
@@ -20,7 +22,51 @@ const fmt = (n: number, d = 0) =>
 
 const LOTES = [1000, 10000, 50000];
 
-export default function LinhaDoProduto() {
+/** What the product looks like in each stage. */
+const CENA: Record<string, { part: string; props: Record<string, unknown>; texto: string }> = {
+  conceito: {
+    part: 'logger-bench',
+    props: {},
+    texto: 'Placa de desenvolvimento, módulos prontos e fios: serve para provar a ideia.',
+  },
+  evt: {
+    part: 'sensor-board',
+    props: {},
+    texto: 'A primeira placa própria, com tudo num circuito só.',
+  },
+  'pre-emc': {
+    part: 'sensor-board',
+    props: { block: 'alimentacao' },
+    texto: 'A placa vai para a câmara. O cabo USB costuma ser a antena do ruído.',
+  },
+  dvt: {
+    part: 'iot-node',
+    props: { open: true, state: 'medindo' },
+    texto: 'A placa dentro do gabinete final, pronta para calor, queda e vida útil.',
+  },
+  laboratorio: {
+    part: 'iot-node',
+    props: { open: true, state: 'transmitindo' },
+    texto: 'O laboratório mede o que o aparelho emite e o que ele aguenta.',
+  },
+  anatel: {
+    part: 'iot-node',
+    props: { open: true, state: 'transmitindo' },
+    texto: 'O rádio é o que a Anatel quer ver: potência, faixa e emissões fora dela.',
+  },
+  piloto: {
+    part: 'iot-node',
+    props: { open: false, state: 'medindo' },
+    texto: 'As primeiras unidades montadas na linha, já fechadas.',
+  },
+  producao: {
+    part: 'iot-node',
+    props: { open: false, state: 'transmitindo' },
+    texto: 'O produto que o cliente tira da caixa.',
+  },
+};
+
+export default function LinhaDoProduto({ poster }: { poster?: string }) {
   const titleId = useId();
   const [e, setE] = useState<Escolhas>({
     preTesteEmc: false,
@@ -30,7 +76,10 @@ export default function LinhaDoProduto() {
   });
   const lista = etapas(e);
   const p = prazo(e);
-  const total = p.seReprovar;
+  const [sel, setSel] = useState('conceito');
+  const atual = lista.find((x) => x.id === sel) ?? lista[0]!;
+  const cena = CENA[atual.id]!;
+  const inicio = lista.map((_, i) => lista.slice(0, i).reduce((s, x) => s + x.semanas, 0));
 
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
@@ -46,6 +95,14 @@ export default function LinhaDoProduto() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part={cena.part}
+          props={cena.props as PartProps}
+          label={`O produto na etapa ${atual.nome}`}
+          description={cena.texto}
+          poster={atual.id === 'conceito' ? poster : undefined}
+          caption={`${atual.nome}. ${cena.texto}`}
+        />
         <div className="lw__controls lw__controls--cols">
           <label className="lw__check">
             <input
@@ -87,22 +144,33 @@ export default function LinhaDoProduto() {
             </select>
           </label>
         </div>
-        <ol className="m45__timeline" aria-label="Etapas até a loja">
-          {lista.map((x) => (
+        <ol className="m45__gantt" aria-label="Etapas até a loja">
+          {lista.map((x, i) => (
             <li key={x.id}>
-              <span
-                className="m45__timeline-bar"
-                style={{ width: `${(x.semanas / total) * 100}%` }}
-              />
-              <span className="m45__timeline-text">
-                <strong>
-                  {x.nome} · {x.semanas} sem.
-                </strong>{' '}
-                {x.oQue}
-              </span>
+              <button
+                type="button"
+                aria-pressed={x.id === atual.id}
+                className="m45__gantt-linha"
+                onClick={() => setSel(x.id)}
+              >
+                <span className="m45__gantt-nome">{x.nome}</span>
+                <span className="m45__gantt-trilho">
+                  <span
+                    className={`m45__gantt-barra m45__gantt-barra--${x.id}`}
+                    style={{
+                      left: `${(100 * inicio[i]!) / p.semanas}%`,
+                      width: `${(100 * x.semanas) / p.semanas}%`,
+                    }}
+                  />
+                </span>
+                <span className="m45__gantt-sem">{x.semanas} sem.</span>
+              </button>
             </li>
           ))}
         </ol>
+        <p className="lw__note">
+          <strong>{atual.nome}:</strong> {atual.oQue}
+        </p>
         <div className="emb__tiles">
           <div className="emb__tile emb__tile--ok">
             <span>Se passar de primeira</span>

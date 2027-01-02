@@ -176,8 +176,8 @@ Num microcontrolador de 32 kB, isso é mais de um terço da flash para tratar um
 <RealCase title="C++ onde o firmware não pode falhar">
   Boa parte do software embarcado dos carros modernos segue a norma de codificação AUTOSAR C++14, e
   o padrão MISRA C++:2023 orienta o uso de C++ em sistemas críticos. As duas restringem exatamente
-  os recursos caros desta aula: nada de heap depois da inicialização e, na prática, nada de
-  exceções. O sistema operacional de tempo real Zephyr (M49) e o framework ESP-IDF aceitam C++
+  os recursos caros desta aula: nada de heap depois da inicialização e
+  regras rígidas para exceções, que a maioria dos projetos simplesmente desliga. O sistema operacional de tempo real Zephyr (M49) e o framework ESP-IDF aceitam C++
   nas aplicações, e a própria plataforma Arduino é C++. Saber explicar por que uma
   classe não custa nada e um `throw` custa 12 kB é uma pergunta comum em entrevistas para essas
   vagas.

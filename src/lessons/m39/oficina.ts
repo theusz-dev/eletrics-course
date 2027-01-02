@@ -105,7 +105,7 @@ export const PLACAS: Placa[] = [
     },
     log: ['SWD: nenhum alvo encontrado (tensão do alvo 0,0 V)', '(nada na serial)'],
     conserto:
-      'Ponte de solda entre o 3V3 e o terra, no capacitor C2 junto do regulador. Tirar com malha dessoldadora, medir de novo a resistência e só então energizar.',
+      'Ponte de solda entre o 3V3 e o terra, na saída do regulador U2. Tirar com malha dessoldadora, medir de novo a resistência e só então energizar.',
   },
   {
     nome: 'Placa 2',

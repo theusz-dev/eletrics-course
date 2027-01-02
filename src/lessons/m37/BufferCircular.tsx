@@ -5,12 +5,14 @@
  */
 import { useId, useState } from 'react';
 import CodeListing from '../embarcados/CodeListing';
+import FilaEmAnel from './FilaEmAnel';
 import { count, empty, full, pop, push, ring, RING_C, type Ring } from './fila';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
+import './m37.css';
 
 const TEXT = 'LIGA 12\nDESLIGA\nSTATUS\n';
-const show = (b: number) => (b === 10 ? '⏎' : String.fromCharCode(b));
+const show = (b: number) => (b === 10 ? '⏎' : b === 32 ? '␣' : String.fromCharCode(b));
 
 export default function BufferCircular() {
   const titleId = useId();
@@ -44,34 +46,39 @@ export default function BufferCircular() {
         </p>
       </div>
       <div className="lw__body">
-        <div className="emb__mem" role="list" aria-label="Posições da fila">
-          {r.data.map((b, i) => {
-            const cls = [
-              'emb__cell',
-              b !== null ? 'emb__cell--owned' : '',
-              i === wi ? 'emb__cell--target' : '',
-            ]
-              .filter(Boolean)
-              .join(' ');
-            const marks = [i === wi ? 'E' : '', i === ri ? 'L' : ''].filter(Boolean).join(' ');
-            return (
-              <div
-                key={i}
-                role="listitem"
-                className={cls}
-                aria-label={`Posição ${i}: ${b === null ? 'vazia' : show(b)}${marks ? `, ${marks === 'E' ? 'escrita' : marks === 'L' ? 'leitura' : 'escrita e leitura'}` : ''}`}
-              >
-                <small>[{i}]</small>
-                <strong>{b === null ? '·' : show(b)}</strong>
-                <em>{marks || ' '}</em>
-              </div>
-            );
-          })}
+        <div className="m37__fila">
+          <FilaEmAnel r={r} show={show} />
+          <div>
+            <div className="emb__mem" role="list" aria-label="Posições da fila">
+              {r.data.map((b, i) => {
+                const cls = [
+                  'emb__cell',
+                  b !== null ? 'emb__cell--owned' : '',
+                  i === wi ? 'emb__cell--target' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ');
+                const marks = [i === wi ? 'E' : '', i === ri ? 'L' : ''].filter(Boolean).join(' ');
+                return (
+                  <div
+                    key={i}
+                    role="listitem"
+                    className={cls}
+                    aria-label={`Posição ${i}: ${b === null ? 'vazia' : show(b)}${marks ? `, ${marks === 'E' ? 'escrita' : marks === 'L' ? 'leitura' : 'escrita e leitura'}` : ''}`}
+                  >
+                    <small>[{i}]</small>
+                    <strong>{b === null ? '·' : show(b)}</strong>
+                    <em>{marks || ' '}</em>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="emb__legend">
+              <span className="m37__chave">E: próxima escrita, por fora do anel</span>
+              <span className="m37__chave m37__chave--l">L: próxima leitura, por dentro</span>
+            </p>
+          </div>
         </div>
-        <p className="emb__legend">
-          <span>E: próxima escrita (borda cor de cobre)</span>
-          <span>L: próxima leitura</span>
-        </p>
         <div className="emb__tabs" role="group" aria-label="Eventos">
           <button type="button" className="lw__btn" onClick={() => arrive(1)}>
             Chega 1 byte

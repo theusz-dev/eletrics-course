@@ -63,7 +63,7 @@ O "reservado" merece atenção. Um bit reservado pode ganhar função na próxim
 
 Endereço = **base do periférico** + **offset do registrador**. A base vem da tabela do mapa de memória (seção "Memory map" ou "Register boundary addresses"); o offset vem da descrição do registrador.
 
-Exemplo: a USART2 está em `0x4000_4400`. O CR1 está no offset `0x0C`. Então o CR1 da USART2 fica em `0x4000_440C`. A USART3 tem os mesmos registradores nos mesmos offsets, a partir de outra base. É por isso que a struct do capítulo anterior funciona para todas as instâncias: só muda o ponteiro.
+Exemplo: a USART2 está em `0x4000_4400`. O CR1 está no offset `0x0C`. Então o CR1 da USART2 fica em `0x4000_440C`. A USART3 tem os mesmos registradores nos mesmos offsets, a partir de outra base. É por isso que a struct de registradores do módulo anterior funciona para todas as instâncias: só muda o ponteiro.
 
 ## Explore: caça ao registrador
 

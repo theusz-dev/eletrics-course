@@ -48,20 +48,29 @@
   font-size: 11px;
 }
 
+.m39-scope__text--limite {
+  paint-order: stroke;
+  stroke: #0b1220;
+  stroke-width: 4px;
+  fill: #ff9d96;
+}
+
+.m39-scope__text--status {
+  fill: #8fa0b8;
+}
+
+.m39-scope__traco {
+  filter: drop-shadow(0 0 2px currentColor);
+}
+
 .m39-scope__marker {
   font-size: 12px;
 }
 
-/* --- Schematic and board side by side --- */
+/* --- Schematic under the 3D board --- */
 .m39-views {
   display: grid;
   gap: 0.75rem;
-}
-
-@media (min-width: 48rem) {
-  .m39-views {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 .m39-view {
@@ -129,25 +138,6 @@
 .m39-block[data-ativo='true'] rect.m39-block__hit {
   fill: color-mix(in srgb, var(--accent) 14%, transparent);
   stroke: var(--accent);
-}
-
-.m39-pcb {
-  fill: #1f5c3a;
-}
-
-.m39-pcb__part {
-  fill: #20262e;
-  stroke: #0d1117;
-}
-
-.m39-pcb__pad {
-  fill: #c9b27c;
-}
-
-.m39-pcb__silk {
-  fill: #f0f3f6;
-  font-family: var(--font-mono);
-  font-size: 7px;
 }
 
 /* --- Block buttons list (keyboard and touch alternative) --- */
@@ -227,4 +217,135 @@
   display: block;
   color: var(--fg-muted);
   font-size: 0.8125rem;
+}
+
+/* --- Fixes of the battery sensor, two per row --- */
+.m39-correcoes {
+  display: grid;
+  gap: 0.4rem 1rem;
+}
+
+@media (min-width: 40rem) {
+  .m39-correcoes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* --- Circuit of the pin (39.4) --- */
+.m39-cir {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  color: var(--fg);
+}
+
+.m39-cir__wire,
+.m39-cir__fino,
+.m39-cir__tracejado {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.m39-cir__fino {
+  stroke-width: 1.3;
+}
+
+.m39-cir__tracejado {
+  stroke-width: 1.3;
+  stroke-dasharray: 3 4;
+}
+
+.m39-cir__part {
+  fill: var(--bg);
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.m39-cir__chip {
+  fill: color-mix(in srgb, var(--accent) 6%, var(--bg));
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+}
+
+.m39-cir__pad {
+  fill: #c9a24c;
+  stroke: #8a6c2a;
+}
+
+.m39-cir__no,
+.m39-cir__cheio {
+  fill: currentColor;
+}
+
+.m39-cir__fita {
+  fill: #f4efe2;
+  stroke: #b9b09a;
+  stroke-width: 1.4;
+}
+
+.m39-cir__led {
+  fill: #d8c98c;
+  stroke: #9a8c56;
+}
+
+.m39-cir__led--on {
+  fill: #ffe27a;
+}
+
+.m39-cir__brilho {
+  fill: #ffb020;
+  opacity: 0.28;
+}
+
+.m39-cir__text {
+  fill: var(--fg-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.m39-cir__text--forte {
+  fill: var(--fg);
+  font-weight: 700;
+}
+
+.m39-cir__fluxo {
+  --m39-fluxo: var(--success);
+  fill: none;
+  stroke: var(--m39-fluxo);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 11;
+}
+
+.m39-cir__fluxo[data-nivel='alerta'],
+.m39-cir__fluxo[data-nivel='nao-funciona'] {
+  --m39-fluxo: light-dark(#b45309, #f5b14c);
+}
+
+.m39-cir__fluxo[data-nivel='queima'] {
+  --m39-fluxo: light-dark(#c62828, #ff7b72);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m39-cir__fluxo {
+    animation: m39-fluxo 0.7s linear infinite;
+  }
+
+  .m39-cir__fluxo[data-nivel='queima'] {
+    animation-duration: 0.3s;
+  }
+}
+
+@keyframes m39-fluxo {
+  to {
+    stroke-dashoffset: -12;
+  }
 }

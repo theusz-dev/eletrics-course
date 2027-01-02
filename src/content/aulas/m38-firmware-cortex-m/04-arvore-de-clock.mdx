@@ -16,6 +16,7 @@ tags: [clock, PLL, cristal, HSI, HSE, RCC, AHB, APB, prescaler, wait states, fla
 seguranca: nenhum
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import ArvoreDeClock from '../../../lessons/m38/ArvoreDeClock.tsx';
 
 Quase todo número do firmware depende do clock: a taxa da serial, a frequência do PWM, o tempo de amostragem do ADC, o tick do sistema operacional. Se o clock está errado, tudo sai errado ao mesmo tempo, e de um jeito que parece um monte de bugs diferentes. Por isso vale entender a **árvore de clock** com calma, uma vez, e ter o mapa na cabeça para sempre.
@@ -71,7 +72,7 @@ Cinco ciclos de espera parecem destruir o desempenho, mas o chip tem um acelerad
 
 ## Explore: monte a árvore
 
-<ArvoreDeClock client:visible />
+<ArvoreDeClock client:visible poster={getPoster('cortex-board')} />
 
 <Steps>
   <Step title="Depois do reset">O chip roda no HSI a 16 MHz, sem PLL. Tudo a 16 MHz, nenhum ciclo de espera.</Step>

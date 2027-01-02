@@ -31,6 +31,8 @@ export interface MaterialProps extends MaterialPreset {
   clip?: boolean;
   /** Colour of the cut face; defaults to a darker body colour. */
   cutColor?: ColorRepresentation;
+  /** Depth of the moulding grain (mm); by default it follows the finish. */
+  grain?: number;
   /** A wall too thin to show a cut face (bulbs): only its front faces are drawn, cut or not. */
   thin?: boolean;
   side?: Side;
@@ -101,9 +103,11 @@ const GLASS_ALPHA = /* glsl */ `
 `;
 
 /** Finish of a surface: how uneven its shine is and how deep its grain. */
-function detailOf(p: MaterialPreset): [number, number] {
+function detailOf(p: MaterialPreset, grain?: number): [number, number] {
   if (p.transmission || p.emissiveIntensity) return [0, 0];
   const rough = typeof p.roughness === 'number' ? p.roughness : 0.5;
+  // A grain of 0 asks for a clean sheet: even shine, no handling marks.
+  if (grain !== undefined) return [grain === 0 ? 0.06 : 0.3, grain];
   if (p.metalness === 1) return [rough < 0.1 ? 0.15 : 0.45, 0.004];
   if (p.clearcoat) return [0.35, 0.004];
   return [0.3, rough > 0.4 ? 0.022 : 0.008];
@@ -159,6 +163,7 @@ export function Material({
   preset,
   clip = false,
   thin = false,
+  grain = preset === 'epoxyBlack' ? 0.004 : undefined,
   cutColor,
   side,
   attach,
@@ -172,7 +177,7 @@ export function Material({
   const cutOn = useRef({ value: 0 }).current;
   const fine = useQuality((s) => QUALITY[s.level].surfaceDetail);
   const detail = useRef({ value: new Vector2() }).current;
-  detail.value.set(...detailOf(params));
+  detail.value.set(...detailOf(params, grain));
   // Transmission costs an extra scene pass; on the lowest level glass is a simple blend.
   const simpleGlass = useContext(SimpleGlass);
   const blended = (lowQuality || simpleGlass) && !!params.transmission;

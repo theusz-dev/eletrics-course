@@ -16,6 +16,7 @@ tags: [IO-Link, IODD, ISDU, Data Storage, SIO, COM2, HART, 4 a 20 mA, FSK, NAMUR
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import MestreIoLink from '../../../lessons/m50/MestreIoLink.tsx';
 
 Numa linha de envase, um sensor de distância que conferia a altura das garrafas quebrou numa madrugada. O eletricista de plantão trocou por um novo, do mesmo modelo, e a linha voltou a andar. De manhã havia três mil garrafas mal cheias no estoque: o sensor novo veio com o ponto de comutação de fábrica, e não com o que tinha sido ajustado na instalação. Se o sensor fosse IO-Link com o recurso certo ligado, o mestre teria regravado o ajuste sozinho no momento da troca. Nesta aula você vê o lado do sensor de duas tecnologias que levam inteligência até o último metro de fio.
@@ -54,7 +55,7 @@ O mestre guarda uma **cópia dos parâmetros** de cada porta. Quando alguém mud
 
 ## Explore: o mestre configura o sensor
 
-<MestreIoLink client:visible />
+<MestreIoLink client:visible poster={getPoster('io-link-bench')} />
 
 <Steps>
   <Step title="Conecte e leia">

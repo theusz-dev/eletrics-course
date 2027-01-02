@@ -16,6 +16,7 @@ tags: [máquina de estados, statechart, estados aninhados, ações de entrada, a
 seguranca: nenhum
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import MaquinaDeCafe from '../../../lessons/m41/MaquinaDeCafe.tsx';
 
 Você já viu máquinas de estado no módulo de microcontroladores (<LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />): um `enum` de estados, um `switch`, e transições disparadas por eventos. Elas são a forma mais clara de organizar comportamento em firmware. Mas, num produto de verdade, a máquina plana cresce mal. Esta aula mostra o porquê, e a solução que a indústria usa: a **<Term id="maquina-de-estados-hierarquica">máquina de estados hierárquica</Term>**, desenhada como *statechart*.
@@ -48,7 +49,7 @@ As ações de saída são a parte mais valiosa. Sem elas, cada transição que s
 
 ## Explore: a máquina de café
 
-<MaquinaDeCafe client:visible />
+<MaquinaDeCafe client:visible poster={getPoster('coffee-machine')} />
 
 <Steps>
   <Step title="Ligue e prepare">Ligar, Água quente, Botão de café. Veja a porta travar ao entrar em Preparando e o moedor ligar ao entrar em Moendo.</Step>

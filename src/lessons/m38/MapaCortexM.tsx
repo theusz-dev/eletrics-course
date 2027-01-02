@@ -5,6 +5,7 @@
 import { useId, useState } from 'react';
 import { REGIONS, locate, parseAddress } from './chip';
 import { formatAddress } from '../embarcados/memoria';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m38.css';
@@ -17,13 +18,32 @@ const EXAMPLES: readonly { label: string; address: number }[] = [
   { label: 'Depois do fim da RAM', address: 0x2002_0000 },
 ];
 
-export default function MapaCortexM() {
+/** Block of the memory map → block of the 3D die. */
+const DIE_BLOCK: Record<string, string> = {
+  alias: 'flash',
+  flash: 'flash',
+  sram: 'sram',
+  tim2: 'timers',
+  usart2: 'serial',
+  adc1: 'adc',
+  gpioa: 'gpio',
+  gpiob: 'gpio',
+  gpioc: 'gpio',
+  rcc: 'clock',
+  dma2: 'dma',
+  systick: 'nucleo',
+  nvic: 'nvic',
+  scb: 'nucleo',
+};
+
+export default function MapaCortexM({ poster }: { poster?: string }) {
   const titleId = useId();
   const inputId = useId();
   const [text, setText] = useState('0x4002_0014');
   const parsed = parseAddress(text);
   const l = parsed === null ? null : locate(parsed);
 
+  const focus = (l?.block && DIE_BLOCK[l.block.id]) ?? 'nenhum';
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
       <div className="lw__head">
@@ -37,6 +57,28 @@ export default function MapaCortexM() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="mcu-die"
+          props={{
+            focus,
+            flow:
+              focus === 'nenhum' || focus === 'nucleo' || focus === 'nvic'
+                ? 'nenhum'
+                : focus === 'flash'
+                  ? 'busca'
+                  : focus === 'sram'
+                    ? 'dados'
+                    : 'periferico',
+          }}
+          label="O chip da placa de estudo, aberto"
+          description={`Chip aberto, com os blocos de silício à vista. ${l?.block ? `Aceso: ${l.block.name}.` : 'Nenhum bloco aceso: não há nada neste endereço.'}`}
+          poster={poster}
+          caption={
+            l?.block
+              ? `O núcleo põe o endereço no barramento, e quem responde é: ${l.block.name}.`
+              : 'O endereço vai para o barramento e nenhum bloco do chip responde.'
+          }
+        />
         <div className="emb__tabs" role="group" aria-label="Exemplos">
           {EXAMPLES.map((e) => (
             <button

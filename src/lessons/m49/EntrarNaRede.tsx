@@ -3,7 +3,8 @@
  * with a fault that breaks the flow where it really breaks.
  */
 import { useId, useState } from 'react';
-import { FALHAS, NOS, passos, type Falha } from './lorawan';
+import { FALHAS, passos, type Falha } from './lorawan';
+import MapaDaRede from './MapaDaRede';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m49.css';
@@ -17,7 +18,6 @@ export default function EntrarNaRede() {
   const p = lista[k - 1];
   const fim = k >= lista.length;
   const quebrou = p?.estado === 'falha';
-  const col = (id: string) => NOS.findIndex((n) => n.id === id);
   const resultado = quebrou ? 'falha' : fim ? 'entregue' : 'andando';
 
   return (
@@ -50,31 +50,7 @@ export default function EntrarNaRede() {
           </select>
         </label>
         <div className="emb__scroll" tabIndex={0} aria-label="Diagrama da rede">
-          <div className="z49__lanes">
-            {NOS.map((n, i) => (
-              <div
-                key={n.id}
-                className={`z49__node ${p && (col(p.de) === i || col(p.para) === i) ? 'z49__node--on' : ''}`}
-              >
-                {n.nome}
-              </div>
-            ))}
-            {lista.slice(0, k).map((s, i) => {
-              const a = col(s.de);
-              const b = col(s.para);
-              const esq = Math.min(a, b);
-              const dir = Math.max(a, b);
-              return (
-                <div
-                  key={i}
-                  className={`z49__msg ${s.estado === 'falha' ? 'z49__msg--bad' : ''} ${b < a ? 'z49__msg--back' : ''}`}
-                  style={{ gridColumn: `${esq + 1} / ${dir + 2}` }}
-                >
-                  {s.titulo}
-                </div>
-              );
-            })}
-          </div>
+          <MapaDaRede passo={p} n={k} />
         </div>
         {p && (
           <p className="lw__note" data-passo={k}>
@@ -97,6 +73,15 @@ export default function EntrarNaRede() {
             Recomeçar
           </button>
         </div>
+        {k > 0 && (
+          <ol className="z49__diario" aria-label="Mensagens até agora">
+            {lista.slice(0, k).map((m, i) => (
+              <li key={i} className={m.estado === 'falha' ? 'z49__diario--bad' : undefined}>
+                {m.titulo}
+              </li>
+            ))}
+          </ol>
+        )}
         <p
           className={`lw__status ${quebrou ? 'lw__status--danger' : fim ? 'lw__status--ok' : ''}`}
           aria-live="polite"

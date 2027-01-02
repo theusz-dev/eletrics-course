@@ -4,13 +4,15 @@
  * report, name the defect, draw again.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import LogView from './LogView';
 import { DEFEITOS, rodarOficina, sortear, type DefeitoLogger } from './oficina';
+import { useSequencia } from './useSequencia';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m44.css';
 
-export default function BancadaCompleta() {
+export default function BancadaCompleta({ poster }: { poster?: string }) {
   const titleId = useId();
   const [placa, setPlaca] = useState(1);
   const [defeito, setDefeito] = useState<DefeitoLogger>('sono');
@@ -18,6 +20,40 @@ export default function BancadaCompleta() {
   const [escolha, setEscolha] = useState<DefeitoLogger | null>(null);
   const [placar, setPlacar] = useState({ certos: 0, total: 0 });
   const testes = rodou ? rodarOficina(defeito) : [];
+  const sono = testes.find((t) => t.id === 'test_consumo_dormindo')?.medido ?? '';
+  const base = { voltage: 5, reading: '3.300', relay: false };
+  const quadros = rodou
+    ? [
+        {
+          props: { ...base, on: true, current: 0.0138, led: 1 },
+          legenda: 'Acordada: a placa puxa 13,8 mA.',
+        },
+        {
+          props: {
+            ...base,
+            on: true,
+            current: Number.parseFloat(sono.replace(',', '.')) / 1000,
+            led: 0,
+          },
+          legenda: `Dormindo: a placa puxa ${sono}.`,
+        },
+        {
+          props: { ...base, on: false, voltage: 0, current: 0, reading: '0.000', led: 0 },
+          legenda: 'Teste de queda: a energia é cortada no meio de uma gravação.',
+        },
+        {
+          props: { ...base, on: true, current: 0.0138, led: 1 },
+          legenda: 'A energia volta, e o script confere o CRC de cada bloco.',
+        },
+      ]
+    : [
+        {
+          props: { ...base, on: false, voltage: 0, current: 0, reading: '', led: 0 },
+          legenda: 'Bancada parada: a alimentação da placa está desligada.',
+        },
+      ];
+  const passo = useSequencia(rodou ? placa : 0, quadros.length, 1600);
+  const cena = quadros[Math.min(passo, quadros.length - 1)]!;
   const falhas = testes.filter((t) => !t.passou).length;
   const certo = escolha === defeito;
 
@@ -47,6 +83,14 @@ export default function BancadaCompleta() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="test-bench"
+          props={cena.props}
+          label="A bancada do registrador"
+          description={`Fonte de bancada, multímetro, módulo relé e a placa número ${placa}. ${cena.legenda}`}
+          poster={poster}
+          caption={cena.legenda}
+        />
         <p className="lw__note" data-placa={placa}>
           Na bancada: placa número {placa} do lote.
         </p>

@@ -46,8 +46,18 @@ export default function CppModerno() {
         <p className="lw__note">
           <strong>{t.problema}.</strong> Padrão: {t.padrao}.
         </p>
-        <CodeListing code={t.c} label="Em C" />
-        <CodeListing code={t.cpp} label="Em C++" />
+        <div className="emb__lang">
+          <p className="emb__lang-tag" aria-hidden="true">
+            C
+          </p>
+          <CodeListing code={t.c} label="Em C" />
+        </div>
+        <div className="emb__lang">
+          <p className="emb__lang-tag" aria-hidden="true">
+            C++
+          </p>
+          <CodeListing code={t.cpp} label="Em C++" />
+        </div>
         <button type="button" className="lw__btn lw__btn--primary" onClick={() => setTentou(true)}>
           {t.tentativa}
         </button>

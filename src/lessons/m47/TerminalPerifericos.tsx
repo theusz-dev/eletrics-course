@@ -4,13 +4,14 @@
  * the permissions on the way.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import SerialTerminal, { type TermLine } from '../embarcados/SerialTerminal';
 import { comando, INICIAL, type Estado } from './perifericos';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m47.css';
 
-export default function TerminalPerifericos() {
+export default function TerminalPerifericos({ poster }: { poster?: string }) {
   const titleId = useId();
   const [s, setS] = useState<Estado>(INICIAL);
   const [k, setK] = useState(0);
@@ -34,6 +35,14 @@ export default function TerminalPerifericos() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="linux-bench"
+          props={{ led: s.led, button: s.botao, activity: false }}
+          label="O gateway e os periféricos"
+          description={`Placa Linux ligada a uma protoboard com um LED ${s.led ? 'aceso' : 'apagado'}, um botão ${s.botao ? 'apertado' : 'solto'} e um sensor de temperatura I2C.`}
+          poster={poster}
+          caption="Linha 17 (pino 11) no fio verde, linha 27 (pino 13) no laranja, SDA no azul e SCL no amarelo."
+        />
         <div className="lw__controls lw__controls--cols">
           <p className="lw__note" data-led={s.led ? 'aceso' : 'apagado'}>
             <span className="m47__led" data-aceso={s.led ? '' : undefined} aria-hidden="true" />

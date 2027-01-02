@@ -17,6 +17,7 @@ seguranca: nenhum
 ---
 
 import BootSeguro from '../../../lessons/m51/BootSeguro.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Um técnico mal-intencionado leva uma fechadura para "conserto", grava nela um firmware que abre com qualquer código e devolve. Por fora, nada mudou. O dono só descobre quando a casa é roubada. Na aula anterior você viu que uma assinatura digital prova quem fez um arquivo. Agora a pergunta é: **quem confere a assinatura do firmware**, se o próprio firmware pode ter sido trocado?
 
@@ -42,7 +43,7 @@ Para conferir, cada elo precisa da **chave pública** do fabricante do firmware.
 
 O widget simula o boot da fechadura. Os resumos SHA-256 são calculados de verdade sobre o conteúdo de cada imagem.
 
-<BootSeguro client:visible />
+<BootSeguro client:visible poster={getPoster('smart-lock')} />
 
 <Steps>
   <Step title="Sem boot seguro">

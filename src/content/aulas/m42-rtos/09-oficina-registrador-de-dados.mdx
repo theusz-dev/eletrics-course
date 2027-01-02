@@ -16,6 +16,7 @@ tags: [oficina, portfólio, FreeRTOS, tarefas, filas, mutex, diagnóstico, linha
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import RegistradorDeDados from '../../../lessons/m42/RegistradorDeDados.tsx';
 
 Na oficina do módulo 40, você fez um registrador de dados num superloop: um sensor I2C, uma memória flash SPI e um console serial. Agora ele cresce: uma tela, um botão, um envio periódico para o computador, um filtro nas medidas. É exatamente o ponto em que o superloop aperta, e o que você vai fazer é o trabalho de muitas vagas: **levar um firmware para um RTOS, do jeito certo**.
@@ -36,7 +37,7 @@ As prioridades seguem a taxa monotônica, com um ajuste: Filtro e Gravação nã
 
 Antes de ir para a bancada, um treino de diagnóstico. Cada placa abaixo tem um defeito de RTOS, e a queixa é a que um cliente faria. A linha do tempo e os contadores são tudo que você tem. Comece pela referência, sem defeito, para saber como é o normal: 12 medidas lidas, 12 gravadas, 1 envio, nenhum descarte.
 
-<RegistradorDeDados client:visible />
+<RegistradorDeDados client:visible poster={getPoster('logger-bench')} />
 
 <Steps>
   <Step title="Leia a referência">Veja as rajadas do Sensor a cada 80 ms, o Filtro e a Gravação logo em seguida, a Tela a cada 40 ms e o envio da Comunicação em 76 ms.</Step>

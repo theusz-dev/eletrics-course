@@ -18,6 +18,7 @@ seguranca: baixa-tensao
 ---
 
 import BarramentoRs485 from '../../../lessons/m50/BarramentoRs485.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Uma linha de oito aparelhos funcionou durante a instalação e nos primeiros dias. Depois, começaram a aparecer bytes estranhos entre uma mensagem e outra, respostas perdidas quando a bomba grande partia e, num dia de chuva, um transceptor queimado no fim da linha. Nada disso era bug de firmware, mas quem estava com o notebook ligado no painel era o engenheiro de firmware. Nesta aula você aprende a olhar para o par de fios do jeito que a fábrica exige.
 
@@ -111,7 +112,7 @@ Há duas respostas, que se somam:
 
 ## Explore: um barramento de oito aparelhos
 
-<BarramentoRs485 client:visible />
+<BarramentoRs485 client:visible poster={getPoster('modbus-panel')} />
 
 <Steps>
   <Step title="Veja a linha como muita gente instala">

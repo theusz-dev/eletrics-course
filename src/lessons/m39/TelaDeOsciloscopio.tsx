@@ -46,11 +46,11 @@ export interface TelaDeOsciloscopioProps {
 }
 
 const W = 400;
-const H = 260;
+const H = 274;
 const X0 = 8;
 const X1 = W - 8;
 const Y0 = 8;
-const Y1 = H - 28;
+const Y1 = H - 42;
 const DX = (X1 - X0) / 10;
 const DY = (Y1 - Y0) / 8;
 
@@ -120,9 +120,6 @@ export default function TelaDeOsciloscopio({
           return (
             <g key={`l${i}`}>
               <line x1={X0} x2={X1} y1={y} y2={y} className="m39-scope__limit" />
-              <text x={X1 - 4} y={y - 4} textAnchor="end" className="m39-scope__text">
-                {l.label}
-              </text>
             </g>
           );
         })}
@@ -150,16 +147,40 @@ export default function TelaDeOsciloscopio({
             fill="none"
             stroke={tr.color}
             strokeWidth={tr.faded ? 1 : 2}
+            className={tr.faded ? undefined : 'm39-scope__traco'}
             strokeOpacity={tr.faded ? 0.35 : 1}
             strokeLinejoin="round"
           />
         ))}
-        <text x={X0} y={H - 10} className="m39-scope__text">
-          {legend.join('   ')}
+        {lines.map((l, i) => {
+          const tr = traces.find((t) => t.id === l.traceId);
+          return tr ? (
+            <text
+              key={`lt${i}`}
+              x={X1 - 4}
+              y={clampY(ty(tr, l.value)) - 4}
+              textAnchor="end"
+              className="m39-scope__text m39-scope__text--limite"
+            >
+              {l.label}
+            </text>
+          ) : null;
+        })}
+        <text x={X0} y={H - 24} className="m39-scope__text">
+          {legend.map((l, i) => (
+            <tspan key={l} dx={i ? 14 : 0} fill={main[i]!.color}>
+              {l}
+            </tspan>
+          ))}
         </text>
-        <text x={X1} y={H - 10} textAnchor="end" className="m39-scope__text">
-          {formatSI(tDiv, 's')}/div{status ? `   ${status}` : ''}
+        <text x={X1} y={H - 24} textAnchor="end" className="m39-scope__text">
+          {formatSI(tDiv, 's')}/div
         </text>
+        {status && (
+          <text x={X0} y={H - 8} className="m39-scope__text m39-scope__text--status">
+            {status}
+          </text>
+        )}
       </svg>
     </figure>
   );

@@ -5,6 +5,7 @@
 import { useId, useState } from 'react';
 import { formatNumber, formatSI } from '../m00/formato';
 import { SAMPLE_CYCLES, adcLoad, minSampleCycles, settlingError, type AdcMode } from './adc';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m38.css';
@@ -29,7 +30,7 @@ const MODES: readonly [AdcMode, string, string][] = [
 const RATES = [1_000, 10_000, 50_000, 100_000, 250_000, 500_000, 1_000_000] as const;
 const SOURCES = [100, 1_000, 10_000, 50_000] as const;
 
-export default function AdcComDma() {
+export default function AdcComDma({ poster }: { poster?: string }) {
   const titleId = useId();
   const rateId = useId();
   const cyclesId = useId();
@@ -57,6 +58,25 @@ export default function AdcComDma() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="mcu-die"
+          props={{
+            focus: mode === 'dma' ? 'dma' : 'adc',
+            flow: mode === 'dma' ? 'adc-dma' : 'adc-cpu',
+          }}
+          label="O caminho de cada amostra dentro do chip"
+          description={
+            mode === 'dma'
+              ? 'Chip aberto: as amostras vão do ADC para a SRAM pelo DMA, sem passar pelo núcleo.'
+              : 'Chip aberto: as amostras vão do ADC para o núcleo, e dele para a SRAM.'
+          }
+          poster={poster}
+          caption={
+            mode === 'dma'
+              ? 'As amostras vão do ADC à SRAM pelo DMA. O núcleo fica livre.'
+              : 'Cada amostra passa pelo núcleo antes de chegar à SRAM.'
+          }
+        />
         <div className="emb__tabs" role="group" aria-label="Como ler o ADC">
           {MODES.map(([m, label]) => (
             <button
@@ -146,7 +166,7 @@ export default function AdcComDma() {
           <p className={`emb__tile ${err >= 0.5 ? 'emb__tile--danger' : 'emb__tile--ok'}`}>
             <span>Erro por amostragem curta</span>
             <strong data-erro={err >= 0.5 ? 'sim' : 'nao'}>
-              {err >= 0.5 ? `${formatNumber(Math.min(err, 4096), 0)} LSB` : 'menos de ½ LSB'}
+              {err >= 0.5 ? `${formatNumber(Math.min(err, 4096), 0)} LSB` : 'menos de meio LSB'}
             </strong>
           </p>
         </div>

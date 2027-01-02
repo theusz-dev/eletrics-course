@@ -9,6 +9,7 @@ import { runPipeline } from './pipeline';
 import { assemble, createCpu, step, cloneCpu, type Cpu, type StepInfo } from './cpu';
 import CodeListing from '../embarcados/CodeListing';
 import { RegisterList } from './Registradores';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m46.css';
@@ -21,7 +22,7 @@ const STAGE: Record<string, string> = {
 };
 const PROG = assemble(PIPELINE_PROGRAM);
 
-export default function ProcessadorPorDentro() {
+export default function ProcessadorPorDentro({ poster }: { poster?: string }) {
   const titleId = useId();
   const [cpu, setCpu] = useState<Cpu>(() => createCpu(PROG));
   const [last, setLast] = useState<StepInfo | null>(null);
@@ -47,6 +48,14 @@ export default function ProcessadorPorDentro() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="mcu-die"
+          props={{ focus: 'nucleo', flow: 'busca' }}
+          label="O núcleo busca as instruções na flash"
+          description="Chip aberto: as instruções saem da flash, andam pelo barramento e chegam ao núcleo."
+          poster={poster}
+          caption="É aqui que o laço roda: as instruções saem da flash e chegam ao núcleo pelo barramento, uma atrás da outra."
+        />
         <div className="m46__cols">
           <CodeListing
             code={PIPELINE_PROGRAM}

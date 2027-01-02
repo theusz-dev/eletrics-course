@@ -25,6 +25,8 @@ import './m49.css';
 
 const ms = (s: number) => `${formatNumber(s * 1000, s < 0.1 ? 1 : 0)} ms`;
 const SIMBOLOS = [0, 0.6, 0.25, 0.85];
+const X0 = 78;
+const X1 = 712;
 
 export default function TempoNoAr() {
   const titleId = useId();
@@ -38,16 +40,16 @@ export default function TempoNoAr() {
   const km = alcance({ sf, bw, potencia: 14, ganhos: 4, margem: 10, ambiente: amb });
   const acima400 = toa > 0.4;
 
-  // Chirp drawing: 4 symbols of the chosen SF, time scaled to SF12 so slower looks longer.
-  const larguraSimbolo = (tempoDeSimbolo(sf, bw) / tempoDeSimbolo(12, 125)) * 240;
+  // Four symbols fill the drawing, with their own time scale below it.
+  const simbolo = tempoDeSimbolo(sf, bw);
   const pts = SIMBOLOS.map((v, k) =>
-    chirp(v * 2 ** sf, sf)
-      .map(
-        (f, i, arr) =>
-          `${k * larguraSimbolo + (i / (arr.length - 1)) * larguraSimbolo},${54 - f * 48}`,
-      )
-      .join(' '),
+    chirp(v * 2 ** sf, sf).map((f, i, arr) => ({
+      x: X0 + ((k + i / (arr.length - 1)) * (X1 - X0)) / 4,
+      y: 132 - f * 108,
+    })),
   );
+  const todos = SFS.map((s) => ({ s, t: tempoNoAr({ sf: s, bw, pl }) }));
+  const maior = Math.max(0.45, ...todos.map((x) => x.t));
 
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
@@ -107,19 +109,83 @@ export default function TempoNoAr() {
         <div className="emb__scroll" tabIndex={0} aria-label="Chirps">
           <svg
             className="z49__chirp"
-            viewBox="0 0 960 60"
+            viewBox="0 0 720 172"
             role="img"
-            aria-label={`Quatro símbolos em SF${sf}: cada um é uma rampa de frequência que começa num ponto diferente. Um símbolo dura ${ms(tempoDeSimbolo(sf, bw))}.`}
+            aria-label={`Quatro símbolos em SF${sf}: cada um é uma rampa de frequência que começa num ponto diferente. Um símbolo dura ${ms(simbolo)}.`}
           >
-            <line x1={0} y1={54} x2={960} y2={54} className="z49__axis" />
-            {pts.map((p, k) => (
-              <polyline key={k} points={p} className="z49__chirp-line" />
+            {SIMBOLOS.map((_, k) => (
+              <rect
+                key={k}
+                x={X0 + (k * (X1 - X0)) / 4}
+                y={20}
+                width={(X1 - X0) / 4}
+                height={116}
+                className={k % 2 ? 'z49__banda-b' : 'z49__banda-a'}
+              />
+            ))}
+            <text x={X0 - 8} y={30} textAnchor="end" className="z49__txt">
+              +{bw / 2} kHz
+            </text>
+            <text x={X0 - 8} y={82} textAnchor="end" className="z49__txt">
+              centro
+            </text>
+            <text x={X0 - 8} y={136} textAnchor="end" className="z49__txt">
+              −{bw / 2} kHz
+            </text>
+            <line x1={X0} y1={78} x2={X1} y2={78} className="z49__grade" />
+            {pts.map((p, k) => {
+              // The ramp wraps from the top of the band to the bottom: split it there.
+              const corte = p.findIndex((q, i) => i > 0 && q.y > p[i - 1]!.y + 30);
+              const partes = corte < 0 ? [p] : [p.slice(0, corte), p.slice(corte)];
+              return partes.map((q, i) => (
+                <polyline
+                  key={`${k}${i}`}
+                  points={q.map((a) => `${a.x},${a.y}`).join(' ')}
+                  className="z49__chirp-line"
+                />
+              ));
+            })}
+            {[0, 1, 2, 3, 4].map((k) => (
+              <text
+                key={k}
+                x={X0 + (k * (X1 - X0)) / 4}
+                y={156}
+                textAnchor={k === 4 ? 'end' : k ? 'middle' : 'start'}
+                className="z49__txt"
+              >
+                {k ? ms(k * simbolo) : '0'}
+              </text>
             ))}
           </svg>
         </div>
         <p className="emb__legend">
-          <span>Frequência (vertical) contra tempo: quatro símbolos</span>
+          <span>
+            Frequência contra tempo: quatro símbolos. O ponto em que a rampa começa é o dado.
+          </span>
         </p>
+        <div
+          className="z49__ar"
+          role="img"
+          aria-label={`Tempo no ar da mesma mensagem: ${todos.map((x) => `SF${x.s}, ${ms(x.t)}`).join('; ')}.`}
+        >
+          <p className="lw__legend">A mesma mensagem em cada SF</p>
+          {todos.map((x) => (
+            <div key={x.s} className={`z49__ar-linha ${x.s === sf ? 'z49__ar-linha--on' : ''}`}>
+              <span>SF{x.s}</span>
+              <span className="z49__ar-trilho">
+                <span
+                  className={x.t > 0.4 ? 'z49__ar-barra z49__ar-barra--longa' : 'z49__ar-barra'}
+                  style={{ width: `${(100 * x.t) / maior}%` }}
+                />
+                <i style={{ left: `${40 / maior}%` }} />
+              </span>
+              <span className="emb__mono">{ms(x.t)}</span>
+            </div>
+          ))}
+          <p className="emb__legend">
+            <span>Tracejado: limite de 400 ms de permanência</span>
+          </p>
+        </div>
         <div className="emb__tiles">
           <p className="emb__tile">
             <span>Um símbolo</span>

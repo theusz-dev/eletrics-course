@@ -5,15 +5,8 @@
  * a firmware person asks of a new schematic. Data in esquema.ts.
  */
 import { useId, useState } from 'react';
-import {
-  BLOCOS,
-  MCU,
-  MISSOES,
-  areaNaPlaca,
-  bloco as getBloco,
-  conferirMissao,
-  type BlocoId,
-} from './esquema';
+import { BLOCOS, MISSOES, bloco as getBloco, conferirMissao, type BlocoId } from './esquema';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m39.css';
@@ -30,7 +23,7 @@ function slots(left: boolean): Map<string, number> {
 const SLOTS_LEFT = slots(true);
 const SLOTS_RIGHT = slots(false);
 
-export default function EsquemaEPlaca() {
+export default function EsquemaEPlaca({ poster }: { poster?: string }) {
   const titleId = useId();
   const [sel, setSel] = useState<BlocoId | null>(null);
   const [missao, setMissao] = useState(0);
@@ -64,11 +57,26 @@ export default function EsquemaEPlaca() {
           O esquema e a placa, bloco por bloco
         </h3>
         <p className="lw__lead">
-          A placa do sensor, que acompanha o módulo inteiro. Toque num bloco do esquema ou da placa:
-          os dois lados se acendem e aparece o que o firmware precisa tirar dali.
+          A placa do sensor, que acompanha o módulo inteiro. Toque num bloco do esquema: ele se
+          acende na placa em 3D e aparece o que o firmware precisa tirar dali.
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="sensor-board"
+          props={{ block: sel ?? 'nenhum' }}
+          label="Placa do sensor em 3D"
+          description="Placa do sensor de 50 por 35 milímetros, com o microcontrolador U1 no centro e as peças de cada bloco em volta. O bloco escolhido ganha um contorno aceso."
+          poster={poster}
+          height={400}
+          caption={
+            sel
+              ? `${getBloco(sel).nome} na placa: ${getBloco(sel)
+                  .pecas.map((q) => q.ref)
+                  .join(', ')}.`
+              : 'Gire a placa e aproxime. Ela tem 50 × 35 mm, menor que um cartão de crédito.'
+          }
+        />
         <div className="m39-views">
           <figure className="m39-view">
             <figcaption>Esquema (folha única, em blocos)</figcaption>
@@ -135,111 +143,6 @@ export default function EsquemaEPlaca() {
                         </g>
                       );
                     })}
-                  </g>
-                );
-              })}
-            </svg>
-          </figure>
-          <figure className="m39-view">
-            <figcaption>Placa, vista de cima (50 × 35 mm)</figcaption>
-            <svg
-              viewBox="0 0 400 280"
-              role="img"
-              aria-label="Placa do sensor vista de cima, com o microcontrolador U1 no centro e as peças de cada bloco em volta"
-            >
-              <rect x="4" y="4" width="392" height="272" rx="12" className="m39-pcb" />
-              <rect
-                x={MCU[0]}
-                y={MCU[1]}
-                width={MCU[2]}
-                height={MCU[3]}
-                className="m39-pcb__part"
-              />
-              {Array.from({ length: 12 }, (_, i) => (
-                <g key={i}>
-                  <rect
-                    x={MCU[0] + 5 + i * 5}
-                    y={MCU[1] - 5}
-                    width="2.5"
-                    height="5"
-                    className="m39-pcb__pad"
-                  />
-                  <rect
-                    x={MCU[0] + 5 + i * 5}
-                    y={MCU[1] + MCU[3]}
-                    width="2.5"
-                    height="5"
-                    className="m39-pcb__pad"
-                  />
-                  <rect
-                    x={MCU[0] - 5}
-                    y={MCU[1] + 5 + i * 5}
-                    width="5"
-                    height="2.5"
-                    className="m39-pcb__pad"
-                  />
-                  <rect
-                    x={MCU[0] + MCU[2]}
-                    y={MCU[1] + 5 + i * 5}
-                    width="5"
-                    height="2.5"
-                    className="m39-pcb__pad"
-                  />
-                </g>
-              ))}
-              <text
-                x={MCU[0] + MCU[2] / 2}
-                y={MCU[1] + MCU[3] / 2 + 3}
-                textAnchor="middle"
-                className="m39-pcb__silk"
-              >
-                U1
-              </text>
-              {BLOCOS.map((bl) => {
-                const [x, y, w, h] = areaNaPlaca(bl);
-                return (
-                  <g key={bl.id} {...blockProps(bl.id)} data-bloco-placa={bl.id}>
-                    {bl.pecas.map((p) => (
-                      <g key={p.ref}>
-                        <rect
-                          x={p.at[0]}
-                          y={p.at[1]}
-                          width={p.at[2]}
-                          height={p.at[3]}
-                          rx={p.pads === 0 ? 3 : 1}
-                          className="m39-pcb__part"
-                        />
-                        {(p.pads ?? 2) === 2 && (
-                          <>
-                            <rect
-                              x={p.at[0]}
-                              y={p.at[1]}
-                              width="3"
-                              height={p.at[3]}
-                              className="m39-pcb__pad"
-                            />
-                            <rect
-                              x={p.at[0] + p.at[2] - 3}
-                              y={p.at[1]}
-                              width="3"
-                              height={p.at[3]}
-                              className="m39-pcb__pad"
-                            />
-                          </>
-                        )}
-                        <text x={p.at[0]} y={p.at[1] - 2} className="m39-pcb__silk">
-                          {p.ref}
-                        </text>
-                      </g>
-                    ))}
-                    <rect
-                      x={x}
-                      y={y - 8}
-                      width={w}
-                      height={h + 8}
-                      rx="5"
-                      className="m39-block__hit"
-                    />
                   </g>
                 );
               })}

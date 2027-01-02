@@ -3,6 +3,7 @@
  * flip design choices to see which functions keep working.
  */
 import { useId, useState } from 'react';
+import CadeiaIoT from './CadeiaIoT';
 import { BLOCKS, evaluate, type Block, type Design, type Outcome } from './arquitetura';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -50,18 +51,7 @@ export default function ProdutoIoT() {
         </p>
       </div>
       <div className="lw__body">
-        <div className="m43__chain" aria-label="Elos do produto" role="group">
-          <p className="m43__block">
-            <strong>Termostato</strong>
-            <span className="m43__muted">sensor, relé e firmware</span>
-          </p>
-          {BLOCKS.map((b) => (
-            <p key={b.id} className={`m43__block ${down.has(b.id) ? 'm43__block--down' : ''}`}>
-              <strong>{b.name}</strong>
-              <span className="m43__muted">{down.has(b.id) ? 'fora do ar' : 'funcionando'}</span>
-            </p>
-          ))}
-        </div>
+        <CadeiaIoT down={down} design={d} />
         <fieldset className="lw__group">
           <legend className="lw__legend">O que falha</legend>
           {BLOCKS.map((b) => (

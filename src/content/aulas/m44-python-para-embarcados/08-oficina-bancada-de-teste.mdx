@@ -18,6 +18,7 @@ seguranca: baixa-tensao
 ---
 
 import BancadaCompleta from '../../../lessons/m44/BancadaCompleta.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Um registrador de dados tem uma promessa simples: guardar uma leitura por segundo e nunca perder o que guardou, nem se a energia cair no meio de uma gravação. Prometer é fácil; provar é outra coisa. Nesta oficina você monta a bancada que prova: um script liga a placa, mede o consumo acordada e dormindo, compara a temperatura com uma referência, conta as amostras contra o relógio do computador e corta a energia no meio da gravação, cinquenta vezes seguidas. No fim, um relatório diz "aprovada" ou mostra exatamente o que falhou. Em entrevistas de firmware e validação, poucos projetos impressionam tanto quanto uma bancada que testa sozinha.
 
@@ -120,7 +121,7 @@ O `sleep(0.3)` depois de abrir o relé não é enfeite: os capacitores de entrad
 
 ## Explore: a bancada com defeitos sorteados
 
-<BancadaCompleta client:visible />
+<BancadaCompleta client:visible poster={getPoster('test-bench')} />
 
 <Steps>
   <Step title="Teste a primeira placa">

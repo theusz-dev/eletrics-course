@@ -19,6 +19,7 @@ seguranca: baixa-tensao
 ---
 
 import CacaUart from '../../../lessons/m52/CacaUart.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Quase todo equipamento eletrônico sai da fábrica com uma porta que o cliente nunca vai usar. Na linha de montagem, por ela se grava o firmware, se testa a placa e se lê o que deu errado. Depois da fábrica, ela fica lá: quatro furos sem conector, cinco pads dourados, um conector que ninguém sabe para que serve. Para quem precisa consertar ou documentar a placa, essa porta é a porta da frente. Nesta aula você vai encontrá-la com ferramentas baratas e entender o que cada pino faz.
 
@@ -75,7 +76,7 @@ em que $t_{bit}$ é a duração de um bit, em segundos. Na captura, o **menor pu
 
 ## Explore: ache a serial
 
-<CacaUart client:visible />
+<CacaUart client:visible poster={getPoster('undocumented-board')} />
 
 <Steps>
   <Step title="Mapeie os quatro pads">

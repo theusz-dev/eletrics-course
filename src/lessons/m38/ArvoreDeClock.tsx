@@ -13,6 +13,8 @@ import {
   mhz,
   type ClockConfig,
 } from './clock';
+import DiagramaClock from './DiagramaClock';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m38.css';
@@ -56,7 +58,7 @@ function Select<T extends string | number>({
   );
 }
 
-export default function ArvoreDeClock() {
+export default function ArvoreDeClock({ poster }: { poster?: string }) {
   const titleId = useId();
   const nId = useId();
   const [c, setC] = useState<ClockConfig>(DEFAULT_CLOCK);
@@ -65,6 +67,7 @@ export default function ArvoreDeClock() {
   const set = (patch: Partial<ClockConfig>) => setC((x) => ({ ...x, ...patch }));
   const usesPll = c.sys === 'pll';
 
+  const fromCrystal = c.sys === 'hse' || (usesPll && c.pllSource === 'hse');
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
       <div className="lw__head">
@@ -78,6 +81,23 @@ export default function ArvoreDeClock() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="cortex-board"
+          props={{ focus: fromCrystal ? 'clock' : 'mcu', power: true }}
+          label="De onde vem o clock na placa de estudo"
+          description={
+            fromCrystal
+              ? 'Placa de estudo com o cristal de 8 MHz em destaque, ao lado do microcontrolador.'
+              : 'Placa de estudo com o microcontrolador em destaque: o oscilador interno fica dentro dele.'
+          }
+          poster={poster}
+          height={340}
+          caption={
+            fromCrystal
+              ? 'O clock nasce no cristal de 8 MHz, a lata de metal ao lado do chip.'
+              : 'O clock nasce dentro do próprio chip, no oscilador RC de 16 MHz. O cristal está parado.'
+          }
+        />
         <div className="emb__tabs" role="group" aria-label="Configurações prontas">
           <button type="button" className="lw__btn" onClick={() => setC(DEFAULT_CLOCK)}>
             Como sai do reset
@@ -144,6 +164,7 @@ export default function ArvoreDeClock() {
             onChange={(apb2) => set({ apb2 })}
           />
         </div>
+        <DiagramaClock c={c} r={r} />
         <div className="emb__tiles">
           <p
             className={`emb__tile ${usesPll && r.warnings.some((w) => w.id === 'vco-in') ? 'emb__tile--danger' : ''}`}
@@ -197,7 +218,9 @@ export default function ArvoreDeClock() {
         >
           <span className="lw__status-dot" aria-hidden="true" />
           {ok
-            ? `Tudo dentro dos limites. Antes de trocar para ${mhz(r.hclk)}, o firmware tem de programar ${r.waitStates} ciclo${r.waitStates === 1 ? '' : 's'} de espera na flash, ou o núcleo lê instruções mais rápido do que ela responde.`
+            ? r.waitStates === 0
+              ? `Tudo dentro dos limites. A ${mhz(r.hclk)}, a flash responde sem nenhum ciclo de espera.`
+              : `Tudo dentro dos limites. Antes de trocar para ${mhz(r.hclk)}, o firmware tem de programar ${r.waitStates} ciclo${r.waitStates === 1 ? '' : 's'} de espera na flash, ou o núcleo lê instruções mais rápido do que ela responde.`
             : 'Há frequências fora do limite. O chip pode até funcionar na bancada e falhar no calor, no frio ou em outro exemplar.'}
         </p>
         {r.warnings.length > 0 && (

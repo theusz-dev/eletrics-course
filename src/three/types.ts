@@ -114,8 +114,11 @@ export interface PartStage {
   exposure?: number;
   /** `studio` (gradient that follows the theme) or a CSS colour. */
   background?: string;
-  /** `false` removes the wooden bench top and its key light. */
-  surface?: boolean;
+  /**
+   * `false` removes the bench top and its key light; `tapete` covers the wood
+   * with the antistatic mat of an electronics bench (10 mm grid, real scale).
+   */
+  surface?: boolean | 'tapete';
   /** Extra room around the content (1 = tight; default 1.25). Wide scenes want less. */
   margin?: number;
 }

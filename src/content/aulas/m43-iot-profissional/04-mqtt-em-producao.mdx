@@ -56,7 +56,7 @@ No ESP-IDF, o cliente MQTT mantém uma **caixa de saída** (*outbox*) com as men
 Ao conectar, o cliente escolhe:
 
 - **Sessão limpa**: o broker esquece tudo a cada conexão. Mensagens publicadas enquanto o cliente estava fora, mesmo nos tópicos em que ele estava inscrito, se perdem.
-- **Sessão persistente** (*clean start* desligado, no MQTT 5): o broker lembra das inscrições e **guarda as mensagens QoS 1 e 2** que chegarem enquanto o cliente está fora, por um tempo configurável.
+- **Sessão persistente** (no MQTT 5, *clean start* desligado e um prazo de sessão maior que zero): o broker lembra das inscrições e **guarda as mensagens QoS 1 e 2** que chegarem enquanto o cliente está fora, por um tempo configurável.
 
 Dois lugares em que isso importa: o **servidor** que grava o histórico (se ele reinicia, não pode perder as medidas do intervalo) e o **dispositivo**, para receber comandos mandados enquanto ele estava dormindo ou sem rede.
 

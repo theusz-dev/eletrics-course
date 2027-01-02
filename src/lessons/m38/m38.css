@@ -78,6 +78,10 @@
   background: var(--bg);
 }
 .m38__svg text {
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   fill: var(--fg-muted);
   font-size: 11px;
 }
@@ -127,4 +131,91 @@
 }
 .m38__svg--wide {
   min-width: 34rem;
+}
+
+/* The drawn clock tree (38.4). */
+.m38__arvore {
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--bg);
+}
+.m38__arvore svg {
+  display: block;
+  width: 100%;
+  min-width: 43rem;
+  height: auto;
+}
+.m38__arvore text {
+  font-size: 11px;
+  text-anchor: middle;
+  fill: var(--fg-muted);
+}
+.m38__no rect {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+}
+.m38__no .m38__no-valor {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.m38__no--on rect {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+}
+.m38__no--on .m38__no-valor {
+  fill: var(--fg);
+}
+.m38__no--ruim rect {
+  fill: var(--danger-soft);
+  stroke: var(--danger);
+  stroke-width: 2;
+}
+.m38__no--ruim .m38__no-valor {
+  fill: var(--danger);
+}
+.m38__pll rect {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-dasharray: 4 4;
+}
+.m38__pll--on rect {
+  stroke: var(--accent);
+}
+.m38__mux {
+  fill: var(--surface-2);
+  stroke: var(--fg-muted);
+}
+.m38__via path {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.m38__via--on path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.m38__via--ruim path {
+  stroke: var(--danger);
+}
+.m38__via .m38__via-fluxo {
+  stroke: var(--bg);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 11;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m38__via-fluxo {
+    animation: m38-fluxo 900ms linear infinite;
+  }
+  .m38__no rect,
+  .m38__via path {
+    transition:
+      fill 220ms ease,
+      stroke 220ms ease;
+  }
+}
+@keyframes m38-fluxo {
+  to {
+    stroke-dashoffset: -16;
+  }
 }

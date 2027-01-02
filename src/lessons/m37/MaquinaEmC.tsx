@@ -2,7 +2,7 @@
  * Lesson 37.9: drive the gate central by events and see which row of the C
  * table runs, which action function is called and the new state.
  */
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import CodeListing from '../embarcados/CodeListing';
 import {
   CALL_LINE,
@@ -13,6 +13,7 @@ import {
   tratar,
   type Evento,
 } from './maquina';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 
@@ -24,11 +25,42 @@ const EVENTOS: { id: Evento; label: string }[] = [
   { id: 'EV_FOTOCELULA', label: 'Fotocélula cortada' },
 ];
 
-export default function MaquinaEmC() {
+/** How far the leaf goes by itself; the limit switch event finishes the travel. */
+const DESTINO: Partial<Record<typeof INICIO.estado, number>> = {
+  FECHADO: 0,
+  ABRINDO: 0.9,
+  ABERTO: 1,
+  FECHANDO: 0.1,
+};
+
+/** Opening of the leaf (0 to 1), sliding toward the place its state sends it. */
+function useFolha(estado: typeof INICIO.estado): number {
+  const [x, setX] = useState(0);
+  const alvo = DESTINO[estado];
+  useEffect(() => {
+    if (alvo === undefined) return;
+    const pula = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = window.setInterval(() => {
+      setX((v) => {
+        const d = alvo - v;
+        if (pula || Math.abs(d) < 0.012) {
+          window.clearInterval(t);
+          return alvo;
+        }
+        return v + Math.sign(d) * 0.012;
+      });
+    }, 40);
+    return () => window.clearInterval(t);
+  }, [alvo]);
+  return x;
+}
+
+export default function MaquinaEmC({ poster }: { poster?: string }) {
   const titleId = useId();
   const [c, setC] = useState(INICIO);
   const [linha, setLinha] = useState<number | null>(null);
   const [log, setLog] = useState<string[]>([]);
+  const folha = useFolha(c.estado);
 
   function ev(e: Evento) {
     const p = tratar(c, e);
@@ -57,6 +89,19 @@ export default function MaquinaEmC() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="sliding-gate"
+          props={{
+            position: folha,
+            motion:
+              c.estado === 'ABRINDO' ? 'abrindo' : c.estado === 'FECHANDO' ? 'fechando' : 'parado',
+            obstacle: !c.feixeLivre,
+          }}
+          label="O portão que a máquina de estados controla"
+          description={`Portão de correr no estado ${c.estado}${c.feixeLivre ? '' : ', com um obstáculo na frente da fotocélula'}.`}
+          poster={poster}
+          caption="O portão anda enquanto o estado é ABRINDO ou FECHANDO. Quem termina o movimento é o evento de fim de curso: mande-o quando a folha chegar perto do batente."
+        />
         <div className="emb__tiles">
           <p className="emb__tile emb__tile--ok">
             <span>Estado</span>

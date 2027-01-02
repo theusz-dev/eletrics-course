@@ -4,11 +4,12 @@
  */
 import { useId, useState } from 'react';
 import { LOGGER_CASES, runLogger, type LoggerBug } from './bancada';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m40.css';
 
-export default function BancadaDoRegistrador() {
+export default function BancadaDoRegistrador({ poster }: { poster?: string }) {
   const titleId = useId();
   const selId = useId();
   const [build, setBuild] = useState(0);
@@ -32,6 +33,12 @@ export default function BancadaDoRegistrador() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="logger-bench"
+          label="A bancada do registrador de dados"
+          description="Placa de estudo, sensor I2C e flash SPI na protoboard, com o analisador lógico nos seis sinais."
+          poster={poster}
+        />
         <label className="lw__field" htmlFor={selId}>
           <span className="lw__legend">Placa</span>
           <select id={selId} value={build} onChange={(e) => setBuild(Number(e.target.value))}>

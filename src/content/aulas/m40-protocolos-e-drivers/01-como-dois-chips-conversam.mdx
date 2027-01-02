@@ -49,6 +49,15 @@ O CAN é assíncrono, mas o receptor se ressincroniza a cada borda do sinal, o q
 | Quem fala | cada lado quando quer | um por vez, combinado | só o mestre inicia | só o mestre inicia | qualquer um, com prioridade |
 | Onde aparece | GPS, modems, depuração | Modbus, medidores, automação | sensores, EEPROM, relógios | flash, telas, cartão SD, ADC rápidos | veículos, máquinas, elevadores |
 
+Na bancada, a diferença aparece na quantidade de fios. Aqui a mesma placa fala com dois chips:
+
+<Model3D
+  part="logger-bench"
+  annotations
+  controls={['focus']}
+  caption="O sensor usa I2C e a memória usa SPI. Embaixo, mostre só os fios de um barramento de cada vez e conte: dois sinais contra quatro."
+/>
+
 Três padrões que valem a pena guardar:
 
 - **Dentro da placa, I2C para coisas lentas e numerosas, SPI para coisas rápidas.** Dez sensores lidos uma vez por segundo: I2C. Uma tela ou uma memória de 8 MB: SPI.

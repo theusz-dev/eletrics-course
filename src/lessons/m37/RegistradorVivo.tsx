@@ -6,6 +6,7 @@
 import { useId, useState } from 'react';
 import BitRegister from '../embarcados/BitRegister';
 import { applyBitOp, bit, readField, toHex, type BitOp } from '../embarcados/bits';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 
@@ -18,7 +19,7 @@ const OPS: { id: BitOp; label: string }[] = [
 
 const MODES = ['Entrada', 'Saída', 'Função alternativa', 'Analógico'];
 
-export default function RegistradorVivo() {
+export default function RegistradorVivo({ poster }: { poster?: string }) {
   const titleId = useId();
   const [reg, setReg] = useState<'odr' | 'moder'>('odr');
   const [odr, setOdr] = useState(0);
@@ -76,6 +77,15 @@ export default function RegistradorVivo() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="cortex-board"
+          props={{ led: ledOn ? 1 : 0 }}
+          label="A placa de estudo"
+          description={`Placa de estudo com o LED do PA5 ${ledOn ? 'aceso' : 'apagado'}.`}
+          poster={poster}
+          height={340}
+          caption="O LED verde da placa está no PA5. Ele acende quando o bit 5 do ODR vale 1 e o PA5 está como saída."
+        />
         <div className="emb__tabs" role="group" aria-label="Registrador">
           <button
             type="button"

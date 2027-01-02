@@ -32,6 +32,7 @@ export default function CamadasDoFirmware() {
               <tr>
                 <th scope="col">Camada</th>
                 <th scope="col">Regra</th>
+                <th scope="col">Arquivos que você já acertou</th>
               </tr>
             </thead>
             <tbody>
@@ -39,6 +40,13 @@ export default function CamadasDoFirmware() {
                 <tr key={l.id}>
                   <th scope="row">{l.label}</th>
                   <td>{l.rule}</td>
+                  <td>
+                    <span className="m41__chips">
+                      {PIECES.filter((x) => x.layer === l.id && ans[x.id] === l.id).map((x) => (
+                        <code key={x.id}>{x.name}</code>
+                      ))}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

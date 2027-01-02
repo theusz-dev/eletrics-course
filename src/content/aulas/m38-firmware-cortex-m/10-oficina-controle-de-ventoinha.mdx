@@ -17,6 +17,7 @@ tags: [oficina, portfólio, ventoinha, PWM, tacômetro, ADC, DMA, watchdog, regi
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import BancadaVentoinha from '../../../lessons/m38/BancadaVentoinha.tsx';
 
 Esta oficina junta o módulo inteiro num projeto pequeno, útil e fácil de mostrar: uma ventoinha de computador que acelera quando a placa esquenta. Um sensor no ADC mede a temperatura, um timer gera o PWM de 25 kHz que a ventoinha entende, outro timer mede a rotação pelo fio do tacômetro, um botão alterna entre automático e máximo, e o watchdog protege tudo. Sem HAL, sem Arduino: só registradores e o manual.
@@ -41,7 +42,7 @@ A curva de controle é simples: abaixo de 25 °C, a ventoinha fica em 20 %; acim
 
 Na bancada simulada, cada placa tem gravada uma versão do firmware com **um** bug clássico. Você tem o que teria numa bancada real: a serial com o que o firmware acha que está acontecendo, um osciloscópio no pino do PWM, um tacômetro óptico de bancada e o seu ouvido. O método é sempre o mesmo: **compare o que o firmware diz com o que os instrumentos medem**. Onde os dois discordam, está o bug.
 
-<BancadaVentoinha client:visible />
+<BancadaVentoinha client:visible poster={getPoster('fan-bench')} />
 
 <Steps>
   <Step title="A referência">Com a versão sem defeito, esquente o sensor de 20 a 50 °C e veja o duty e o rpm subirem. Aperte o botão uma vez: máximo. De novo: automático.</Step>

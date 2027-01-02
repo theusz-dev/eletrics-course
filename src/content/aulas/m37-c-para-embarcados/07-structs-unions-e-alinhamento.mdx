@@ -18,7 +18,7 @@ seguranca: nenhum
 
 import StructNaMemoria from '../../../lessons/m37/StructNaMemoria.tsx';
 
-Um aparelho manda pela serial um registro de 8 bytes com a temperatura e a umidade. Do outro lado, um programa de computador recebe os bytes direto numa struct "igual" e lê temperaturas de mais de 3 milhões de graus. As duas structs tinham os mesmos campos na mesma ordem. O que mudou foi o que o C não mostra: os bytes de preenchimento e a ordem dos bytes de cada número. Esta aula é sobre o formato exato dos dados na memória, que é o que importa quando eles saem do chip.
+Um aparelho manda pela serial um registro com a temperatura e a umidade. Do outro lado, um programa de computador recebe os bytes direto numa struct "igual" e lê temperaturas de mais de 3 milhões de graus. As duas structs tinham os mesmos campos na mesma ordem. O que mudou foi o que o C não mostra: os bytes de preenchimento e a ordem dos bytes de cada número. Esta aula é sobre o formato exato dos dados na memória, que é o que importa quando eles saem do chip.
 
 ## Struct, typedef e enum
 
@@ -181,10 +181,10 @@ O firmware mandava os 12 bytes crus. O programa do computador tinha a struct com
 
 **Correção:** montar um quadro de 7 bytes explicitamente, campo a campo e em big endian, e documentar o formato. Os dois lados passaram a ler 23.500.
 
-<RealCase title="A sonda que juntou metros e pés">
+<RealCase title="A sonda que misturou libras e newtons">
   Em 1999, a sonda Mars Climate Orbiter se perdeu ao entrar na órbita de Marte. Um programa em terra
-  calculava o impulso dos motores em libras-força por segundo, e o software que usava esse dado
-  esperava newtons por segundo. O erro não foi de endianness, mas é da mesma família: dois sistemas
+  calculava o impulso dos motores em libras-força-segundo, e o software que usava esse dado
+  esperava newtons-segundo, uma diferença de 4,45 vezes. O erro não foi de endianness, mas é da mesma família: dois sistemas
   trocando dados sem um formato documentado e verificado. Em firmware, o "formato" inclui a ordem dos
   bytes, o tamanho de cada campo e a unidade. Escreva os três.
 </RealCase>

@@ -33,8 +33,11 @@
   gap: 0.15rem;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
+  border-radius: 0.75rem;
   background: var(--surface);
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease;
 }
 
 .emb__tile > span {
@@ -71,6 +74,10 @@
   gap: 0.35rem;
 }
 
+.emb__reg > .emb__err {
+  color: var(--danger);
+}
+
 .emb__reg-row {
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
@@ -97,6 +104,19 @@
   font-size: 0.95rem;
   line-height: 1.2;
   cursor: pointer;
+  transition:
+    transform 120ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.emb__bit:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+.emb__bit:not(:disabled):active {
+  transform: translateY(1px) scale(0.96);
 }
 
 .emb__bit small {
@@ -106,9 +126,13 @@
 
 .emb__bit[aria-pressed='true'] {
   border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: 700;
+}
+
+.emb__bit[aria-pressed='true'] small {
+  color: inherit;
 }
 
 .emb__bit--mask {
@@ -162,6 +186,9 @@
   background: var(--surface);
   font-family: var(--font-mono);
   text-align: center;
+  transition:
+    border-color 220ms ease,
+    background-color 220ms ease;
 }
 
 .emb__cell > small {
@@ -176,8 +203,9 @@
 
 .emb__cell > em {
   color: var(--fg-muted);
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-style: normal;
+  letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
 
@@ -210,14 +238,22 @@
 /* --- Code listing with a highlighted line --- */
 
 .emb__code {
+  --tk-chave: light-dark(#a3234f, #ff8ba7);
+  --tk-tipo: light-dark(#0b6175, #6fd3e8);
+  --tk-num: light-dark(#8a4600, #f5b26b);
+  --tk-str: light-dark(#1c6b36, #8fdc9f);
+  --tk-com: light-dark(#5a6472, #98a3b1);
+  --tk-pre: light-dark(#6a3fb0, #c3a6ff);
+  --tk-fn: light-dark(#1a4fb4, #8fbaff);
+
   margin: 0;
   padding: 0.75rem 0;
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
+  border-radius: 0.75rem;
   background: var(--surface);
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  line-height: 1.55;
+  line-height: 1.65;
   overflow-x: auto;
 }
 
@@ -226,10 +262,29 @@
   min-width: max-content;
 }
 
+/* Plain text, without the line numbers of CodeListing. */
+.emb__code > code:not(:has(> .emb__line)) {
+  padding: 0 1rem;
+}
+
 .emb__line {
+  position: relative;
   display: block;
-  padding: 0 0.9rem;
+  padding: 0 1rem 0 3.1rem;
   white-space: pre;
+  transition: background-color 220ms ease;
+}
+
+/* The number is drawn by CSS, so copying the code does not take it along. */
+.emb__line::before {
+  content: attr(data-line);
+  position: absolute;
+  left: 0;
+  width: 2.2rem;
+  color: var(--fg-subtle);
+  font-size: 0.75rem;
+  text-align: right;
+  user-select: none;
 }
 
 .emb__line--on {
@@ -237,9 +292,48 @@
   box-shadow: inset 3px 0 0 var(--accent);
 }
 
+.emb__line--on::before {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
 .emb__line--bad {
   background: var(--danger-soft);
   box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.emb__line--bad::before {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.emb__tk-chave {
+  color: var(--tk-chave);
+}
+
+.emb__tk-tipo {
+  color: var(--tk-tipo);
+}
+
+.emb__tk-num {
+  color: var(--tk-num);
+}
+
+.emb__tk-str {
+  color: var(--tk-str);
+}
+
+.emb__tk-com {
+  color: var(--tk-com);
+  font-style: italic;
+}
+
+.emb__tk-pre {
+  color: var(--tk-pre);
+}
+
+.emb__tk-fn {
+  color: var(--tk-fn);
 }
 
 /* --- Terminal --- */
@@ -248,8 +342,10 @@
   display: grid;
   gap: 0.5rem;
   padding: 0.75rem;
-  border-radius: 0.6rem;
+  border: 1px solid #262d37;
+  border-radius: 0.75rem;
   background: #0d1117;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
   color: #e6edf3;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
@@ -263,6 +359,23 @@
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* A log inside a terminal has no frame of its own; a lone one gets the screen. */
+.emb__term pre.emb__term-log {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+pre.emb__term-log:not(.emb__term *) {
+  padding: 0.85rem 1rem;
+  border: 1px solid #262d37;
+  border-radius: 0.75rem;
+  background: #0d1117;
+  color: #e6edf3;
+  font-size: 0.8125rem;
 }
 
 .emb__term-log .emb__in {
@@ -348,6 +461,7 @@
 .emb__bar > span {
   min-width: 0;
   height: 100%;
+  transition: width 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .emb__bar .emb__seg-a {
@@ -399,42 +513,297 @@
   color: var(--accent-strong);
 }
 
-/* Logic analyzer */
+/* --- Logic analyzer: an instrument screen, dark in both themes --- */
+
 .emb__la {
-  border: 1px solid var(--border-strong);
-  border-radius: 0.6rem;
-  background: #10151c;
+  overflow: hidden;
+  border: 1px solid #262d37;
+  border-radius: 0.75rem;
+  background: #0c1117;
+  color: #d7e0ea;
+  box-shadow: var(--shadow-md);
 }
+
+.emb__la-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.45rem 0.6rem 0.45rem 0.9rem;
+  border-bottom: 1px solid #1d242d;
+  background: #131a22;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.emb__la-readout {
+  min-height: 1.2rem;
+  color: #a9b6c4;
+  font-variant-numeric: tabular-nums;
+}
+
+.emb__la-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.emb__la-zoom > span {
+  min-width: 3.2rem;
+  text-align: center;
+}
+
+.emb__la-zoom button {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid #344050;
+  border-radius: 0.5rem;
+  background: #1b232d;
+  color: #e6edf3;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.emb__la-zoom button:hover:not(:disabled) {
+  border-color: #74abff;
+}
+
+.emb__la-zoom button:focus-visible {
+  outline: 2px solid #74abff;
+  outline-offset: 1px;
+}
+
+.emb__la-zoom button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+.emb__la .emb__scroll {
+  border-radius: 0;
+}
+
 .emb__la-svg {
   display: block;
   max-width: none;
   height: auto;
+  cursor: crosshair;
 }
+
+/* Probe wire colors, in the order of the channels. */
+.emb__la-ch0 {
+  --ch: #ffd24a;
+}
+.emb__la-ch1 {
+  --ch: #4fd8eb;
+}
+.emb__la-ch2 {
+  --ch: #ff9a5c;
+}
+.emb__la-ch3 {
+  --ch: #7be495;
+}
+.emb__la-ch4 {
+  --ch: #d8a3ff;
+}
+.emb__la-ch5 {
+  --ch: #ff9db5;
+}
+
+.emb__la-tag {
+  fill: var(--ch);
+}
+
 .emb__la-name {
-  fill: #b9c3cf;
+  fill: #e1e8ef;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.emb__la-time {
+  fill: #93a1b0;
   font-family: var(--font-mono);
   font-size: 10px;
 }
+
 .emb__la-base {
-  stroke: #2a3340;
+  stroke: #1b222b;
   stroke-width: 1;
 }
+
+.emb__la-grid {
+  stroke: #1f2833;
+  stroke-width: 1;
+}
+
 .emb__la-wave {
   fill: none;
-  stroke: #5fd38d;
-  stroke-width: 1.5;
+  stroke: var(--ch);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
 }
+
+.emb__la-fill {
+  fill: var(--ch);
+  opacity: 0.1;
+}
+
 .emb__la-note rect {
-  fill: #23416e;
+  fill: #234a82;
 }
+
 .emb__la-note text {
-  fill: #e8eef6;
+  fill: #f1f6fc;
   font-family: var(--font-mono);
   font-size: 9px;
 }
+
 .emb__la-note--controle rect {
-  fill: #4d3d78;
+  fill: #55418a;
 }
+
 .emb__la-note--erro rect {
-  fill: #8a2a22;
+  fill: #a02c22;
+}
+
+.emb__la-cursor {
+  stroke: #e6edf3;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.emb__la-mark {
+  stroke: #ff6b9a;
+  stroke-width: 1.5;
+}
+
+.emb__la-span {
+  fill: #ff6b9a;
+  opacity: 0.12;
+}
+
+/* --- 3D view inside a widget: edge to edge, as the stage of the card --- */
+
+.lw__body > .emb__palco {
+  margin: -1.25rem -1.25rem 0;
+}
+
+.emb__palco .m3d {
+  border-width: 0 0 1px;
+  border-radius: 0;
+}
+
+.emb__palco-legenda {
+  margin: 0;
+  padding: 0.65rem 1.25rem;
+  border-bottom: 1px solid var(--cor-borda, rgb(0 0 0 / 12%));
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+/* --- Motion: results settle in instead of jumping --- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .lw__status,
+  .lw__choice,
+  .lw__btn {
+    transition:
+      border-color 200ms ease,
+      background-color 200ms ease,
+      color 200ms ease,
+      transform 120ms ease;
+  }
+
+  .lw__btn:not(:disabled):active {
+    transform: translateY(1px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .emb__bit,
+  .emb__bar > span,
+  .emb__line,
+  .emb__cell,
+  .emb__tile {
+    transition: none;
+  }
+}
+
+/* C and assembly are read character by character: `->`, `|=` and `!=` stay as typed. */
+.emb__mono,
+.emb__code,
+.emb__tile strong,
+.lw__btn {
+  font-variant-ligatures: none;
+}
+
+/* An arrow with the pointer's name over the byte it points at. */
+.emb__mem--ponteiro {
+  row-gap: 1.6rem;
+  padding-top: 1.5rem;
+}
+.emb__cell[data-ponteiro] {
+  position: relative;
+}
+.emb__cell[data-ponteiro]::before {
+  content: attr(data-ponteiro) ' ▼';
+  position: absolute;
+  bottom: calc(100% + 0.1rem);
+  left: 0;
+  right: 0;
+  color: var(--copper);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emb__cell[data-ponteiro]::before {
+    animation: emb-aponta 260ms ease-out;
+  }
+}
+@keyframes emb-aponta {
+  from {
+    transform: translateY(-0.5rem);
+    opacity: 0;
+  }
+}
+
+/* Messages mix text, strong and code: keep them as running text, not columns. */
+.lw p.lw__status {
+  display: block;
+}
+
+.lw p.lw__status:has(> .lw__status-dot) {
+  position: relative;
+  padding-left: 2.1rem;
+}
+
+.lw p.lw__status > .lw__status-dot {
+  position: absolute;
+  top: 1.05rem;
+  left: 0.9rem;
+  margin: 0;
+}
+
+/* --- A listing with the name of its language on top --- */
+.emb__lang {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.emb__lang-tag {
+  justify-self: start;
+  margin: 0;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--accent-soft, var(--surface-2));
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
 }

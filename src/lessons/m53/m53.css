@@ -153,3 +153,189 @@
 .m53__tabela tr[data-certo='nao'] {
   background: var(--danger-soft);
 }
+
+/* --- Swiss cheese (53.1) --- */
+.m53__queijo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: linear-gradient(var(--surface), var(--bg));
+}
+
+.m53__fatia {
+  stroke: rgb(120 76 10 / 45%);
+  stroke-width: 1;
+  transition: fill 0.25s;
+}
+
+.m53__fatia[data-destaque='sim'] {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+
+.m53__certo {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.m53__raio {
+  fill: none;
+  stroke: #e5372c;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 16 12;
+  filter: drop-shadow(0 0 5px rgb(229 55 44 / 60%));
+}
+
+.m53__perigo path {
+  fill: #e5372c;
+  stroke: #e5372c;
+  stroke-width: 5;
+  stroke-linejoin: round;
+}
+
+.m53__perigo text {
+  fill: #fff;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.m53__rotulo {
+  fill: var(--fg-muted);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.m53__pessoa {
+  fill: #3a9a63;
+  transition: fill 0.3s;
+}
+
+.m53__pessoa[data-atingida='sim'] {
+  fill: #e5372c;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m53__raio {
+    animation: m53-raio 0.8s linear infinite;
+  }
+}
+
+@keyframes m53-raio {
+  to {
+    stroke-dashoffset: -28;
+  }
+}
+
+/* --- Time control of the heater (53.6) --- */
+.m53__tempo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem;
+}
+
+.m53__chart .m53__agora {
+  stroke: var(--fg);
+  stroke-width: 1;
+  opacity: 0.6;
+}
+
+.m53__chart .m53__ponto {
+  fill: var(--danger);
+  stroke: var(--bg);
+  stroke-width: 1.5;
+}
+
+.m53__ver {
+  min-height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.m53__ver[aria-pressed='true'] {
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 3px;
+}
+
+/* --- Fault tree (53.7) --- */
+.m53__arvore {
+  display: block;
+  width: 100%;
+  min-width: 34rem;
+  height: auto;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.m53__arvore text {
+  fill: var(--fg-muted);
+  font-size: 11.5px;
+}
+
+.m53__arvore .m53__no-t {
+  fill: var(--fg);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.m53__no rect {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+  stroke-width: 1.4;
+}
+
+.m53__no--ruim rect {
+  fill: var(--danger-soft);
+  stroke: var(--danger);
+}
+
+.m53__no--ok rect {
+  fill: var(--success-soft);
+  stroke: var(--success);
+}
+
+.m53__porta path {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.m53__arvore .m53__porta text {
+  fill: var(--accent-strong);
+  font-weight: 800;
+}
+
+.m53__fio {
+  fill: none;
+  stroke: var(--fg-muted);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.m53__fio--ruim {
+  stroke: var(--danger);
+  stroke-width: 2.6;
+}
+
+.m53__arvore .m53__nota {
+  fill: var(--danger);
+  font-weight: 700;
+}

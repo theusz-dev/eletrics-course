@@ -32,6 +32,16 @@ Antes da bancada, a mesma ideia em simulação. O sensor mede a cada 5 minutos, 
   <Step title="Todas juntas">Uma medida perdida no dia, a do reinício da atualização. A placa termina na versão anterior, e o servidor fica sabendo que a nova falhou.</Step>
 </Steps>
 
+E este é o aparelho que passa por tudo isso. Use a vista explodida para tirar a tampa:
+
+<Model3D
+  part="iot-node"
+  props={{ open: false, state: 'dormindo' }}
+  annotations
+  explode
+  caption="O sensor da oficina: aberturas na tampa para o ar chegar ao sensor, antena do módulo Wi-Fi na borda da placa e duas pilhas AA. Ele passa quase o dia todo dormindo."
+/>
+
 Repare que **nenhuma defesa sozinha resolve**, e que algumas dependem de outras: o QoS 1 só salva a medida se houver um buffer onde ela espere o PUBACK. É assim no produto real.
 
 ## Gravar sem medo de faltar energia

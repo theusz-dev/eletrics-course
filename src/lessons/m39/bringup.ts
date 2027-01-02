@@ -92,7 +92,7 @@ const BOM: Record<PassoId, Resultado> = {
   resistencia: { ok: true, leitura: '3V3 ↔ GND: 1,8 kΩ e subindo (os capacitores carregando).' },
   energizar: {
     ok: true,
-    leitura: 'A fonte mostra 5,00 V e 12 mA: o chip sem programa e o LED de alimentação.',
+    leitura: 'A fonte mostra 5,00 V e 12 mA: o regulador e o chip, ainda sem programa.',
   },
   tensoes: { ok: true, leitura: 'VBUS 5,00 V; 3V3 3,30 V; VDDA 3,29 V.' },
   swd: { ok: true, leitura: 'IDCODE 0x2BA01477: núcleo Cortex-M4 encontrado, flash vazia.' },

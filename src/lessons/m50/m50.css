@@ -45,35 +45,83 @@
   fill: #ff6b5e;
 }
 
-/* --- Automation pyramid --- */
+/* --- Automation pyramid ---
+   Five slices of one trapezoid: level --i goes from --t to --t + --s of the
+   half width, cut by clip-path, so the edges line up. */
 
 .m50__piramide {
   display: grid;
-  gap: 0.3rem;
-  justify-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 40rem;
+  margin-inline: auto;
 }
 
 .m50__nivel {
+  --s: 5.6%;
+  --inset: calc(28% - var(--i) * var(--s));
+  position: relative;
   display: grid;
   gap: 0.1rem;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.4rem;
-  background: var(--surface);
+  align-content: center;
+  min-height: 3.5rem;
+  padding: 0.45rem calc(var(--inset) + 1rem);
+  clip-path: polygon(
+    var(--inset) 0,
+    calc(100% - var(--inset)) 0,
+    calc(100% - var(--inset) + var(--s)) 100%,
+    calc(var(--inset) - var(--s)) 100%
+  );
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--fg) 9%, var(--surface)),
+    color-mix(in oklab, var(--fg) 14%, var(--surface))
+  );
+  color: var(--fg);
   text-align: center;
   font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The shaded side face. */
+.m50__nivel::after {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(
+    calc(100% - var(--inset) - 3%) 0,
+    100% 0,
+    100% 100%,
+    calc(100% - var(--inset) + var(--s) - 5%) 100%
+  );
+  background: rgb(0 0 0 / 0.14);
+  content: '';
 }
 
 .m50__nivel small {
   color: var(--fg-muted);
   font-size: 0.75rem;
+  font-weight: 400;
 }
 
 .m50__nivel--on {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  color: var(--accent-strong);
-  font-weight: 600;
+  background: linear-gradient(180deg, #2f6fe0, #1d52b8);
+  color: #fff;
+}
+
+.m50__nivel--on small {
+  color: #e3ecff;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m50__nivel {
+    transition: color 250ms ease;
+  }
+}
+
+@media (max-width: 30rem) {
+  .m50__nivel small {
+    display: none;
+  }
 }
 
 /* --- Histogram --- */
@@ -219,45 +267,108 @@
   background: #6b7780;
 }
 
-/* --- Nodes in a row (EtherCAT, CANopen) --- */
+/* --- EtherCAT line --- */
 
-.m50__nos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  align-items: stretch;
-}
-
-.m50__no {
-  display: grid;
-  min-width: 4.5rem;
-  flex: 1 1 4.5rem;
-  gap: 0.1rem;
-  padding: 0.4rem;
+.m50__ecat {
+  display: block;
+  width: 100%;
+  height: auto;
   border: 1px solid var(--border);
-  border-radius: 0.4rem;
+  border-radius: 0.75rem;
   background: var(--surface);
+  font-family: var(--font-sans);
+}
+
+.m50__ecat text {
+  fill: var(--fg);
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+
+.m50__ecat .m50__ecat-sub {
+  fill: var(--fg-muted);
+  font-size: 9.5px;
+  font-weight: 500;
+}
+
+.m50__ecat-cabo {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 3;
+}
+
+.m50__ecat-no {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.m50__ecat-no--feito {
+  fill: var(--success-soft);
+  stroke: var(--success);
+}
+
+.m50__ecat-no--aqui {
+  stroke: var(--copper);
+  stroke-width: 3;
+}
+
+.m50__ecat-morto {
+  opacity: 0.4;
+}
+
+.m50__ecat-corte {
+  stroke: var(--danger);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.m50__ecat-trem rect {
+  fill: var(--copper);
+}
+
+.m50__quadro {
+  display: flex;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 0.5rem;
   font-size: 0.75rem;
-  text-align: center;
+  font-weight: 600;
 }
 
-.m50__no strong {
-  font-size: 0.8125rem;
+.m50__quadro > span {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-width: 0;
+  padding: 0.45rem 0.1rem;
+  background: color-mix(in oklab, var(--fg) 12%, var(--surface));
+  color: var(--fg);
 }
 
-.m50__no--feito {
-  border-color: var(--success-border);
-  background: var(--success-soft);
+.m50__quadro > .m50__quadro-fixo {
+  flex: 0 0 auto;
+  padding-inline: 0.5rem;
+  background: color-mix(in oklab, var(--fg) 22%, var(--surface));
 }
 
-.m50__no--aqui {
-  outline: 2px solid var(--copper);
-  outline-offset: 1px;
+.m50__quadro > .m50__quadro-feito {
+  background: #2f8a5f;
+  color: #fff;
 }
 
-.m50__no--morto {
-  border-style: dashed;
-  opacity: 0.55;
+@media (prefers-reduced-motion: no-preference) {
+  .m50__ecat-trem {
+    transition: transform 450ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .m50__ecat-no,
+  .m50__quadro > span {
+    transition:
+      fill 300ms ease,
+      background-color 300ms ease;
+  }
 }
 
 .m50__estado {

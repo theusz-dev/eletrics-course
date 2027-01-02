@@ -75,7 +75,7 @@ $$
 t_{byte} = \frac{10}{115.200} \approx 87\,\mu\text{s}
 $$
 
-Se o programa não ler o byte nesses 87 µs, o próximo escreve por cima: é o erro de *overrun*. O laço principal raramente consegue garantir isso. A saída é ler o byte numa <Term id="interrupcao">interrupção</Term>, que roda assim que ele chega, e **guardar** o byte numa fila. O programa principal tira da fila quando tiver tempo.
+Se o programa não ler o byte nesses 87 µs, o seguinte não tem onde ficar e se perde: é o erro de *overrun*. O laço principal raramente consegue garantir isso. A saída é ler o byte numa <Term id="interrupcao">interrupção</Term>, que roda assim que ele chega, e **guardar** o byte numa fila. O programa principal tira da fila quando tiver tempo.
 
 ## O buffer circular
 
@@ -133,7 +133,7 @@ Para conferir ao contrário: 64 bytes a 115.200 bit/s enchem em $64 \times 10 / 
   horários de pico, a resposta do servidor chegava maior, em rajada, e o terminal acusava "resposta
   inválida". O buffer de recepção tinha 128 bytes, e a rajada passava de 300 enquanto o processador
   desenhava a tela. O contador de bytes perdidos, que existia no código mas não era mostrado em
-  lugar nenhum, tinha milhares de perdas. Dobrar o buffer para 512 bytes e registrar o contador no log
+  lugar nenhum, tinha milhares de perdas. Aumentar o buffer para 512 bytes e registrar o contador no log
   de diagnóstico resolveu e deixou o problema visível para a próxima vez.
 </RealCase>
 

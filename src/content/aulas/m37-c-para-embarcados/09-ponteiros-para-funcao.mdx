@@ -16,6 +16,7 @@ tags: [ponteiro para função, callback, typedef, tabela de despacho, máquina d
 seguranca: nenhum
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import MaquinaEmC from '../../../lessons/m37/MaquinaEmC.tsx';
 
 Na aula <LinkAula id="m12-microcontroladores/02-maquinas-de-estado" /> você viu a central do portão como um diagrama: estados em círculos, setas com os eventos. Agora é hora de transformar o diagrama em C de um jeito que outra pessoa da equipe consiga ler, testar e mudar sem medo. A ferramenta que torna isso elegante é uma das mais temidas da linguagem, e uma das mais usadas em drivers: o ponteiro para função.
@@ -145,7 +146,7 @@ Quando a máquina cresce, o `switch` vira uma parede de código onde as transiç
 
 ## Explore: a central em tabela
 
-<MaquinaEmC client:visible />
+<MaquinaEmC client:visible poster={getPoster('sliding-gate')} />
 
 <Steps>
   <Step title="Um ciclo completo">

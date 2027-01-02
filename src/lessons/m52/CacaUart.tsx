@@ -4,6 +4,7 @@
  * the baud rate you pick.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import {
   BAUDS,
   PADS_J3,
@@ -55,7 +56,7 @@ function tracePath(o: Onda | 'alto' | 'baixo', w: number, h: number): string {
   return `${d} H${w} V${y(lvl)}`;
 }
 
-export default function CacaUart() {
+export default function CacaUart({ poster }: { poster?: string }) {
   const titleId = useId();
   const [pad, setPad] = useState(1);
   const [tool, setTool] = useState<Ferramenta>('volts');
@@ -98,6 +99,18 @@ export default function CacaUart() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="undocumented-board"
+          props={{
+            probe: pad,
+            power: tool === 'volts' || tool === 'analisador',
+            labels: false,
+          }}
+          label="Pontas de prova nos furos do J3"
+          description={`A placa em 3D com a ponta vermelha no furo ${pad} do J3 e a preta no terra, ${tool === 'volts' || tool === 'analisador' ? 'com a placa ligada' : 'com a placa desligada'}.`}
+          poster={poster}
+          caption={`Ponta vermelha no furo ${pad} do J3, preta no furo de fixação, que é terra. O furo 1 tem a ilha quadrada.`}
+        />
         <div className="re__pads" role="group" aria-label="Pads do J3">
           {PADS_J3.map((p) => (
             <button

@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import BootEmCameraLenta from '../../../lessons/m47/BootEmCameraLenta.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Você grava um cartão, liga a placa e nada acontece na tela. O LED acende, a placa esquenta, e só. Sem saber o que acontece entre ligar e aparecer o login, a única estratégia é regravar o cartão e torcer. Com o console serial ligado e o boot na cabeça, você descobre em dois minutos se o problema está no cartão, no bootloader, no device tree, no kernel ou no sistema de arquivos. Esse é o dia a dia de quem trabalha com Linux embarcado.
 
@@ -64,7 +65,7 @@ console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait ro
 
 ## Explore: o boot em câmera lenta
 
-<BootEmCameraLenta client:visible />
+<BootEmCameraLenta client:visible poster={getPoster('linux-bench')} />
 
 <Steps>
   <Step title="Sem defeito">

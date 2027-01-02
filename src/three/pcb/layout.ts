@@ -141,7 +141,7 @@ export const MASK_LABELS: Record<MaskColor, string> = {
   nenhuma: 'Sem máscara',
 };
 
-export const SUBSTRATE_COLORS = { fr4: '#aaa36f', fenolite: '#9a6a32' } as const;
+export const SUBSTRATE_COLORS = { fr4: '#a3a07f', fenolite: '#9a6a32' } as const;
 
 /** Exposed copper by finish: colour (sRGB) and roughness. */
 export const FINISHES = {

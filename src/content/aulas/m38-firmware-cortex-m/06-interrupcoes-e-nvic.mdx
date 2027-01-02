@@ -60,9 +60,10 @@ void botao_iniciar(void) {
 }
 ```
 
-Dois detalhes que derrubam muita gente:
+Três detalhes que derrubam muita gente:
 
 - **Apagar o pedido dentro do tratador.** Se você esquecer, o núcleo sai do tratador, vê o pedido ainda ativo e entra de novo, para sempre. A placa parece travada, mas está presa na interrupção.
+- **Apagar o pedido cedo, não na última linha.** A escrita no periférico passa por um barramento mais lento que o núcleo. Se ela for a última instrução do tratador, ele pode terminar antes de a flag cair de verdade, e a interrupção entra uma segunda vez. Apague no começo, como no exemplo. Se precisar ser no fim, ponha um `__DSB()` depois.
 - **Vários pinos dividem um tratador.** As linhas 10 a 15 caem todas no `EXTI15_10_IRQHandler`. Confira qual pino pediu antes de agir.
 
 `NVIC_SetPriority` e `NVIC_EnableIRQ` são funções do CMSIS, o padrão da ARM, iguais em todo Cortex-M. Elas escrevem nos registradores do NVIC em `0xE000_E100`. Não há motivo para reescrevê-las.

@@ -16,6 +16,7 @@ seguranca: baixa-tensao
 ---
 
 import LinhaDoProduto from '../../../lessons/m45/LinhaDoProduto.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 O sensor Wi-Fi funciona na bancada há um mês. O sócio quer saber quando dá para vender. A resposta honesta, para quem nunca levou um produto à loja, assusta: o protótipo que funciona costuma estar a **meses** do produto, e a maior parte desse tempo não é escrita de código. São ensaios, certificações, a fábrica, a gravação de milhares de unidades. Quem entende esse caminho escreve um firmware diferente desde o começo, e é uma pessoa muito mais valiosa numa empresa.
 
@@ -79,7 +80,7 @@ O caminho, em linhas gerais: ensaios num laboratório aceito pela Anatel, avalia
 
 ## Explore: o caminho até a loja
 
-<LinhaDoProduto client:visible />
+<LinhaDoProduto client:visible poster={getPoster('logger-bench')} />
 
 <Steps>
   <Step title="O cenário sem preparo">

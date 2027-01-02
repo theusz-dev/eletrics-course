@@ -16,6 +16,7 @@ tags: [ADC, DMA, tempo de amostragem, buffer circular, meio buffer, gatilho por 
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import AdcComDma from '../../../lessons/m38/AdcComDma.tsx';
 
 Ler um sensor analógico uma vez por segundo é fácil: dispara a conversão, espera, lê. Mas um medidor de energia lê tensão e corrente milhares de vezes por segundo, um controle de motor lê a corrente a cada período do PWM, e um sensor de vibração lê dezenas de milhares de amostras por segundo. Nesses casos, se o processador cuidar de cada amostra, não sobra tempo para mais nada. A solução é o **<Term id="dma">DMA</Term>**: um ajudante que copia os dados sozinho enquanto o núcleo trabalha. Esta aula junta o <Term id="conversor-ad">conversor AD</Term>, o timer e o DMA no padrão que você vai ver em quase todo firmware de medição.
@@ -47,7 +48,7 @@ Se o sensor tem impedância alta (um divisor de 100 kΩ, um termistor grande), h
 
 ## Explore: quanto custa cada jeito
 
-<AdcComDma client:visible />
+<AdcComDma client:visible poster={getPoster('mcu-die')} />
 
 <Steps>
   <Step title="Taxa baixa">A 1.000 amostras por segundo, os três jeitos custam quase nada. Para ler uma temperatura, qualquer um serve.</Step>

@@ -12,7 +12,9 @@ import {
   type Board,
   type EnergyPlan,
 } from './energia';
+import PerfilDeEnergia from './PerfilDeEnergia';
 import { formatNumber } from '../m00/formato';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m43.css';
@@ -30,7 +32,7 @@ function duration(days: number): string {
   return `${formatNumber(days / 365, 1)} anos`;
 }
 
-export default function OrcamentoDeEnergia() {
+export default function OrcamentoDeEnergia({ poster }: { poster?: string }) {
   const titleId = useId();
   const bId = useId();
   const batId = useId();
@@ -52,6 +54,13 @@ export default function OrcamentoDeEnergia() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="iot-node"
+          props={{ battery: p.battery, state: 'transmitindo', open: true }}
+          label="O sensor por dentro"
+          description={`Sensor sem a tampa, com a placa do módulo Wi-Fi e ${bat.name}.`}
+          poster={poster}
+        />
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field" htmlFor={bId}>
             <span className="lw__legend">Placa</span>
@@ -126,6 +135,7 @@ export default function OrcamentoDeEnergia() {
           />
           Retomada de sessão TLS, sem o aperto de mão completo
         </label>
+        <PerfilDeEnergia b={b} sleepUa={BOARDS[p.board].sleepUa} />
         <div className="emb__scroll" tabIndex={0} role="region" aria-label="Fases do ciclo">
           <table className="emb__table">
             <thead>

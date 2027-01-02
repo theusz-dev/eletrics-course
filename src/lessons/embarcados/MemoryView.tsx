@@ -10,6 +10,8 @@ export interface MemoryViewProps {
   label: string;
   /** Addresses to outline, like the bytes a pointer points at. */
   target?: readonly number[];
+  /** Name of the pointer: an arrow over the first byte it points at. */
+  pointer?: string;
   /** Addresses to paint red (written out of bounds, corrupted). */
   danger?: readonly number[];
   /** Owners painted in the second color, to tell two variables apart. */
@@ -24,12 +26,17 @@ export default function MemoryView({
   cells,
   label,
   target = [],
+  pointer,
   danger = [],
   alt = [],
   addressDigits = 4,
 }: MemoryViewProps) {
   return (
-    <div className="emb__mem" role="list" aria-label={label}>
+    <div
+      className={`emb__mem${pointer ? ' emb__mem--ponteiro' : ''}`}
+      role="list"
+      aria-label={label}
+    >
       {cells.map((c) => {
         const cls = [
           'emb__cell',
@@ -48,6 +55,7 @@ export default function MemoryView({
             key={c.address}
             role="listitem"
             className={cls}
+            data-ponteiro={pointer && c.address === Math.min(...target) ? pointer : undefined}
             data-addr={formatAddress(c.address)}
             aria-label={`Endereço ${formatAddress(c.address)}: ${
               c.padding ? 'preenchimento' : c.value === null ? 'valor desconhecido' : `0x${val}`

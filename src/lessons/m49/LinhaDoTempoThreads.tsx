@@ -12,6 +12,8 @@ import './m49.css';
 const PRIOS = [-1, 3, 5, 7, 8, 10];
 const FILAS = [4, 8, 10, 16];
 const JANELA = 1000;
+const T0 = 70;
+const ESC = 0.642;
 const COR: Record<ThreadSpec['id'], string> = {
   sensor: 'emb__seg-a',
   filtro: 'emb__seg-c',
@@ -97,45 +99,54 @@ export default function LinhaDoTempoThreads() {
         <div className="emb__scroll" tabIndex={0} aria-label="Linha do tempo do primeiro segundo">
           <svg
             className="z49__timeline"
-            viewBox={`0 0 ${JANELA} 118`}
-            preserveAspectRatio="none"
+            viewBox="0 0 720 168"
             role="img"
             aria-label="Quem usa a CPU em cada milissegundo, de 0 a 1.000 ms"
           >
             {(['sensor', 'filtro', 'radio', null] as const).map((id, lane) => (
               <g key={String(id)}>
-                <rect x={0} y={lane * 28 + 4} width={JANELA} height={22} className="z49__lane" />
+                <text x={60} y={lane * 34 + 25} textAnchor="end" className="z49__txt">
+                  {id === 'radio' ? 'rádio' : (id ?? 'idle')}
+                </text>
+                <rect
+                  x={T0}
+                  y={lane * 34 + 7}
+                  width={JANELA * ESC}
+                  height={27}
+                  rx={4}
+                  className="z49__lane"
+                />
                 {runs
                   .filter((s) => s.id === id)
                   .map((s) => (
                     <rect
                       key={s.inicio}
-                      x={s.inicio}
-                      y={lane * 28 + 4}
-                      width={Math.max(2, s.fim - s.inicio)}
-                      height={22}
+                      x={T0 + s.inicio * ESC}
+                      y={lane * 34 + 9}
+                      width={Math.max(2, (s.fim - s.inicio) * ESC)}
+                      height={23}
+                      rx={1.5}
                       className={id ? COR[id] : 'z49__idle'}
                     />
                   ))}
               </g>
             ))}
+            {[0, 200, 400, 600, 800, 1000].map((t) => (
+              <g key={t}>
+                <line x1={T0 + t * ESC} x2={T0 + t * ESC} y1={4} y2={144} className="z49__grade" />
+                <text
+                  x={T0 + t * ESC}
+                  y={161}
+                  textAnchor={t === 1000 ? 'end' : t ? 'middle' : 'start'}
+                  className="z49__txt"
+                >
+                  {formatNumber(t, 0)}
+                  {t === 1000 ? ' ms' : ''}
+                </text>
+              </g>
+            ))}
           </svg>
         </div>
-        <p className="emb__legend">
-          <span>
-            <i className="emb__seg-a" /> sensor
-          </span>
-          <span>
-            <i className="emb__seg-c" /> filtro
-          </span>
-          <span>
-            <i className="emb__seg-b" /> rádio
-          </span>
-          <span>
-            <i className="z49__idle" /> idle (CPU dormindo)
-          </span>
-          <span>0 a 1.000 ms</span>
-        </p>
         <div className="emb__tiles">
           <p className={`emb__tile ${atrasado ? 'emb__tile--danger' : 'emb__tile--ok'}`}>
             <span>Pior atraso do sensor (prazo {PRAZO_SENSOR} ms)</span>

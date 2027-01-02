@@ -4,12 +4,13 @@
  * stops and what the console shows.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import { boot, ETAPAS, FALHAS, type Falha } from './boot';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m47.css';
 
-export default function BootEmCameraLenta() {
+export default function BootEmCameraLenta({ poster }: { poster?: string }) {
   const titleId = useId();
   const [falha, setFalha] = useState<Falha>('nenhuma');
   const [n, setN] = useState(0);
@@ -18,6 +19,14 @@ export default function BootEmCameraLenta() {
   const acabou = n >= r.etapas.length;
   const atual = ETAPAS[Math.min(n, ETAPAS.length) - 1];
   const linhas = rodou.flatMap((e) => e.console);
+
+  const legenda = !n
+    ? 'Placa desligada, com o adaptador serial nos três pinos do console.'
+    : acabou
+      ? r.parouEm
+        ? 'O LED de atividade apagou: a placa parou de ler o cartão.'
+        : 'Boot completo. O console espera o login.'
+      : `${atual!.nome}: o LED verde pisca enquanto a placa lê o cartão.`;
 
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
@@ -32,6 +41,20 @@ export default function BootEmCameraLenta() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="linux-bench"
+          props={{
+            power: n > 0,
+            activity: n > 0 && !acabou,
+            traffic: n > 1 && !acabou,
+            peripherals: false,
+            console: true,
+          }}
+          label="A placa e o console serial"
+          description={`Placa Linux com o cartão microSD e um adaptador USB-serial no console. ${legenda}`}
+          poster={poster}
+          caption={legenda}
+        />
         <label className="lw__field">
           <span className="lw__legend">Defeito no cartão</span>
           <select

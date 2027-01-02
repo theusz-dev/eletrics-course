@@ -40,18 +40,74 @@
   stroke: var(--border);
   stroke-width: 1;
 }
+.m42__chart {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.m42__gantt {
+  cursor: crosshair;
+  touch-action: pan-x pan-y;
+}
+/* One color per lane, far enough apart in lightness for color blindness. */
+.m42__gantt [data-cor='0'] {
+  --lane: light-dark(#1a5bd0, #74abff);
+}
+.m42__gantt [data-cor='1'] {
+  --lane: light-dark(#0c7d74, #5cd6c8);
+}
+.m42__gantt [data-cor='2'] {
+  --lane: light-dark(#7a4bc2, #bfa0ff);
+}
+.m42__gantt [data-cor='3'] {
+  --lane: light-dark(#b0561c, #f0a468);
+}
+.m42__gantt [data-cor='4'] {
+  --lane: light-dark(#5a6472, #aab4c2);
+}
+.m42__gantt [data-cor='5'] {
+  --lane: light-dark(#a3234f, #ff8ba7);
+}
+.m42__lane {
+  fill: var(--surface);
+}
+.m42__chip,
 .m42__run {
-  fill: var(--accent);
+  fill: var(--lane, var(--accent));
+}
+.m42__ready-bg {
+  fill: var(--warning-soft);
+}
+.m42__ready-fg {
+  fill: var(--warning-border);
+}
+.m42__cursor {
+  fill: var(--fg);
+  fill-opacity: 0.12;
+  stroke: var(--fg);
+  stroke-width: 1;
+  pointer-events: none;
+}
+.m42__leitura {
+  margin: 0;
+  min-height: 1.4em;
+  color: var(--fg-muted);
+  font-size: 0.8125rem;
+}
+.m42__leitura strong {
+  color: var(--fg);
+  font-family: var(--font-mono);
 }
 .m42__ready {
-  fill: var(--warning-soft);
+  fill: url('#m42-espera');
   stroke: var(--warning-border);
   stroke-width: 0.5;
 }
 .m42__blocked {
-  fill: var(--danger-soft);
-  stroke: var(--danger-border);
-  stroke-width: 0.5;
+  fill: var(--danger);
+  fill-opacity: 0.35;
+  stroke: var(--danger);
+  stroke-width: 0.75;
 }
 .m42__miss {
   stroke: var(--danger);
@@ -79,12 +135,16 @@
   background: var(--accent);
 }
 .m42__sw--ready {
-  background: var(--warning-soft);
+  background: repeating-linear-gradient(
+    45deg,
+    var(--warning-border) 0 2px,
+    var(--warning-soft) 2px 5px
+  );
   border: 1px solid var(--warning-border);
 }
 .m42__sw--blocked {
-  background: var(--danger-soft);
-  border: 1px solid var(--danger-border);
+  background: color-mix(in srgb, var(--danger) 35%, transparent);
+  border: 1px solid var(--danger);
 }
 .m42__log {
   margin: 0;
@@ -119,4 +179,8 @@
   padding-left: 1.2rem;
   color: var(--fg-muted);
   font-size: 0.8125rem;
+}
+
+.lw__range-head output {
+  white-space: nowrap;
 }

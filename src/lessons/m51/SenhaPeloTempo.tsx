@@ -6,6 +6,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import CodeListing from '../embarcados/CodeListing';
 import { CONSTANTE_C, INGENUO_C, atacar, medir, type Ataque, type Medida } from './tempo';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m51.css';
@@ -31,7 +32,7 @@ function Barras({ medidas, destaque }: { medidas: readonly Medida[]; destaque?: 
   );
 }
 
-export default function SenhaPeloTempo() {
+export default function SenhaPeloTempo({ poster }: { poster?: string }) {
   const titleId = useId();
   const inputId = useId();
   const [constante, setConstante] = useState(false);
@@ -42,10 +43,13 @@ export default function SenhaPeloTempo() {
   function testar(e: FormEvent) {
     e.preventDefault();
     if (!/^\d{4}$/.test(texto)) return;
+    setAtaque(null);
     setHist((h) => [medir(texto, constante), ...h].slice(0, 8));
   }
 
   const ultimo = hist[0];
+  const aberta = ataque ? ataque.acertou : !!ultimo?.ok;
+  const mostrador = ataque ? ataque.descoberto : texto || (ultimo?.palpite ?? '');
 
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
@@ -60,6 +64,26 @@ export default function SenhaPeloTempo() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="smart-lock"
+          props={{
+            open: aberta,
+            light: aberta ? 'verde' : ataque || ultimo ? 'vermelha' : 'azul',
+            display: mostrador,
+          }}
+          label="Porta com a fechadura"
+          description={
+            aberta
+              ? `O código ${mostrador} abriu a porta.`
+              : `A porta está fechada.${mostrador ? ` O mostrador diz ${mostrador}.` : ''}`
+          }
+          poster={poster}
+          caption={
+            aberta
+              ? 'Porta aberta: o código foi descoberto.'
+              : 'Porta fechada. Digite um código ou rode o ataque.'
+          }
+        />
         <label className="lw__check">
           <input
             type="checkbox"
@@ -83,7 +107,10 @@ export default function SenhaPeloTempo() {
               maxLength={4}
               value={texto}
               autoComplete="off"
-              onChange={(e) => setTexto(e.target.value.replace(/\D/g, ''))}
+              onChange={(e) => {
+                setTexto(e.target.value.replace(/\D/g, ''));
+                setAtaque(null);
+              }}
             />
           </label>
           <div className="emb__tabs">
@@ -113,7 +140,11 @@ export default function SenhaPeloTempo() {
               {ataque.rodadas.map((r) => (
                 <div key={r.posicao} className="emb__tile">
                   <span>
-                    Dígito {r.posicao + 1}: o mais lento foi <b>{r.escolhido}</b>
+                    Dígito {r.posicao + 1}:{' '}
+                    {r.medidas.some((m) => m.ok)
+                      ? 'os tempos empatam, e a porta abriu com o'
+                      : 'o mais lento foi o'}{' '}
+                    <b>{r.escolhido}</b>
                   </span>
                   <Barras
                     medidas={r.medidas}

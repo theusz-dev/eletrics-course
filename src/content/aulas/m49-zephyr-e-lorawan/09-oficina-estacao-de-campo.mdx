@@ -19,6 +19,7 @@ seguranca: baixa-tensao
 ---
 
 import EstacaoComFalhas from '../../../lessons/m49/EstacaoComFalhas.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Um produtor de café quer saber quando irrigar cada talhão, e o mais perto de uma tomada fica a 3 km. A empresa de tecnologia que atende a região quer uma estação barata: umidade do solo, chuva, bateria para anos, sem ninguém ir ao campo. Esse é o tipo de produto que as vagas de IoT descrevem, e é o projeto desta oficina. No fim, você terá um firmware Zephyr que aguenta as falhas de uma semana real no campo, e um repositório que mostra isso a quem for avaliar o seu trabalho.
 
@@ -147,7 +148,7 @@ A espera crescente evita que uma estação sem rede transmita sem parar, gastand
 
 ## Explore: uma semana no campo
 
-<EstacaoComFalhas client:visible />
+<EstacaoComFalhas client:visible poster={getPoster('field-station')} />
 
 Todas as falhas da semana estão ligadas, e o firmware não tem nenhuma estratégia. Leia o diário, ligue uma estratégia por vez e veja o que cada uma resolve. Só com as quatro a estação cumpre os critérios de pronto. Repare que algumas falhas escondem outras: com a estação fora do ar desde o dia 4, você nem fica sabendo que o sensor soltou no dia 5.
 

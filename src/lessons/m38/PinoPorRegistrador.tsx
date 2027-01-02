@@ -14,6 +14,7 @@ import {
   type PinConfig,
   type Pull,
 } from './gpio';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m38.css';
@@ -32,7 +33,7 @@ const LOADS: readonly [Load, string][] = [
   ['barramento', 'Linha compartilhada com pull-up de 4,7 kΩ'],
 ];
 
-export default function PinoPorRegistrador() {
+export default function PinoPorRegistrador({ poster }: { poster?: string }) {
   const titleId = useId();
   const ids = [useId(), useId(), useId(), useId()];
   const [c, setC] = useState<PinConfig>({
@@ -48,6 +49,7 @@ export default function PinoPorRegistrador() {
   const drives = c.mode === 'saida' || c.mode === 'af';
   const v = r.voltage === null ? 'flutuando' : `${formatNumber(r.voltage, 2)} V`;
 
+  const ledLit = (load === 'led-gnd' || load === 'led-vcc') && r.ledCurrent > 0.0005;
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
       <div className="lw__head">
@@ -61,6 +63,19 @@ export default function PinoPorRegistrador() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="cortex-board"
+          props={{ led: ledLit ? 1 : 0, focus: 'nenhum', button: load === 'botao' && c.pressed }}
+          label="A placa de estudo"
+          description={`Placa de estudo com o LED do PA5 ${ledLit ? 'aceso' : 'apagado'}.`}
+          poster={poster}
+          height={340}
+          caption={
+            load === 'led-gnd' || load === 'led-vcc'
+              ? `O LED ligado ao PA5 está ${ledLit ? 'aceso' : 'apagado'}.`
+              : 'O LED da placa foi desconectado do PA5 para dar lugar a outra carga.'
+          }
+        />
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field" htmlFor={ids[0]}>
             <span className="lw__legend">MODER5</span>

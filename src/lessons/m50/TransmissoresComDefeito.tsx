@@ -4,6 +4,7 @@
  * Modbus bug. Run the PLC's requests, read the bytes, pick the diagnosis.
  */
 import { useId, useMemo, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import {
   CASOS,
   OPERACOES,
@@ -31,7 +32,7 @@ const ORDEM = [
 
 const CLASSE = { tx: 'emb__in', rx: undefined, clp: 'emb__sys', erro: 'emb__err' } as const;
 
-export default function TransmissoresComDefeito() {
+export default function TransmissoresComDefeito({ poster }: { poster?: string }) {
   const titleId = useId();
   const [k, setK] = useState(-1);
   const [estado, setEstado] = useState<Transmissor>(transmissorNovo);
@@ -66,6 +67,13 @@ export default function TransmissoresComDefeito() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="modbus-panel"
+          props={{ active: log.length ? 1 : 0, text: caso ? `PLACA ${caso.placa}` : 'REFERÊNCIA' }}
+          label="O transmissor na linha"
+          description={`Painel com o CLP e, ao lado, ${caso ? `o transmissor ${caso.placa}` : 'o transmissor de referência'}, na mesma linha RS-485 dos outros aparelhos.`}
+          poster={poster}
+        />
         <label className="lw__field">
           <span className="lw__legend">Transmissor</span>
           <select

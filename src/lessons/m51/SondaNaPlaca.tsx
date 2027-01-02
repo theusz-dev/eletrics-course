@@ -5,7 +5,16 @@
  */
 import { useId, useState } from 'react';
 import CodeListing from '../embarcados/CodeListing';
-import { ACOES, OPCOES_C, placaNova, tentar, type Placa, type Resposta } from './protecao';
+import {
+  ACOES,
+  OPCOES_C,
+  placaNova,
+  tentar,
+  type Acao,
+  type Placa,
+  type Resposta,
+} from './protecao';
+import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m51.css';
@@ -16,15 +25,36 @@ const EFEITO = {
   apagado: { cls: 'lw__status--warn', txt: 'Flash apagada' },
 } as const;
 
-export default function SondaNaPlaca() {
+const LIGADO = {
+  nenhuma: 'A placa da fechadura está na bancada, sem nada ligado.',
+  swd: 'A sonda está ligada na barra SWD.',
+  serial: 'O conversor USB está ligado na serial de fábrica.',
+  garra: 'A garra de teste morde a flash externa.',
+} as const;
+
+const MOLDURA = {
+  permitido: 'vermelha: o chip entregou.',
+  bloqueado: 'verde: o chip recusou.',
+  apagado: 'laranja: o chip apagou a flash.',
+} as const;
+
+export default function SondaNaPlaca({ poster }: { poster?: string }) {
   const titleId = useId();
   const [placa, setPlaca] = useState<Placa>(placaNova);
-  const [ultima, setUltima] = useState<{ nome: string; r: Resposta } | null>(null);
+  const [ultima, setUltima] = useState<{ id: Acao; nome: string; r: Resposta } | null>(null);
 
-  function fazer(id: (typeof ACOES)[number]['id'], nome: string) {
+  const ferramenta = !ultima
+    ? 'nenhuma'
+    : ultima.id === 'console'
+      ? 'serial'
+      : ultima.id === 'flash-externa'
+        ? 'garra'
+        : 'swd';
+
+  function fazer(id: Acao, nome: string) {
     const r = tentar(placa, id);
     setPlaca(r.placa);
-    setUltima({ nome, r });
+    setUltima({ id, nome, r });
   }
 
   function subir(n: 1 | 2) {
@@ -45,6 +75,22 @@ export default function SondaNaPlaca() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="lock-board"
+          props={{
+            tool: ferramenta,
+            outcome: ultima?.r.efeito ?? 'nenhum',
+            power: placa.firmware,
+          }}
+          label="Placa da fechadura"
+          description={`${LIGADO[ferramenta]} ${ultima ? `${EFEITO[ultima.r.efeito].txt}.` : ''}`}
+          poster={poster}
+          caption={
+            ultima
+              ? `${LIGADO[ferramenta]} Moldura ${MOLDURA[ultima.r.efeito]}`
+              : 'Três portas: a barra SWD, a serial de fábrica (FAB) e a flash externa (U2).'
+          }
+        />
         <div className="emb__tiles">
           <p className={`emb__tile ${placa.nivel === 0 ? 'emb__tile--danger' : 'emb__tile--ok'}`}>
             <span>Proteção de leitura</span>

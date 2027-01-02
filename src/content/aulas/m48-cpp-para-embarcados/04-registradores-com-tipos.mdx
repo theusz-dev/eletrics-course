@@ -19,7 +19,7 @@ seguranca: nenhum
 
 import RegistradorTipado from '../../../lessons/m48/RegistradorTipado.tsx';
 
-Em 1999, a sonda Mars Climate Orbiter se perdeu ao chegar a Marte porque um programa entregava um número em libras-força por segundo e outro o lia como newtons por segundo. Os dois números eram só `double`, e nenhum compilador teria como saber que eram grandezas diferentes. No firmware, o mesmo tipo de engano acontece toda semana em escala menor: um pino trocado, uma constante do registrador vizinho, milissegundos lidos como microssegundos. O C não tem como avisar, porque para ele tudo é `uint32_t`. Nesta aula você vai dar ao compilador informação suficiente para recusar esses enganos antes de gravar.
+Em 1999, a sonda Mars Climate Orbiter se perdeu ao chegar a Marte porque um programa entregava o impulso dos motores em libras-força vezes segundo e outro o lia como newtons vezes segundo. Os dois números eram só `double`, e nenhum compilador teria como saber que eram grandezas diferentes. No firmware, o mesmo tipo de engano acontece toda semana em escala menor: um pino trocado, uma constante do registrador vizinho, milissegundos lidos como microssegundos. O C não tem como avisar, porque para ele tudo é `uint32_t`. Nesta aula você vai dar ao compilador informação suficiente para recusar esses enganos antes de gravar.
 
 ## O problema: tudo é número
 
@@ -196,7 +196,7 @@ acender():
 </DeepDive>
 
 <RealCase title="A HAL que não deixa configurar errado">
-  Frameworks de C++ embarcado, como o modm e a libopencm3 nas versões com C++, geram a camada de
+  Frameworks de C++ embarcado, como o modm, geram a camada de
   pinos a partir da descrição do chip, e um pino que não tem a função pedida (por exemplo, usar como
   TX da UART um pino que não pode ser TX) dá erro de compilação, não um periférico mudo. Em
   empresas que fazem várias placas com o mesmo firmware, descrever o mapa de pinos em tipos é o que

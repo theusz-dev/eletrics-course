@@ -16,6 +16,7 @@ tags: [GPIO, MODER, push-pull, open-drain, pull-up, BSRR, função alternativa, 
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import PinoPorRegistrador from '../../../lessons/m38/PinoPorRegistrador.tsx';
 
 No módulo de microcontroladores, `pinMode(13, OUTPUT)` e `digitalWrite(13, HIGH)` bastavam. Agora você vai ver o que essas funções fazem: escrevem bits em cinco ou seis registradores. Entender esses bits não é capricho. Um pino na configuração errada pode queimar, pode pegar ruído e ler valores ao acaso, ou pode simplesmente não sair para o periférico. Nesta aula, cada campo do <Term id="gpio">GPIO</Term> vira uma decisão consciente.
@@ -66,7 +67,7 @@ GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(0xFu << (2 * 4))) | (7u << (2 * 4));
 
 ## Explore: o pino por dentro
 
-<PinoPorRegistrador client:visible />
+<PinoPorRegistrador client:visible poster={getPoster('cortex-board')} />
 
 <Steps>
   <Step title="O LED">Saída push-pull em 1 com LED para o GND: 3,7 mA. Mude para open-drain e veja o LED apagar. Agora ligue o LED ao 3,3 V e ponha a saída em 0: com open-drain, acende.</Step>

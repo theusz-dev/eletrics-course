@@ -15,6 +15,7 @@ tags: [processador, Cortex-M, pipeline, contador de programa, registradores, bus
 seguranca: nenhum
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import ProcessadorPorDentro from '../../../lessons/m46/ProcessadorPorDentro.tsx';
 
 No módulo 38 você programou um Cortex-M pelos registradores dos periféricos. Agora a lupa desce mais um nível, para dentro do núcleo: o que ele faz, ciclo a ciclo, com as instruções que o compilador gerou do seu C. Nas vagas de firmware, isso aparece de três formas: depurar um HardFault olhando registradores e pilha, entender por que um trecho está lento, e responder em entrevista o que acontece quando uma interrupção chega. As três dependem do que está neste módulo.
@@ -53,7 +54,7 @@ O problema são os desvios. Quando um desvio é tomado, as duas instruções que
 
 ## Explore: um laço no pipeline
 
-<ProcessadorPorDentro client:visible />
+<ProcessadorPorDentro client:visible poster={getPoster('mcu-die')} />
 
 <Steps>
   <Step title="Passo a passo">Execute uma instrução por vez e veja r0 acumular 3 + 2 + 1 = 6 e r1 descer até zero. O pc avança 2 bytes por instrução: todas aqui têm 16 bits.</Step>

@@ -115,7 +115,7 @@ Para colocar os seus arquivos na imagem sem editar o Buildroot:
 
 ```text
 gateway/                 # o repositório do produto
-├── buildroot/           # submódulo, numa versão fixa (ex.: 2024.02.x, LTS)
+├── buildroot/           # submódulo, numa versão fixa (ex.: 2025.02.x, LTS)
 ├── configs/gateway_defconfig
 ├── board/gateway/
 │   ├── overlay/etc/gateway.toml
@@ -147,7 +147,7 @@ Com glibc (7.200 KB no lugar de 750), o sistema passa para 14.320 KB, e duas có
 
 - **Mudar a toolchain ou a arquitetura e rodar só `make`.** O Buildroot não recompila tudo sozinho quando mudam opções globais. Depois de trocar a biblioteca C ou a arquitetura, faça `make clean all`.
 - **Editar arquivos dentro de `output/target`.** Eles são apagados no próximo build. O lugar certo é o overlay ou um pacote.
-- **Não fixar a versão do Buildroot.** O `master` muda toda semana. Use uma versão LTS (as de fevereiro, como 2024.02, têm um ano de correções) num submódulo.
+- **Não fixar a versão do Buildroot.** O `master` muda toda semana. Use uma versão LTS (a de fevereiro dos anos ímpares, como 2025.02 e 2027.02, recebe correções por três anos) num submódulo.
 - **Deixar a senha do root vazia e o SSH aberto.** Bom para a bancada, inaceitável em produto. O M51 trata disso.
 
 ## Exercícios

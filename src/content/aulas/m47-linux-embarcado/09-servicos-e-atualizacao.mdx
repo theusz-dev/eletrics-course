@@ -159,7 +159,7 @@ A decisão de tamanho é para sempre: depois que mil unidades estiverem em campo
 
 - **Confirmar a versão nova cedo demais**, logo no boot, antes de testar a aplicação. Aí o rollback não protege de nada. Confirme depois que o que importa funcionou.
 - **Guardar dados na raiz.** Com a raiz somente leitura, a gravação falha (`Read-only file system`); com a raiz gravável, cada atualização apaga os dados. Use `/data`.
-- **`Restart=always` sem `RestartSec`**: um serviço que falha na hora reinicia centenas de vezes por segundo e enche o log.
+- **`Restart=` sem `RestartSec=`.** O padrão é esperar só 100 ms entre as tentativas, e o systemd desiste depois de 5 partidas em 10 s (`StartLimitBurst=`). Uma rede que demora 15 s para subir deixa o serviço parado até alguém ir à placa. Com `RestartSec=5`, as tentativas nunca chegam ao limite.
 - **Esquecer o `After=network-online.target`**, e o serviço falha em todo boot depois de queda de energia, quando a rede demora mais.
 - **Testar a atualização só na bancada.** Teste com corte de energia em cada passo, como no exercício, e com uma versão propositalmente quebrada.
 

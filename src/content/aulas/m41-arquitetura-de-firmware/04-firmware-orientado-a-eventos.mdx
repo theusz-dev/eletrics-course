@@ -51,6 +51,15 @@ for (;;) {
 }
 ```
 
+<Callout type="atencao" title="A corrida antes de dormir">
+  Esse laço tem uma fresta: se a interrupção publicar um evento **depois** de `fila_tirar` dizer que a
+  fila está vazia e **antes** do `__WFI()`, o núcleo dorme com um evento esperando, e só o trata quando
+  outra interrupção chegar. A forma segura desliga as interrupções, confere a fila de novo e só então
+  dorme: `__disable_irq(); if (fila_vazia(&fila)) __WFI(); __enable_irq();`. Funciona porque, no
+  Cortex-M, uma interrupção pendente acorda o `__WFI()` mesmo com as interrupções desligadas, e o
+  tratador roda assim que elas são religadas.
+</Callout>
+
 ## Por que isso desacopla
 
 O termostato assina MEDIDA. Ele não sabe quem publica: hoje é o driver do sensor, amanhã pode ser um sensor remoto pela rede, num teste pode ser um script. Quem publica também não sabe quem assina: o log, o display e o termostato recebem a mesma MEDIDA, e um novo serviço (o publicador de rede da aula 1) pode assinar sem ninguém mudar nada.

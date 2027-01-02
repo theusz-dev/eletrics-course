@@ -21,7 +21,7 @@ O fabricante do processador que sua empresa escolheu entrega o suporte à placa 
 
 ## Os nomes
 
-- **Yocto Project**: o projeto da Linux Foundation que organiza tudo, lança uma versão a cada seis meses (com nomes como Kirkstone, Scarthgap) e as versões de suporte longo (LTS).
+- **Yocto Project**: o projeto da Linux Foundation que organiza tudo, lança uma versão a cada seis meses (com nomes como Scarthgap e Wrynose) e as versões de suporte longo (LTS).
 - **OpenEmbedded**: a comunidade e as receitas. O **OpenEmbedded-Core** (a camada `meta`) tem o básico.
 - **BitBake**: o programa que lê as receitas e executa as tarefas, como um `make` muito mais esperto.
 - **Poky**: a distribuição de referência, que junta BitBake, OpenEmbedded-Core e a configuração `meta-poky`. É por onde se começa.
@@ -119,6 +119,13 @@ $ bitbake -e linux-placa | grep ^SRC_URI=   # o valor final de uma variável
 $ bitbake-layers show-appends     # que .bbappend vale para cada receita
 $ devtool modify leitor           # abre o código da receita para editar e testar
 ```
+
+<Callout type="nota" title="Versões novas sem o repositório poky">
+  Os comandos acima são da versão LTS Scarthgap (5.0), ainda muito usada em produtos. Nas versões mais novas, como a LTS
+  Wrynose (6.0), o repositório único `poky` deu lugar à ferramenta `bitbake-setup`, que baixa o BitBake, o
+  OpenEmbedded-Core e o `meta-yocto` separados e monta a pasta do build. As receitas, as camadas e as regras de
+  prioridade são as mesmas.
+</Callout>
 
 Dois detalhes que economizam dias: o Yocto guarda o resultado de cada tarefa no **sstate-cache**, então o segundo build leva minutos; e o `bitbake -c populate_sdk gateway-image` gera um **SDK**, com toolchain e sysroot, para a equipe de aplicação compilar sem instalar o Yocto.
 

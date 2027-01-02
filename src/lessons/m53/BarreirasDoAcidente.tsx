@@ -3,6 +3,7 @@
  * had holes. Close any barrier and see where the accident would have stopped.
  */
 import { useId, useState } from 'react';
+import QueijoSuico from './QueijoSuico';
 import { acidente, BARREIRAS, EVENTOS } from './acidente';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -61,8 +62,9 @@ export default function BarreirasDoAcidente() {
             </button>
           </div>
         </div>
+        <QueijoSuico fechadas={fechadas} destaque={ev.barreira} />
         <div className="m53__barreiras">
-          {BARREIRAS.map((b) => {
+          {BARREIRAS.map((b, i) => {
             const fechada = fechadas.has(b.id);
             return (
               <div
@@ -74,7 +76,9 @@ export default function BarreirasDoAcidente() {
               >
                 <label className="lw__check">
                   <input type="checkbox" checked={fechada} onChange={() => alternar(b.id)} />
-                  <strong>{b.nome}</strong>
+                  <strong>
+                    {i + 1}. {b.nome}
+                  </strong>
                   {fechada ? ': funcionando' : ': furada'}
                 </label>
                 <p>{fechada ? b.teriaFeito : b.furo}</p>

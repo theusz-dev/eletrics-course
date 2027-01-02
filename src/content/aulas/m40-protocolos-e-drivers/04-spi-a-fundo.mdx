@@ -16,6 +16,7 @@ tags: [SPI, MOSI, MISO, SCK, CS, CPOL, CPHA, modos SPI, flash SPI, página, seto
 seguranca: baixa-tensao
 ---
 
+import { getPoster } from '../../../three/catalog.ts';
 import ModosSpi from '../../../lessons/m40/ModosSpi.tsx';
 
 Quando o assunto é velocidade dentro da placa, o protocolo é o <Term id="spi">SPI</Term>. Telas, memórias flash, cartões SD, conversores AD rápidos, chips de rádio: todos falam SPI, a dezenas de MHz. Ele é mais simples que o I2C (sem endereço, sem ACK, sem open-drain) e, justamente por isso, tem menos proteção contra erros. Um modo errado ou um CS mal controlado não gera erro nenhum: só dados errados.
@@ -47,7 +48,7 @@ O modo 0 é o mais comum, seguido do 3. Muitas memórias aceitam os dois, porque
 
 ## Explore: modo errado e uma flash por dentro
 
-<ModosSpi client:visible />
+<ModosSpi client:visible poster={getPoster('logger-bench')} />
 
 <Steps>
   <Step title="O modo errado">Com o controlador no modo 1, os bytes lidos saem diferentes do ID esperado. Passe para o modo 0 e depois para o 3.</Step>

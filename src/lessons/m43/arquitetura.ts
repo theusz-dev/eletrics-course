@@ -101,16 +101,17 @@ export function evaluate(down: ReadonlySet<Block>, d: Design): FunctionResult[] 
 
   // a command from the app reaches the device
   let cmd: FunctionResult;
-  if (down.has('app') || down.has('internet') || down.has('broker') || down.has('backend'))
+  if (down.has('app') || down.has('broker') || down.has('backend'))
     cmd = {
       id: 'comando',
       name: 'Comando do aplicativo chega ao dispositivo',
       outcome: down.has('app') ? 'para' : 'perde',
       why: down.has('app')
         ? 'O comando nem sai do celular.'
-        : 'O caminho do comando passa pela internet, pelo broker e pelo servidor.',
+        : 'O caminho do comando passa pelo broker e pelo servidor.',
     };
-  else if (down.has('wifi'))
+  // The phone has its own way to the cloud, so only the house is cut off here.
+  else if (down.has('wifi') || down.has('internet'))
     cmd = d.persistentSessions
       ? {
           id: 'comando',

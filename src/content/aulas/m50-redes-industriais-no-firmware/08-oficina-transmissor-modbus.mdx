@@ -19,6 +19,7 @@ seguranca: baixa-tensao
 ---
 
 import TransmissoresComDefeito from '../../../lessons/m50/TransmissoresComDefeito.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 O transmissor de temperatura apareceu no módulo inteiro: foi o aparelho que o mestre leu na aula 50.3, o primeiro da varredura na 50.4 e o exemplo do orçamento de tempo na 50.1. Nesta oficina você o constrói de verdade, numa placa barata, com o acabamento que um fabricante exige, e o CLP da <LinkAula id="m29-automacao-industrial">trilha de automação</LinkAula> vai ser o cliente. Antes de pôr a mão na placa, você treina o olho com sete transmissores de colegas, cada um com um defeito que aparece de verdade em produtos à venda.
 
@@ -40,7 +41,7 @@ O transmissor de temperatura apareceu no módulo inteiro: foi o aparelho que o m
 
 ## Explore: sete transmissores com defeito
 
-<TransmissoresComDefeito client:visible />
+<TransmissoresComDefeito client:visible poster={getPoster('modbus-panel')} />
 
 Comece pela versão de referência e rode as quatro operações do CLP, para conhecer os bytes certos. Depois, em cada transmissor, leia a queixa, rode as operações, **compare os bytes** com os da referência e escolha o diagnóstico. Todos os defeitos são de aulas deste módulo.
 
