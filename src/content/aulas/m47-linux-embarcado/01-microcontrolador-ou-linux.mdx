@@ -1,0 +1,165 @@
+---
+titulo: 'Microcontrolador ou Linux'
+modulo: m47-linux-embarcado
+ordem: 1
+nivel: I
+duracaoMin: 35
+objetivos:
+  - Explicar o que um processador de aplicação tem que um microcontrolador não tem, e o que custa
+  - Comparar consumo, tempo de boot, memória, tempo real e custo das duas plataformas
+  - Escolher a plataforma de um produto a partir dos requisitos, inclusive a divisão com os dois chips
+  - Reconhecer as placas e os módulos que o mercado usa para Linux embarcado
+prerequisitos:
+  - m40-protocolos-e-drivers/06-como-se-escreve-um-driver
+  - m12-microcontroladores/01-o-que-e-um-microcontrolador
+tags: [Linux embarcado, microcontrolador, processador de aplicação, SoC, MMU, tempo real, SoM, Raspberry Pi, BeagleBone, gateway]
+seguranca: nenhum
+---
+
+import ComparadorDePlataforma from '../../../lessons/m47/ComparadorDePlataforma.tsx';
+
+Uma vaga de firmware pede "experiência com Linux embarcado". Outra, da mesma empresa, pede "firmware bare-metal em Cortex-M". São dois trabalhos diferentes, muitas vezes no mesmo produto: a máquina de café industrial tem uma tela com Linux que mostra o cardápio e baixa receitas pela internet, e um microcontrolador que controla a caldeira e a bomba. Saber onde termina um e começa o outro é a primeira decisão de projeto, e é pergunta de entrevista.
+
+Neste módulo você vai montar um sistema Linux para uma placa, do boot ao serviço rodando, e chegar ao ponto de entregar um gateway de sensores. Esta aula explica quando vale a pena.
+
+## Dois tipos de processador
+
+O microcontrolador que você programou nos módulos anteriores é um chip completo: núcleo, flash, RAM e periféricos no mesmo encapsulamento. O programa roda direto da flash interna, sem sistema operacional (ou com um RTOS pequeno, como no M42), e acessa os registradores dos periféricos pelo endereço.
+
+Um **processador de aplicação** (Cortex-A, RISC-V de classe "aplicação", x86) é outra coisa:
+
+- **Não tem memória suficiente dentro.** A RAM fica num chip de DRAM ao lado, com centenas de megabytes ou gigabytes, e o programa fica numa eMMC, num cartão microSD ou numa flash SPI.
+- **Tem MMU** (unidade de gerenciamento de memória). Ela dá a cada programa um espaço de endereços próprio e impede que um processo escreva na memória de outro. É o que permite um sistema operacional completo, como o Linux.
+- **Roda muito mais rápido**, com vários núcleos de 1 a 2 GHz, GPU, codificador de vídeo e, nos mais novos, acelerador de rede neural.
+
+Por isso o chip principal se chama **SoC** (*system on chip*): um sistema inteiro num chip, mas que precisa de DRAM, memória de armazenamento e um circuito de alimentação com várias tensões (o PMIC) para funcionar.
+
+Quem usa um processador desses quase sempre roda Linux, porque escrever do zero os drivers de USB, Ethernet, Wi-Fi, vídeo e sistema de arquivos para ele levaria anos. O <Term id="kernel">kernel</Term> do Linux já tem tudo isso, e você ganha de brinde TLS, SSH, banco de dados, Python, servidor web e milhares de programas prontos.
+
+## O que o Linux custa
+
+O preço dessa fartura aparece em quatro lugares:
+
+- **Consumo.** Só a DRAM ligada gasta mais do que um microcontrolador inteiro. Uma placa Linux pequena consome de 1 W a 5 W rodando. Dá para suspender, mas a DRAM continua alimentada e o consumo fica em dezenas de miliampères.
+- **Tempo de boot.** O processador precisa passar por várias etapas até a aplicação rodar. Um sistema enxuto chega ao serviço em 2 a 5 s; uma distribuição completa, em 20 a 30 s. Um microcontrolador começa a executar em milissegundos.
+- **Tempo real.** O kernel comum não garante em quanto tempo responde. Uma gravação no cartão, um pico de rede ou outro processo podem atrasar a sua aplicação em milissegundos. O patch **PREEMPT_RT** (hoje parte do kernel oficial) melhora muito isso, mas a garantia dura de microssegundos continua sendo do microcontrolador.
+- **Custo e complexidade.** SoC, DRAM, eMMC e PMIC custam mais, a placa tem mais camadas e trilhas de alta velocidade, e o software tem milhões de linhas que precisam de atualização de segurança durante toda a vida do produto.
+
+| Critério | Microcontrolador | Linux embarcado |
+| --- | --- | --- |
+| Consumo dormindo | 1 a 10 µA | dezenas de mA (suspenso) |
+| Consumo rodando | 5 a 100 mW | 1 a 5 W |
+| Tempo até funcionar | milissegundos | 2 a 30 s |
+| Memória | 16 KB a 1 MB de RAM | 64 MB a 8 GB de DRAM |
+| Tempo real | previsível em µs | sem garantia (PREEMPT_RT ajuda) |
+| Rede, telas e arquivos | com esforço | prontos no sistema |
+
+Os números são típicos, para dar a ordem de grandeza. Cada chip tem os seus na folha de dados.
+
+## Como decidir
+
+Uma regra prática que as empresas usam:
+
+1. **Tem requisito de bateria de meses ou anos, ou de tempo real duro?** Microcontrolador.
+2. **Tem tela gráfica, vídeo, várias redes, armazenamento de muitos dados, ou precisa rodar software pronto (banco de dados, VPN, Python)?** Linux.
+3. **Tem as duas coisas?** Os dois chips: o Linux cuida da interface e da rede; o microcontrolador, do que não pode atrasar. Eles conversam por UART, SPI ou USB.
+
+O terceiro caso é mais comum do que parece. Impressoras 3D, robôs, carregadores de carro elétrico, inversores solares com aplicativo e máquinas industriais com painel quase sempre são assim. Alguns SoCs já trazem um Cortex-M dentro, ao lado dos Cortex-A, exatamente para isso.
+
+## Explore: cinco produtos
+
+<ComparadorDePlataforma client:visible />
+
+<Steps>
+  <Step title="Os dois primeiros">
+    Escolha a plataforma do sensor a pilha e do controle de motor. Qual requisito de cada um descarta o Linux?
+  </Step>
+  <Step title="O gateway e a câmera">
+    Por que um microcontrolador grande, com Wi-Fi e TLS, ainda não é a melhor escolha para o gateway?
+  </Step>
+  <Step title="A impressora">
+    O que aconteceria com os motores de passo se o Linux gerasse os pulsos e o cartão de memória ficasse lento por um instante?
+  </Step>
+</Steps>
+
+## As placas que você vai encontrar
+
+- **Computadores de placa única** (SBC): Raspberry Pi, BeagleBone, Orange Pi, Rock Pi e outras. Ótimos para aprender e para protótipos; alguns são usados em produto, principalmente as versões em módulo.
+- **Módulos de sistema** (SoM, *system on module*): uma plaquinha com SoC, DRAM, eMMC e PMIC prontos, que encaixa numa placa-mãe feita pela sua empresa. É o caminho mais comum em produtos de baixo e médio volume, porque a parte difícil (DRAM e alimentação) já vem validada. Há SoMs com processadores da NXP (i.MX), da Texas Instruments (Sitara), da Rockchip, da STMicroelectronics (STM32MP) e de outros fabricantes.
+- **Placa própria com o SoC soldado**: para volumes grandes, quando economizar alguns reais por unidade paga o projeto da DRAM.
+
+<Model3D
+  part="linux-board"
+  annotations
+  caption="Placa Linux genérica: o processador de aplicação no meio, a DRAM e a eMMC ao lado, o PMIC, o console serial de três pinos e o GPIO de 40 pinos."
+/>
+
+Compare com a placa de microcontrolador do M38: aqui o processador divide a placa com a memória e a alimentação, e há um conector só para o console serial. Você vai usá-lo na próxima aula.
+
+## Exemplo resolvido: o medidor de energia
+
+Um fabricante quer um medidor de energia para quadros comerciais: mede tensão e corrente de três fases a 4 kHz, calcula potência e energia, mostra numa telinha monocromática e manda os totais por Modbus TCP e MQTT a cada minuto.
+
+- **Amostragem a 4 kHz em três canais, sem falhar nunca:** tempo real. Um atraso de 1 ms perde 4 amostras e distorce o cálculo.
+- **Telinha monocromática:** cabe num microcontrolador.
+- **Modbus TCP e MQTT a cada minuto:** um Cortex-M com Ethernet e uma pilha TCP/IP leve faz isso.
+- **Sem vídeo, sem banco de dados, sem VPN.**
+
+Decisão: **microcontrolador**, com Ethernet. Se o cliente pedir depois um painel web com gráficos de um ano e atualização pela internet, a conversa muda para os dois chips: o microcontrolador continua medindo e o Linux guarda o histórico e serve a página.
+
+<RealCase title="O painel que demorava 40 segundos">
+  Um fabricante de máquinas trocou o painel de botões por uma tela com Linux. O operador ligava a máquina e esperava
+  40 segundos olhando uma tela preta, porque o sistema era uma distribuição completa para computador, com centenas de
+  serviços. Com uma imagem feita sob medida (o assunto das aulas 47.4 e 47.5), só com o necessário, o tempo caiu para 6
+  segundos. E a parada de emergência nunca passou pelo Linux: continuou num circuito e num microcontrolador separados. É
+  o tipo de decisão que você vai tomar no trabalho.
+</RealCase>
+
+## Erros comuns
+
+- **Escolher Linux porque a equipe "já sabe Python".** A bateria, o tempo de boot e a manutenção de segurança por dez anos continuam sendo problemas do produto.
+- **Pôr a segurança da máquina no Linux.** Parada de emergência, proteção de sobrecorrente e limite de temperatura ficam no hardware ou num microcontrolador, nunca num sistema que pode travar ou reiniciar para atualizar.
+- **Esquecer que o Linux precisa ser desligado direito.** Cortar a energia no meio de uma gravação pode corromper o sistema de arquivos. A aula <LinkAula id="m47-linux-embarcado/09-servicos-e-atualizacao" /> mostra como o produto se protege.
+- **Achar que Raspberry Pi e produto são a mesma coisa.** A placa de estudo é ótima para aprender; em produto, pense em disponibilidade por anos, temperatura de operação e certificação.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que um processador de aplicação tem que permite rodar Linux e que um microcontrolador típico não tem?', options: [
+      { text: 'Uma MMU, que dá a cada processo um espaço de memória próprio e protegido', correct: true, feedback: 'É a peça que o Linux exige. Sem MMU, só variantes limitadas (como o uClinux) rodam.' },
+      { text: 'Um ADC de mais bits', feedback: 'Muitos microcontroladores têm ADCs melhores que os dos SoCs.' },
+      { text: 'Pinos de GPIO', feedback: 'Os dois têm GPIO.' },
+      { text: 'Uma porta serial', feedback: 'Os dois têm UART.' },
+    ] },
+    { type: 'multipla', prompt: 'Um controle de acesso lê um cartão RFID, confere numa lista de 500 nomes guardada na memória e abre a fechadura. Funciona com 12 V da fonte e não tem tela. Que plataforma faz mais sentido?', options: [
+      { text: 'Microcontrolador', correct: true, feedback: 'Tudo cabe com folga num microcontrolador, que liga na hora e custa pouco. 500 nomes ocupam poucos KB.' },
+      { text: 'Linux embarcado', feedback: 'Nada aqui pede Linux: nem vídeo, nem rede complexa, nem banco grande. Seriam segundos de boot e mais custo.' },
+      { text: 'Linux e microcontrolador', feedback: 'Não há interface gráfica nem rede complexa para justificar o segundo chip.' },
+    ] },
+    { type: 'vf', prompt: 'Com o PREEMPT_RT, o Linux passa a ser tão previsível quanto um microcontrolador, e pode cuidar da proteção de sobrecorrente de um inversor.', answer: false, explanation: 'O PREEMPT_RT reduz muito a latência, mas proteções que precisam agir em microssegundos ficam no hardware ou num microcontrolador.' },
+    { type: 'associar', prompt: 'Associe cada peça de uma placa Linux à sua função.', pairs: [
+      ['SoC', 'Núcleos, GPU e periféricos num chip só'],
+      ['DRAM', 'Memória onde o kernel e os programas rodam'],
+      ['eMMC', 'Armazenamento do sistema, soldado na placa'],
+      ['PMIC', 'Gera as várias tensões na ordem certa'],
+      ['SoM', 'Módulo pronto com processador, memória e alimentação'],
+    ] },
+    { type: 'numerica', prompt: 'Uma placa Linux consome 2 W. Quantas horas ela dura numa bateria de 3,7 V e 3.000 mAh, sem contar as perdas?', answer: 5.55, tolerance: 0.02, unit: 'h', explanation: 'A bateria guarda 3,7 × 3 = 11,1 Wh. A 2 W, dura 11,1 / 2 ≈ 5,55 h. Um sensor com microcontrolador gastando 50 µW em média duraria anos com a mesma bateria.' },
+    { type: 'multipla', prompt: 'Por que tantos produtos usam um SoM em vez de soldar o SoC na própria placa?', options: [
+      { text: 'Porque a DRAM e a alimentação, as partes mais difíceis, já vêm projetadas e testadas', correct: true, feedback: 'Isso reduz risco e prazo. Em volumes grandes, a placa própria pode compensar.' },
+      { text: 'Porque o SoC não pode ser soldado fora de um módulo', feedback: 'Pode, e é o que se faz em volumes grandes.' },
+      { text: 'Porque o Linux só roda em SoM', feedback: 'O Linux não sabe se o chip está num módulo ou numa placa.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Microcontrolador: tudo no chip, boot em milissegundos, microampères dormindo e tempo real previsível.
+- Processador de aplicação (SoC): MMU, DRAM e eMMC externas, muito mais poder, e o Linux com drivers e programas prontos.
+- O Linux custa consumo (watts), tempo de boot (segundos), falta de garantia de tempo real e manutenção de software.
+- Produtos com interface rica e controle crítico usam os dois chips, cada um no que faz melhor.
+- SBCs servem para aprender; SoMs são o caminho comum em produto.
+
+Na próxima aula, você liga a placa e acompanha tudo o que acontece até o login: <LinkAula id="m47-linux-embarcado/02-do-boot-ao-shell" />.
