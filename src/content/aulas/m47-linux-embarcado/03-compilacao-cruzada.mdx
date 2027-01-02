@@ -1,0 +1,180 @@
+---
+titulo: 'Compilação cruzada e toolchain'
+modulo: m47-linux-embarcado
+ordem: 3
+nivel: I
+duracaoMin: 45
+objetivos:
+  - Explicar o que a toolchain cruzada para Linux tem a mais que a do microcontrolador
+  - Entender o papel da biblioteca C, do carregador dinâmico e da sysroot
+  - Identificar para que máquina um binário foi gerado com file e readelf
+  - Diagnosticar "Exec format error" e o enganoso "not found"
+prerequisitos:
+  - m47-linux-embarcado/02-do-boot-ao-shell
+  - m37-c-para-embarcados/01-do-codigo-ao-chip
+tags: [compilação cruzada, toolchain, sysroot, glibc, musl, ELF, readelf, file, ligação estática, aarch64, CMake]
+seguranca: nenhum
+---
+
+import DoisAlvos from '../../../lessons/m47/DoisAlvos.tsx';
+
+Você compila um programa no notebook, copia para a placa por `scp`, roda e recebe `cannot execute binary file: Exec format error`. Aí instala um compilador "para ARM", compila de novo, copia, e a placa responde `not found`, embora o arquivo esteja ali, na sua frente, com `ls`. As duas mensagens têm causas diferentes, e entender as duas é entender como um programa Linux é montado.
+
+## A mesma ideia, mais peças
+
+Na aula <LinkAula id="m37-c-para-embarcados/01-do-codigo-ao-chip" /> você usou a `arm-none-eabi-gcc`, a <Term id="toolchain">toolchain</Term> para microcontrolador: *none* porque não há sistema operacional. Para Linux, o nome da toolchain diz mais coisas:
+
+```text
+aarch64-linux-gnu-gcc
+│       │     └── biblioteca C e ABI: gnu = glibc (musl, uclibc...)
+│       └──────── sistema operacional: linux
+└──────────────── arquitetura: ARM de 64 bits
+```
+
+Outros exemplos: `arm-linux-gnueabihf-gcc` (ARM de 32 bits com ponto flutuante por hardware, comum em placas mais antigas) e `aarch64-buildroot-linux-musl-gcc` (gerada pelo Buildroot, com a biblioteca musl).
+
+Essa é a <Term id="compilacao-cruzada">compilação cruzada</Term> para Linux. O computador é o **host**; a placa, o **target**. O host pode ser um x86-64 ou até um ARM (um Mac recente), e mesmo assim você usa uma toolchain cruzada, porque o que importa é ter a **biblioteca C e os cabeçalhos da placa**.
+
+## A biblioteca C e o carregador dinâmico
+
+Um programa Linux quase nunca fala direto com o kernel. Ele chama `printf`, `open` e `malloc`, que estão na **biblioteca C**. As mais comuns:
+
+- **glibc**: a dos computadores (Debian, Ubuntu, Fedora). Completa, grande (vários MB).
+- **musl**: pequena, simples, muito usada com Buildroot e Alpine.
+- **uClibc-ng**: pequena, para sistemas bem restritos.
+
+Por padrão, o programa é **ligado dinamicamente**: o executável não leva a biblioteca dentro, só uma anotação dizendo "preciso da libc.so.6" e o caminho de um programa, o **carregador dinâmico** (o *interpretador*), que vai juntar tudo na hora de rodar:
+
+| Biblioteca | Carregador dinâmico (ARM 64 bits) |
+| --- | --- |
+| glibc | `/lib/ld-linux-aarch64.so.1` |
+| musl | `/lib/ld-musl-aarch64.so.1` |
+
+Quando você roda `./hello`, o kernel lê o cabeçalho do arquivo (no formato **ELF**), confere a arquitetura, e abre o carregador que o arquivo pede. Daí vêm as duas mensagens do começo:
+
+- **Exec format error**: a arquitetura do ELF não é a do processador. O kernel nem tenta.
+- **No such file or directory** (no bash) ou **not found** (no shell do BusyBox): a arquitetura bate, mas **o carregador pedido não existe** nesta placa. O arquivo `hello` existe; quem falta é o `/lib/ld-linux-aarch64.so.1`. É o caso clássico de compilar com glibc para uma imagem com musl.
+
+## A sysroot
+
+A toolchain cruzada precisa dos cabeçalhos e das bibliotecas **da placa**, não do computador. Eles ficam numa pasta chamada <Term id="sysroot">sysroot</Term>, que imita a raiz da placa (`usr/include`, `usr/lib`...). Quando o Buildroot ou o Yocto geram a imagem, geram também a toolchain e a sysroot que combinam com ela. Use sempre essas, e o seu programa vai encontrar na placa exatamente as bibliotecas com que foi ligado.
+
+```text
+$ aarch64-linux-gnu-gcc --sysroot=/opt/placa/sysroot -O2 -Wall sensor.c -o sensor -lgpiod
+```
+
+Em projetos com CMake, um arquivo de toolchain diz tudo isso de uma vez:
+
+```text
+# toolchain-placa.cmake
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_SYSROOT /opt/placa/sysroot)
+set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+set(CMAKE_FIND_ROOT_PATH_MODE_PROGRAM NEVER)
+set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
+set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
+```
+
+E o build fica `cmake -DCMAKE_TOOLCHAIN_FILE=toolchain-placa.cmake -B build && cmake --build build`.
+
+## Explore: três compiladores, três máquinas
+
+<DoisAlvos client:visible />
+
+<Steps>
+  <Step title="O erro clássico">
+    Compile com o gcc do computador e rode na placa com Debian. Use `file hello` e compare a arquitetura com a de `uname -m`.
+  </Step>
+  <Step title="Arquitetura certa, biblioteca errada">
+    Troque para `aarch64-linux-gnu-gcc` e rode na placa com Buildroot. Use `file hello` e `ls /lib`: o que o programa procura e o que a placa tem?
+  </Step>
+  <Step title="Duas soluções">
+    Resolva de dois jeitos: com `-static` e com a toolchain do Buildroot. Use `readelf -d hello` em cada caso. Qual binário não depende de nenhuma biblioteca da placa?
+  </Step>
+</Steps>
+
+## Ferramentas para investigar um binário
+
+- `file programa`: arquitetura, 32 ou 64 bits, ligação estática ou dinâmica e o carregador.
+- `readelf -h programa`: o cabeçalho ELF. O campo `Machine` diz o processador (`AArch64`, `ARM`, `Advanced Micro Devices X86-64`).
+- `readelf -d programa | grep NEEDED`: as bibliotecas dinâmicas de que ele precisa.
+- `aarch64-linux-gnu-objdump -d programa`: o assembly, como no M46.
+- Na placa, `ldd programa` (se existir) lista as bibliotecas e onde cada uma foi achada.
+
+## Exemplo resolvido: estático ou dinâmico
+
+O `hello` ligado dinamicamente tem uns 70 KB com glibc. Com `-static`, a glibc inteira que ele usa entra no arquivo, e o `hello` passa de 600 KB; com musl, um estático fica perto de 20 a 40 KB. Números típicos; meça com `ls -l` e `size`.
+
+**Quando vale estático:** uma ferramenta única que precisa rodar em qualquer imagem (um programa de diagnóstico da fábrica, por exemplo), ou um sistema com um único programa.
+
+**Quando vale dinâmico:** o sistema tem vários programas. Todos compartilham a mesma cópia da biblioteca na memória e no disco, e uma correção de segurança na biblioteca vale para todos sem recompilar nada.
+
+<DeepDive title="Emular a placa no computador com QEMU">
+
+O QEMU roda binários de ARM num computador x86 traduzindo as instruções. Com o modo de usuário, um binário estático roda direto:
+
+```text
+$ qemu-aarch64 ./hello-estatico
+Ola da placa!
+```
+
+Para um binário dinâmico, informe onde está a sysroot (`qemu-aarch64 -L /opt/placa/sysroot ./hello`). Com o modo de sistema (`qemu-system-aarch64`), dá para iniciar uma imagem inteira do Buildroot, com U-Boot, kernel e console serial no terminal. É um jeito gratuito de praticar as aulas deste módulo sem placa.
+
+</DeepDive>
+
+<RealCase title="O programa que funcionava em metade das placas">
+  Uma empresa tinha duas versões de um gateway: a antiga com Debian e a nova com uma imagem Buildroot. O programa de
+  testes da produção era compilado uma vez e copiado para as duas. Na nova, a linha de produção só via "not found". O
+  técnico chegou a trocar cartões. O `file` mostrou na hora: o binário pedia o carregador da glibc, e a imagem nova usava
+  musl. A solução foi compilar a ferramenta de testes com `-static`, e o pipeline de build passou a rodar `file` em cada
+  artefato e recusar os que não batiam com a imagem.
+</RealCase>
+
+## Erros comuns
+
+- **Misturar cabeçalhos do computador com bibliotecas da placa.** Compilar com `-I/usr/include` do host e ligar com as bibliotecas da placa dá erros estranhos, ou pior, um programa que roda e se comporta errado. Use a sysroot.
+- **Confiar no "not found".** Ele não quer dizer que o arquivo não existe. Rode `file` e confira o carregador.
+- **Usar uma toolchain com glibc mais nova que a da placa.** O binário pede versões de símbolos que a glibc da placa não tem (`GLIBC_2.38 not found`). Compile com a toolchain da imagem.
+- **Esquecer o `-march`/`-mcpu` certo** em placas ARM de 32 bits: um binário com instruções de ponto flutuante que o processador não tem morre com `Illegal instruction`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe cada parte do nome aarch64-linux-gnu-gcc ao que ela diz.', pairs: [
+      ['aarch64', 'Arquitetura: ARM de 64 bits'],
+      ['linux', 'Sistema operacional do alvo'],
+      ['gnu', 'Biblioteca C glibc'],
+      ['gcc', 'O compilador de C'],
+    ] },
+    { type: 'multipla', prompt: 'Na placa, ./sensor responde "-sh: ./sensor: not found", mas ls mostra o arquivo. Qual é a explicação mais provável?', options: [
+      { text: 'O binário pede um carregador dinâmico que não existe na placa, como o da glibc numa imagem com musl', correct: true, feedback: 'Confira com file sensor. Recompile com a toolchain da imagem ou com -static.' },
+      { text: 'O arquivo está sem permissão de execução', feedback: 'Sem permissão, a mensagem seria "Permission denied".' },
+      { text: 'O binário é de outra arquitetura', feedback: 'Arquitetura errada dá Exec format error no bash. Aqui o problema é a biblioteca.' },
+      { text: 'O cartão está corrompido', feedback: 'Possível, mas improvável: o ls funcionou.' },
+    ] },
+    { type: 'multipla', prompt: 'O readelf -h mostra "Machine: Advanced Micro Devices X86-64". Onde esse binário roda?', options: [
+      { text: 'Num computador x86 de 64 bits (Intel ou AMD)', correct: true, feedback: 'Foi compilado pelo gcc do host, não pela toolchain cruzada.' },
+      { text: 'Só em processadores AMD', feedback: 'O nome é histórico: x86-64 foi criado pela AMD, mas roda em Intel também.' },
+      { text: 'Na placa ARM, porque é de 64 bits', feedback: '64 bits não basta: a arquitetura precisa ser a mesma.' },
+    ] },
+    { type: 'vf', prompt: 'Um binário ligado com -static roda em qualquer placa ARM de 64 bits com Linux, tenha ela glibc ou musl.', answer: true, explanation: 'A biblioteca C vai dentro do binário, e ele não precisa de carregador dinâmico. Só a arquitetura (e o kernel) precisam bater.' },
+    { type: 'multipla', prompt: 'Para que serve a sysroot na compilação cruzada?', options: [
+      { text: 'Dar ao compilador os cabeçalhos e as bibliotecas da placa, em vez dos do computador', correct: true, feedback: 'Assim o programa é ligado com as mesmas versões que vai encontrar na placa.' },
+      { text: 'Guardar o kernel da placa', feedback: 'O kernel não entra na compilação de um programa do espaço do usuário.' },
+      { text: 'Dar acesso de root ao compilador', feedback: 'O nome confunde, mas não tem relação com o usuário root.' },
+    ] },
+    { type: 'numerica', prompt: 'Um sistema tem 12 programas. Cada um, ligado estaticamente, leva 600 KB de biblioteca dentro. Dinâmicos, eles compartilham uma glibc de 2.000 KB. Quantos KB a versão dinâmica economiza só em biblioteca?', answer: 5200, tolerance: 0.001, unit: 'KB', explanation: 'Estáticos: 12 × 600 = 7.200 KB de cópias. Dinâmicos: uma cópia de 2.000 KB. Economia: 7.200 − 2.000 = 5.200 KB.' },
+  ]}
+/>
+
+## Resumo
+
+- A toolchain para Linux tem no nome a arquitetura, o sistema e a biblioteca C (`aarch64-linux-gnu-gcc`).
+- Programas dinâmicos dependem de um carregador (`ld-linux-aarch64.so.1`, `ld-musl-aarch64.so.1`) e da biblioteca C da placa.
+- "Exec format error" é arquitetura errada; "not found" com o arquivo presente é carregador ou biblioteca que faltam.
+- Use a toolchain e a sysroot geradas com a imagem; `file` e `readelf` dizem para onde um binário foi feito.
+- `-static` elimina as dependências ao custo de tamanho.
+
+Na próxima aula, você gera a imagem inteira da placa, com a toolchain junto: <LinkAula id="m47-linux-embarcado/04-buildroot" />.
