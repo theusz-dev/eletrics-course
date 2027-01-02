@@ -24,7 +24,6 @@ const readyCount = available(lessons).length;
 <CoursePage
   title="Módulos e aulas"
   eyebrow="Currículo"
-  icon="lista"
   lead={`O currículo completo: ${plural(modules.length, 'módulo', 'módulos')} e ${plural(lessons.length, 'aula', 'aulas')}, dos princípios da eletricidade às especializações. As aulas novas abrem à medida que ficam prontas.`}
 >
   <p class="catalog__status" slot="header">
@@ -63,11 +62,8 @@ const readyCount = available(lessons).length;
           return (
             <details id={m.id} class="mrow" data-module-row open={m.published ? true : undefined}>
               <summary class="mrow__summary">
-                <span class:list={['mrow__icon', { 'mrow__icon--soon': !m.published }]}>
-                  <CourseIcon name={m.icone} size={22} />
-                </span>
+                <span class="mrow__number">{m.numero}</span>
                 <span class="mrow__main">
-                  <span class="mrow__number num">Módulo {m.numero}</span>
                   <h3 class="mrow__title">{m.titulo}</h3>
                   <span class="mrow__summary-text">{m.resumo}</span>
                   <span class="mrow__meta">
@@ -135,98 +131,74 @@ const readyCount = available(lessons).length;
   }
 
   .catalog__toc {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 1rem;
+    display: grid;
+    margin-bottom: 1.5rem;
+    border-top: 1px solid var(--rule);
   }
 
   .catalog__toc-link {
-    display: inline-flex;
+    display: flex;
     align-items: baseline;
-    gap: 0.4rem;
-    padding: 0.45rem 0.8rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    color: var(--fg-muted);
-    font-size: 0.875rem;
-    font-weight: 500;
+    gap: 1rem;
+    padding: 0.625rem 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
   }
 
   .catalog__toc-link:hover {
-    border-color: var(--border-strong);
-    color: var(--fg);
+    color: var(--brand);
   }
 
   .catalog__toc-link .num {
-    color: var(--copper);
-    font-size: 0.8125rem;
+    flex: none;
+    min-width: 4rem;
+  }
+
+  .catalog__toc-link .num,
+  .catalog__part-title .num {
+    color: var(--brand);
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: 0;
   }
 
   .catalog__part {
-    padding-top: 2.5rem;
+    padding-top: 4rem;
   }
 
   .catalog__part-title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.25rem 0.75rem;
-    margin-bottom: 1rem;
-    font-size: 1.375rem;
-    font-weight: 700;
+    display: grid;
+    margin-bottom: 1.25rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 1.4rem + 1.4vw, 2.375rem);
+    font-weight: 600;
     letter-spacing: -0.015em;
-  }
-
-  .catalog__part-title .num {
-    color: var(--copper);
-    font-size: 0.9375rem;
+    line-height: 1.15;
   }
 
   .catalog__modules {
-    display: grid;
-    gap: 0.75rem;
+    border-top: 1px solid var(--rule);
   }
 
   .mrow {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg);
-    box-shadow: var(--shadow-sm);
+    border-bottom: 1px solid var(--border);
     scroll-margin-top: calc(var(--header-h) + 1rem);
   }
 
   .mrow__summary {
     display: flex;
-    align-items: flex-start;
+    align-items: baseline;
     gap: 1rem;
-    padding: 1.125rem 1.25rem;
+    padding: 1.25rem 0;
     cursor: pointer;
     list-style: none;
   }
 
   .mrow__summary::-webkit-details-marker {
     display: none;
-  }
-
-  .mrow__summary:focus-visible {
-    border-radius: var(--radius);
-  }
-
-  .mrow__icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border-radius: 0.75rem;
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-
-  .mrow__icon--soon {
-    background: var(--surface-2);
-    color: var(--fg-muted);
   }
 
   .mrow__main {
@@ -237,28 +209,33 @@ const readyCount = available(lessons).length;
   }
 
   .mrow__number {
+    flex: none;
+    width: 2.5rem;
     color: var(--fg-subtle);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
   }
 
   .mrow__title {
-    font-size: 1.125rem;
-    font-weight: 650;
-    line-height: 1.3;
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
   }
 
   .mrow__summary-text {
+    max-width: 42.5rem;
     color: var(--fg-muted);
-    font-size: 0.9375rem;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
     line-height: 1.5;
   }
 
   .mrow__meta {
     margin-top: 0.25rem;
-    color: var(--accent);
-    font-size: 0.8125rem;
-    font-weight: 600;
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
   }
 
   .mrow__soon {
@@ -267,7 +244,7 @@ const readyCount = available(lessons).length;
 
   .mrow :global(.mrow__chevron) {
     flex: none;
-    margin-top: 0.75rem;
+    align-self: center;
     color: var(--fg-subtle);
     transition: transform 200ms;
   }
@@ -279,12 +256,12 @@ const readyCount = available(lessons).length;
   .mrow__body {
     display: grid;
     gap: 1rem;
-    padding: 0 1.25rem 1.25rem;
+    padding: 0 0 2rem;
   }
 
   @media (min-width: 48rem) {
     .mrow__body {
-      padding-left: 5rem;
+      padding-left: 3.5rem;
     }
   }
 
@@ -293,7 +270,7 @@ const readyCount = available(lessons).length;
     align-items: center;
     gap: 0.25rem;
     justify-self: start;
-    color: var(--accent);
+    color: var(--brand);
     font-size: 0.9375rem;
     font-weight: 600;
   }

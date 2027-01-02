@@ -41,6 +41,14 @@ test('home shows the tracks, the modules and the reference case', async ({ page 
   errors.expectClean();
 });
 
+test('the switch on the home page opens and closes the circuit', async ({ page }) => {
+  await page.goto('');
+  await page.getByRole('button', { name: 'Abrir a chave' }).click();
+  await expect(page.getByText('a corrente é zero')).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar a chave' }).click();
+  await expect(page.getByText('passa 0,42 A')).toBeVisible();
+});
+
 test('module catalog lists every planned lesson', async ({ page }) => {
   await page.goto('modulos/');
   const modules = page.locator('details');

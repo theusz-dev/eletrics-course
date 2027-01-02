@@ -61,53 +61,50 @@ const hasBody = Astro.slots.has('default');
 </div>
 
 <style>
+  /* A note between two rules; only "perigo" is a solid block. */
   .callout {
     --c-fg: var(--info);
-    --c-bg: var(--info-soft);
-    --c-border: var(--info-border);
-    position: relative;
-    padding: 1rem 1.125rem 1rem 1.25rem;
-    border: 1px solid var(--c-border);
-    border-left-width: 4px;
-    border-radius: var(--radius);
-    background: var(--c-bg);
-    font-size: 0.95em;
-    line-height: 1.65;
-  }
-
-  .callout--perigo {
-    --c-fg: var(--danger);
-    --c-bg: var(--danger-soft);
-    --c-border: var(--danger-border);
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--c-fg);
+    border-bottom: 1px solid var(--c-fg);
   }
 
   .callout--atencao {
     --c-fg: var(--warning);
-    --c-bg: var(--warning-soft);
-    --c-border: var(--warning-border);
   }
 
   .callout--dica {
     --c-fg: var(--success);
-    --c-bg: var(--success-soft);
-    --c-border: var(--success-border);
+  }
+
+  .callout--perigo {
+    --fg: #ffffff;
+    --fg-muted: #ffe3df;
+    --fg-subtle: #ffe3df;
+    --brand: #ffffff;
+    --accent: #ffffff;
+    --on-accent: #17191c;
+    --surface: rgb(0 0 0 / 0.14);
+    --surface-2: rgb(0 0 0 / 0.22);
+    --border: rgb(255 255 255 / 0.35);
+    --rule: rgb(255 255 255 / 0.6);
+    --c-fg: #ffffff;
+    padding: 1.375rem 1.5rem;
+    border: 0;
+    background: var(--danger-solid);
+    color: #ffffff;
   }
 
   .callout--seguranca-rede {
     --c-fg: var(--danger);
-    --c-bg: var(--danger-soft);
-    --c-border: var(--danger-border);
-    padding-left: 1.75rem;
-    border-left-width: 1px;
-  }
-
-  .callout--seguranca-rede::before {
-    content: '';
-    position: absolute;
-    inset: -1px auto -1px -1px;
-    width: 0.625rem;
-    border-radius: var(--radius) 0 0 var(--radius);
-    background: var(--hazard);
+    border-top: 0.625rem solid transparent;
+    border-image: var(--hazard) 10;
+    border-image-width: 0.625rem 0 0;
+    border-bottom: 0;
+    box-shadow: 0 1px 0 var(--danger);
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.55;
   }
 
   .callout__title {
@@ -116,6 +113,8 @@ const hasBody = Astro.slots.has('default');
     gap: 0.5rem;
     margin: 0;
     color: var(--c-fg);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
     font-weight: 650;
     line-height: 1.3;
   }
@@ -136,6 +135,10 @@ const hasBody = Astro.slots.has('default');
     margin: 0;
     padding-left: 1.25em;
     list-style: disc;
+  }
+
+  .callout__rules li::marker {
+    color: var(--danger);
   }
 
   .callout__rules li + li {

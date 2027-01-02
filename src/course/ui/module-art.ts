@@ -25,9 +25,4 @@ const MODULE_PART: Record<string, string> = {
   'm17-projetos': 'ceiling-fan',
 };
 
-const TRACK_PART: Record<string, string> = {
-  'portao-eletronico': 'sliding-gate',
-};
-
 export const moduleArt = (id: string) => getPoster(MODULE_PART[id] ?? '');
-export const trackArt = (id: string) => getPoster(TRACK_PART[id] ?? '');

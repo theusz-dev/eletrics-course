@@ -41,7 +41,6 @@ const workshopIndex = [...workshops().values()].map((w) => {
 
 <CoursePage
   title="Meu progresso"
-  icon="progresso"
   lead="O curso guarda seu progresso só neste navegador, sem cadastro. Para levar a outro aparelho ou guardar uma cópia, exporte um arquivo."
   width="narrow"
   noindex
@@ -94,8 +93,8 @@ const workshopIndex = [...workshops().values()].map((w) => {
     </a>
 
     <p class="prog__empty" data-empty hidden>
-      Você ainda não abriu nenhuma aula. Comece pelo
-      <a href={withBase('m00-comece-aqui/')}>Módulo 0: Comece aqui</a> ou escolha uma
+      Você ainda não abriu nenhuma aula. Comece pelo{' '}
+      <a href={withBase('m00-comece-aqui/')}>Módulo 0: Comece aqui</a> ou escolha uma{' '}
       <a href={withBase('trilhas/')}>trilha</a>.
     </p>
   </section>
@@ -518,7 +517,7 @@ const workshopIndex = [...workshops().values()].map((w) => {
   .prog__stats {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.75rem;
+    gap: 2rem;
   }
 
   @media (max-width: 30rem) {
@@ -530,15 +529,14 @@ const workshopIndex = [...workshops().values()].map((w) => {
   .prog__stat {
     display: grid;
     gap: 0.125rem;
-    padding: 1rem 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
+    padding: 1rem 0;
+    border-top: 1px solid var(--rule);
   }
 
   .prog__stat-value {
-    font-size: 1.75rem;
-    font-weight: 700;
+    font-family: var(--font-serif);
+    font-size: 2.75rem;
+    font-weight: 600;
     line-height: 1.2;
   }
 
@@ -567,9 +565,9 @@ const workshopIndex = [...workshops().values()].map((w) => {
     place-items: center;
     width: 2.75rem;
     height: 2.75rem;
-    border-radius: 0.75rem;
+    border-radius: var(--radius);
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--brand);
   }
 
   .prog__resume-text {
@@ -579,11 +577,9 @@ const workshopIndex = [...workshops().values()].map((w) => {
   }
 
   .prog__resume-kicker {
-    color: var(--accent);
+    color: var(--brand);
     font-size: 0.75rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .prog__resume-title {
@@ -606,7 +602,7 @@ const workshopIndex = [...workshops().values()].map((w) => {
   .prog__empty a,
   .prog__row-title:hover,
   .prog__item a:hover {
-    color: var(--accent);
+    color: var(--brand);
   }
 
   .prog__empty a {
@@ -618,13 +614,15 @@ const workshopIndex = [...workshops().values()].map((w) => {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
-    margin-top: 3rem;
+    margin-top: 4rem;
   }
 
   .prog__h2 {
-    font-size: 1.375rem;
-    font-weight: 700;
+    font-family: var(--font-serif);
+    font-size: 1.875rem;
+    font-weight: 600;
     letter-spacing: -0.015em;
+    line-height: 1.15;
   }
 
   .prog__h3 {
@@ -634,14 +632,14 @@ const workshopIndex = [...workshops().values()].map((w) => {
 
   .prog__rows {
     display: grid;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
   }
 
   .prog__row {
     display: grid;
     gap: 0.625rem;
-    padding: 1rem 1.125rem;
+    padding: 1rem 0;
   }
 
   .prog__row + .prog__row {
@@ -675,7 +673,7 @@ const workshopIndex = [...workshops().values()].map((w) => {
     gap: 0.125rem 1rem;
     padding: 0.75rem 1rem;
     border: 1px solid var(--border);
-    border-radius: 0.625rem;
+    border-radius: var(--radius);
   }
 
   :global(.prog__item-title) {
@@ -698,9 +696,8 @@ const workshopIndex = [...workshops().values()].map((w) => {
 
   .prog__panel {
     display: grid;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
   }
 
   .prog__block {
@@ -708,7 +705,7 @@ const workshopIndex = [...workshops().values()].map((w) => {
     grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 0.75rem;
-    padding: 1.25rem;
+    padding: 1.5rem 0;
   }
 
   .prog__block + .prog__block {
@@ -786,7 +783,7 @@ const workshopIndex = [...workshops().values()].map((w) => {
 
   .prog__message {
     padding: 0.75rem 1rem;
-    border-radius: 0.625rem;
+    border-radius: var(--radius);
     background: var(--success-soft);
     color: var(--fg);
   }

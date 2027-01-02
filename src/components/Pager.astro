@@ -20,7 +20,7 @@ const { label, prev, next } = Astro.props;
 {(prev || next) && (
   <nav aria-label={label} class="pager">
     {prev ? (
-      <a href={prev.href} class="card pager__link pager__link--prev" rel="prev">
+      <a href={prev.href} class="pager__link pager__link--prev" rel="prev">
         <span class="pager__dir">
           <Icon name="seta-esquerda" size={16} />
           Anterior
@@ -32,7 +32,7 @@ const { label, prev, next } = Astro.props;
       <span />
     )}
     {next && (
-      <a href={next.href} class="card pager__link pager__link--next" rel="next">
+      <a href={next.href} class="pager__link pager__link--next" rel="next">
         <span class="pager__dir">
           Próxima
           <Icon name="seta-direita" size={16} />
@@ -47,46 +47,62 @@ const { label, prev, next } = Astro.props;
 <style>
   .pager {
     display: grid;
-    gap: 0.75rem;
+    border-top: 1px solid var(--rule);
   }
 
   @media (min-width: 40rem) {
     .pager {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: 2fr 3fr;
+      gap: 2.5rem;
     }
   }
 
   .pager__link {
     display: grid;
-    gap: 0.2rem;
-    padding: 1rem 1.125rem;
+    align-content: start;
+    gap: 0.25rem;
+    padding: 1.5rem 0;
   }
 
-  .pager__link--next {
-    text-align: right;
+  @media (max-width: 39.99rem) {
+    .pager__link--prev + .pager__link--next {
+      order: -1;
+      border-bottom: 1px solid var(--border);
+    }
   }
 
   .pager__dir {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    color: var(--accent);
-    font-size: 0.8125rem;
-    font-weight: 600;
-  }
-
-  .pager__link--next .pager__dir {
-    justify-content: flex-end;
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
   }
 
   .pager__kicker {
-    color: var(--fg-subtle);
-    font-size: 0.8125rem;
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
   }
 
   .pager__title {
     color: var(--fg);
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
     font-weight: 600;
-    line-height: 1.35;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .pager__link--next .pager__title {
+    color: var(--brand);
+    font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+
+  .pager__link:hover .pager__title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 </style>

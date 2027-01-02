@@ -60,14 +60,11 @@ const { lessons, label } = Astro.props;
 <style>
   .llist {
     display: grid;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    background: var(--bg);
+    border-top: 1px solid var(--rule);
   }
 
-  .llist__item + .llist__item {
-    border-top: 1px solid var(--border);
+  .llist__item {
+    border-bottom: 1px solid var(--border);
   }
 
   .llist__row {
@@ -75,19 +72,11 @@ const { lessons, label } = Astro.props;
     align-items: center;
     gap: 0.875rem;
     min-height: 3.5rem;
-    padding: 0.75rem 1rem;
+    padding: 0.75rem 0;
   }
 
-  a.llist__row {
-    transition: background-color 150ms;
-  }
-
-  a.llist__row:hover {
-    background: var(--surface);
-  }
-
-  .llist__item--soon .llist__row {
-    background: color-mix(in oklab, var(--surface) 55%, transparent);
+  a.llist__row:hover .llist__title {
+    color: var(--brand);
   }
 
   .llist__dot {
@@ -100,8 +89,10 @@ const { lessons, label } = Astro.props;
 
   .llist__number {
     flex: none;
-    min-width: 2.75rem;
+    min-width: 2.5rem;
     color: var(--fg-subtle);
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
   }
 
   .llist__main {
@@ -112,18 +103,18 @@ const { lessons, label } = Astro.props;
   }
 
   .llist__title {
-    font-weight: 600;
-    line-height: 1.35;
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.3;
   }
 
   .llist__item--soon .llist__title {
     color: var(--fg-muted);
-    font-weight: 500;
   }
 
   .llist__meta {
     color: var(--fg-muted);
-    font-size: 0.8125rem;
+    font-size: 0.9375rem;
   }
 
   .llist__soon {

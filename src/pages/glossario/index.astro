@@ -15,7 +15,6 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 <CoursePage
   title="Glossário"
   eyebrow="Consulta rápida"
-  icon="livro"
   lead="Os termos do curso explicados em poucas palavras, com o nome de loja e de técnico ao lado do nome formal. Nas aulas, toque num termo sublinhado para ver a definição sem sair da página."
 >
   <div class="gloss__tools">
@@ -150,7 +149,7 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
     height: 2.875rem;
     padding: 0 0.875rem;
     border: 1px solid var(--border-strong);
-    border-radius: 0.625rem;
+    border-radius: var(--radius);
     background: var(--bg);
     color: var(--fg-muted);
   }
@@ -188,10 +187,10 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
     place-items: center;
     width: 2.25rem;
     height: 2.25rem;
-    border-radius: 0.5rem;
+    border-radius: var(--radius);
     color: var(--fg);
-    font-family: var(--font-mono);
-    font-size: 0.9375rem;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
     font-weight: 600;
   }
 
@@ -208,7 +207,7 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
   .gloss__groups {
     display: grid;
-    gap: 2rem;
+    gap: 3rem;
   }
 
   .gloss__group {
@@ -224,16 +223,17 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   }
 
   .gloss__group-letter {
-    color: var(--copper);
-    font-family: var(--font-mono);
-    font-size: 1.75rem;
-    font-weight: 700;
+    color: var(--brand);
+    font-family: var(--font-serif);
+    font-size: 3rem;
+    font-weight: 600;
     line-height: 1;
   }
 
   .gloss__list {
     display: grid;
-    gap: 0.75rem;
+    column-gap: 3rem;
+    align-content: start;
   }
 
   @media (min-width: 64rem) {
@@ -246,21 +246,20 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
     display: grid;
     align-content: start;
     gap: 0.3rem;
-    padding: 1rem 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg);
+    padding: 1rem 0 1.25rem;
+    border-top: 1px solid var(--border);
   }
 
   .gloss__term {
     justify-self: start;
     color: var(--fg);
-    font-size: 1.0625rem;
-    font-weight: 650;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 600;
   }
 
   .gloss__term:hover {
-    color: var(--accent);
+    color: var(--brand);
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
@@ -272,8 +271,9 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
 
   .gloss__summary {
     color: var(--fg-muted);
-    font-size: 0.9375rem;
-    line-height: 1.55;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.5;
   }
 
   .gloss__empty {
@@ -282,7 +282,7 @@ const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
   }
 
   .gloss__empty a {
-    color: var(--accent);
+    color: var(--brand);
     text-decoration: underline;
   }
 </style>

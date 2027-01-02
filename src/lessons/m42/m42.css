@@ -15,7 +15,7 @@
   align-content: start;
   padding: 0.7rem;
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius);
   min-width: 0;
 }
 .m42__card h4 {
@@ -73,7 +73,7 @@
 }
 .m42__chip,
 .m42__run {
-  fill: var(--lane, var(--accent));
+  fill: var(--lane, var(--diagram));
 }
 .m42__ready-bg {
   fill: var(--warning-soft);
@@ -132,7 +132,7 @@
   border-radius: 0.15rem;
 }
 .m42__sw--run {
-  background: var(--accent);
+  background: var(--diagram);
 }
 .m42__sw--ready {
   background: repeating-linear-gradient(
@@ -149,7 +149,7 @@
 .m42__log {
   margin: 0;
   padding: 0.6rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: #10151c;
   color: #d7e0ea;
   font-family: var(--font-mono);
@@ -169,7 +169,7 @@
 .m42__bar > span {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--accent);
+  background: var(--diagram);
 }
 .m42__bar--over > span {
   background: var(--danger);

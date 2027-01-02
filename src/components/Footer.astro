@@ -3,6 +3,13 @@ import { SITE } from '../lib/site';
 ---
 
 <footer class="site-footer">
+  <svg class="site-footer__traces" viewBox="0 0 1200 56" aria-hidden="true" focusable="false">
+    <path d="M0 14h250l26 26h330M0 28h180l22 22h210M1200 18H900l-22 22H660M1200 34h-170l-16 16H800"></path>
+    <circle cx="612" cy="40" r="6"></circle>
+    <circle cx="418" cy="50" r="5"></circle>
+    <circle cx="654" cy="40" r="6"></circle>
+    <circle cx="794" cy="50" r="5"></circle>
+  </svg>
   <div class="site-footer__inner">
     <p class="site-footer__name">{SITE.fullName}</p>
     <p>
@@ -17,40 +24,68 @@ import { SITE } from '../lib/site';
 
 <style>
   .site-footer {
-    margin-top: 5rem;
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--fg-muted);
-    font-size: 0.875rem;
+    position: relative;
+    margin-top: 6rem;
+    overflow: hidden;
+    border-top: 2px solid var(--gold-on-board);
+    background: var(--board);
+    color: var(--on-board-muted);
+    font-size: 1rem;
     line-height: 1.6;
+  }
+
+  .site-footer__traces {
+    display: block;
+    width: 100%;
+    min-width: 60rem;
+    height: auto;
+    fill: none;
+    stroke: var(--board-trace);
+    stroke-width: 3;
+  }
+
+  .site-footer__traces circle {
+    fill: var(--board-deep);
+    stroke: var(--gold-on-board);
+    stroke-width: 3;
   }
 
   .site-footer__inner {
     display: grid;
     gap: 0.5rem;
-    max-width: 88rem;
+    max-width: 80rem;
     margin: 0 auto;
-    padding: 2rem 1rem 2.5rem;
+    padding: 1.25rem 1rem 2.5rem;
   }
 
   @media (min-width: 48rem) {
     .site-footer__inner {
-      padding: 2.5rem 1.5rem 3rem;
+      padding: 1.5rem 1.5rem 3.5rem;
     }
   }
 
+  .site-footer__inner p {
+    max-width: 42rem;
+  }
+
   .site-footer__name {
-    color: var(--fg);
+    color: var(--on-board);
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
     font-weight: 600;
   }
 
   .site-footer a {
-    color: var(--fg-muted);
+    color: var(--on-board);
     text-decoration: underline;
-    text-underline-offset: 0.2em;
+    text-underline-offset: 0.25em;
   }
 
   .site-footer a:hover {
-    color: var(--fg);
+    color: var(--gold-on-board);
+  }
+
+  .site-footer a:focus-visible {
+    outline-color: var(--gold-on-board);
   }
 </style>

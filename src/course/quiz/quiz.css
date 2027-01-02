@@ -6,11 +6,12 @@
 
 .quiz {
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--radius);
   background: var(--bg);
   box-shadow: var(--shadow-sm);
   font-size: 1rem;
   line-height: 1.6;
+  overflow-wrap: anywhere;
 }
 
 .quiz :where(p, ul, ol, h3, fieldset, legend) {
@@ -31,16 +32,14 @@
   gap: 0.375rem;
   padding: 1.25rem;
   border-bottom: 1px solid var(--border);
-  border-radius: 1rem 1rem 0 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   background: var(--surface);
 }
 
 .quiz__kicker {
-  color: var(--accent);
+  color: var(--brand);
   font-size: 0.8125rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .quiz .quiz__title {
@@ -59,6 +58,7 @@
 
 .quiz__q {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.875rem;
   padding: 1.25rem;
   border-bottom: 1px solid var(--border);
@@ -66,6 +66,7 @@
 
 .quiz__fieldset {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   min-width: 0;
   border: 0;
@@ -73,6 +74,7 @@
 
 .quiz__legend {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   float: left;
   width: 100%;
@@ -87,8 +89,6 @@
   color: var(--fg-subtle);
   font-size: 0.8125rem;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .quiz__prompt {
@@ -113,7 +113,7 @@
 
 .quiz__option {
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: var(--bg);
   transition:
     border-color 150ms,
@@ -219,7 +219,7 @@
   height: 3rem;
   padding: 0 0.875rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.625rem;
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
@@ -262,7 +262,7 @@
   min-height: 3.25rem;
   padding: 0.375rem 0.375rem 0.375rem 0.75rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: var(--bg);
 }
 
@@ -282,7 +282,7 @@
   place-items: center;
   width: 1.75rem;
   height: 1.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--surface-2);
   color: var(--fg-muted);
   font-family: var(--font-mono);
@@ -306,14 +306,14 @@
   width: 2.75rem;
   height: 2.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--fg);
 }
 
 .quiz__move:hover:not(:disabled) {
   border-color: var(--accent);
-  color: var(--accent);
+  color: var(--brand);
 }
 
 .quiz__move:disabled {
@@ -343,7 +343,7 @@
   gap: 0.5rem 0.75rem;
   padding: 0.5rem 0.5rem 0.5rem 0.875rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
 }
 
 .quiz__pair[data-result='certa'] {
@@ -383,7 +383,7 @@
   justify-self: start;
   min-height: 2.75rem;
   padding: 0 1.25rem;
-  border-radius: 0.625rem;
+  border-radius: var(--radius);
   font-weight: 600;
 }
 
@@ -406,7 +406,7 @@
   gap: 0.5rem;
   padding: 0.875rem 1rem;
   border-left: 4px solid var(--danger);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 

@@ -39,11 +39,11 @@
   margin: 0;
 }
 
-.dg button {
+.dg button:where(:not(.m3d__btn)) {
   min-height: 2.25rem;
   padding: 0.25rem 0.875rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
@@ -51,11 +51,11 @@
   cursor: pointer;
 }
 
-.dg button:hover:not(:disabled) {
+.dg button:where(:not(.m3d__btn)):hover:not(:disabled) {
   background: var(--surface-2);
 }
 
-.dg button:disabled {
+.dg button:where(:not(.m3d__btn)):disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
@@ -74,8 +74,6 @@
   color: var(--fg-muted);
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .dg-title {
@@ -138,7 +136,7 @@
   gap: 0.625rem;
   padding: 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--bg);
 }
 
@@ -199,7 +197,7 @@
 
 .dg-resultados {
   padding: 0.5rem 0.75rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -251,7 +249,7 @@
   min-width: 0;
   padding: 0.5rem 0.75rem 0.75rem;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--bg);
 }
 
@@ -297,7 +295,7 @@
 .dg-feedback {
   margin-top: 0.375rem;
   padding: 0.625rem 0.875rem;
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
 }
 
 .dg-feedback.is-right {
