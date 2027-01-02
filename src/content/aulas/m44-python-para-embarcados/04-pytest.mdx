@@ -1,0 +1,202 @@
+---
+titulo: Testes automatizados com pytest
+modulo: m44-python-para-embarcados
+ordem: 4
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Escrever testes de sistema que falam com a placa de verdade, com pytest
+  - Usar fixtures para abrir a porta uma vez e deixar cada teste começar do zero
+  - Parametrizar um teste para cobrir os valores de borda sem copiar código
+  - Ler o relatório do pytest e achar a mudança que causou uma regressão
+prerequisitos:
+  - m44-python-para-embarcados/02-serial
+tags: [pytest, teste de sistema, fixture, parametrize, conftest, regressão, relatório, JUnit XML, CI]
+seguranca: nenhum
+---
+
+import BateriaPytest from '../../../lessons/m44/BateriaPytest.tsx';
+
+A versão 1.3.0 tinha passado pela revisão de código. A mudança era "inofensiva": trocar o número mágico 100 por uma constante, `PWM_MAX`. Dois dias depois de ir para campo, um cliente reclamou que a ventoinha não ia mais a 100 %: o comando era recusado com ERRO. Ninguém tinha digitado `PWM 1 100` desde a 1.2.0. Um teste automático que confere o valor de borda teria pegado isso antes de a versão sair, em menos de um segundo. Esse tipo de defeito, em que algo que funcionava para de funcionar, tem nome: <Term id="teste-de-regressao">regressão</Term>.
+
+## Teste unitário e teste de sistema
+
+Existem dois tipos de teste que o mercado pede, e eles se completam:
+
+- **Teste unitário**: testa uma função do firmware no computador, sem placa. É rápido e roda a cada commit. A aula 45.3 cobre isso em C.
+- **Teste de sistema** (ou de integração): testa o firmware **gravado na placa**, pelas interfaces que ela tem de verdade: serial, pinos, rádio. Pega o que o unitário não vê: a configuração do clock, o driver da serial, o tempo de resposta, o build que saiu errado.
+
+Esta aula faz testes de sistema, em Python, com o <Term id="pytest">pytest</Term>, o framework de testes mais usado em Python (`pip install pytest`).
+
+## O primeiro teste
+
+Um teste do pytest é uma função cujo nome começa com `test_`, num arquivo cujo nome começa com `test_`. Dentro dela, `assert` confere uma condição:
+
+```python
+# test_parser.py
+from placa import enviar, abrir
+
+def test_status_responde():
+    s = abrir("/dev/ttyACM0")
+    assert enviar(s, "STATUS").startswith("C1=")
+```
+
+`enviar()` é a função robusta da aula 44.2, num arquivo `placa.py`. Rode com `pytest -v`: o pytest acha os arquivos, roda cada função e imprime `PASSED` ou `FAILED`. Quando um `assert` falha, ele mostra os dois valores comparados, sem você precisar escrever mensagem nenhuma:
+
+```text
+E   AssertionError: assert 'ERRO valor invalido' == 'OK'
+```
+
+## Fixtures: preparar e arrumar
+
+Abrir a porta em todo teste é lento e repetitivo. Uma <Term id="fixture">fixture</Term> é uma função que prepara algo e entrega para os testes que pedem por ela, pelo **nome do parâmetro**:
+
+```python
+# conftest.py (o pytest carrega sozinho, para todos os testes da pasta)
+import pytest
+import serial
+from placa import enviar
+
+@pytest.fixture(scope="session")
+def porta():
+    with serial.Serial("/dev/ttyACM0", 115200, timeout=1) as s:
+        yield s                  # tudo antes do yield prepara; depois, arruma
+
+@pytest.fixture
+def placa(porta):
+    enviar(porta, "REINICIA")    # cada teste começa com a placa zerada
+    return porta
+```
+
+Três ideias nesse trecho:
+
+- **`scope="session"`**: a porta abre uma vez só, para a bateria inteira. Sem `scope`, a fixture roda de novo a cada teste.
+- **`yield`**: o que vem depois dele roda no fim, mesmo se o teste falhar. Aqui, o `with` fecha a porta.
+- **Fixture que usa fixture**: `placa` pede `porta` e manda a placa voltar ao estado inicial. Um teste nunca pode depender do que o anterior deixou, senão a ordem dos testes muda o resultado.
+
+O firmware precisa de um jeito de voltar ao zero: um comando `REINICIA`, um reset pela linha DTR ou um pino de reset ligado a um relé (aula 44.5). Acrescentar esse comando ao parser da aula 37.11 é um bom exercício, e todo firmware testável tem algo assim.
+
+## Parametrizar: um teste, muitos valores
+
+Defeitos adoram as **bordas**: 0, 100, 101, −1. Em vez de escrever um teste para cada valor, parametrize:
+
+```python
+@pytest.mark.parametrize("p", [0, 50, 100])
+def test_pwm_aceita(placa, p):
+    assert enviar(placa, f"PWM 1 {p}") == "OK"
+
+@pytest.mark.parametrize("p", [101, 300, -1])
+def test_pwm_recusa(placa, p):
+    assert enviar(placa, f"PWM 1 {p}") == "ERRO valor invalido"
+```
+
+O pytest cria um teste para cada valor, com o valor no nome: `test_pwm_aceita[100]`. No relatório, você sabe exatamente qual borda quebrou. Repare no 300: é o valor que um `uint8_t` transformaria em 44 (placa 6 da aula 37.11).
+
+Como escolher os valores? Para cada faixa válida, teste o mínimo, um valor do meio e o máximo; do lado de fora, o primeiro inválido de cada lado e um valor muito longe. Para texto, teste vazio, o tamanho máximo e um a mais.
+
+## Explore: a bateria que pega a regressão
+
+<BateriaPytest client:visible />
+
+<Steps>
+  <Step title="Rode na versão de campo">
+    Grave a 1.2.0 e rode o pytest. Quantos testes existem e quantos passam? Conte quantos vêm de
+    parametrização.
+  </Step>
+  <Step title="Rode na candidata">
+    Grave a 1.3.0 e rode. Qual teste falhou? Leia a linha que começa com E: o que a placa respondeu
+    e o que o teste esperava?
+  </Step>
+  <Step title="Ache a mudança culpada">
+    Escolha, entre as três mudanças do changelog, a que explica essa falha.
+  </Step>
+  <Step title="Confirme a correção">
+    Grave a 1.3.1 e rode de novo. A bateria inteira passa?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: do FAILED ao commit
+
+**1. Ler a falha.** `test_pwm_aceita[100] FAILED` e `assert 'ERRO valor invalido' == 'OK'`. Os valores 0 e 50 passaram: o problema é só no limite.
+
+**2. Reproduzir à mão.** No terminal serial, `PWM 1 100` responde `ERRO valor invalido` e `PWM 1 99` responde `OK`. A borda andou uma unidade.
+
+**3. Cruzar com o changelog.** Das três mudanças, só uma toca no limite do PWM: a troca de `100` por `PWM_MAX`. No diff:
+
+```c
+-    if (p > 100) {
++    if (p >= PWM_MAX) {
+```
+
+Ao trocar o número, a comparação também mudou, e ninguém reparou na revisão. É o erro de "um a mais ou um a menos", o mais comum em limites.
+
+**4. Corrigir e proteger.** A 1.3.1 volta a `p > PWM_MAX`. O teste `test_pwm_aceita[100]` fica na bateria para sempre: se alguém repetir o erro, ele falha de novo. Isso é um **teste de regressão**: cada defeito achado vira um teste.
+
+**5. Se o changelog não ajudasse.** Com muitos commits entre as versões, o `git bisect` faz uma busca binária: grava o commit do meio, roda o teste, e diz ao Git se passou ou não. Com 64 commits, bastam 6 rodadas para achar o culpado. Com um script que grava e testa sozinho, `git bisect run` faz tudo sem você.
+
+## O relatório
+
+O terminal some; o relatório fica. O pytest gera um arquivo no formato JUnit XML, que todo sistema de CI entende:
+
+```text
+pytest -v --junitxml=relatorio.xml
+```
+
+Alguns hábitos que deixam a bateria profissional:
+
+- `pytest -x` para na primeira falha; `pytest -k pwm` roda só os testes com "pwm" no nome.
+- Marque testes lentos com `@pytest.mark.lento` (registrado no `pytest.ini`) e rode os rápidos a cada gravação e os lentos à noite.
+- Passe a porta por opção de linha de comando (`pytest --porta COM4`), com `pytest_addoption` no `conftest.py`, em vez de deixar `/dev/ttyACM0` escrito no código.
+- Plugins como `pytest-html` geram uma página de relatório para anexar a um pull request.
+
+<RealCase title="A bateria noturna">
+  Equipes de firmware costumam ter uma ou mais placas ligadas a um computador que roda a bateria de
+  testes de sistema toda noite, com o firmware compilado da branch principal. De manhã, o relatório
+  diz se algo quebrou desde ontem, e o culpado está entre os poucos commits do dia anterior. O
+  custo é uma placa, um cabo e um computador velho. É uma das primeiras coisas que um engenheiro de
+  validação monta ao chegar numa equipe que não tem isso, e um ótimo assunto de entrevista.
+</RealCase>
+
+## Erros comuns
+
+- **Testes que dependem da ordem**: um teste liga o canal e o próximo supõe que ele está ligado. Use a fixture que reinicia.
+- **Só testar o caminho feliz**: os defeitos estão nas bordas e nas entradas inválidas.
+- **Um teste que confere cinco coisas**: quando falha, você não sabe qual. Prefira testes pequenos e parametrizados.
+- **Teste que passa com a placa desligada**: confira o que deve aparecer, não a ausência de erro (aula 44.2).
+- **Apagar ou pular um teste que falha** para o relatório ficar verde. Se o teste está errado, conserte o teste; se não está, conserte o firmware.
+- **Porta e caminhos escritos no código**: a bateria não roda na máquina de outra pessoa.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que scope="session" faz numa fixture?', options: [
+      { text: 'Prepara uma vez só e entrega o mesmo objeto para todos os testes da execução', correct: true, feedback: 'Ideal para abrir a porta serial ou conectar a um instrumento.' },
+      { text: 'Faz a fixture rodar antes de cada teste', feedback: 'Esse é o comportamento padrão, sem scope.' },
+      { text: 'Guarda o resultado dos testes entre uma execução e outra', feedback: 'O pytest não guarda fixtures entre execuções.' },
+    ] },
+    { type: 'numerica', prompt: 'Quantos testes o pytest cria com @pytest.mark.parametrize("p", [0, 50, 100]) em cima de test_pwm_aceita, num arquivo com mais 13 testes?', answer: 16, tolerance: 0, explanation: 'O parametrizado vira 3 testes; 3 + 13 = 16.' },
+    { type: 'multipla', prompt: 'Para a faixa válida de 1 a 4 canais, qual conjunto de valores testa melhor as bordas?', options: [
+      { text: '0, 1, 4, 5 e um valor não numérico', correct: true, feedback: 'O mínimo e o máximo válidos, o primeiro inválido de cada lado e uma entrada sem sentido.' },
+      { text: '1, 2, 3 e 4', feedback: 'Só o caminho feliz; nenhum inválido.' },
+      { text: '2 e 3', feedback: 'Os defeitos costumam estar nas bordas, não no meio.' },
+    ] },
+    { type: 'numerica', prompt: 'Entre duas versões há 128 commits. Quantas rodadas de git bisect, no máximo, acham o commit culpado?', answer: 7, tolerance: 0, explanation: 'Cada rodada corta pela metade: 2^7 = 128.' },
+    { type: 'vf', prompt: 'O código depois do yield numa fixture roda mesmo que o teste falhe.', answer: true, explanation: 'Por isso é o lugar certo para fechar portas e desligar fontes.' },
+    { type: 'multipla', prompt: 'Um teste falha de vez em quando e passa quando roda de novo. O que fazer?', options: [
+      { text: 'Investigar: pode ser timeout curto, teste dependente de ordem ou um defeito real intermitente', correct: true, feedback: 'Teste instável esconde defeitos. A aula 44.2 mostrou como o timeout engana.' },
+      { text: 'Rodar até passar', feedback: 'Assim um defeito real, que aparece uma vez em dez, vai para campo.' },
+      { text: 'Apagar o teste', feedback: 'Perde-se a proteção que ele dava.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Testes de sistema falam com o firmware gravado na placa e pegam o que os testes unitários não veem.
+- No pytest, um teste é uma função `test_` com `assert`; o relatório mostra os valores que não bateram.
+- Fixtures preparam e arrumam: porta aberta uma vez (`scope="session"`), placa zerada a cada teste, limpeza depois do `yield`.
+- Parametrize para cobrir as bordas; cada defeito achado vira um teste de regressão.
+- Gere `--junitxml`, separe testes rápidos e lentos e nunca esconda um teste que falha.
+
+Até aqui, o único fio entre o computador e a placa é a serial. Para testar alimentação, consumo e botões, a bancada precisa de instrumentos: <LinkAula id="m44-python-para-embarcados/05-hardware-no-laco" />.

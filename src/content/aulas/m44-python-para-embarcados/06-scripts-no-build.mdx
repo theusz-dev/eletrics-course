@@ -1,0 +1,204 @@
+---
+titulo: Scripts no build
+modulo: m44-python-para-embarcados
+ordem: 6
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Gerar código C a partir de dados com um script, em vez de digitar tabelas
+  - Carimbar a versão do firmware a partir do Git, sem editar número à mão
+  - Empacotar o binário com cabeçalho, tamanho e CRC para a atualização
+  - Fazer o build recusar um firmware que não cabe na flash ou na RAM
+prerequisitos:
+  - m44-python-para-embarcados/01-python-para-quem-faz-firmware
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [build, Makefile, CMake, PlatformIO, git describe, versão, arm-none-eabi-size, objcopy, CRC32, tabela gerada, CI]
+seguranca: nenhum
+---
+
+import ChecagemDeTamanho from '../../../lessons/m44/ChecagemDeTamanho.tsx';
+
+O build passou, o CI ficou verde e a versão foi para a atualização remota. Nas placas, nada aconteceu: o bootloader recusava o arquivo, porque o firmware tinha crescido 2 KB além do espaço reservado para a aplicação. O compilador não reclamou porque, para ele, a flash tinha 256 KB; ninguém tinha contado que os primeiros 32 KB eram do bootloader. Um script de 30 linhas no fim do build teria parado tudo ali, com uma mensagem clara. Esta aula é sobre os scripts que trabalham **antes** de o firmware chegar à placa.
+
+## Onde os scripts entram no build
+
+O build de firmware é uma sequência de passos (aula 37.1): compilar, ligar, converter para `.bin` ou `.hex`. Quase todo sistema de build deixa você encaixar um script antes ou depois:
+
+- **Makefile**: uma regra que chama `python3 gerar_tabela.py` antes de compilar.
+- **CMake** (usado pelo ESP-IDF e pelo STM32CubeIDE nas versões recentes): `add_custom_command`.
+- **PlatformIO**: a opção `extra_scripts` no `platformio.ini`, que já roda em Python.
+- **CI** (aula 45.4): um passo a mais no arquivo de configuração.
+
+O que os scripts fazem se divide em quatro famílias: gerar código, carimbar a versão, empacotar e conferir.
+
+## Gerar código em vez de digitar
+
+Tabelas de seno, curvas de sensor, tabelas de CRC e mapas de registradores são números que uma fórmula ou um arquivo de dados produz. Digitá-los é pedir erro. O script da aula 44.1 gerava uma tabela de seno; no build, ele escreve um arquivo `.h`:
+
+```python
+# gerar_ntc.py: tabela da curva do termistor para o firmware
+import math
+
+B, R25, RPULL = 3950, 10_000, 10_000      # parâmetros do NTC e do divisor
+
+with open("build/ntc_tabela.h", "w") as f:
+    f.write("/* Gerado por gerar_ntc.py. Não edite. */\n")
+    f.write("static const int16_t ntc_centi_c[33] = {\n")
+    for i in range(33):
+        adc = max(1, min(4094, i * 128))
+        r = RPULL * adc / (4095 - adc)
+        t = 1 / (1 / 298.15 + math.log(r / R25) / B) - 273.15
+        f.write(f"    {round(t * 100)},\n")
+    f.write("};\n")
+```
+
+Três regras para código gerado:
+
+1. **O script e os dados vão para o Git; o arquivo gerado, não.** Ele é refeito em cada build.
+2. **Avise no topo do arquivo** que ele é gerado e por qual script.
+3. **O build refaz o arquivo quando o script ou os dados mudam**, declarando-os como dependências da regra.
+
+## Carimbar a versão
+
+Um número de versão digitado à mão num `.h` fica desatualizado no primeiro esquecimento. O Git já sabe a versão: `git describe --tags --dirty` devolve algo como `v1.4.0-3-g2f9c1ab-dirty`, que quer dizer "3 commits depois da tag v1.4.0, no commit 2f9c1ab, com alterações não commitadas".
+
+```python
+# versao.py
+import subprocess
+
+v = subprocess.run(["git", "describe", "--tags", "--dirty", "--always"],
+                   capture_output=True, text=True, check=True).stdout.strip()
+with open("build/versao.h", "w") as f:
+    f.write(f'#define FW_VERSAO "{v}"\n')
+```
+
+O firmware responde essa string ao comando `VERSAO`, e o teste de fábrica confere (aula 44.8). Um firmware com `-dirty` no nome **não deve ir para campo**: ninguém sabe que código exato ele tem. O CI pode recusar essa palavra.
+
+## Empacotar para a atualização
+
+Para a atualização remota (aula 43.7) ou para a fábrica, o `.bin` ganha um cabeçalho que o bootloader confere antes de aceitar:
+
+```python
+# empacotar.py
+import struct
+import zlib
+
+corpo = open("build/sensor.bin", "rb").read()
+cabecalho = struct.pack("<4sIII", b"FWEC", 0x00010400, len(corpo), zlib.crc32(corpo))
+open("build/sensor-1.4.0.fw", "wb").write(cabecalho + corpo)
+```
+
+É a aula 44.3 ao contrário: `struct.pack` escreve um marcador, a versão em 4 bytes (`0x00010400` = 1.4.0), o tamanho e o CRC32 do corpo. O bootloader, em C, lê a mesma struct e recusa o arquivo se o tamanho passar do espaço ou se o CRC não bater. Verificar a **autenticidade**, com assinatura digital, é outro passo, que a aula 51.6 ensina; o CRC só pega corrupção.
+
+## Conferir: o firmware cabe?
+
+O ligador só reclama quando o firmware passa da memória que **ele** conhece, pelo linker script (aula 37.5). Espaços que o seu projeto reserva, como o bootloader, a área de configuração ou a segunda partição da atualização, muitas vezes não estão ali. E o ligador nunca avisa que está quase cheio.
+
+A ferramenta `arm-none-eabi-size` mostra o tamanho de cada seção do `.elf`:
+
+```text
+$ arm-none-eabi-size build/sensor.elf
+   text    data     bss     dec     hex filename
+ 204160    1448   40904  246512   3c2f0 build/sensor.elf
+```
+
+E a conta que o script faz, com as seções da aula 37.5:
+
+$$
+\text{flash} = \texttt{.text} + \texttt{.data} \qquad \text{RAM} = \texttt{.data} + \texttt{.bss}
+$$
+
+O `.data` entra nas duas: os valores iniciais ficam na flash e são copiados para a RAM no boot. A RAM que sobra é da pilha e do heap, por isso um aviso acima de 90 % já é um alerta.
+
+## Explore: o firmware que não cabe
+
+<ChecagemDeTamanho client:visible />
+
+<Steps>
+  <Step title="Leia o ponto de partida">
+    Com TLS e logs de depuração ligados, quanto da flash da aplicação está usado? O build passa?
+  </Step>
+  <Step title="Acrescente a tela">
+    Ligue a tela. O script aceita? Que mensagem aparece, e por quê?
+  </Step>
+  <Step title="Passe do limite">
+    Ligue também o printf com float. Quantos bytes sobram? Que código de saída o script devolve, e
+    o que isso faz com o CI?
+  </Step>
+  <Step title="Faça caber">
+    Sem tirar a tela, faça o build voltar a passar. Qual recurso você desligaria num produto, e
+    qual deixaria ligado só na versão de depuração? E o que acontece com -O0?
+  </Step>
+</Steps>
+
+## Exemplo resolvido: 7.182 bytes a mais
+
+Com TLS, logs, tela e `printf` com `float`, o `.text` fica em 235.110 bytes e o `.data` em 1.448:
+
+$$
+\text{flash} = 235.110 + 1.448 = 236.558\ \text{bytes}
+$$
+
+O espaço da aplicação é 256 KB − 32 KB = 224 KB = 229.376 bytes. Sobram **−7.182 bytes**: o firmware não cabe. O script imprime o erro e devolve o código 1.
+
+Opções, da mais barata para a mais cara:
+
+1. **Desligar os logs de depuração na versão de produção**: −14.620 bytes. Resolve sozinho, e é o que se faz: a versão de depuração tem logs, a de produção não.
+2. **Tirar o `printf` com `float`** e imprimir com ponto fixo (aula 37.8): −8.950 bytes. Também resolve.
+3. **Otimizar o código ou trocar de biblioteca**: dias de trabalho, resultado incerto.
+4. **Trocar o microcontrolador por um com mais flash**: mudar a placa, a lista de materiais e o custo de cada unidade.
+
+Com a opção 1, o firmware fica em 221.938 bytes, 96,8 % do espaço: passa, com aviso. O aviso é o recado do script para a equipe: a próxima funcionalidade não cabe sem cortar algo.
+
+## O código de saída
+
+Um detalhe técnico que decide se o script serve para alguma coisa: **o código de saída**. `sys.exit(1)` avisa ao `make`, ao CMake e ao CI que o passo falhou; `sys.exit(0)` (ou terminar normalmente) diz que deu certo. Um script que imprime "ERRO" mas termina com 0 deixa o build seguir, e o erro se perde num log que ninguém lê. Teste isso: rode o script num `.elf` grande demais e confira com `echo $?` (Linux e macOS) ou `echo %ERRORLEVEL%` (Windows).
+
+<RealCase title="A memória que acabou em campo">
+  Um problema comum em produtos que crescem por anos: cada versão acrescenta um pouco, ninguém olha o
+  total, e um dia a RAM estática chega a 98 %. O firmware ainda compila e passa nos testes de
+  bancada, mas em campo, com todas as conexões abertas ao mesmo tempo, a pilha invade as variáveis
+  e o aparelho reinicia. Equipes que já passaram por isso põem no CI um gráfico do tamanho do
+  firmware a cada commit e uma regra: nenhum pull request passa se aumentar a flash ou a RAM além de
+  um limite sem justificativa.
+</RealCase>
+
+## Erros comuns
+
+- **Confiar no ligador** para saber se cabe: ele não sabe do bootloader nem da partição de atualização.
+- **Esquecer o `.data`** na conta da flash, ou na da RAM.
+- **Script que não devolve código de erro**: imprime, mas o build segue.
+- **Versão digitada à mão**, ou firmware `-dirty` indo para campo.
+- **Editar um arquivo gerado**: a mudança some no próximo build.
+- **Script que só roda na máquina de quem escreveu**: caminhos fixos, dependências não anotadas no `requirements.txt`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'O arm-none-eabi-size mostra text = 180.000, data = 2.000 e bss = 30.000. Quantos bytes de flash o firmware ocupa?', answer: 182000, tolerance: 0, unit: 'B', explanation: 'Flash = .text + .data = 182.000. O .bss não ocupa flash: é só zerado no boot.' },
+    { type: 'numerica', prompt: 'E quantos bytes de RAM estática?', answer: 32000, tolerance: 0, unit: 'B', explanation: 'RAM = .data + .bss = 32.000.' },
+    { type: 'numerica', prompt: 'Uma flash de 512 KB tem bootloader de 64 KB e duas partições iguais para a atualização A/B no resto. Quantos KB cabem em cada partição?', answer: 224, tolerance: 0, unit: 'KB', explanation: '(512 − 64) / 2 = 224 KB. É esse número que o script confere, e não os 512 KB do chip.' },
+    { type: 'multipla', prompt: 'O script imprime ERRO mas o CI fica verde. O que falta?', options: [
+      { text: 'Devolver um código de saída diferente de zero, com sys.exit(1)', correct: true, feedback: 'O CI olha o código de saída, não o texto impresso.' },
+      { text: 'Imprimir em vermelho', feedback: 'A cor não muda nada para o CI.' },
+      { text: 'Rodar o script antes da compilação', feedback: 'A conferência de tamanho precisa do .elf pronto.' },
+    ] },
+    { type: 'multipla', prompt: 'O que quer dizer a versão v2.1.0-5-g8e1d2c3-dirty?', options: [
+      { text: '5 commits depois da tag v2.1.0, no commit 8e1d2c3, com alterações não commitadas', correct: true, feedback: 'Esse firmware não deve ir para campo: ninguém consegue refazê-lo exatamente.' },
+      { text: 'A versão 2.1.0, quinta compilação, com defeito', feedback: 'dirty quer dizer arquivos alterados e não commitados.' },
+      { text: 'Uma versão de teste do dia 5', feedback: 'O 5 conta commits desde a tag.' },
+    ] },
+    { type: 'vf', prompt: 'O arquivo gerado por um script no build deve ir para o Git, para ninguém precisar rodar o script.', answer: false, explanation: 'Versione o script e os dados. O arquivo gerado é refeito no build; versioná-lo faz ele sair de sincronia com o script.' },
+  ]}
+/>
+
+## Resumo
+
+- Scripts encaixam no build pelo Makefile, CMake, PlatformIO ou CI, antes ou depois da compilação.
+- Gere tabelas e código a partir de fórmulas e dados; versione o script, não o arquivo gerado.
+- A versão vem do `git describe`; firmware `-dirty` não vai para campo.
+- Empacote o `.bin` com cabeçalho, tamanho e CRC para o bootloader conferir.
+- Confira o tamanho contra o espaço real: flash = `.text` + `.data`, RAM = `.data` + `.bss`, e devolva código de saída 1 quando não couber.
+
+Na próxima aula, o firmware pronto vai para a fábrica, e os scripts gravam e testam centenas de placas: <LinkAula id="m44-python-para-embarcados/07-ferramentas-de-producao" />.
