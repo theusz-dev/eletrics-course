@@ -3,9 +3,13 @@
  * at the top of the widget, driven by the widget's own state. The
  * description says what the scene shows, for who does not see the canvas.
  */
+import { memo, useMemo } from 'react';
 import type { PartProps } from '../../three/types';
 import Viewer from '../../three/core/Viewer';
 import './embarcados.css';
+
+/** The scene only renders again when something it shows changed, not on every click. */
+const Cena = memo(Viewer);
 
 export interface PalcoProps {
   part: string;
@@ -27,11 +31,13 @@ export default function Palco({
   height = 380,
   caption,
 }: PalcoProps) {
+  const key = JSON.stringify(props ?? {});
+  const stable = useMemo(() => JSON.parse(key) as PartProps, [key]);
   return (
     <div className="emb__palco">
-      <Viewer
+      <Cena
         part={part}
-        props={props}
+        props={stable}
         height={height}
         label={label}
         description={description}
