@@ -411,11 +411,11 @@ const draft = data.rascunho;
     font-size: 1rem;
   }
 
-  .lesson-meta .chip + .chip::before {
+  .lesson-meta .chip:not(:last-child)::after {
     content: '';
     width: 0.25rem;
     height: 0.25rem;
-    margin: 0 0.375rem 0 0.75rem;
+    margin: 0 0.75rem 0 0.375rem;
     border-radius: 50%;
     background: var(--border-strong);
   }
