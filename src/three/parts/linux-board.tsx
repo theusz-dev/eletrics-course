@@ -10,16 +10,27 @@
  * two USB-A jacks and the RJ45 Ethernet jack with magnetics. Typical
  * dimensions; no maker's names or logos.
  */
-import { GlowSprite, emission } from '../fx/glow';
+import { CylinderGeometry } from 'three';
+import { GlowSprite } from '../fx/glow';
 import { Anchor, Explode } from '../core/view';
 import { Material } from '../materials/Material';
 import { FONT_MONO, FONT_SANS, fitText, useCanvasTexture } from '../materials/textures';
 import { PrintedCircuitBoard } from '../pcb/PrintedCircuitBoard';
 import type { PcbLayout, Point } from '../pcb/layout';
 import { useDisposable } from '../shapes/Wire';
-import type { PartMeta } from '../types';
+import type { PartMeta, Vec3 } from '../types';
 import { mergeAll, roundedBox } from './_em-geometry';
+import { Rj45Jack, UsbAJack } from './_jacks';
+import {
+  ChipParts,
+  CrystalHc49,
+  SmdButton,
+  SmdLed,
+  SMD_LED_TOP,
+  type ChipItem,
+} from './_mcu-parts';
 import { at, box, SmdParts, type Smd } from './_sensor-module-kit';
+import UsbCReceptacle from './usb-c-receptacle';
 
 export interface LinuxBoardProps {
   /** Board powered: PWR LED lit. */
@@ -54,13 +65,137 @@ const BOOT: Point = [24, 51];
 
 const SMD: Smd[] = [
   ...[0, 1, 2, 3, 4, 5].map((i) => ({ at: [26 + i * 2.2, 21] as Point, kind: 'c' as const })),
-  ...[0, 1, 2, 3].map((i) => ({ at: [43, 24 + i * 2.4] as Point, kind: 'c' as const, turn: true })),
-  ...[0, 1, 2].map((i) => ({ at: [12 + i * 2.2, 24] as Point, kind: 'r' as const })),
   { at: [16, 46], kind: 'reg' },
   { at: [20, 46], kind: 'reg' },
   { at: [46, 44], kind: 'r', turn: true },
   { at: [48, 44], kind: 'r', turn: true },
 ];
+
+/** Decoupling around the processor, the DRAM and the PMIC, in 0402 and 0603. */
+const CHIPS: ChipItem[] = (
+  [
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => [27.4 + i * 2.2, 40, 90, '0402', 'c']),
+    ...[0, 1, 2, 3].map((i) => [24.9, 25 + i * 1.7, 0, '0402', i % 2 ? 'r' : 'c']),
+    ...[0, 1, 2, 3, 4].map((i) => [46 + i * 2.5, 37.6, 90, '0402', 'c']),
+    ...[0, 1, 2, 3, 4].map((i) => [46 + i * 2.5, 22.6, 90, '0402', i % 3 ? 'c' : 'r']),
+    ...[0, 1, 2].map((i) => [13.4, 15 + i * 2.6, 0, '0805', 'c']),
+    ...[0, 1, 2].map((i) => [25.8, 14 + i * 2, 0, '0603', 'c']),
+    ...[0, 1, 2, 3].map((i) => [62.8, 38 + i * 1.8, 0, '0402', i % 2 ? 'r' : 'c']),
+    ...[0, 1, 2].map((i) => [64.4, 15 + i * 2, 0, '0402', 'r']),
+    ...[0, 1].map((i) => [64.4, 29 + i * 2, 0, '0402', 'r']),
+    ...[0, 1, 2].map((i) => [44.5 + i * 2.2, 50, 90, '0603', 'r']),
+  ] as [number, number, number, ChipItem['size'], ChipItem['kind']][]
+).map(([x, y, rot, size, kind]) => ({
+  at: [x - BOARD.width / 2, y - BOARD.height / 2],
+  rot,
+  size,
+  kind,
+}));
+
+/** Shielded inductors of the PMIC's converters. */
+const INDUCTORS: Point[] = [
+  [17.2, 11.6],
+  [21.4, 11.6],
+  [25.6, 11.6],
+];
+
+/** Parallel routing with 45° corners: `n` lines, `gap` apart across the first leg. */
+function bus(points: Point[], n: number, gap: [number, number], width = 0.16) {
+  return Array.from({ length: n }, (_, i) => ({
+    points: points.map(([x, y]): Point => [x + gap[0] * i, y + gap[1] * i]),
+    width,
+    side: 'top' as const,
+  }));
+}
+
+const ROUTES = [
+  // Processor to DRAM and eMMC.
+  ...bus(
+    [
+      [41, 25.4],
+      [45.5, 25.4],
+    ],
+    12,
+    [0, 0.8],
+  ),
+  ...bus(
+    [
+      [27, 28.4],
+      [23.6, 28.4],
+    ],
+    9,
+    [0, 0.9],
+  ),
+  // Processor to the GPIO header.
+  ...bus(
+    [
+      [28.6, 23],
+      [28.6, 21.6],
+      [30.6, 19.6],
+      [30.6, 9],
+      [32, 7.6],
+    ],
+    8,
+    [1.27, 0],
+  ),
+  // Wi-Fi SDIO, USB pairs and the Ethernet pairs.
+  ...bus(
+    [
+      [39.6, 23],
+      [39.6, 20],
+      [44, 15.6],
+      [49, 15.6],
+    ],
+    4,
+    [0.5, 0.5],
+  ),
+  ...bus(
+    [
+      [41, 35.4],
+      [44.4, 38.8],
+      [60, 38.8],
+      [63.4, 42],
+    ],
+    4,
+    [-0.4, 0.5],
+  ),
+  ...bus(
+    [
+      [58.6, 27],
+      [61, 27],
+      [66, 22],
+      [66, 17],
+    ],
+    2,
+    [0.5, 0.3],
+  ),
+  ...bus(
+    [
+      [58.6, 29.4],
+      [67.4, 29.4],
+    ],
+    2,
+    [0, 0.55],
+  ),
+  // Power from the USB-C to the PMIC.
+  {
+    points: [
+      [12, 47],
+      [12, 41],
+      [9.6, 38.6],
+      [9.6, 21],
+      [13, 17.6],
+    ] as Point[],
+    width: 1.1,
+    side: 'top' as const,
+  },
+];
+
+const VIAS = Array.from({ length: 34 }, (_, i) => ({
+  at: [3 + ((i * 23.7) % 60), 9.6 + ((i * 11.3) % 44)] as Point,
+  drill: 0.3,
+  size: 0.6,
+}));
 
 const gpioPins: Point[] = Array.from({ length: 40 }, (_, i) => [
   GPIO0[0] + Math.floor(i / 2) * PITCH,
@@ -93,26 +228,12 @@ const LAYOUT: PcbLayout = {
     })),
   ],
   traces: [
+    ...ROUTES,
     {
       points: [
-        [40, 30],
-        [45, 30],
-      ],
-      width: 0.15,
-      side: 'top',
-    },
-    {
-      points: [
-        [27, 33],
-        [24, 33],
-      ],
-      width: 0.15,
-      side: 'top',
-    },
-    {
-      points: [
-        [36, 51],
-        [36, 44],
+        [36.54, 51],
+        [36.54, 44],
+        [34, 41.4],
         [34, 38],
       ],
       width: 0.2,
@@ -120,8 +241,9 @@ const LAYOUT: PcbLayout = {
     },
     {
       points: [
-        [38.6, 51],
-        [38.6, 44],
+        [39.08, 51],
+        [39.08, 44],
+        [36, 41],
         [36, 38],
       ],
       width: 0.2,
@@ -141,6 +263,7 @@ const LAYOUT: PcbLayout = {
       clearance: 0.4,
     },
   ],
+  vias: VIAS,
   silk: [
     { kind: 'text', at: [8, 8.2], text: '1', size: 1 },
     { kind: 'text', at: [33, 8.2], text: 'GPIO', size: 1.2 },
@@ -158,6 +281,11 @@ const LAYOUT: PcbLayout = {
 };
 
 const p3 = (p: Point, h = TOP) => at(BOARD, p, h);
+
+/** Base of the exposed part of a GPIO pin, 1 to 40, in the part's space. */
+export const linuxPin = (n: number): Vec3 => p3(gpioPins[n - 1]!, TOP + 2.5) as Vec3;
+/** Console header: 0 = GND, 1 = TX, 2 = RX. */
+export const linuxUart = (i: number): Vec3 => p3(UART[i]!, TOP + 2.5) as Vec3;
 
 export const meta: PartMeta = {
   id: 'linux-board',
@@ -202,7 +330,7 @@ export const meta: PartMeta = {
       `Na borda esquerda, o slot de microSD${p.card ? ' com um cartão' : ', vazio'}; na direita, duas entradas USB-A e o conector Ethernet.`,
       `O LED PWR está ${p.power ? 'aceso' : 'apagado'} e o ACT ${p.power && p.activity ? 'aceso' : 'apagado'}.`,
     ].join(' '),
-  view: [0.35, 1.1, 0.9],
+  view: [0.62, 0.85, 0.8],
   animated: false,
 };
 
@@ -212,16 +340,18 @@ function ChipLabel({
   y,
   lines,
   id,
+  ink = '#9a9ea3',
 }: {
   w: number;
   d: number;
   y: number;
   lines: string[];
   id: string;
+  ink?: string;
 }) {
   const map = useCanvasTexture(
     (ctx, cw, ch) => {
-      ctx.fillStyle = '#9a9ea3';
+      ctx.fillStyle = ink;
       lines.forEach((l, i) =>
         fitText(
           ctx,
@@ -263,34 +393,28 @@ export default function LinuxBoard(props: LinuxBoardProps) {
     [],
   );
   const shield = useDisposable(() => roundedBox(WIFI.w, WIFI.h, WIFI.d, 0.3, 0.1), []);
-  const metalJacks = useDisposable(
-    () =>
-      mergeAll([
-        ...USBA.map((u) => {
-          const [x, y, z] = p3(u.at);
-          return box(u.d, u.h, u.w, x, y, z);
-        }),
-        (() => {
-          const [x, y, z] = p3(USBC.at);
-          return box(USBC.w, USBC.h, USBC.d, x, y, z);
-        })(),
-        (() => {
-          const [x, y, z] = p3(SD.at);
-          return box(SD.w, SD.h, SD.d, x, y, z);
-        })(),
-      ]),
-    [],
-  );
+  const coil = useDisposable(() => roundedBox(3.2, 1.8, 3.2, 0.5, 0.15), []);
+  const sdSlot = useDisposable(() => {
+    const [x, y, z] = p3(SD.at);
+    return mergeAll([
+      box(SD.w, 0.2, SD.d, x, y + SD.h - 0.2, z),
+      box(SD.w, SD.h, 0.25, x, y, z - SD.d / 2 + 0.12),
+      box(SD.w, SD.h, 0.25, x, y, z + SD.d / 2 - 0.12),
+      box(0.25, SD.h, SD.d, x + SD.w / 2 - 0.12, y, z),
+      // Stamped ribs and the solder tabs.
+      ...[-3, 3].map((k) => box(6, 0.12, 0.8, x, y + SD.h, z + k)),
+      ...[-1, 1].map((k) => box(1.6, 0.25, 1, x + 2, y, z + k * (SD.d / 2 + 0.4))),
+    ]);
+  }, []);
   const rj = p3(RJ45.at);
   const header = useDisposable(() => {
-    const [x0, , z0] = p3(gpioPins[0]!);
-    const [x1, , z1] = p3(gpioPins[39]!);
-    const [ux0, , uz] = p3(UART[0]!);
-    const [ux1] = p3(UART[2]!);
-    return mergeAll([
-      box(x1 - x0 + PITCH, 2.5, z1 - z0 + PITCH, (x0 + x1) / 2, TOP, (z0 + z1) / 2),
-      box(ux1 - ux0 + PITCH, 2.5, PITCH, (ux0 + ux1) / 2, TOP, uz),
-    ]);
+    // One moulded cell per pin, with the notch between neighbours.
+    return mergeAll(
+      [...gpioPins, ...UART].map((q) => {
+        const [x, , z] = p3(q);
+        return roundedBox(PITCH, 2.5, PITCH, 0.45, 0.05).translate(x, TOP, z);
+      }),
+    );
   }, []);
   const pins = useDisposable(
     () =>
@@ -307,7 +431,7 @@ export default function LinuxBoard(props: LinuxBoardProps) {
       mergeAll(
         (LAYOUT.holes ?? []).map((h) => {
           const [x, , z] = p3(h.at, 0);
-          return box(4.5, Y0, 4.5, x, 0, z);
+          return new CylinderGeometry(2.5, 2.5, Y0, 6).translate(x, Y0 / 2, z);
         }),
       ),
     [],
@@ -365,47 +489,61 @@ export default function LinuxBoard(props: LinuxBoardProps) {
         <Material preset="epoxyBlack" />
       </mesh>
       <group position={p3(DRAM.at)}>
-        <ChipLabel w={DRAM.w} d={DRAM.d} y={DRAM.h} lines={['LPDDR4', '2 GB']} id="dram" />
+        <ChipLabel w={DRAM.w} d={DRAM.d} y={DRAM.h} lines={['LPDDR4', '512 MB']} id="dram" />
         <Anchor name="lx-dram" position={[0, DRAM.h + 0.2, 0]} />
       </group>
       <group position={p3(EMMC.at)}>
-        <ChipLabel w={EMMC.w} d={EMMC.d} y={EMMC.h} lines={['eMMC', '16 GB']} id="emmc" />
+        <ChipLabel w={EMMC.w} d={EMMC.d} y={EMMC.h} lines={['eMMC', '4 GB']} id="emmc" />
         <Anchor name="lx-emmc" position={[0, EMMC.h + 0.2, 0]} />
       </group>
       <Anchor name="lx-pmic" position={p3(PMIC.at, TOP + PMIC.h + 0.2)} />
 
       <mesh geometry={shield} position={p3(WIFI.at)}>
-        <Material preset="nickel" roughness={0.32} />
+        <Material color="#c3c7cb" metalness={0.86} roughness={0.34} grain={0} />
       </mesh>
+      <group position={p3(WIFI.at)}>
+        <ChipLabel
+          w={WIFI.w}
+          d={WIFI.d}
+          y={WIFI.h}
+          lines={['Wi-Fi 5', 'BT 5.2']}
+          id="wifi"
+          ink="#3c4046"
+        />
+      </group>
       <Anchor name="lx-wifi" position={p3(WIFI.at, TOP + WIFI.h + 0.2)} />
 
-      <mesh geometry={metalJacks}>
-        <Material preset="nickel" roughness={0.28} />
+      <mesh geometry={sdSlot}>
+        <Material color="#c3c7cb" metalness={0.86} roughness={0.34} grain={0} />
       </mesh>
-      {/* USB-A tongues and the RJ45 body. */}
-      {USBA.map((u) => {
-        const [x, y, z] = p3(u.at);
-        return (
-          <mesh
-            key={u.at.join()}
-            position={[x + u.d / 2 + 0.01, y + u.h / 2, z]}
-            rotation={[0, Math.PI / 2, 0]}
-          >
-            <planeGeometry args={[u.w - 2, u.h - 2]} />
-            <Material preset="pbtBlue" color="#1f4fa8" />
+      {USBA.map((u) => (
+        <group
+          key={u.at.join()}
+          position={p3([BOARD.width + 1.2, u.at[1]])}
+          rotation={[0, Math.PI / 2, 0]}
+        >
+          <UsbAJack color="#1d4fb0" />
+        </group>
+      ))}
+      <group position={[BOARD.width / 2 + 1.2, rj[1], rj[2]]} rotation={[0, Math.PI / 2, 0]}>
+        <Rj45Jack link={power ? 1 : 0} traffic={act ? 1 : 0} />
+      </group>
+      <Anchor name="lx-eth" position={[rj[0] + 4, rj[1] + RJ45.h, rj[2]]} />
+      <group position={p3(USBC.at)}>
+        <UsbCReceptacle />
+      </group>
+      <group position={[0, TOP, 0]}>
+        <ChipParts items={CHIPS} />
+      </group>
+      {INDUCTORS.map((q) => (
+        <group key={q.join()} position={p3(q)}>
+          <mesh geometry={coil}>
+            <Material color="#4a4d52" roughness={0.75} />
           </mesh>
-        );
-      })}
-      <group position={rj}>
-        <mesh position={[0, RJ45.h / 2, 0]}>
-          <boxGeometry args={[RJ45.d, RJ45.h, RJ45.w]} />
-          <Material preset="nickel" roughness={0.28} />
-        </mesh>
-        <mesh position={[RJ45.d / 2 + 0.01, RJ45.h / 2 - 1, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <planeGeometry args={[11.7, 8]} />
-          <Material preset="absBlack" />
-        </mesh>
-        <Anchor name="lx-eth" position={[RJ45.d / 2, RJ45.h, 0]} />
+        </group>
+      ))}
+      <group position={p3([54, 46])}>
+        <CrystalHc49 label="25.000" />
       </group>
       <Anchor name="lx-usbc" position={p3(USBC.at, TOP + USBC.h)} />
 
@@ -429,15 +567,9 @@ export default function LinuxBoard(props: LinuxBoardProps) {
       <Anchor name="lx-gpio" position={p3([GPIO0[0] + 25, GPIO0[1] + 1.2], TOP + 8.5)} />
       <Anchor name="lx-uart" position={p3([UART[1]![0], UART[1]![1]], TOP + 8.5)} />
 
-      {/* BOOT button. */}
-      <mesh position={[bx, TOP + 0.7, bz]}>
-        <boxGeometry args={[4, 1.4, 3]} />
-        <Material preset="steel" />
-      </mesh>
-      <mesh position={[bx, TOP + 1.6, bz]}>
-        <cylinderGeometry args={[0.8, 0.8, 0.5, 16]} />
-        <Material preset="absDark" />
-      </mesh>
+      <group position={[bx, TOP, bz]} scale={0.72}>
+        <SmdButton />
+      </group>
       <Anchor name="lx-boot" position={[bx, TOP + 2, bz]} />
 
       {/* Chip LEDs. */}
@@ -450,11 +582,10 @@ export default function LinuxBoard(props: LinuxBoardProps) {
         const [x, , z] = p3(LEDS[k]);
         return (
           <group key={k} position={[x, TOP, z]}>
-            <mesh position={[0, 0.3, 0]}>
-              <boxGeometry args={[1.6, 0.6, 0.8]} />
-              <Material color={c} roughness={0.3} {...(on ? emission(c, 1) : {})} />
-            </mesh>
-            {on && <GlowSprite position={[0, 1, 0]} color={c} size={7} intensity={0.8} />}
+            <SmdLed light={c} lens={k === 'pwr' ? '#7c302c' : '#3a7a4a'} brightness={on ? 1 : 0} />
+            {on && (
+              <GlowSprite position={[0, SMD_LED_TOP + 0.3, 0]} color={c} size={7} intensity={0.8} />
+            )}
           </group>
         );
       })}

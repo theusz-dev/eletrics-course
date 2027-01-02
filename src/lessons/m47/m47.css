@@ -76,27 +76,74 @@
   overflow-wrap: anywhere;
 }
 
-.m47__slots {
+.m47__emmc {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: 0.75rem;
+  background: var(--border-strong);
+  gap: 2px;
+}
+
+.m47__part {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.6rem;
+  flex: 3 1 0;
+  gap: 0.15rem;
+  align-content: start;
+  min-width: 0;
+  margin: 0;
+  padding: 0.75rem;
+  background: color-mix(in oklab, #2f6fe0 16%, var(--surface));
+  font-size: 0.8125rem;
 }
 
-.m47__slot {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.6rem 0.75rem;
-  border: 2px solid var(--border);
-  border-radius: 0.6rem;
-  font-size: 0.875rem;
+.m47__part--fixa {
+  flex: 1 1 0;
+  background: var(--surface);
+  color: var(--fg-muted);
 }
 
-.m47__slot[data-ativo] {
-  border-color: var(--accent);
+.m47__part strong {
+  overflow-wrap: anywhere;
+  color: var(--fg);
 }
 
-.m47__slot strong {
-  font-family: var(--font-mono);
+.m47__part em {
+  color: var(--fg-muted);
+  font-style: normal;
+}
+
+.m47__part[data-tem='v2'] {
+  background: color-mix(in oklab, var(--success) 22%, var(--surface));
+}
+
+.m47__part[data-tem='defeito'] {
+  background: color-mix(in oklab, var(--danger) 18%, var(--surface));
+}
+
+.m47__part[data-tem='metade'] {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 8px, rgb(0 0 0 / 0.08) 8px 16px),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--success) 22%, var(--surface)) 50%,
+      color-mix(in oklab, #2f6fe0 16%, var(--surface)) 50%
+    );
+}
+
+.m47__part[data-ativo] {
+  box-shadow: inset 0 -4px 0 var(--accent);
+}
+
+.m47__part[data-ativo] em {
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+@media (max-width: 30rem) {
+  .m47__emmc {
+    flex-direction: column;
+  }
 }
 
 .m47__led {

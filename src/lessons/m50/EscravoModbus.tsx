@@ -5,6 +5,7 @@
  */
 import { useId, useState } from 'react';
 import CodeListing from '../embarcados/CodeListing';
+import Palco from '../embarcados/Palco';
 import { formatNumber } from '../m00/formato';
 import {
   ESCRAVO_C,
@@ -136,7 +137,7 @@ function Bytes({
 const br = (v: number) => formatNumber(v, 2);
 const s16 = (v: number) => (v >= 32768 ? v - 65536 : v);
 
-export default function EscravoModbus() {
+export default function EscravoModbus({ poster }: { poster?: string }) {
   const titleId = useId();
   const [k, setK] = useState(0);
   const [falha, setFalha] = useState<Falha>('nenhuma');
@@ -169,6 +170,17 @@ export default function EscravoModbus() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="modbus-panel"
+          props={{
+            text: `${formatNumber(temp, 1)} °C`,
+            active: !troca ? 0 : PEDIDOS[k]!.p.endereco === 1 ? 1 : 0,
+          }}
+          label="O mestre e o transmissor"
+          description={`Painel com o CLP e os aparelhos da linha. O transmissor de temperatura mostra ${formatNumber(temp, 1)} °C.`}
+          poster={poster}
+          caption="O transmissor de endereço 1 é o primeiro da linha, ao lado do CLP. O LED BUS acende quando a pergunta é para ele."
+        />
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">
             <span className="lw__legend">Pedido do mestre</span>

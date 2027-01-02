@@ -22,7 +22,7 @@ export interface Etapa {
 export type Falha = 'nenhuma' | 'sem-dtb' | 'console-errado' | 'root-errado' | 'sem-init';
 
 export const FALHAS: { id: Falha; nome: string }[] = [
-  { id: 'nenhuma', nome: 'Nenhuma: cartão gravado certo' },
+  { id: 'nenhuma', nome: 'Nenhum: cartão gravado certo' },
   { id: 'sem-dtb', nome: 'O arquivo do device tree não foi copiado para o cartão' },
   { id: 'console-errado', nome: 'bootargs com console=ttyS1 em vez de ttyS0' },
   { id: 'root-errado', nome: 'bootargs com root=/dev/mmcblk0p3 (partição vazia)' },

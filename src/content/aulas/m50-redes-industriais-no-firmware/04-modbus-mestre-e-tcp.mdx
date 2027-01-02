@@ -17,6 +17,7 @@ seguranca: nenhum
 ---
 
 import GatewayModbus from '../../../lessons/m50/GatewayModbus.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Um gateway lia quatro aparelhos numa linha RS-485 e mostrava tudo num supervisório pela rede Ethernet. Funcionou por meses, até que o inversor da bomba foi desligado para manutenção. Os valores dos outros três aparelhos, que continuavam ligados, passaram a atualizar a cada segundo e meio, e o supervisório começou a acusar "falha de comunicação" em todos. O problema não estava em nenhum dos aparelhos: estava no firmware do mestre, que tratava um aparelho desligado do mesmo jeito que tratava um ligado. Nesta aula você escreve o lado que pergunta.
 
@@ -157,7 +158,7 @@ Um gateway que responde `0B` **na hora** para um escravo marcado sem comunicaç�
 
 ## Explore: o gateway e os aparelhos que não respondem
 
-<GatewayModbus client:visible />
+<GatewayModbus client:visible poster={getPoster('modbus-panel')} />
 
 <Steps>
   <Step title="Confira o exemplo resolvido">

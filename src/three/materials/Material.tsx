@@ -106,7 +106,8 @@ const GLASS_ALPHA = /* glsl */ `
 function detailOf(p: MaterialPreset, grain?: number): [number, number] {
   if (p.transmission || p.emissiveIntensity) return [0, 0];
   const rough = typeof p.roughness === 'number' ? p.roughness : 0.5;
-  if (grain !== undefined) return [0.3, grain];
+  // A grain of 0 asks for a clean sheet: even shine, no handling marks.
+  if (grain !== undefined) return [grain === 0 ? 0.06 : 0.3, grain];
   if (p.metalness === 1) return [rough < 0.1 ? 0.15 : 0.45, 0.004];
   if (p.clearcoat) return [0.35, 0.004];
   return [0.3, rough > 0.4 ? 0.022 : 0.008];

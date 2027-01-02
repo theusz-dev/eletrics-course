@@ -4,6 +4,7 @@
  * same parameters; with it off, the machine changes behaviour silently.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import { hex2 } from './escravo';
 import {
   DISTANCIA_MM,
@@ -26,7 +27,7 @@ import './m50.css';
 
 const ESTADO = { vazia: 'Sem sensor', operando: 'Operate', erro: 'Erro de validação' } as const;
 
-export default function MestreIoLink() {
+export default function MestreIoLink({ poster }: { poster?: string }) {
   const titleId = useId();
   const [porta, setPorta] = useState<Porta>(() => portaNova(true));
   const [log, setLog] = useState<Evento[]>([]);
@@ -58,6 +59,27 @@ export default function MestreIoLink() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="io-link-bench"
+          props={{
+            port: porta.estado,
+            point: porta.sensor?.pontoMm ?? PONTO_DE_FABRICA,
+            distance: DISTANCIA_MM,
+            other: porta.sensor !== null && porta.sensor.modelo !== SENSOR_ORIGINAL.modelo,
+          }}
+          label="Sensor na porta 1"
+          description={`Mestre IO-Link, sensor a laser e uma caixa a ${DISTANCIA_MM} mm numa esteira com régua. O ponteiro verde marca o ponto de comutação.`}
+          poster={poster}
+          caption={
+            porta.estado === 'vazia'
+              ? 'Porta vazia: o cabo está solto na mesa.'
+              : porta.estado === 'erro'
+                ? 'LED vermelho: o mestre não aceitou este modelo.'
+                : pd?.saida
+                  ? 'A caixa está antes do ponteiro verde: a saída está ligada.'
+                  : 'A caixa está depois do ponteiro verde: a saída está desligada.'
+          }
+        />
         <label className="lw__check">
           <input
             type="checkbox"

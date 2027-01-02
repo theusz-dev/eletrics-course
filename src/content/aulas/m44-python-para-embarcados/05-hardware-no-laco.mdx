@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import BancadaAutomatizada from '../../../lessons/m44/BancadaAutomatizada.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 A bateria da aula anterior falava com a placa pela serial. Só que muitos defeitos não aparecem na serial: a placa que gasta 18 mA em vez de 4 e esvazia a pilha em uma semana, o botão que não funciona por falta de um resistor, o curto que esquenta o regulador. Para pegá-los, o script precisa **medir** e **agir** no mundo físico: ligar a fonte, ler a corrente, apertar o botão. Quando o teste manda no hardware e lê o hardware, chama-se <Term id="hardware-no-laco">hardware no laço</Term> (HIL, do inglês *hardware in the loop*).
 
@@ -93,7 +94,7 @@ Numa bateria do pytest, a fonte e o multímetro viram fixtures de sessão, e o `
 
 ## Explore: quatro placas na bancada
 
-<BancadaAutomatizada client:visible />
+<BancadaAutomatizada client:visible poster={getPoster('test-bench')} />
 
 <Steps>
   <Step title="Teste a placa 2">

@@ -3,7 +3,7 @@
  * it touches, which networks it speaks, how fast, and what its firmware has
  * to guarantee.
  */
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { DISPOSITIVOS, NIVEIS } from './piramide';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -53,13 +53,10 @@ export default function PiramideDoDispositivo() {
                 key={n.id}
                 role="listitem"
                 className={`m50__nivel ${on ? 'm50__nivel--on' : ''}`}
-                style={{ width: `${44 + i * 14}%` }}
+                style={{ '--i': i } as CSSProperties}
                 aria-label={`${n.nome}${on ? ': o aparelho trabalha aqui' : ''}`}
               >
-                <span>
-                  {n.nome}
-                  {on ? ' ●' : ''}
-                </span>
+                <span>{n.nome}</span>
                 <small>{n.exemplo}</small>
               </div>
             );

@@ -4,6 +4,7 @@
  * the last device, the idle level and the common-mode voltage.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import { formatNumber } from '../m00/formato';
 import {
   AMPLITUDE_MIN,
@@ -40,7 +41,7 @@ const EXPLICA: Record<Veredito, string> = {
 
 const taxa = (b: number) => (b >= 1e6 ? '1 Mbit/s' : `${b.toLocaleString('pt-BR')} bit/s`);
 
-export default function BarramentoRs485() {
+export default function BarramentoRs485({ poster }: { poster?: string }) {
   const titleId = useId();
   const [b, setB] = useState<Bus>({
     terminacao: 'nenhuma',
@@ -74,6 +75,19 @@ export default function BarramentoRs485() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="modbus-panel"
+          props={{
+            active: 0,
+            terminators: { nenhuma: 'nenhum', uma: 'fim', duas: 'pontas', todas: 'todos' }[
+              b.terminacao
+            ],
+          }}
+          label="Aparelhos na mesma linha"
+          description="Um CLP e quatro dos aparelhos num painel, ligados em linha por um par trançado."
+          poster={poster}
+          caption="O par passa de aparelho em aparelho, sem estrela. Mude a terminação e veja onde ficam os resistores de 120 Ω."
+        />
         <div className="lw__controls lw__controls--cols">
           <label className="lw__field">
             <span className="lw__legend">Terminação de 120 Ω</span>

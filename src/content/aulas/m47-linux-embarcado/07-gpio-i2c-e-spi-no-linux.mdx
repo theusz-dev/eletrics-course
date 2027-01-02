@@ -18,6 +18,7 @@ seguranca: baixa-tensao
 ---
 
 import TerminalPerifericos from '../../../lessons/m47/TerminalPerifericos.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 No microcontrolador, acender um LED era escrever um bit num registrador. No Linux, o seu programa não pode tocar nos registradores: a MMU impede, e é bom que impeça. Quem fala com o hardware é o kernel, e ele oferece a cada periférico uma porta de entrada na forma de um arquivo em `/dev`. Nesta aula você acende o LED, lê o botão e lê o sensor de temperatura pelo terminal e em C, como a aplicação do gateway vai fazer.
 
@@ -162,7 +163,7 @@ SUBSYSTEM=="spidev", GROUP="spi", MODE="0660"
 
 ## Explore: o terminal do gateway
 
-<TerminalPerifericos client:visible />
+<TerminalPerifericos client:visible poster={getPoster('linux-bench')} />
 
 <Steps>
   <Step title="Permissão negada">
@@ -191,7 +192,7 @@ O `i2cget -y 1 0x48 0x00 w` devolve `0x70ff`. Que temperatura é essa?
 
 - Trocando os bytes: `0xff70`.
 - Deslocando 4 bits: `0xff7`, que em 12 bits tem o bit mais alto ligado, então é negativo.
-- Em complemento de dois de 12 bits: $0\text{xff7} - 0\text{x}1000 = 4087 - 4096 = -9$.
+- Em complemento de dois de 12 bits: $\texttt{0xff7} - \texttt{0x1000} = 4.087 - 4.096 = -9$.
 - $T = -9 \times 0{,}0625 = -0{,}5625\ ^{\circ}\text{C}$.
 
 É o tipo de conta que o código em C faz sozinho com o `int16_t` e o deslocamento com sinal: por isso o cast vem antes do `>> 4`.

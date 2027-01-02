@@ -258,6 +258,11 @@
   min-width: max-content;
 }
 
+/* Plain text, without the line numbers of CodeListing. */
+.emb__code > code:not(:has(> .emb__line)) {
+  padding: 0 1rem;
+}
+
 .emb__line {
   position: relative;
   display: block;
@@ -350,6 +355,23 @@
   overflow-y: auto;
   white-space: pre-wrap;
   word-break: break-word;
+}
+
+/* A log inside a terminal has no frame of its own; a lone one gets the screen. */
+.emb__term pre.emb__term-log {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+pre.emb__term-log:not(.emb__term *) {
+  padding: 0.85rem 1rem;
+  border: 1px solid #262d37;
+  border-radius: 0.75rem;
+  background: #0d1117;
+  color: #e6edf3;
+  font-size: 0.8125rem;
 }
 
 .emb__term-log .emb__in {
@@ -744,4 +766,21 @@
     transform: translateY(-0.5rem);
     opacity: 0;
   }
+}
+
+/* Messages mix text, strong and code: keep them as running text, not columns. */
+.lw p.lw__status {
+  display: block;
+}
+
+.lw p.lw__status:has(> .lw__status-dot) {
+  position: relative;
+  padding-left: 2.1rem;
+}
+
+.lw p.lw__status > .lw__status-dot {
+  position: absolute;
+  top: 1.05rem;
+  left: 0.9rem;
+  margin: 0;
 }

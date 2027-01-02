@@ -19,6 +19,7 @@ seguranca: nenhum
 ---
 
 import EscravoModbus from '../../../lessons/m50/EscravoModbus.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Você foi contratado por uma empresa pequena que faz transmissores de temperatura. O produto atual só tem saída de 4 a 20 mA, e os clientes pedem "Modbus". Parece um item da lista; na prática, é a parte do firmware que mais gera chamados de suporte, porque é onde o seu aparelho encontra o CLP de outra empresa, configurado por um integrador que nunca viu o seu manual. Nesta aula você escreve o lado do aparelho do <Term id="modbus">Modbus</Term> RTU, do jeito que aguenta esse encontro.
 
@@ -180,7 +181,7 @@ Três casos em que o certo é **não responder**, e é o mestre que percebe pelo
 
 ## Explore: o mestre pergunta, o seu firmware decide
 
-<EscravoModbus client:visible />
+<EscravoModbus client:visible poster={getPoster('modbus-panel')} />
 
 <Steps>
   <Step title="Leia a temperatura">

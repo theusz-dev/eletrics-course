@@ -3,7 +3,8 @@
  * over Modbus TCP. Break a server (dead or slow), tune timeout and retries,
  * and see the polling cycle, the age of the data and what the SCADA gets.
  */
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import { formatNumber } from '../m00/formato';
 import {
   ESCRAVOS_PADRAO,
@@ -32,7 +33,7 @@ const DESFECHO = {
   pulado: 'pulado',
 } as const;
 
-export default function GatewayModbus() {
+export default function GatewayModbus({ poster }: { poster?: string }) {
   const titleId = useId();
   const [estados, setEstados] = useState<EstadoEscravo[]>(['ok', 'ok', 'desligado', 'ok']);
   const [timeoutMs, setTimeoutMs] = useState(200);
@@ -54,6 +55,12 @@ export default function GatewayModbus() {
   );
   const r = useMemo(() => varrer(cfg), [cfg]);
   const ciclo = r.ciclos[REVISITA_A_CADA + 1]!;
+  // The scene polls one device after the other, in slow motion.
+  const [vez, setVez] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => setVez((v) => (v + 1) % 4), 1200);
+    return () => window.clearInterval(id);
+  }, []);
   const dur = ciclo.fim - ciclo.inicio;
 
   return (
@@ -69,6 +76,19 @@ export default function GatewayModbus() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="modbus-panel"
+          props={{
+            devices: estados
+              .map((e) => (e === 'desligado' ? '0' : e === 'lento' ? '2' : '1'))
+              .join(''),
+            active: vez + 1,
+          }}
+          label="A linha do gateway"
+          description="Painel com o mestre e os quatro aparelhos na mesma linha RS-485; o aparelho desligado fica com a tela e os LEDs apagados."
+          poster={poster}
+          caption="Varredura em câmera lenta: o LED BUS mostra quem está sendo perguntado. LED vermelho: aparelho lento. Tela apagada: aparelho desligado."
+        />
         <div className="lw__controls lw__controls--cols">
           {ESCRAVOS_PADRAO.map((e, i) => (
             <label key={e.endereco} className="lw__field">

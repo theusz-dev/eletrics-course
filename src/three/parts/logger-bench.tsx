@@ -17,6 +17,7 @@ import type { PartAnnotation, PartMeta, PartProps, Vec3 } from '../types';
 import { hole, railHole } from './_board-kit';
 import { FlashModule, MODULE_SEAT, OledModule, pinOffset, SensorModule } from './_breakouts';
 import { RoundedBox } from './_lesson-scene-kit';
+import { Lead, Plug, PLUG_L } from './_dupont';
 import Breadboard from './breadboard';
 import CortexBoard, { cortexPin } from './cortex-board';
 
@@ -177,41 +178,6 @@ export default function LoggerBench(props: LoggerBenchProps) {
         <SignalWire key={s.name} signal={s} order={SIGNALS.indexOf(s)} index={i} />
       ))}
       {p.analyzer && <Analyzer capturing={p.capturing} signals={shown} />}
-    </group>
-  );
-}
-
-const PLUG_L = 12;
-
-/** Dupont housing over a pin or hole, standing. */
-function Plug({ at: [x, y, z], color = '#1b1b1d' }: { at: Vec3; color?: string }) {
-  return (
-    <mesh position={[x, y + PLUG_L / 2, z]}>
-      <boxGeometry args={[2.35, PLUG_L, 2.35]} />
-      <Material preset="absBlack" color={color} />
-    </mesh>
-  );
-}
-
-function Lead({ from, to, color, lift }: { from: Vec3; to: Vec3; color: string; lift: number }) {
-  const points = useMemo<Vec3[]>(() => {
-    const a: Vec3 = [from[0], from[1] + PLUG_L, from[2]];
-    const b: Vec3 = [to[0], to[1] + PLUG_L, to[2]];
-    const top = Math.max(a[1], b[1]) + lift;
-    return [
-      a,
-      [a[0], a[1] + 4, a[2]],
-      [a[0] + (b[0] - a[0]) * 0.28, top, a[2] + (b[2] - a[2]) * 0.2],
-      [a[0] + (b[0] - a[0]) * 0.72, top, a[2] + (b[2] - a[2]) * 0.8],
-      [b[0], b[1] + 4, b[2]],
-      b,
-    ];
-  }, [from, to, lift]);
-  return (
-    <group>
-      <Plug at={from} />
-      <Plug at={to} />
-      <Wire points={points} radius={0.65} smooth material={{ preset: 'pvc', color }} />
     </group>
   );
 }

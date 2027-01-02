@@ -9,6 +9,9 @@ import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m47.css';
 
+/** Folder name of a layer, without the note in brackets. */
+const pasta = (id: string) => CAMADAS.find((c) => c.id === id)!.nome.split(' (')[0]!;
+
 export default function CamadasYocto() {
   const titleId = useId();
   const [c, setC] = useState<Config>({
@@ -87,7 +90,9 @@ export default function CamadasYocto() {
                       }))
                     }
                   />
-                  <strong>{cam.nome}</strong> · prioridade {cam.prioridade}
+                  <span>
+                    <strong>{cam.nome}</strong> · prioridade {cam.prioridade}
+                  </span>
                 </label>
                 <span style={{ color: 'var(--fg-muted)' }}>{cam.papel}</span>
                 {aqui.map((a) => (
@@ -111,8 +116,8 @@ export default function CamadasYocto() {
           <span className="lw__status-dot" aria-hidden="true" />
           {r.vencedor ? (
             <>
-              Usada: <code>{`${r.vencedor.pn}_${r.vencedor.pv}.bb`}</code> de {r.vencedor.camada}
-              .{' '}
+              Usada: <code>{`${r.vencedor.pn}_${r.vencedor.pv}.bb`}</code> de{' '}
+              {pasta(r.vencedor.camada)}.{' '}
             </>
           ) : null}
           {r.porque}
@@ -126,11 +131,11 @@ export default function CamadasYocto() {
           <pre className="emb__code" tabIndex={0} aria-label="Receita final depois dos .bbappend">
             <code>
               {[
-                `# ${r.vencedor.pn}_${r.vencedor.pv}.bb (${r.vencedor.camada})`,
+                `# ${r.vencedor.pn}_${r.vencedor.pv}.bb (${pasta(r.vencedor.camada)})`,
                 ...r.vencedor.conteudo,
                 ...r.appends.flatMap((a) => [
                   ``,
-                  `# ${a.pn}_${a.pv}.bbappend (${a.camada})`,
+                  `# ${a.pn}_${a.pv}.bbappend (${pasta(a.camada)})`,
                   ...a.conteudo,
                 ]),
               ].join('\n')}
