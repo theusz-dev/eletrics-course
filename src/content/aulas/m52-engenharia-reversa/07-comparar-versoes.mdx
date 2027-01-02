@@ -1,0 +1,167 @@
+---
+titulo: Comparar versões e achar mudanças
+modulo: m52-engenharia-reversa
+ordem: 7
+nivel: A
+duracaoMin: 45
+objetivos:
+  - Explicar por que uma comparação byte a byte de dois firmwares engana
+  - Comparar versões função por função e separar mudança real de endereço deslocado
+  - Achar a correção de um bug numa atualização sem notas de versão
+  - Verificar se um firmware gravado é o original ou foi modificado
+prerequisitos:
+  - m52-engenharia-reversa/06-recuperar-logica-e-protocolos
+  - m37-c-para-embarcados/10-comportamento-indefinido
+tags: [diff binário, BinDiff, Diaphora, versão, atualização, correção de bug, hash, firmware modificado, integridade]
+seguranca: nenhum
+---
+
+import DiffDeVersoes from '../../../lessons/m52/DiffDeVersoes.tsx';
+
+A placa roda a versão 1.3. Na área de atualização da flash externa (aula 52.4) está a 1.4, esperando para ser instalada. A nota de versão do fabricante, quando existia, dizia só "correções diversas". O cliente quer saber: vale a pena instalar? Muda alguma coisa no protocolo que você acabou de documentar? Responder isso exige comparar dois binários, e o jeito óbvio de comparar dá a resposta errada.
+
+## Por que comparar bytes engana
+
+Imagine que a 1.4 só acrescentou **uma instrução** de 6 bytes no meio de uma função. Tudo o que vem depois dela na flash anda 6 bytes para frente. Comparando byte a byte, na mesma posição, quase tudo depois do ponto da mudança fica diferente, mesmo que seja exatamente o mesmo código. E não é só isso:
+
+- **Ponteiros absolutos** para as funções que andaram mudam de valor: a tabela de vetores, as tabelas de comandos, os endereços guardados perto de cada função (os *literal pools* do ARM).
+- **Chamadas relativas** (`BL`, no Thumb-2) guardam a distância até o destino. Se só o destino andou, a instrução que chama muda, mesmo sem ninguém ter mexido nela.
+- **Compilações diferentes** do mesmo código-fonte, com outra versão do compilador ou outras opções, podem gerar instruções em outra ordem.
+
+Por isso, ferramentas de <Term id="diff-binario">diff binário</Term> como o BinDiff e o Diaphora, ambos gratuitos e com integração ao Ghidra (o Ghidra também tem o Version Tracking embutido), comparam **função por função**. Elas casam as funções das duas versões pela estrutura (número de blocos, chamadas, constantes, strings usadas), e só então comparam o conteúdo, ignorando os endereços.
+
+## Os três estados de uma função
+
+Depois de casar as funções, cada uma cai num de três estados:
+
+| Estado | O que quer dizer | O que fazer |
+| --- | --- | --- |
+| Igual | Os mesmos bytes | Nada |
+| Só endereços | Mesmas instruções, com ponteiros ou chamadas para lugares que andaram | Nada, mas confira se o destino é a função esperada |
+| Mudou | Instruções diferentes | Abrir as duas versões lado a lado e entender |
+
+Num firmware com centenas de funções, a lista do "mudou" costuma ter poucas. É nelas que está a resposta.
+
+## Explore: 1.3 contra 1.4
+
+<DiffDeVersoes client:visible />
+
+<Steps>
+  <Step title="Compare byte a byte">
+    Que porcentagem dos bytes mudou? Se fosse a sua única informação, o que você diria ao cliente?
+  </Step>
+  <Step title="Compare função a função">
+    Quantas funções mudaram de verdade? Quais mudaram só de endereço, e por quê? Repare em quem aponta para quem.
+  </Step>
+  <Step title="Abra a que mudou">
+    Compare as duas versões descompiladas. Que linhas são novas? Que defeito elas corrigem?
+  </Step>
+</Steps>
+
+O modelo do widget cobre a tabela de vetores e as primeiras funções da imagem, cerca de 1,3 KB. Num firmware inteiro, a proporção de bytes "diferentes" seria ainda maior, porque mais coisas ficam depois do ponto da mudança.
+
+## Exemplo resolvido: a correção escondida
+
+A única função que mudou de verdade é a de `0x08000284`, que você já chamou de `parser_receber_byte`. Na 1.4, ela ganhou 6 bytes e três linhas no descompilado:
+
+```c
+if (0x1f < DAT_20000044) {
+  return;
+}
+```
+
+Com os nomes que você já deu: se o tamanho da linha já chegou a 32 (`0x1f < tam` é o mesmo que `tam >= 32`), o byte é descartado. Na 1.3, não havia esse teste: cada byte recebido era escrito em `linha[tam]` e `tam` crescia sem limite. É o defeito da placa 4 da oficina 37.11.
+
+Por que você não viu o defeito na aula 52.6? A linha fica em `0x20000020` e o contador `tam` em `0x20000044`: sobram 36 bytes. Uma linha de 33 a 36 caracteres cai nesse espaço de folga, e a `parser_tratar_linha` responde `ERRO linha longa` como se nada fosse. A partir de 37, a escrita atropela o próprio `tam` e o que vem depois dele na RAM, e a placa se perde. Um teste com 33 caracteres passa; um com 40 derruba a placa. É por isso que testes de limite precisam ir **bem além** do limite.
+
+No assembly, os 6 bytes são exatamente:
+
+```
+20 2b    cmp r3, #32      @ tam >= 32?
+0a d2    bhs descarta     @ sim: pula para o fim
+00 bf    nop              @ alinhamento
+```
+
+E as outras mudanças? A `parser_tratar_linha` e a `tabela_comandos` aparecem como "só endereços": elas guardam ponteiros para funções que vêm depois da `parser_receber_byte`, e essas funções andaram 6 bytes. As instruções são as mesmas.
+
+O que você diz ao cliente:
+
+> A versão 1.4 corrige um estouro de buffer na recepção da serial: na 1.3, uma linha com mais de 32 caracteres corrompe a memória e pode travar ou reiniciar a placa. O protocolo não mudou. Recomendo instalar.
+
+E você confirma na bancada: na placa com a 1.3, uma linha de 40 caracteres faz a placa reiniciar; depois de instalar a 1.4, a mesma linha recebe `ERRO linha longa`.
+
+Repare no que isso significa para quem **escreve** firmware: uma atualização corrige um defeito, e qualquer pessoa que compare as versões descobre qual era. Se o defeito for de segurança, quem ainda não atualizou fica exposto. É uma das razões para a atualização assinada e o anti-rollback do M51.
+
+## Conferir se o firmware é o original
+
+O mesmo raciocínio serve para uma pergunta mais simples: **o que está gravado nesta placa é o firmware que deveria estar?** Numa frota de equipamentos, alguém pode ter gravado uma versão de teste, ou a placa pode ter voltado de uma assistência não autorizada.
+
+<Steps>
+  <Step title="Tenha a referência">
+    Guarde o hash (sha256) de cada versão oficial, calculado sobre a imagem que saiu da compilação.
+  </Step>
+  <Step title="Leia a placa">
+    Leia a flash pela SWD, se estiver liberada, só a região do firmware (o tamanho está no cabeçalho, como o da aula 52.4).
+  </Step>
+  <Step title="Compare o hash">
+    Igual: é a versão oficial. Diferente: faça o diff função por função contra a versão mais próxima e veja o que mudou.
+  </Step>
+</Steps>
+
+Um detalhe: o resto da flash, depois do fim do firmware, pode ter dados gravados em campo (calibração, contadores). Por isso o hash vale só para a região do programa.
+
+<RealCase title="A correção que contou o defeito">
+  Quando um fabricante publica uma atualização de segurança para roteadores, câmeras ou controladores,
+  pesquisadores comparam a versão nova com a anterior para entender o que foi corrigido, a técnica
+  chamada de "patch diffing". Muitas vezes, a diferença é uma só: um teste de tamanho que faltava,
+  como o desta aula. Esses estudos ajudam a avisar quem ainda não atualizou e mostram um fato
+  desconfortável: entre a correção sair e os aparelhos serem atualizados, o defeito fica público.
+  Por isso as empresas sérias combinam atualização automática, assinatura e comunicação clara.
+</RealCase>
+
+## Erros comuns
+
+- **Concluir "mudou tudo" pela comparação de bytes.** Um deslocamento muda quase todos os bytes depois dele.
+- **Ignorar as funções "só endereços".** Quase sempre não importam, mas confira se o ponteiro ainda leva à função certa.
+- **Comparar compilações com opções diferentes.** `-O0` contra `-O2` muda tudo (aula 37.10). Compare versões do mesmo processo de build.
+- **Hash da flash inteira.** Dados gravados em campo mudam o hash sem o programa mudar.
+- **Não testar na bancada.** O diff diz o que mudou no código; a placa confirma o efeito.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A versão nova acrescentou 6 bytes no começo de uma função. Por que uma comparação byte a byte mostra quase tudo diferente?', options: [
+      { text: 'Porque tudo o que vem depois andou 6 bytes, e ponteiros e chamadas para essas funções mudaram de valor', correct: true, feedback: 'É por isso que se compara função por função.' },
+      { text: 'Porque o compilador cifra o firmware a cada versão', feedback: 'Firmware compilado não é cifrado; o deslocamento explica tudo.' },
+      { text: 'Porque a flash muda os bytes ao gravar', feedback: 'A flash guarda exatamente o que foi gravado.' },
+    ] },
+    { type: 'multipla', prompt: 'Uma função tem as mesmas instruções nas duas versões, mas um ponteiro dentro dela mudou. Em que estado ela fica?', options: [
+      { text: 'Só endereços', correct: true, feedback: 'O código é o mesmo; o destino do ponteiro andou.' },
+      { text: 'Mudou', feedback: 'Mudou é quando as instruções são diferentes.' },
+      { text: 'Igual', feedback: 'Igual é byte a byte, incluindo o ponteiro.' },
+    ] },
+    { type: 'multipla', prompt: 'Na 1.4 apareceu if (0x1f < tam) return; antes de escrever o byte na linha. O que isso corrige?', options: [
+      { text: 'Um estouro de buffer quando chega uma linha com mais de 32 caracteres', correct: true, feedback: 'É o defeito da placa 4 da oficina 37.11.' },
+      { text: 'Um erro no baud rate', feedback: 'O baud é configurado na uart1_init, que ficou igual.' },
+      { text: 'Um comando novo no protocolo', feedback: 'A tabela de comandos só mudou de endereço.' },
+    ] },
+    { type: 'vf', prompt: 'Para conferir se o firmware de uma placa é o oficial, o hash deve ser calculado só sobre a região do programa.', answer: true, explanation: 'Calibração e contadores gravados em campo mudam o resto da flash sem o programa mudar.' },
+    { type: 'numerica', prompt: 'A cmd_liga estava em 0x08000368 na 1.3 e está em 0x0800036E na 1.4. Quantos bytes ela andou?', answer: 6, tolerance: 0, unit: 'B', explanation: '0x6E − 0x68 = 6: os 6 bytes que a parser_receber_byte, antes dela, ganhou.' },
+    { type: 'multipla', prompt: 'Por que uma correção de segurança publicada deixa expostos os aparelhos que não atualizaram?', options: [
+      { text: 'Porque comparar as versões mostra qual era o defeito', correct: true, feedback: 'É a técnica de patch diffing. Atualização rápida e assinada reduz essa janela (M51).' },
+      { text: 'Porque a atualização desliga a proteção dos outros aparelhos', feedback: 'Uma atualização não afeta outros aparelhos.' },
+      { text: 'Porque o fabricante publica o código-fonte junto', feedback: 'O diff funciona mesmo sem o fonte.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Comparar bytes na mesma posição engana: um deslocamento muda ponteiros, chamadas e tudo o que vem depois.
+- Ferramentas como BinDiff, Diaphora e o Version Tracking do Ghidra casam funções pela estrutura e comparam ignorando endereços.
+- Cada função fica igual, só com endereços mudados, ou mudada de verdade; é nas mudadas que está a resposta.
+- Uma correção aparece como poucas linhas novas, e a bancada confirma o efeito.
+- Para saber se um firmware é o original, compare o hash da região do programa com o da versão oficial.
+
+Você já tem todas as ferramentas. Na oficina, vai usá-las numa placa nova, do começo ao relatório: <LinkAula id="m52-engenharia-reversa/08-oficina-placa-sem-documentacao" />.

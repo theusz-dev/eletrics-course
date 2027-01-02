@@ -1,0 +1,178 @@
+---
+titulo: 'Oficina: documentar uma placa sem documentação'
+modulo: m52-engenharia-reversa
+ordem: 8
+nivel: I
+duracaoMin: 120
+objetivos:
+  - Conduzir uma investigação completa, do combinado ao relatório, na ordem certa
+  - Juntar evidências independentes para cada conclusão
+  - Documentar hardware, portas, memória e protocolo de um jeito que outra pessoa use
+  - Repetir o trabalho numa placa sua e publicar o relatório como projeto de portfólio
+prerequisitos:
+  - m52-engenharia-reversa/06-recuperar-logica-e-protocolos
+  - m52-engenharia-reversa/07-comparar-versoes
+tags: [oficina, portfólio, engenharia reversa, relatório, caderno de laboratório, UART, SWD, Ghidra, protocolo, STM32]
+seguranca: baixa-tensao
+---
+
+import InvestigacaoGuiada from '../../../lessons/m52/InvestigacaoGuiada.tsx';
+
+Chega uma placa nova à bancada: um registrador de temperatura com quatro sondas, etiquetado `LOGGER-T4`. É uma placa do curso, e você tem autorização para analisá-la. Não há esquema, código nem manual. O pedido é o de sempre: "preciso ler as temperaturas pelo nosso sistema e mudar o intervalo de gravação". Nesta oficina você faz a investigação inteira, na ordem do módulo, e termina com um relatório que pode ir direto para o seu portfólio. Depois, repete tudo numa placa sua, de verdade.
+
+## O método, do começo ao fim
+
+Cada aula do módulo é uma etapa. Numa investigação real, elas se repetem e se corrigem, mas a ordem ajuda a não pular nada:
+
+| Etapa | Pergunta | Aula |
+| --- | --- | --- |
+| Combinado | Posso fazer isso? Até onde? | 52.1 |
+| Hardware | Que chips há e como se ligam? | 52.2 |
+| Portas | Onde a placa fala e a que velocidade? | 52.3 |
+| Memória | O que está gravado, e onde? | 52.4 |
+| Código | O que as funções fazem? | 52.5 |
+| Protocolo | Como conversar com a placa? | 52.6 |
+| Versões | O que muda entre versões? | 52.7 |
+| Relatório | Como outra pessoa usa o que eu descobri? | esta |
+
+E uma regra atravessa todas: **cada conclusão precisa de duas evidências independentes**. O baud rate vem do analisador lógico **e** do BRR no código. O limite do PWM vem do `if` no descompilado **e** da resposta da placa. Uma evidência só é uma hipótese.
+
+## O caderno de laboratório
+
+Antes de começar, abra um arquivo de texto, com data e hora em cada entrada. Registre o que você fez, o que esperava e o que aconteceu:
+
+```
+2027-01-10 14:05  J2, placa desligada: pad 1 bipa com o furo de fixação -> GND
+2027-01-10 14:09  J2, placa ligada: pad 2 = 3,1 V dançando no boot -> candidato a TX
+2027-01-10 14:20  analisador no pad 2: menor pulso 17,36 µs -> 57.600 bit/s
+2027-01-10 14:22  terminal 57.600 8N1: "LOGGER-T4 fw 0.9" -> confirmado
+```
+
+O relatório sai do caderno. E numa entrevista, mostrar um caderno bem feito diz mais sobre como você trabalha do que qualquer certificado.
+
+## Explore: a investigação do LOGGER-T4
+
+<InvestigacaoGuiada client:visible />
+
+<Steps>
+  <Step title="Chips">
+    A marcação do U1 é `STM32F411 CEU6`. Pela aula 52.2, qual é o núcleo? A do U2 é `25Q64JVSIQ`: quantos MB?
+  </Step>
+  <Step title="Pads e baud rate">
+    Leia a tabela de medidas do J2 como na aula 52.3. Qual pad é o TX? O menor pulso é 17,36 µs: qual a velocidade?
+  </Step>
+  <Step title="Boot e protocolo">
+    Ponha o terminal na velocidade que você calculou e leia o boot. Use as strings do binário para adivinhar os comandos e teste no terminal: qual o menor e o maior intervalo? Quantos registros cabem num DUMP?
+  </Step>
+  <Step title="Relatório">
+    Quando todos os campos conferirem, copie o relatório. Ele é o esqueleto do que você vai escrever para a sua placa.
+  </Step>
+</Steps>
+
+## Exemplo resolvido: duas evidências para a flash
+
+O relatório diz que a flash U2 tem 8 MB. De onde vem isso?
+
+1. **Marcação**: `25Q64` é 64 Mbit; 64 / 8 = 8 MB.
+2. **Boot**: a placa escreve `flash EF4017`. O último byte do <Term id="jedec-id">JEDEC ID</Term> é o expoente:
+
+$$
+2^{\texttt{0x17}} = 2^{23} = 8.388.608\ \text{bytes} = 8\ \text{MB}
+$$
+
+Duas evidências independentes, uma do hardware e uma do firmware, dizem o mesmo. Se discordassem (por exemplo, marcação de 8 MB e JEDEC de 4 MB), isso seria um achado importante: uma peça trocada num conserto, ou um firmware feito para outra versão da placa. Vai para o relatório de qualquer jeito.
+
+## Exemplo resolvido: os limites do INTERVALO
+
+As strings mostram `INTERVALO` e `ERRO faixa`. A hipótese: `INTERVALO n` muda o tempo entre gravações, e há uma faixa. Testando no terminal:
+
+```
+> INTERVALO
+INTERVALO 60
+> INTERVALO 9
+ERRO faixa
+> INTERVALO 10
+OK
+> INTERVALO 3600
+OK
+> INTERVALO 3601
+ERRO faixa
+```
+
+Faixa de 10 a 3.600 segundos, ou seja, de 10 s a uma hora, com o valor de fábrica de 60 s que o boot também mostrou (`intervalo 60 s`). No Ghidra, a confirmação seria uma comparação com `9` (ou `< 10`) e com `0xE10` (3.600). Repare no método: **o valor logo antes e o logo depois** de cada limite. Testar só valores "normais" não mostra limite nenhum.
+
+## Agora, numa placa sua
+
+O relatório do widget é o modelo. O trabalho de verdade é repetir tudo numa placa sua. A forma mais segura e mais didática:
+
+- Peça a um colega para pegar o parser da oficina 37.11, mudar comandos, limites e baud rate, compilar **sem símbolos** e gravar numa placa sua (uma Black Pill com STM32F411 custa pouco). Ele guarda o código e escreve que autoriza a análise.
+- Sem colega? Escreva um script que sorteia os parâmetros, compila e grava sem mostrar o resultado, e só abra o código depois do relatório pronto.
+- Com um aparelho antigo e seu, só de baixa tensão e fora da tomada, vale o mesmo método. Se a flash estiver protegida, pare ali e documente o hardware e o que a serial mostra.
+
+<Workshop id="placa-sem-documentacao" />
+
+## Como apresentar no portfólio
+
+Vagas de firmware, de segurança de dispositivos e de manutenção de equipamentos valorizam quem sabe investigar. O projeto chama atenção quando:
+
+- **O README começa pelo resultado**: "Documentei o protocolo serial de uma placa sem documentação: 4 comandos, as faixas e o formato das respostas". Uma foto da bancada com o analisador ligado.
+- **Mostra o método**: o caderno de laboratório, com as duas evidências de cada conclusão.
+- **Tem a parte ética escrita**: de quem era a placa, quem autorizou, o que ficou de fora. Isso mostra maturidade profissional.
+- **Termina com recomendações**: "a serial de fábrica aceita comandos sem autenticação; recomendo desativá-la no firmware de produção" (o M51 mostra como). É o que um cliente pagaria para saber.
+- **Compara com o código**, se você conseguiu o fonte depois: o que você acertou, o que errou e por quê.
+
+<RealCase title="O técnico que virou consultor">
+  Um técnico de manutenção de uma fábrica de embalagens passou meses documentando, com autorização da
+  empresa, as placas de controle de máquinas antigas cujo fabricante tinha desaparecido: mapas de
+  pinos, protocolos das seriais, o que cada firmware fazia. Os relatórios viraram o manual interno da
+  fábrica e permitiram integrar as máquinas ao sistema de supervisão. Outras empresas da região, com
+  máquinas do mesmo fabricante, começaram a contratá-lo. O que o diferenciava não era uma ferramenta
+  cara: era o método e a documentação.
+</RealCase>
+
+## Erros comuns
+
+- **Pular o combinado** porque "é uma placa de estudo". O hábito vale quando a placa não for.
+- **Concluir com uma evidência só.** Cada número do relatório precisa de duas.
+- **Testar só valores normais.** Limite se acha testando o valor logo antes e o logo depois, e bem além.
+- **Relatório sem versão.** O protocolo vale para a versão analisada; escreva qual.
+- **Publicar o que não é seu**: imagens de flash de produtos comerciais, dados de pessoas, o binário do colega sem autorização.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Qual é a regra que atravessa todas as etapas da investigação?', options: [
+      { text: 'Cada conclusão precisa de duas evidências independentes', correct: true, feedback: 'Uma evidência só é uma hipótese.' },
+      { text: 'Começar sempre pelo Ghidra', feedback: 'O Ghidra vem depois do combinado, do hardware, das portas e da memória.' },
+      { text: 'Ler a flash antes de qualquer coisa', feedback: 'Sem saber o hardware, você nem sabe quais memórias existem.' },
+    ] },
+    { type: 'numerica', prompt: 'O menor pulso do TX mede 17,36 µs. Qual o baud rate, em bit/s?', answer: 57600, tolerance: 0.01, unit: 'bit/s', explanation: '1 / 17,36 µs ≈ 57.604, que arredonda para 57.600.' },
+    { type: 'multipla', prompt: 'A marcação da flash diz 8 MB e o JEDEC ID lido pelo firmware diz 4 MB. O que fazer?', options: [
+      { text: 'Registrar a discordância no relatório como achado e investigar a causa', correct: true, feedback: 'Pode ser uma peça trocada ou um firmware de outra versão da placa.' },
+      { text: 'Usar o valor da marcação e ignorar o outro', feedback: 'Evidências que discordam são informação, não ruído.' },
+      { text: 'Usar a média, 6 MB', feedback: 'Capacidades de flash são potências de 2; a média não tem sentido.' },
+    ] },
+    { type: 'multipla', prompt: 'Para achar o maior INTERVALO aceito, quais testes são os mais úteis?', options: [
+      { text: 'O valor logo antes e o logo depois do limite suspeito, como 3600 e 3601', correct: true, feedback: 'É assim que se acha a borda exata.' },
+      { text: 'Valores normais de uso, como 60 e 120', feedback: 'Eles mostram que funciona, mas não onde para de funcionar.' },
+      { text: 'Só um valor bem grande, como 1.000.000', feedback: 'Mostra que há um limite, mas não qual.' },
+    ] },
+    { type: 'vf', prompt: 'Num relatório de portfólio, a seção sobre quem autorizou a análise e o que ficou fora do escopo mostra maturidade profissional.', answer: true, explanation: 'É a primeira coisa que um cliente ou uma empresa séria vai querer saber.' },
+    { type: 'multipla', prompt: 'Você analisou um aparelho antigo e seu, e a flash interna está protegida contra leitura. O que o relatório deve dizer?', options: [
+      { text: 'Que a flash está protegida, e documentar o hardware, as portas e o que a serial mostra', correct: true, feedback: 'A proteção é um limite do trabalho, e também um achado.' },
+      { text: 'Que o relatório está incompleto e não pode ser publicado', feedback: 'O que foi feito tem valor; escreva o limite com clareza.' },
+      { text: 'Como contornar a proteção', feedback: 'Contornar proteção de produto comercial está fora do curso.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Investigue na ordem: combinado, hardware, portas, memória, código, protocolo, versões e relatório.
+- Cada conclusão precisa de duas evidências independentes; discordâncias são achados.
+- O caderno de laboratório, com data, hora, o que fez e o que aconteceu, é a fonte do relatório.
+- Limites se acham testando o valor logo antes, o logo depois e bem além.
+- Publique o relatório com o método, a ética e as recomendações, sem expor código de terceiros nem dados de pessoas.
+
+Este é o fim do módulo, mas não do assunto. O M51 mostra o outro lado da mesma moeda: como proteger os seus produtos contra tudo o que você aprendeu aqui, travando a depuração, cifrando segredos e assinando as atualizações. E o M46 ensina a ler o assembly que o Ghidra mostra, instrução por instrução.
