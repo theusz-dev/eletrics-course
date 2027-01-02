@@ -1,0 +1,222 @@
+---
+titulo: Interrupções, NVIC e seções críticas
+modulo: m38-firmware-cortex-m
+ordem: 6
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Configurar uma interrupção de pino, do periférico ao NVIC, e escrever o tratador
+  - Prever quem interrompe quem a partir das prioridades e calcular o pior tempo de espera
+  - Reconhecer uma condição de corrida numa variável compartilhada e corrigi-la com uma seção crítica
+  - Manter a ISR curta e passar o trabalho para o laço principal
+prerequisitos:
+  - m38-firmware-cortex-m/05-gpio-por-registradores
+  - m37-c-para-embarcados/06-volatile-const-e-static
+tags: [interrupção, NVIC, prioridade, preempção, ISR, EXTI, latência, condição de corrida, seção crítica]
+seguranca: nenhum
+---
+
+import LinhaDoTempoNVIC from '../../../lessons/m38/LinhaDoTempoNVIC.tsx';
+
+Uma <Term id="interrupcao">interrupção</Term> é o periférico batendo no ombro do processador: "chegou um byte", "o timer estourou", "o botão mudou". O processador para o que está fazendo, atende e volta. É o que permite a uma placa com um núcleo só parecer que faz várias coisas ao mesmo tempo. Também é a maior fonte de bugs difíceis em firmware, porque o código passa a rodar em ordens que você não escreveu. Esta aula dá as regras para usar interrupções sem medo.
+
+## O caminho de uma interrupção
+
+Três níveis precisam estar ligados para uma interrupção chegar ao seu código:
+
+1. **O periférico** gera o pedido. Na serial, o bit RXNEIE do CR1. No timer, o UIE do DIER. Num pino, o bloco EXTI (que transforma bordas de pinos em interrupções).
+2. **O <Term id="nvic">NVIC</Term>**, no núcleo, aceita ou não aquele número de interrupção e guarda a prioridade dele.
+3. **O núcleo** tem uma chave geral, o PRIMASK. Com ele em 1 (`__disable_irq()`), nada passa, exceto NMI e HardFault.
+
+Quando tudo está ligado e o evento acontece, o núcleo faz sozinho, em hardware:
+
+- termina a instrução atual;
+- **empilha** oito registradores (R0 a R3, R12, LR, PC e xPSR) na pilha atual;
+- lê na tabela de vetores o endereço do tratador daquela interrupção e salta para ele.
+
+Isso leva 12 ciclos num Cortex-M4 (uns 70 ns a 168 MHz). Por causa do empilhamento automático, o tratador é uma função C comum, sem nada especial. Ao terminar, o núcleo desempilha e continua de onde parou. O nome do tratador precisa ser exatamente o da tabela de vetores do startup, como `EXTI15_10_IRQHandler`: com um erro de digitação, o ligador usa o tratador padrão, que é um laço infinito.
+
+## Exemplo: o botão por interrupção
+
+O botão do PC13 da aula anterior, agora sem ficar lendo o pino o tempo todo:
+
+```c
+volatile uint32_t apertos = 0;
+
+void EXTI15_10_IRQHandler(void) {
+    if (EXTI->PR & (1u << 13)) {       /* foi o pino 13? */
+        EXTI->PR = (1u << 13);         /* apaga o pedido: rc_w1, escreve 1 */
+        apertos++;
+    }
+}
+
+void botao_iniciar(void) {
+    RCC->APB2ENR |= RCC_APB2ENR_SYSCFGEN;
+    SYSCFG->EXTICR[3] = (SYSCFG->EXTICR[3] & ~(0xFu << 4)) | (2u << 4);  /* EXTI13 vem da porta C */
+    EXTI->FTSR |= (1u << 13);          /* borda de descida: apertou */
+    EXTI->IMR  |= (1u << 13);          /* libera a linha 13 */
+    NVIC_SetPriority(EXTI15_10_IRQn, 3);
+    NVIC_EnableIRQ(EXTI15_10_IRQn);
+}
+```
+
+Dois detalhes que derrubam muita gente:
+
+- **Apagar o pedido dentro do tratador.** Se você esquecer, o núcleo sai do tratador, vê o pedido ainda ativo e entra de novo, para sempre. A placa parece travada, mas está presa na interrupção.
+- **Vários pinos dividem um tratador.** As linhas 10 a 15 caem todas no `EXTI15_10_IRQHandler`. Confira qual pino pediu antes de agir.
+
+`NVIC_SetPriority` e `NVIC_EnableIRQ` são funções do CMSIS, o padrão da ARM, iguais em todo Cortex-M. Elas escrevem nos registradores do NVIC em `0xE000_E100`. Não há motivo para reescrevê-las.
+
+## Prioridades: quem interrompe quem
+
+Cada interrupção tem uma prioridade. No Cortex-M, **número menor é mais urgente**: 0 é a mais urgente. A placa de estudo tem 16 níveis (0 a 15). As regras:
+
+- Uma interrupção só **interrompe outra que está rodando** (preempção) se for **estritamente mais urgente**.
+- Com **prioridades iguais**, a que chegou depois espera a atual terminar.
+- Quando várias estão esperando, roda a mais urgente. Se uma termina e outra está esperando, o núcleo passa direto para ela sem desempilhar e empilhar de novo (tail-chaining), economizando ciclos.
+
+A pergunta de projeto é: **qual o pior tempo que cada interrupção pode esperar?** Para a serial a 115.200 bit/s, um byte novo chega a cada 86,8 µs. Se o tratador da serial esperar mais que isso, o byte novo sobrescreve o antigo (overrun) e um dado se perde.
+
+## Explore: quem interrompe quem
+
+<LinhaDoTempoNVIC client:visible />
+
+<Steps>
+  <Step title="O caso certo">Com a serial em 1 e o timer em 2, a serial interrompe o timer na hora. Nenhum byte se perde.</Step>
+  <Step title="Inverta">Ponha o timer em 1 e a serial em 2. Ainda funciona, porque a ISR do timer é curta (20 µs).</Step>
+  <Step title="O printf">Agora marque o printf na ISR do timer. Com o timer mais urgente, a serial espera mais de 86,8 µs: um byte perdido, marcado em vermelho.</Step>
+  <Step title="Prioridades iguais">Ponha as três em 2. Ninguém interrompe ninguém; cada uma espera a vez. Veja quanto a serial espera.</Step>
+  <Step title="A corrida">Na parte de baixo, faça a interrupção chegar entre o LDR e o STR. O contador termina em 11. Ligue a seção crítica e repita.</Step>
+</Steps>
+
+## A regra de ouro: ISR curta
+
+O widget mostra por que um tratador de interrupção (ISR) precisa ser curto: enquanto ele roda, todas as interrupções de prioridade igual ou menor esperam. As regras práticas:
+
+- **Nada de `printf`, `delay` ou espera ativa dentro da ISR.** `printf` numa serial a 115.200 bit/s leva quase 1 ms para 10 caracteres.
+- **A ISR registra o evento e sai.** Guarda o byte num <Term id="buffer-circular">buffer circular</Term>, incrementa um contador, põe uma flag. O trabalho pesado fica para o laço principal.
+- **Prioridade mais urgente para o que tem prazo mais curto**, não para o que é "mais importante". A serial tem prazo de 86,8 µs; o botão tem prazo de centenas de milissegundos.
+
+```c
+volatile bool tem_aperto = false;
+
+void EXTI15_10_IRQHandler(void) {
+    EXTI->PR = (1u << 13);
+    tem_aperto = true;                 /* só avisa */
+}
+
+int main(void) {
+    /* ... */
+    while (1) {
+        if (tem_aperto) {
+            tem_aperto = false;
+            trocar_modo();             /* o trabalho fica aqui */
+        }
+    }
+}
+```
+
+## Variáveis compartilhadas e condições de corrida
+
+Quando o main e uma ISR mexem na mesma variável, dois problemas aparecem.
+
+**O primeiro é o `volatile`**, da aula <LinkAula id="m37-c-para-embarcados/06-volatile-const-e-static" />. Sem ele, o main pode ler a variável uma vez e nunca mais.
+
+**O segundo é a <Term id="condicao-de-corrida">condição de corrida</Term>.** `contador++` no main vira três instruções: ler da RAM para um registrador, somar 1, gravar de volta. Se a interrupção chega depois da leitura e antes da gravação, ela incrementa a RAM, e o main grava por cima o valor antigo mais 1. Uma contagem some. O `volatile` não resolve: ele garante que o acesso acontece, não que as três instruções fiquem juntas.
+
+A correção é uma **<Term id="secao-critica">seção crítica</Term>**: desligar as interrupções durante o trecho que não pode ser cortado.
+
+```c
+uint32_t estado = __get_PRIMASK();     /* guarda se já estavam desligadas */
+__disable_irq();
+contador++;                             /* ninguém interrompe aqui */
+__set_PRIMASK(estado);                  /* volta ao que era */
+```
+
+Salvar e restaurar o PRIMASK, em vez de chamar `__enable_irq()` direto, faz a seção crítica funcionar mesmo quando chamada de dentro de outra. E ela precisa ser **curta**: cada microssegundo com as interrupções desligadas é um microssegundo a mais de espera para a serial.
+
+Três alternativas à seção crítica, quando servem:
+
+- **Uma só escrita ou leitura de 32 bits alinhada é atômica** no Cortex-M. Se a ISR só escreve `tem_aperto = true` e o main só lê, não há corrida.
+- **Instruções atômicas** (`LDREX`/`STREX`, ou `atomic_fetch_add` do C11) fazem o ler-somar-gravar sem desligar interrupções. Não existem no M0+.
+- **Um dono só**: a ISR põe eventos num buffer circular com um produtor e um consumidor, e só o main mexe nos dados. É o padrão mais robusto.
+
+## Exemplo resolvido: o contador que perdia pulsos
+
+Um medidor de vazão conta pulsos de um sensor numa ISR de pino. A cada segundo, o main lê o contador, calcula a vazão e zera:
+
+```c
+volatile uint32_t pulsos;               /* ISR: pulsos++; */
+
+void a_cada_segundo(void) {
+    uint32_t n = pulsos;
+    pulsos = 0;
+    mostrar_vazao(n);
+}
+```
+
+Em bancada, tudo certo. Em campo, a soma das leituras fica 0,1 % abaixo do hidrômetro de referência. O motivo: um pulso que chega entre `n = pulsos` e `pulsos = 0` é contado pela ISR e zerado pelo main sem ter sido lido. A vazão alta torna isso raro, mas não impossível, e o erro se acumula. A correção troca as duas linhas por uma seção crítica de duas instruções:
+
+```c
+uint32_t estado = __get_PRIMASK();
+__disable_irq();
+uint32_t n = pulsos;
+pulsos = 0;
+__set_PRIMASK(estado);
+```
+
+<RealCase title="A interrupção que travava a linha">
+  Um equipamento de envase de bebidas parava a esteira sem aviso uma ou duas vezes por semana. O
+  firmware, herdado de outra equipe, fazia o `printf` de depuração dentro da interrupção do encoder
+  da esteira, com prioridade alta. Quando muitos pulsos chegavam juntos, a serial de comunicação com
+  o painel perdia bytes, o painel entendia "falha de comunicação" e parava a linha. Tirar o `printf`
+  da ISR e baixar a prioridade do encoder resolveu. O bug passou meses escondido porque só aparecia
+  com a esteira na velocidade máxima.
+</RealCase>
+
+## Erros comuns
+
+- **Não apagar o pedido na ISR.** A placa fica presa entrando no tratador.
+- **Nome do tratador diferente do da tabela de vetores.** A interrupção cai no tratador padrão, um laço infinito.
+- **ISR longa.** Tudo de prioridade igual ou menor espera.
+- **Variável compartilhada sem `volatile`, ou com `volatile` achando que basta.** São dois problemas diferentes.
+- **Seção crítica longa**, ou que chama `__enable_irq()` sem saber se as interrupções estavam ligadas antes.
+- **Inverter a lógica da prioridade.** No Cortex-M, número menor é mais urgente.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A ISR do timer (prioridade 2) está rodando. Chega a interrupção da serial com prioridade 2. O que acontece?', options: [
+      { text: 'A serial espera a ISR do timer terminar', correct: true, feedback: 'Prioridades iguais não se interrompem.' },
+      { text: 'A serial interrompe o timer', feedback: 'Só uma interrupção estritamente mais urgente interrompe.' },
+      { text: 'A interrupção da serial se perde', feedback: 'Ela fica pendente e roda em seguida.' },
+    ] },
+    { type: 'numerica', prompt: 'A 9.600 bit/s (10 bits por byte, contando início e parada), quantos microssegundos o tratador da serial tem para ler um byte antes de o próximo chegar?', answer: 1041.7, tolerance: 0.01, unit: 'µs', explanation: '10 / 9.600 = 1,0417 ms = 1.041,7 µs.' },
+    { type: 'vf', prompt: 'Declarar um contador como volatile impede que o main e a ISR percam contagens.', answer: false, explanation: 'volatile garante que cada acesso acontece. O incremento continua sendo três instruções que podem ser cortadas no meio.' },
+    { type: 'multipla', prompt: 'A placa parece travada depois do primeiro aperto do botão, mas o depurador mostra que o código está sempre dentro do tratador do EXTI. Qual a causa provável?', options: [
+      { text: 'O tratador não apaga o pedido no EXTI->PR', correct: true, feedback: 'O núcleo sai e entra de novo, sem parar.' },
+      { text: 'Falta volatile', feedback: 'Isso não faz o tratador rodar sem parar.' },
+      { text: 'A prioridade está alta demais', feedback: 'Prioridade alta não repete a interrupção.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destas coisas é aceitável dentro de uma ISR?', options: [
+      { text: 'Guardar o byte recebido num buffer circular', correct: true, feedback: 'Curto e previsível.' },
+      { text: 'printf da leitura de um sensor', feedback: 'Pode levar milissegundos.' },
+      { text: 'Esperar 10 ms para filtrar o ruído do botão', feedback: 'Espera dentro de ISR segura todas as interrupções de prioridade igual ou menor.' },
+    ] },
+    { type: 'multipla', prompt: 'Por que salvar o PRIMASK antes de __disable_irq(), em vez de chamar __enable_irq() no fim?', options: [
+      { text: 'Para não religar as interrupções se elas já estavam desligadas quando a seção começou', correct: true, feedback: 'Seções críticas aninhadas funcionam assim.' },
+      { text: 'Porque __enable_irq() é lento', feedback: 'É uma instrução só.' },
+      { text: 'Porque o PRIMASK guarda a prioridade da interrupção atual', feedback: 'Quem guarda isso é o xPSR. O PRIMASK é a chave geral.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Uma interrupção precisa estar ligada no periférico, no NVIC e no núcleo. O núcleo empilha oito registradores sozinho, então a ISR é uma função C comum.
+- Apague o pedido dentro da ISR e use o nome exato da tabela de vetores.
+- Número de prioridade menor é mais urgente. Só uma interrupção estritamente mais urgente interrompe a atual.
+- Dê prioridade pelo prazo. ISR curta: registra o evento e sai.
+- Variável compartilhada precisa de `volatile` e, se o acesso não é uma operação só, de seção crítica, atômicos ou um dono só.
+- Seção crítica: salve o PRIMASK, desligue, faça o mínimo, restaure.

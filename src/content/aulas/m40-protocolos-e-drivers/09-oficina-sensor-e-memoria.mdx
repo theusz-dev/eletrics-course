@@ -1,0 +1,161 @@
+---
+titulo: 'Oficina: registrador de dados com sensor I2C e memória SPI'
+modulo: m40-protocolos-e-drivers
+ordem: 9
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Juntar um driver de barramento I2C, um driver de sensor e um driver de memória flash SPI num produto pequeno e completo
+  - Diagnosticar defeitos de hardware e de firmware em barramentos a partir do sintoma e da captura
+  - Projetar um formato de registro e uma gravação em anel que sobrevivem a resets
+  - Publicar o projeto com capturas do analisador, testes no computador e uma tabela de falhas provocadas
+prerequisitos:
+  - m40-protocolos-e-drivers/06-como-se-escreve-um-driver
+  - m40-protocolos-e-drivers/07-analisador-logico
+tags: [oficina, portfólio, registrador de dados, I2C, SPI, flash, CRC, driver, analisador lógico, gravação em anel]
+seguranca: baixa-tensao
+---
+
+import BancadaDoRegistrador from '../../../lessons/m40/BancadaDoRegistrador.tsx';
+
+Esta oficina fecha o módulo com um produto que existe de verdade em milhares de versões: um **registrador de dados**. Um sensor I2C mede temperatura e umidade a cada 10 segundos, uma memória flash SPI guarda as medidas, e um console serial descarrega tudo para o computador. É pequeno, mas tem o que as empresas procuram em quem vai escrever firmware: drivers próprios, tratamento de erro, um formato de dados pensado e medidas de instrumento que provam que funciona.
+
+Antes de montar, você vai fazer o trabalho mais comum do dia a dia: **achar o defeito**.
+
+## O sistema
+
+| Parte | Protocolo | Aula |
+| --- | --- | --- |
+| Sensor de temperatura e umidade, com CRC | I2C a 400 kHz, pull-ups de 2,2 kΩ | 40.3 e 40.6 |
+| Memória flash NOR | SPI modo 0, CS por GPIO | 40.4 |
+| Console | UART a 115.200 bit/s ou USB CDC | 40.2 e 40.8 |
+| Depuração | Pino de depuração e analisador lógico | 40.7 |
+| Tempo | SysTick de 1 ms | 38.7 |
+
+## Explore: sete registradores com defeito
+
+Sete placas chegaram da montagem com um defeito cada: alguns de hardware, outros de firmware. Leia a reclamação, olhe o que o boot e os registros mostram e escolha a causa.
+
+<BancadaDoRegistrador client:visible />
+
+<Steps>
+  <Step title="Classifique primeiro">Antes de escolher, pergunte: o defeito está no fio (hardware) ou no código (firmware)? O widget mostra a resposta depois.</Step>
+  <Step title="Use o que você sabe">Um byte 0x10 no I2C, um registro vazio depois de gravar, um registro bom que estraga depois: cada sintoma aponta para uma regra das aulas anteriores.</Step>
+  <Step title="Página pequena">No widget, a página tem 16 bytes e cada registro 6, para que a virada de página apareça logo. Na memória real, a página tem 256 bytes, e o defeito só aparece no 43.º registro: muito depois do teste rápido na bancada.</Step>
+</Steps>
+
+## O formato do registro
+
+O formato dos dados na memória é uma decisão de projeto que dura a vida inteira do produto. Na placa real, use **8 bytes por registro**:
+
+| Bytes | Conteúdo |
+| --- | --- |
+| 0 e 1 | Número de sequência (16 bits) |
+| 2 e 3 | Temperatura em centésimos de grau (int16) |
+| 4 e 5 | Umidade em centésimos de % (uint16) |
+| 6 | Reservado (0xFF), para uma versão futura do formato |
+| 7 | CRC-8 dos 7 bytes anteriores |
+
+Três escolhas nessa tabela valem para qualquer formato:
+
+- **8 bytes dividem 256 exatamente.** Nenhum registro atravessa a página, e o driver fica mais simples e mais rápido. Escolher o tamanho pensando na página é um hábito de quem já errou isso.
+- **Um CRC por registro.** Depois de uma queda de energia no meio da gravação, o último registro pode ficar pela metade. O CRC mostra qual é.
+- **Número de sequência.** Com gravação em anel, a posição na memória não diz a ordem. A sequência diz, e ajuda a achar o último registro no boot.
+
+## A gravação em anel
+
+A memória é dividida em setores de 4 KB (512 registros cada). O firmware grava em sequência; quando chega ao começo de um setor, **apaga esse setor antes** de gravar nele. Ao chegar ao fim da memória, volta ao começo. Assim:
+
+- A memória guarda sempre as medidas mais recentes: 4 MB ÷ 8 bytes = 524.288 registros, ou cerca de 60 dias.
+- O desgaste se espalha por todos os 1.024 setores: cada um é apagado uma vez por volta do anel, ou seja, a cada 60 dias. Os 100 mil ciclos deixam de ser um limite. Compare com o registrador da aula de SPI, que apagava o mesmo setor a cada minuto e o gastava em 69 dias.
+- **No boot**, o firmware procura o registro válido (CRC certo) de maior sequência e continua a partir do próximo. Uma busca binária por setor torna isso rápido mesmo numa memória grande.
+
+Um cuidado: o número de sequência de 16 bits dá a volta depois de 65.535. Para achar "o maior", compare com aritmética modular (a diferença, em `int16_t`, é positiva?) ou use 32 bits.
+
+## Como organizar o firmware
+
+```text
+registrador/
+  drivers/
+    i2c_bus.c / .h     i2c_escrever, i2c_ler, i2c_recuperar (tempo limite em tudo)
+    sht.c / .h         sht_iniciar, sht_ler (status, CRC, tentativas)
+    flash.c / .h       flash_id, flash_ler, flash_gravar (divide páginas), flash_apagar_setor
+  app/
+    registro.c / .h    formato, anel, busca do último registro
+    console.c / .h     comandos de texto (o parser do módulo 37)
+    main.c             o laço: medir a cada 10 s, gravar, atender o console
+  tests/
+    test_crc.c         o exemplo do datasheet e casos de borda
+    test_sht.c         sensor com barramento falso: NACK, CRC errado, tempo limite
+    test_registro.c    anel sobre uma memória falsa em RAM: volta ao começo, reset no meio
+  tools/
+    grafico.py         lê o CSV do console e desenha as curvas
+```
+
+O `test_registro.c` merece destaque: a lógica do anel é a parte mais fácil de errar e a mais difícil de testar na placa (ninguém espera 60 dias). Com a memória falsa em RAM, o teste grava 2 milhões de registros em um segundo e confere que a busca do último sempre acerta, inclusive com um registro cortado no meio.
+
+## Da simulação à placa
+
+Tudo roda em baixa tensão, alimentado pelo USB da placa. O único cuidado sério é conferir se os módulos são de 3,3 V: um módulo de 5 V com pull-ups próprios coloca 5 V nos pinos do microcontrolador.
+
+<Workshop id="registrador-de-dados" />
+
+## Exemplo resolvido: o registro que sumia depois de um apagão
+
+Na placa real, depois de desligar da tomada no meio do dia, o console mostra as medidas até a véspera, e nada das últimas horas. Os registros novos continuam sendo gravados.
+
+1. **Os registros antigos sobreviveram; os recentes não.** Não é a memória apagada inteira, é a busca do último registro que errou.
+2. **A busca achou um registro mais antigo como "o último".** Então a nova gravação continuou de lá, sobrescrevendo (depois de apagar o setor) as horas mais recentes.
+3. **Por que a busca errou?** O registro cortado no apagão tinha CRC errado, e a busca parou no primeiro registro inválido do setor, em vez de procurar a maior sequência válida.
+4. **Correção**: procurar a maior sequência com CRC certo, pulando registros inválidos, e cobrir o caso com um teste que corta a gravação no meio de um registro.
+
+Um defeito de lógica, não de protocolo, e que só aparece com um evento raro. É o tipo de bug que os testes no computador pegam e a bancada não.
+
+<RealCase title="A pergunta da entrevista, de novo">
+  Em entrevistas para vagas de firmware, é comum o entrevistador abrir o repositório do candidato e
+  pedir: "me mostre como você trata um erro de comunicação". Um projeto com o driver devolvendo
+  status, a aplicação decidindo o que fazer, uma captura do analisador mostrando a recuperação do
+  barramento e um teste que injeta o defeito responde à pergunta em dois minutos. E deixa o resto da
+  entrevista para o que interessa.
+</RealCase>
+
+## Erros comuns
+
+- **Registro que atravessa a página.** Escolha um tamanho que divida a página.
+- **Sem CRC no registro.** Uma queda de energia deixa um registro pela metade que parece válido.
+- **Apagar o mesmo setor sempre.** A memória se desgasta em meses.
+- **Achar o último registro pela posição.** Com anel, use a sequência.
+- **Testar o anel só na placa.** Use uma memória falsa em RAM e milhões de registros.
+- **Publicar sem as falhas provocadas.** O que mostra a qualidade do firmware é o que ele faz quando algo dá errado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O analisador mostra START, o byte 0x10 e NACK. O datasheet do sensor diz "endereço 0x88". Qual o defeito?', options: [
+      { text: 'O firmware passou o byte de 8 bits para uma função que espera o endereço de 7 bits', correct: true, feedback: '0x88 deslocado de novo vira 0x110, e no fio sai 0x10.' },
+      { text: 'Faltam os pull-ups', feedback: 'Sem pull-up, nem o START apareceria direito.' },
+      { text: 'O sensor está queimado', feedback: 'O byte no fio está errado; o sensor nem foi chamado.' },
+    ] },
+    { type: 'numerica', prompt: 'Com registros de 8 bytes e uma memória de 2 MB, quantos dias de medidas, a uma a cada 10 s, cabem no anel? Arredonde para o inteiro mais próximo.', answer: 30, tolerance: 0.02, unit: 'dias', explanation: '2 MB ÷ 8 = 262.144 registros; × 10 s = 2.621.440 s ≈ 30,3 dias.' },
+    { type: 'multipla', prompt: 'Registros de 6 bytes em páginas de 256. Qual o primeiro registro (contando do 0) que atravessa uma fronteira de página?', options: [
+      { text: 'O registro 42, que ocupa os bytes 252 a 257', correct: true, feedback: '42 × 6 = 252; o registro vai até o byte 257 e passa da página.' },
+      { text: 'O registro 0', feedback: 'Ele ocupa os bytes 0 a 5, dentro da primeira página.' },
+      { text: 'Nenhum, porque 256 é divisível por 6', feedback: '256 ÷ 6 = 42,7: não é divisível.' },
+    ] },
+    { type: 'vf', prompt: 'Com gravação em anel, o último registro gravado é sempre o que está no endereço mais alto da memória.', answer: false, explanation: 'Depois da primeira volta, o último registro pode estar em qualquer lugar. É o número de sequência que diz a ordem.' },
+    { type: 'multipla', prompt: 'Depois de uma queda de energia, o último registro ficou pela metade. O que a busca do boot deve fazer?', options: [
+      { text: 'Ignorar o registro com CRC errado e continuar depois do último registro válido de maior sequência', correct: true, feedback: 'Sem parar no primeiro inválido, e sem gravar por cima das medidas recentes.' },
+      { text: 'Apagar a memória inteira', feedback: 'Perderia todas as medidas boas.' },
+      { text: 'Aceitar o registro, porque a maior parte dos bytes está certa', feedback: 'Um valor incompleto vira dado falso.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O projeto junta o módulo: driver de I2C com tempo limite e recuperação, driver de sensor com CRC e tentativas, driver de flash com páginas, setores e WREN.
+- Formato de registro: tamanho que divide a página, número de sequência e CRC.
+- Gravação em anel espalha o desgaste. No boot, ache o maior número de sequência com CRC certo.
+- Teste a lógica no computador, com barramento e memória falsos; confira o hardware com o analisador.
+- Publique com capturas, testes e a tabela das falhas provocadas.

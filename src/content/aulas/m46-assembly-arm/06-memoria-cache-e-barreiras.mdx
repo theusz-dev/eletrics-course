@@ -1,0 +1,134 @@
+---
+titulo: Memória, cache e barreiras
+modulo: m46-assembly-arm
+ordem: 6
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Explicar por que a flash precisa de estados de espera e como o acelerador e a cache os escondem
+  - Reconhecer o problema de coerência entre a cache de dados e o DMA
+  - Escolher entre limpar, invalidar ou marcar como não cacheável um buffer de DMA
+  - Saber quando usar DMB, DSB e ISB
+prerequisitos:
+  - m46-assembly-arm/05-interrupcoes-no-processador
+  - m38-firmware-cortex-m/08-adc-e-dma
+tags: [cache, estados de espera, flash, DMA, coerência, DMB, DSB, ISB, barreira de memória, MPU, Cortex-M7, TCM]
+seguranca: nenhum
+---
+
+import CacheEDma from '../../../lessons/m46/CacheEDma.tsx';
+
+Até aqui, toda leitura de memória levou o mesmo tempo e devolveu o valor mais recente. Num microcontrolador pequeno, isso é quase verdade. Num de 168 MHz, já não é. E num Cortex-M7 com cache de dados, é falso de um jeito que produz alguns dos defeitos mais traiçoeiros que existem: o processador e o DMA olhando para o mesmo endereço e vendo conteúdos diferentes.
+
+## A flash é lenta
+
+A flash de um microcontrolador responde em algo como 25 a 35 ns. A 30 MHz, um ciclo dura 33 ns: dá tempo. A 168 MHz, um ciclo dura 6 ns: a flash precisa de **5 <Term id="estado-de-espera">estados de espera</Term>**, seis ciclos por leitura. Se cada instrução esperasse isso, o processador de 168 MHz rodaria como um de 28 MHz.
+
+Os fabricantes escondem o problema de três formas:
+
+- **Barramento largo**: a flash entrega 128 bits de uma vez, oito instruções de 16 bits.
+- **Acelerador de busca** (o ART da ST, por exemplo): uma pequena memória com as linhas buscadas recentemente e a próxima linha buscada antecipadamente. Laços pequenos passam a rodar quase sem espera.
+- **Executar da RAM**: funções críticas copiadas para a RAM (ou para a **TCM**, uma memória colada ao núcleo nos Cortex-M7) rodam sempre sem espera.
+
+## A cache de dados
+
+O Cortex-M7 tem **<Term id="cache">cache</Term>** de instruções e de dados, tipicamente de 4 a 16 kB cada. A cache de dados costuma trabalhar em **write-back**: quando a CPU escreve, o dado fica só na cache, numa linha marcada como **suja**, e vai para a RAM mais tarde. Para a CPU, isso é invisível e muito mais rápido.
+
+O problema é o **DMA**, que lê e escreve a RAM diretamente, sem passar pela cache:
+
+- **Envio**: a CPU monta a mensagem num buffer; ela fica na cache. O DMA lê a RAM e envia o conteúdo **antigo**.
+- **Recepção**: o DMA escreve na RAM a mensagem que chegou. A CPU lê o buffer, a linha ainda está na cache, e ela vê os bytes **antigos**.
+
+## Explore: o DMA lendo um dado velho
+
+<CacheEDma client:visible />
+
+<Steps>
+  <Step title="Envio, sem nada">A CPU escreve "AT\r\n", a linha fica suja, o DMA lê a RAM e manda lixo pela UART.</Step>
+  <Step title="Limpar">Marque "Limpar a cache". A linha suja é escrita na RAM antes de o DMA começar, e a UART manda o certo. Invalidar, aqui, não resolve: jogaria fora justamente os bytes novos.</Step>
+  <Step title="Recepção, sem nada">O DMA escreve "OK\r\n" na RAM, mas o firmware lê a cópia velha da cache.</Step>
+  <Step title="Invalidar">Marque "Invalidar a cache". A linha é descartada depois de o DMA terminar, e a leitura busca a RAM. Limpar, aqui, não resolve.</Step>
+  <Step title="Não cacheável">A terceira opção resolve os dois casos: a MPU marca a região do buffer como não cacheável, e a CPU passa a ler e escrever direto na RAM.</Step>
+  <Step title="A flash">Mais abaixo, leve o clock a 168 MHz: 5 estados de espera. Com o acelerador desligado, o processador entrega 28 milhões de instruções por segundo; com 90 % de acerto, 112; com 98 %, quase 153.</Step>
+</Steps>
+
+## A regra prática
+
+| Situação | O que fazer |
+| --- | --- |
+| CPU escreve, DMA lê (envio) | **Limpar** (*clean*) a faixa do buffer antes de disparar o DMA |
+| DMA escreve, CPU lê (recepção) | **Invalidar** a faixa depois de o DMA terminar (e, por segurança, antes de começar) |
+| Buffers de DMA usados o tempo todo | Pôr numa região **não cacheável** pela MPU, ou numa RAM que não passa pela cache |
+
+Um detalhe que pega muita gente: as operações trabalham em **linhas inteiras**, de 32 bytes no Cortex-M7. Se o buffer não estiver alinhado em 32 bytes e não tiver tamanho múltiplo de 32, invalidar a linha pode apagar uma variável vizinha que a CPU tinha acabado de escrever. Declare buffers de DMA com `__attribute__((aligned(32)))` e tamanho múltiplo de 32.
+
+## Barreiras
+
+Os processadores e os barramentos podem reordenar e atrasar acessos à memória, desde que o programa, sozinho, não perceba. Um periférico percebe. As **<Term id="barreira-de-memoria">barreiras</Term>** dizem ao processador "aqui, não":
+
+- **DMB** (*data memory barrier*): acessos antes dela terminam antes dos que vêm depois. Use entre escrever um buffer e escrever no registrador que avisa o DMA ou outro núcleo.
+- **DSB** (*data synchronization barrier*): espera **todos** os acessos pendentes terminarem. Use depois de desligar uma interrupção no NVIC, antes de um `wfi`, depois de mexer na cache ou na MPU.
+- **ISB** (*instruction synchronization barrier*): esvazia o pipeline, para as instruções seguintes verem a configuração nova. Use depois de mudar a MPU, a tabela de vetores ou o nível de privilégio.
+
+```c
+SCB_CleanDCache_by_Addr(buf, sizeof buf);   /* já inclui DSB no CMSIS */
+DMA1_Stream3->M0AR = (uint32_t)buf;
+DMA1_Stream3->CR |= DMA_SxCR_EN;            /* agora o DMA vê os bytes certos */
+
+MPU->CTRL = MPU_CTRL_ENABLE_Msk | MPU_CTRL_PRIVDEFENA_Msk;
+__DSB();
+__ISB();                                     /* instruções seguintes usam a MPU nova */
+```
+
+Num Cortex-M0 a M4 sem cache, quase nada disso muda o resultado. Mesmo assim, escreva as barreiras onde o manual pede: o código vai para um M7 um dia, e elas documentam a intenção.
+
+<DeepDive title="Por que o write-back vale o risco">
+  Sem cache de dados, um M7 de 480 MHz passaria boa parte do tempo esperando a RAM externa ou até
+  mesmo a interna, que roda a uma fração do clock do núcleo. A cache devolve esse desempenho.
+  A alternativa write-through (cada escrita vai também para a RAM) resolve só o problema do envio
+  e custa desempenho. Por isso a solução mais comum em produto é a combinação: cache ligada e
+  write-back em todo lugar, mais uma região pequena não cacheável para os buffers de DMA.
+</DeepDive>
+
+<RealCase title="A câmera que perdia uma linha de pixels">
+  Um projeto com Cortex-M7 capturava imagens pela interface de câmera com DMA. De vez em quando,
+  uma faixa de 32 pixels aparecia com o conteúdo da imagem anterior. O buffer era invalidado depois
+  de cada captura, mas não estava alinhado em 32 bytes: a primeira e a última linhas de cache eram
+  compartilhadas com outras variáveis, e uma escrita da CPU numa delas trazia a linha velha de
+  volta. Alinhar o buffer e arredondar o tamanho resolveu. Nenhum simulador de PC mostraria isso.
+</RealCase>
+
+## Erros comuns
+
+- **Ligar a cache de dados** num projeto com DMA sem revisar todos os buffers.
+- **Limpar quando era para invalidar**, ou o contrário.
+- **Buffers desalinhados**: a operação de cache atinge as variáveis vizinhas.
+- **Esquecer DSB e ISB** depois de configurar MPU ou cache.
+- **Medir desempenho a 168 MHz** com o acelerador de flash desligado.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe a situação à operação de cache.', pairs: [
+      ['A CPU preencheu o buffer que o DMA vai enviar', 'Limpar antes de disparar o DMA'],
+      ['O DMA recebeu dados no buffer', 'Invalidar antes de a CPU ler'],
+      ['Buffer usado por DMA o tempo todo', 'Região não cacheável pela MPU'],
+    ] },
+    { type: 'numerica', prompt: 'A 168 MHz, a flash pede 5 estados de espera. Sem acelerador, cada instrução leva 6 ciclos. Quantos milhões de instruções por segundo o processador entrega?', answer: 28, tolerance: 0.01, unit: 'milhões', explanation: '168 / 6 = 28.' },
+    { type: 'multipla', prompt: 'Depois de reconfigurar a MPU, qual sequência garante que as instruções seguintes usem a configuração nova?', options: [
+      { text: 'DSB e depois ISB', correct: true, feedback: 'DSB termina os acessos; ISB esvazia o pipeline.' },
+      { text: 'Só DMB', feedback: 'DMB ordena acessos, mas não esvazia o pipeline.' },
+      { text: 'Nenhuma: a MPU muda na hora', feedback: 'Instruções já no pipeline foram buscadas com a configuração antiga.' },
+    ] },
+    { type: 'vf', prompt: 'Invalidar a cache de um buffer de 20 bytes não alinhado pode apagar escritas recentes numa variável vizinha.', answer: true, explanation: 'A operação atinge a linha inteira de 32 bytes.' },
+  ]}
+/>
+
+## Resumo
+
+- A flash precisa de estados de espera acima de uns 30 MHz; acelerador, cache e RAM os escondem.
+- Com cache de dados write-back, a CPU e o DMA podem ver conteúdos diferentes no mesmo endereço.
+- Envio: limpar antes. Recepção: invalidar depois. Ou uma região não cacheável.
+- Buffers de DMA alinhados em 32 bytes e com tamanho múltiplo de 32.
+- DMB ordena, DSB espera, ISB esvazia o pipeline.

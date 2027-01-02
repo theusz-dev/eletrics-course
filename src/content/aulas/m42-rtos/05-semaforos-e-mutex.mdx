@@ -1,0 +1,159 @@
+---
+titulo: Semáforos e mutex
+modulo: m42-rtos
+ordem: 5
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Diferenciar semáforo binário, semáforo contador e mutex, e escolher o certo para cada uso
+  - Proteger um recurso compartilhado com mutex e tempo limite
+  - Explicar a inversão de prioridade e como a herança de prioridade a resolve
+  - Escolher entre mutex, seção crítica e fila para proteger dados compartilhados
+prerequisitos:
+  - m42-rtos/04-filas
+tags: [FreeRTOS, semáforo, mutex, inversão de prioridade, herança de prioridade, seção crítica, recurso compartilhado]
+seguranca: nenhum
+---
+
+import InversaoDePrioridade from '../../../lessons/m42/InversaoDePrioridade.tsx';
+
+Filas passam dados. Mas há outras duas necessidades entre tarefas: **avisar** que algo aconteceu, e **revezar** um recurso que só um pode usar por vez, como um barramento SPI com um display e uma flash. Para isso existem os **<Term id="semaforo">semáforos</Term>** e o **<Term id="mutex">mutex</Term>**. Eles parecem iguais na API, e não são. Confundir os dois é um dos erros mais caros de RTOS.
+
+## Semáforo: um aviso ou uma contagem
+
+Um **semáforo binário** é uma caixa com zero ou uma ficha. `give` põe a ficha; `take` tira, ou bloqueia até ter.
+
+```c
+SemaphoreHandle_t botao_apertado = xSemaphoreCreateBinary();
+
+/* em quem avisa */
+xSemaphoreGive(botao_apertado);
+
+/* em quem espera */
+if (xSemaphoreTake(botao_apertado, pdMS_TO_TICKS(1000)) == pdTRUE) {
+    tratar_botao();
+}
+```
+
+Um **semáforo contador** guarda várias fichas: conta eventos pendentes ou recursos disponíveis (por exemplo, 4 buffers livres).
+
+O uso clássico do semáforo é **sinalizar de uma interrupção para uma tarefa**, na aula seguinte. Quem dá e quem pega são, normalmente, **diferentes**.
+
+## Mutex: um recurso, um dono
+
+Um **mutex** (de *mutual exclusion*) protege um recurso. Só quem pegou pode devolver, e quem pegou precisa devolver:
+
+```c
+static SemaphoreHandle_t spi_mutex;     /* criado com xSemaphoreCreateMutex() */
+
+bool flash_ler(uint32_t end, uint8_t *dst, size_t n) {
+    if (xSemaphoreTake(spi_mutex, pdMS_TO_TICKS(50)) != pdTRUE) {
+        return false;                   /* barramento ocupado demais: falha visível */
+    }
+    spi_selecionar(CS_FLASH);
+    spi_transferir(cmd_ler(end), dst, n);
+    spi_soltar(CS_FLASH);
+    xSemaphoreGive(spi_mutex);
+    return true;
+}
+```
+
+Regras do mutex:
+
+- **Segure pelo menor tempo possível.** Só a transação, nunca um `vTaskDelay` dentro.
+- **Sempre devolva**, em todos os caminhos de retorno da função. Um `return` no meio, esquecendo o `give`, trava o barramento para sempre.
+- **Tempo limite** no `take`, como sempre.
+- **Nunca em interrupção.** Interrupção não pode bloquear, e mutex não tem versão `FromISR`.
+- **Esconda o mutex dentro do driver**, como acima. Quem chama `flash_ler` nem sabe que ele existe.
+
+E o mais importante: o mutex do FreeRTOS tem **herança de prioridade**. O semáforo binário não. Essa diferença é o resto da aula.
+
+## A inversão de prioridade
+
+Três tarefas. A **alta** (controle) e a **baixa** (registro) usam o SPI, protegido por um mutex. A **média** (rádio) não usa o SPI, mas é longa.
+
+1. A baixa pega o mutex e começa a escrever na flash.
+2. A alta acorda, tenta pegar o mutex, bloqueia. Normal: a baixa vai soltar em 4 ms.
+3. A média acorda. Ela tem prioridade maior que a baixa, então **interrompe a baixa**.
+4. A média roda 12 ms. A baixa, parada, não solta o mutex. A alta espera **a média**, que nem usa o SPI.
+
+Isso é a **<Term id="inversao-de-prioridade">inversão de prioridade</Term>**: na prática, a tarefa de prioridade alta ficou abaixo da média. E com várias tarefas médias, a espera não tem limite.
+
+A solução é a **herança de prioridade**: enquanto a baixa segura o mutex que a alta quer, ela roda **com a prioridade da alta**. A média não consegue interrompê-la, a baixa termina rápido, solta, e volta à prioridade normal.
+
+## Explore: a inversão na linha do tempo
+
+<InversaoDePrioridade client:visible />
+
+<Steps>
+  <Step title="Sem herança">A alta chega em 2 ms, encontra o mutex com a baixa, e espera. A média entra em 3 ms e roda 12 ms. A alta só termina em 18 ms: resposta de 16 ms.</Step>
+  <Step title="Com herança">Ligue a herança. Quando a alta bloqueia, a baixa sobe para a prioridade 3, termina os 4 ms, solta, e a alta roda. Resposta de 4 ms. A média espera, como deveria.</Step>
+</Steps>
+
+<Callout type="nota" title="Um caso famoso">
+  Uma sonda que pousou em Marte nos anos 1990 reiniciava sozinha de tempos em tempos. A causa foi
+  exatamente esta: uma tarefa de prioridade baixa segurava o mutex de um barramento, uma de média
+  interrompia, e a de alta perdia o prazo, o que disparava o watchdog. A herança de prioridade
+  estava disponível no RTOS, mas desligada. A equipe ligou a opção por um comando enviado da Terra,
+  e as reinicializações pararam. É a história mais contada em entrevistas sobre o assunto.
+</Callout>
+
+A herança limita a espera, mas não a zera: a alta ainda espera a baixa terminar o trecho protegido. Por isso a regra de **segurar o mutex o menor tempo possível** continua valendo.
+
+## Quando usar o quê
+
+| Necessidade | Ferramenta |
+| --- | --- |
+| Passar dados de uma tarefa para outra | Fila |
+| Avisar uma tarefa de que algo aconteceu (uma interrupção, por exemplo) | Notificação de tarefa ou semáforo binário |
+| Contar eventos ou recursos disponíveis | Semáforo contador |
+| Revezar um recurso entre tarefas (barramento, periférico, estrutura grande) | Mutex |
+| Proteger poucas linhas que mexem numa variável, inclusive contra interrupções | Seção crítica: `taskENTER_CRITICAL()` / `taskEXIT_CRITICAL()` |
+
+A **<Term id="secao-critica">seção crítica</Term>** desliga as interrupções (até um nível configurado) por alguns ciclos. É a mais rápida, mas congela tudo: só para trechos de poucas instruções, nunca para uma transação SPI inteira.
+
+Uma boa alternativa a tudo isso é a **tarefa dona**: uma única tarefa mexe no recurso, e as outras pedem por fila. Sem mutex, sem inversão, sem esquecer de devolver.
+
+<DeepDive title="Mutex recursivo e teto de prioridade">
+  O FreeRTOS tem também o **mutex recursivo** (`xSemaphoreCreateRecursiveMutex`), que a mesma tarefa
+  pode pegar várias vezes, e precisa devolver o mesmo número de vezes. Costuma esconder um projeto
+  confuso. Em sistemas críticos, usa-se outro protocolo, o **teto de prioridade**: cada mutex recebe
+  de antemão a prioridade da tarefa mais alta que o usa, e quem pega sobe na hora. Ele evita
+  inversões e impede deadlocks, ao custo de precisar conhecer todas as tarefas antes.
+</DeepDive>
+
+## Erros comuns
+
+- **Semáforo binário para proteger recurso.** Funciona, até a inversão de prioridade aparecer. Use mutex.
+- **Mutex para sinalizar.** Quem dá precisa ser quem pegou; para sinalizar use semáforo ou notificação.
+- **Esquecer o give num caminho de erro.** O recurso fica preso para sempre.
+- **Segurar o mutex durante uma espera longa.** Inclusive `printf` em UART lenta.
+- **Mutex em interrupção.** Não pode.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe a necessidade à ferramenta.', pairs: [
+      ['Revezar o barramento SPI entre duas tarefas', 'Mutex'],
+      ['Avisar a tarefa de que chegou um pacote pela interrupção', 'Semáforo binário ou notificação'],
+      ['Passar medidas do sensor para a gravação', 'Fila'],
+      ['Atualizar um contador de 32 bits também usado numa interrupção', 'Seção crítica'],
+    ] },
+    { type: 'multipla', prompt: 'Qual a diferença que importa entre mutex e semáforo binário no FreeRTOS?', options: [
+      { text: 'O mutex tem herança de prioridade e dono', correct: true, feedback: 'É o que evita a inversão de prioridade.' },
+      { text: 'O semáforo é mais lento', feedback: 'A velocidade é parecida; o comportamento é que muda.' },
+      { text: 'Nenhuma; são a mesma coisa', feedback: 'A API parece, o comportamento não.' },
+    ] },
+    { type: 'numerica', prompt: 'Sem herança, a alta chega em 2 ms, a baixa segura o mutex até 4 ms de trabalho (começou em 0 e já rodou 2 ms), e uma média de 12 ms entra em 3 ms. A alta precisa de 2 ms. Em que instante, em ms, a alta termina?', answer: 18, tolerance: 0, unit: 'ms', explanation: 'A baixa roda 2–3 ms, a média 3–15, a baixa termina 15–16, a alta 16–18.' },
+    { type: 'vf', prompt: 'Com herança de prioridade, a tarefa alta não espera nada pelo mutex.', answer: false, explanation: 'Ela ainda espera a baixa terminar o trecho protegido. A herança só impede que as médias entrem no meio.' },
+  ]}
+/>
+
+## Resumo
+
+- Semáforo sinaliza ou conta; quem dá e quem pega são diferentes.
+- Mutex reveza um recurso; tem dono e herança de prioridade.
+- Inversão de prioridade: a alta espera a média porque a baixa, que tem o recurso, foi interrompida. A herança resolve.
+- Segure o mutex pelo menor tempo, sempre devolva, use tempo limite, nunca em interrupção.
+- Seção crítica só para poucas instruções. Uma tarefa dona do recurso evita o problema todo.

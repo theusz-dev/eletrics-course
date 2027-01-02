@@ -1,0 +1,187 @@
+---
+titulo: ADC e DMA sem travar o processador
+modulo: m38-firmware-cortex-m
+ordem: 8
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Configurar o ADC por registradores em conversão única e contínua
+  - Escolher o tempo de amostragem pela impedância do sensor
+  - Disparar o ADC por um timer para ter uma taxa de amostragem exata
+  - Usar DMA em modo circular com as interrupções de meio e fim de buffer
+prerequisitos:
+  - m38-firmware-cortex-m/07-timers-pwm-e-captura
+  - m11-digital/06-conversao-ad-da-e-pwm
+tags: [ADC, DMA, tempo de amostragem, buffer circular, meio buffer, gatilho por timer, conversor AD]
+seguranca: baixa-tensao
+---
+
+import AdcComDma from '../../../lessons/m38/AdcComDma.tsx';
+
+Ler um sensor analógico uma vez por segundo é fácil: dispara a conversão, espera, lê. Mas um medidor de energia lê tensão e corrente milhares de vezes por segundo, um controle de motor lê a corrente a cada período do PWM, e um sensor de vibração lê dezenas de milhares de amostras por segundo. Nesses casos, se o processador cuidar de cada amostra, não sobra tempo para mais nada. A solução é o **<Term id="dma">DMA</Term>**: um ajudante que copia os dados sozinho enquanto o núcleo trabalha. Esta aula junta o <Term id="conversor-ad">conversor AD</Term>, o timer e o DMA no padrão que você vai ver em quase todo firmware de medição.
+
+## O ADC por dentro
+
+O ADC da placa de estudo é de 12 bits: converte 0 a 3,3 V em 0 a 4.095. Cada conversão tem duas fases:
+
+1. **Amostragem**: uma chave liga o pino a um capacitor interno (cerca de 4 pF) e o carrega com a tensão do pino. Você escolhe a duração, de 3 a 480 ciclos do clock do ADC.
+2. **Conversão**: o capacitor é desligado do pino e o ADC compara a tensão com frações de 3,3 V, um bit por vez. São 12 ciclos para 12 bits.
+
+Com o ADC a 21 MHz e 15 ciclos de amostragem: (15 + 12) ÷ 21 MHz = 1,29 µs por conversão, até 778 mil conversões por segundo.
+
+### O tempo de amostragem depende do sensor
+
+O capacitor interno carrega através da **impedância de saída do sensor** mais a resistência interna da chave (cerca de 6 kΩ). É um circuito RC, como no módulo de capacitores: precisa de alguns τ para chegar perto da tensão final. Para um erro menor que meio LSB em 12 bits, são cerca de 9 τ.
+
+Com um sensor de 10 kΩ: τ = (10 kΩ + 6 kΩ) × 4 pF = 64 ns, e 9 τ = 0,58 µs, ou **13 ciclos** a 21 MHz. O menor valor disponível acima disso é **15 ciclos**. Com 3 ciclos, a leitura sai **mais baixa** que a tensão real, sem nenhum aviso. Esse <Term id="tempo-de-amostragem">tempo de amostragem</Term> é um dos parâmetros mais esquecidos em firmware, e é a causa de muitos "sensores descalibrados".
+
+Se o sensor tem impedância alta (um divisor de 100 kΩ, um termistor grande), há duas saídas: aumentar o tempo de amostragem ou pôr um capacitor de 100 nF do pino ao GND, perto do chip. O capacitor externo entrega a carga rápido, e o sensor só precisa recarregá-lo devagar entre amostras.
+
+## Três jeitos de ler
+
+**1. O núcleo esperando.** Dispara (`ADC1->CR2 |= ADC_CR2_SWSTART`), fica num `while` até o bit EOC, lê o `DR`. Simples, e bom para uma leitura de vez em quando. Durante a conversão, o núcleo não faz nada.
+
+**2. Uma interrupção por amostra.** O fim da conversão gera uma interrupção; a ISR lê o `DR` e guarda. O núcleo fica livre durante a conversão, mas cada amostra custa entrar e sair de uma ISR: uns 70 ciclos com o trabalho mínimo. A 500 mil amostras por segundo, isso é 35 milhões de ciclos por segundo, quase metade de um núcleo a 84 MHz.
+
+**3. DMA em buffer circular.** Um timer dispara o ADC no ritmo exato. A cada conversão, o DMA copia o `DR` para a próxima posição de um vetor na RAM. Quando chega ao fim do vetor, volta ao começo (modo circular). Ele gera duas interrupções: quando enche a **primeira metade** e quando enche a **segunda**. O firmware processa uma metade enquanto o DMA enche a outra. É o "ping-pong", ou buffer duplo.
+
+## Explore: quanto custa cada jeito
+
+<AdcComDma client:visible />
+
+<Steps>
+  <Step title="Taxa baixa">A 1.000 amostras por segundo, os três jeitos custam quase nada. Para ler uma temperatura, qualquer um serve.</Step>
+  <Step title="Subindo">Com uma interrupção por amostra, suba até 500 mil. O processador fica quase metade ocupado só com o ADC.</Step>
+  <Step title="DMA">Troque para DMA na mesma taxa. As interrupções caem de 500 mil para menos de 4 mil por segundo.</Step>
+  <Step title="O sensor">Ponha o sensor de 50 kΩ e o tempo de amostragem de 3 ciclos. O erro passa de mil LSB. Procure o menor tempo que zera o erro, e veja a taxa máxima cair.</Step>
+</Steps>
+
+## O ADC com timer e DMA, em registradores
+
+O exemplo lê um canal a 10 kHz, com o TIM2 como gatilho e o DMA enchendo 256 amostras.
+
+```c
+#define N 256
+static volatile uint16_t amostras[N];
+
+void adc_iniciar(void) {
+    RCC->AHB1ENR |= RCC_AHB1ENR_DMA2EN | RCC_AHB1ENR_GPIOAEN;
+    RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
+    RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;
+
+    GPIOA->MODER |= (3u << (1 * 2));                 /* PA1 em analógico */
+
+    /* DMA2 stream 0, canal 0 = ADC1 (tabela de pedidos do DMA no manual) */
+    DMA2_Stream0->PAR  = (uint32_t)&ADC1->DR;        /* de: registrador do ADC */
+    DMA2_Stream0->M0AR = (uint32_t)amostras;         /* para: o vetor */
+    DMA2_Stream0->NDTR = N;
+    DMA2_Stream0->CR = (0u << DMA_SxCR_CHSEL_Pos)
+                     | DMA_SxCR_MSIZE_0 | DMA_SxCR_PSIZE_0   /* 16 bits dos dois lados */
+                     | DMA_SxCR_MINC                  /* anda no vetor, não no ADC */
+                     | DMA_SxCR_CIRC                  /* volta ao começo */
+                     | DMA_SxCR_HTIE | DMA_SxCR_TCIE; /* meio e fim */
+    DMA2_Stream0->CR |= DMA_SxCR_EN;
+    NVIC_EnableIRQ(DMA2_Stream0_IRQn);
+
+    ADC1->SMPR2 = (1u << ADC_SMPR2_SMP1_Pos);        /* canal 1: 15 ciclos */
+    ADC1->SQR3  = 1u;                                 /* primeira conversão: canal 1 */
+    ADC1->CR2   = ADC_CR2_DMA | ADC_CR2_DDS          /* DMA sem parar */
+                | (6u << ADC_CR2_EXTSEL_Pos)          /* gatilho: TIM2 TRGO */
+                | (1u << ADC_CR2_EXTEN_Pos)           /* na borda de subida */
+                | ADC_CR2_ADON;
+
+    TIM2->PSC = 83;                                   /* 84 MHz -> 1 MHz */
+    TIM2->ARR = 99;                                   /* 1 MHz / 100 = 10 kHz */
+    TIM2->CR2 = (2u << TIM_CR2_MMS_Pos);              /* TRGO no evento de atualização */
+    TIM2->CR1 |= TIM_CR1_CEN;
+}
+
+void DMA2_Stream0_IRQHandler(void) {
+    if (DMA2->LISR & DMA_LISR_HTIF0) {               /* primeira metade cheia */
+        DMA2->LIFCR = DMA_LIFCR_CHTIF0;
+        processar(&amostras[0], N / 2);
+    }
+    if (DMA2->LISR & DMA_LISR_TCIF0) {               /* segunda metade cheia */
+        DMA2->LIFCR = DMA_LIFCR_CTCIF0;
+        processar(&amostras[N / 2], N / 2);
+    }
+}
+```
+
+Os pontos que mais dão errado:
+
+- **O canal e o stream do DMA** vêm de uma tabela no manual (qual periférico pode usar qual stream). Não há como adivinhar.
+- **O vetor precisa ser `volatile`**, porque o DMA escreve nele sem o compilador saber.
+- **O `processar` tem de terminar antes de a outra metade encher.** A 10 kHz e 128 amostras por metade, são 12,8 ms. Se `processar` demorar mais, o DMA sobrescreve dados ainda não lidos. Meça o tempo (com um pino que sobe no começo e desce no fim, e um osciloscópio).
+- **A ordem**: configure o DMA antes de ligar o ADC, e o ADC antes de ligar o timer.
+
+Aqui o `processar` roda dentro da ISR, o que é aceitável se for curto e de prioridade baixa. Com processamento pesado, a ISR só avisa o main (ou uma tarefa do RTOS, no módulo de RTOS) qual metade está pronta.
+
+<DeepDive title="DMA e cache, no Cortex-M7">
+  Nos Cortex-M7 com cache de dados, o DMA escreve na RAM, mas o núcleo pode ler uma cópia velha do
+  cache. É preciso invalidar o cache da região antes de ler (`SCB_InvalidateDCache_by_Addr`) ou
+  pôr o buffer numa região sem cache, configurada no MPU. No Cortex-M4 da placa de estudo não há
+  cache de dados, e o problema não existe. Mas é pergunta comum em entrevista para vagas com M7.
+</DeepDive>
+
+## Exemplo resolvido: a média que tremia
+
+Um firmware lê a corrente de um motor a 10 kHz e mostra a média a cada 100 ms. A média oscila mais do que o esperado. O código do main faz:
+
+```c
+uint32_t soma = 0;
+for (int i = 0; i < N; i++) soma += amostras[i];
+```
+
+O problema: o DMA continua enchendo o vetor enquanto o laço soma. Parte das amostras é nova, parte é velha, e a fronteira muda a cada leitura. A correção usa o meio buffer: processar só a metade que o DMA acabou de encher, dentro da janela de 12,8 ms, como no exemplo acima. Com isso, cada soma usa amostras de um intervalo contínuo e bem definido.
+
+<RealCase title="O medidor que perdia picos">
+  Um fabricante de medidores de qualidade de energia lia a tensão da rede por interrupção, uma
+  amostra por vez, a 12,8 kHz. Funcionava, até a equipe acrescentar uma tela nova. A tela ocupava o
+  núcleo o suficiente para a ISR do ADC atrasar de vez em quando, e os afundamentos rápidos de tensão,
+  que o medidor existia para detectar, às vezes passavam sem registro. Trocar para timer mais DMA com
+  buffer duplo tirou o ADC do caminho do processador. A amostragem ficou exata, e a tela pôde demorar
+  o quanto quisesse.
+</RealCase>
+
+## Erros comuns
+
+- **Tempo de amostragem mínimo com sensor de impedância alta.** Leitura baixa, sem aviso.
+- **Disparar o ADC por software num laço com `delay`.** A taxa fica irregular, e qualquer interrupção a atrasa. Use um timer.
+- **Ler o vetor do DMA enquanto ele é escrito.** Use as interrupções de meio e fim.
+- **Esquecer o modo circular**: o DMA enche o vetor uma vez e para.
+- **Esquecer `MINC`**: o DMA escreve sempre na primeira posição do vetor.
+- **Stream ou canal do DMA errado.** Nada acontece. Confira a tabela do manual.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'ADC a 21 MHz, 12 bits, 28 ciclos de amostragem. Quantos microssegundos leva uma conversão?', answer: 1.905, tolerance: 0.01, unit: 'µs', explanation: '(28 + 12) ÷ 21 MHz = 1,905 µs.' },
+    { type: 'multipla', prompt: 'A leitura de um divisor resistivo de 100 kΩ sai 3 % abaixo do multímetro. O que tentar primeiro?', options: [
+      { text: 'Aumentar o tempo de amostragem ou pôr um capacitor do pino ao GND', correct: true, feedback: 'A impedância alta não deixa o capacitor interno carregar no tempo curto.' },
+      { text: 'Trocar o ADC para 10 bits', feedback: 'Menos bits não corrigem um erro de carga.' },
+      { text: 'Usar DMA', feedback: 'O DMA muda quem copia o resultado, não a qualidade da amostra.' },
+    ] },
+    { type: 'numerica', prompt: 'DMA circular com 512 amostras a 20 kHz. Quanto tempo, em ms, o firmware tem para processar cada metade?', answer: 12.8, tolerance: 0.01, unit: 'ms', explanation: '256 amostras ÷ 20.000 por segundo = 12,8 ms.' },
+    { type: 'vf', prompt: 'Com DMA, o processador não participa de nenhuma forma da leitura do ADC.', answer: false, explanation: 'O processador configura tudo e processa os blocos quando o DMA avisa. Só a cópia de cada amostra é que fica com o DMA.' },
+    { type: 'multipla', prompt: 'Por que disparar o ADC por um timer, e não num laço do main?', options: [
+      { text: 'Para ter uma taxa de amostragem exata, que não depende do que o main está fazendo', correct: true, feedback: 'Processamento de sinais depende de amostras igualmente espaçadas.' },
+      { text: 'Porque o ADC só funciona com timer', feedback: 'Ele também aceita disparo por software.' },
+      { text: 'Para economizar flash', feedback: 'Não é o motivo.' },
+    ] },
+    { type: 'multipla', prompt: 'O DMA está configurado, mas todas as amostras caem em amostras[0]. O que falta?', options: [
+      { text: 'O bit MINC, que faz o DMA avançar no endereço da memória', correct: true, feedback: 'Sem MINC, o endereço de destino fica parado.' },
+      { text: 'O modo circular', feedback: 'Sem modo circular o DMA para no fim, mas avança.' },
+      { text: 'A interrupção de meio buffer', feedback: 'Ela só avisa; não muda o destino.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O ADC amostra (carrega um capacitor interno) e depois converte. O tempo de amostragem depende da impedância do sensor; curto demais dá leitura baixa.
+- Esperar o ADC serve para leituras raras; uma interrupção por amostra fica cara acima de dezenas de milhares por segundo.
+- Timer como gatilho dá taxa exata. DMA em modo circular copia as amostras sem o núcleo.
+- As interrupções de meio e fim de buffer permitem processar uma metade enquanto a outra enche, dentro de um prazo que dá para calcular.
+- Stream e canal do DMA vêm de uma tabela do manual; o vetor precisa ser `volatile`.
