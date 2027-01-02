@@ -1,0 +1,226 @@
+---
+titulo: Análise estática e cobertura
+modulo: m53-sistemas-criticos
+ordem: 4
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Explicar o que a análise estática encontra sem rodar o programa, e o que ela não consegue encontrar
+  - Usar cppcheck e clang-tidy num projeto de firmware e tratar alarmes falsos
+  - Diferenciar cobertura de instruções, de decisões, de condições e MC/DC
+  - Montar o conjunto mínimo de testes que atinge MC/DC numa decisão com três condições
+prerequisitos:
+  - m53-sistemas-criticos/03-misra-c
+  - m45-carreira-em-embarcados/03-testes-unitarios
+tags: [análise estática, cppcheck, clang-tidy, cobertura, MC/DC, gcov, testes, cobertura de decisões]
+seguranca: nenhum
+---
+
+import CoberturaMcdc from '../../../lessons/m53/CoberturaMcdc.tsx';
+
+O relatório do CI mostra, em verde: "cobertura de linhas: 100 %". O firmware vai para a linha de produção. Três meses depois, um técnico de campo descobre que, no modo de manutenção, o aquecedor desliga quando o sensor falha, mas, fora dele, não desliga. Todas as linhas tinham sido executadas nos testes. O caminho que importava, não. Esta aula trata das duas ferramentas que as normas cobram para evitar isso: a <Term id="analise-estatica">análise estática</Term>, que lê o código procurando defeitos, e a medida de cobertura, que diz o quanto os seus testes realmente exercitaram.
+
+## Análise estática: ler o código sem rodar
+
+Uma ferramenta de análise estática lê o código-fonte como um revisor incansável: segue cada caminho possível, acompanha os valores que cada variável pode ter, e avisa quando algum caminho leva a um problema. Ela não precisa da placa, nem de testes, nem de entradas. Roda em segundos no computador de cada pessoa e no CI.
+
+O que ela costuma encontrar:
+
+- variável lida antes de receber valor;
+- acesso fora dos limites de um vetor;
+- ponteiro possivelmente nulo usado sem teste;
+- divisão por um valor que pode ser zero;
+- estouro de inteiro em caminhos específicos;
+- código morto (que nunca executa) e condições sempre verdadeiras ou sempre falsas;
+- violações de regras de codificação, como o MISRA C da aula anterior.
+
+Há dois grandes tipos de ferramenta:
+
+| Tipo | Como funciona | Exemplos | Resultado |
+| --- | --- | --- | --- |
+| Procura de padrões e fluxo de dados | Heurísticas rápidas sobre os caminhos mais prováveis | cppcheck, clang-tidy, o `-fanalyzer` do GCC | Rápida, pega muito, pode deixar passar e dar alarmes falsos |
+| Prova formal (interpretação abstrata) | Calcula todos os valores possíveis de cada variável, em todos os caminhos | Polyspace Code Prover, Astrée, Frama-C | Lenta, cara ou difícil, mas pode **provar** a ausência de certos erros |
+
+As do primeiro tipo são o dia a dia. As do segundo aparecem nos níveis mais altos de rigor (ASIL D, DAL A), onde "não achei o erro" não basta e é preciso mostrar que ele não pode acontecer.
+
+### Alarmes falsos e o que fazer com eles
+
+Nenhuma ferramenta rápida é perfeita. Ela vai reclamar de coisas que não são defeito (**falso positivo**) e deixar passar coisas que são (**falso negativo**). Um alarme falso tratado mal faz a equipe parar de ler a ferramenta. As boas práticas:
+
+1. **Zero avisos abertos.** Cada aviso é corrigido ou marcado como "analisado, não é defeito", com o motivo.
+2. **Supressão no ponto exato**, com comentário, e não desligando a verificação no projeto todo:
+
+```c
+/* cppcheck-suppress nullPointer ; p nunca é nulo aqui: conferido em sensor_iniciar() */
+valor = *p;
+```
+
+3. **Quando a ferramenta não entende, reescreva.** Se um humano precisa de três minutos para ver que o ponteiro não é nulo, um `if` explícito deixa o código mais claro para os dois.
+
+### Ponha no fluxo
+
+```text
+cppcheck --enable=warning,style,performance --error-exitcode=1 --inline-suppr src/
+clang-tidy src/*.c -- -Iinclude -DSTM32F4
+gcc -fanalyzer -Wall -Wextra -c src/controle.c
+```
+
+O `--error-exitcode=1` faz o CI falhar quando há aviso, do mesmo jeito que o `-Werror` da aula 37.10.
+
+## Cobertura: o quanto os testes exercitaram
+
+A análise estática olha o código. Os testes olham o comportamento. A **cobertura** liga os dois: mede que parte do código os testes fizeram executar. Ela não diz se o código está certo; diz o que **não foi testado**, o que já é muito.
+
+Há vários critérios, do mais fraco ao mais forte. Vamos usar sempre a mesma função:
+
+```c
+void proteger(bool sobretemp, bool sensor_falhou, bool em_manutencao)
+{
+    if (sobretemp || (sensor_falhou && !em_manutencao))
+    {
+        rele_abrir();
+    }
+}
+```
+
+O requisito diz: **abra o relé se a temperatura passou do limite, ou se o sensor falhou fora do modo de manutenção.**
+
+- **Cobertura de instruções** (ou de linhas): toda instrução foi executada pelo menos uma vez? Um teste com `sobretemp = true` executa o `if` e o `rele_abrir()`: 100 %.
+- **Cobertura de decisões** (ou de ramos): cada decisão deu verdadeiro e falso pelo menos uma vez? Precisa de dois testes, um que abre o relé e outro que não abre.
+- **Cobertura de condições**: cada condição (`sobretemp`, `sensor_falhou`, `em_manutencao`) foi verdadeira e falsa pelo menos uma vez? Dá para fazer com dois testes, todos verdadeiros e todos falsos, sem testar a combinação que importa.
+- **<Term id="mc-dc">MC/DC</Term>** (cobertura de condição e decisão modificada): além do anterior, **cada condição mostrou que sozinha muda o resultado**. Para cada condição, existem dois testes que só diferem nela e dão resultados diferentes.
+
+O MC/DC é o que a DO-178C exige no nível A e o que a ISO 26262 recomenda fortemente para ASIL D. Ele foi pensado para pegar exatamente o tipo de defeito desta aula: uma condição que está no código, mas que ninguém provou que funciona.
+
+## Explore: o `!` esquecido
+
+<CoberturaMcdc client:visible />
+
+A tabela lista as oito combinações possíveis das três entradas. A coluna "Com defeito" mostra o que faria uma versão do código em que alguém esqueceu o `!` antes de `em_manutencao`.
+
+<Steps>
+  <Step title="Um teste só">
+    Comece com o conjunto "Um teste só". As instruções estão em 100 %. O defeito foi pego?
+  </Step>
+  <Step title="Cobertura de decisões">
+    Passe para "Verdadeiro e falso". Decisões em 100 %, instruções em 100 %. E o defeito?
+  </Step>
+  <Step title="Todas as condições">
+    Agora "Cada condição nos dois valores". Condições em 100 %, e MC/DC em 0 %. Por quê?
+  </Step>
+  <Step title="Monte o MC/DC você mesmo">
+    Desmarque tudo e escolha testes até o MC/DC chegar a 100 % com o menor número possível. Confira
+    com o conjunto "MC/DC mínimo". Quantos são, para três condições?
+  </Step>
+</Steps>
+
+## Por que N + 1 testes
+
+Para uma decisão com $N$ condições independentes, o MC/DC precisa de pelo menos $N + 1$ testes, e dá para fazer com cerca de $2N$ no pior caso. Compare com testar todas as combinações, que seriam $2^N$:
+
+| Condições | Todas as combinações | MC/DC mínimo |
+| --- | --- | --- |
+| 3 | 8 | 4 |
+| 5 | 32 | 6 |
+| 10 | 1.024 | 11 |
+
+É essa economia que torna o MC/DC viável em código real: ele testa cada condição no ponto em que ela decide, sem explodir o número de casos.
+
+Montando o conjunto mínimo do nosso exemplo passo a passo:
+
+1. **`sobretemp`**: os outros dois em 0, variando só ele. Teste 0 (`0 0 0`, não abre) e teste 4 (`1 0 0`, abre).
+2. **`sensor_falhou`**: com `sobretemp = 0` (senão ele decide sozinho) e `em_manutencao = 0`. Teste 0 (não abre) e teste 2 (`0 1 0`, abre). O teste 0 já existe.
+3. **`em_manutencao`**: com `sobretemp = 0` e `sensor_falhou = 1`, para ele fazer diferença. Teste 2 (abre) e teste 3 (`0 1 1`, não abre).
+4. **Conjunto final:** testes 0, 2, 3 e 4. Quatro testes, $N + 1$.
+
+E é o teste 2 ou o 3 que pega o `!` esquecido: justamente os que testam `em_manutencao` no único contexto em que ela importa.
+
+<DeepDive title="MC/DC com curto-circuito, e como o compilador mede">
+
+Em C, `||` e `&&` têm **curto-circuito**: se `sobretemp` é verdadeiro, as outras condições nem são avaliadas. A versão do MC/DC usada no Explore é a de "causa única", que exige que os dois testes de cada par só difiram na condição estudada. Existe uma versão chamada "de mascaramento", aceita pelas autoridades de aviação, que considera que uma condição não avaliada (mascarada pelo curto-circuito) pode ter qualquer valor. Ela precisa de menos testes em decisões grandes.
+
+Para medir na prática, há ferramentas gratuitas recentes:
+
+- **GCC 14 em diante:** compile com `--coverage -fcondition-coverage` e leia com `gcov --conditions`. Ele usa a versão de mascaramento.
+- **Clang 18 em diante:** `-fprofile-instr-generate -fcoverage-mapping -fcoverage-mcdc`, lido com `llvm-cov show --show-mcdc`.
+
+As ferramentas comerciais usadas em projetos certificados (VectorCAST, LDRA, Cantata e outras) medem também na placa e são **qualificadas**: existe um documento mostrando que a própria ferramenta mede certo. Para um projeto de portfólio, a medição no computador com GCC já é um diferencial.
+
+</DeepDive>
+
+## Exemplo resolvido: medir a cobertura no computador
+
+Você tem `protecao.c` e um arquivo de testes `test_protecao.c`, com um `main` que chama `proteger()` com vários valores e confere se `rele_abrir()` foi chamada (substituída por uma versão de teste que só conta as chamadas, como na aula 41.5).
+
+1. **Compile com instrumentação:**
+
+```text
+gcc -O0 --coverage -fcondition-coverage -o test_protecao test_protecao.c protecao.c
+```
+
+2. **Rode os testes:** `./test_protecao`. Ele gera arquivos `.gcda` com as contagens.
+3. **Peça o relatório:** `gcov --conditions protecao.c`. A saída marca quantas vezes cada linha rodou e, embaixo de cada decisão, quantas das condições foram cobertas. Se faltar alguma, ele diz qual, e em que sentido (verdadeiro ou falso).
+4. **Leia as lacunas como perguntas**: "nenhum teste mostra `em_manutencao` mudando o resultado". Escreva o teste que falta, a partir do **requisito**, não do código. Se você escrever o teste olhando o código com defeito, vai escrever o resultado errado como esperado.
+5. **Gere um relatório navegável** com `gcovr --html-details cobertura.html` e publique no CI. É uma das imagens mais fortes de um README de portfólio.
+
+<Callout type="atencao" title="Cobertura não é o objetivo">
+  100 % de MC/DC com testes que conferem o resultado errado não prova nada. A cobertura mostra o
+  que faltou testar; o que prova o comportamento é comparar com o requisito, que é o assunto da
+  próxima aula.
+</Callout>
+
+<RealCase title="A revisão que achou código morto">
+  Numa equipe que desenvolvia o firmware de uma bomba de infusão, a meta de cobertura de decisões
+  travou em 97 %. As linhas que faltavam eram um ramo de tratamento de erro que nenhum teste conseguia
+  alcançar. Investigando, a equipe percebeu que era impossível: uma verificação anterior já tratava o
+  mesmo caso. O ramo era código morto, herdado de uma versão antiga. Ele saiu, a cobertura chegou a
+  100 %, e o código ficou mais simples de revisar. Em projetos certificados, código que nenhum teste
+  alcança precisa ser justificado ou removido; muitas vezes é um sinal de defeito de projeto.
+</RealCase>
+
+## Erros comuns
+
+- **Comemorar 100 % de linhas.** É o critério mais fraco; ele não vê os caminhos dentro de uma decisão.
+- **Escrever o teste para a cobertura subir**, sem conferir o resultado contra o requisito.
+- **Suprimir avisos da análise estática em massa** para o CI ficar verde.
+- **Medir cobertura só no fim.** Meça em cada commit; a lacuna nova é sempre mais fácil de fechar.
+- **Achar que a análise estática substitui os testes.** Ela acha defeitos da linguagem e de fluxo; não sabe o que o aquecedor deveria fazer.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um conjunto de testes cobre 100 % das instruções de uma função. O que se pode afirmar?', options: [
+      { text: 'Que toda linha rodou ao menos uma vez, e nada sobre os caminhos das decisões', correct: true, feedback: 'Um único teste pode executar todas as linhas sem testar o lado falso de um if.' },
+      { text: 'Que a função não tem defeitos', feedback: 'Cobertura mostra o que não foi testado, não que o resto está certo.' },
+      { text: 'Que todas as decisões deram verdadeiro e falso', feedback: 'Isso é cobertura de decisões, um critério mais forte.' },
+    ] },
+    { type: 'numerica', prompt: 'Qual o número mínimo de testes para atingir MC/DC numa decisão com 5 condições independentes?', answer: 6, tolerance: 0, explanation: 'N + 1 = 6. Todas as combinações seriam 2⁵ = 32.' },
+    { type: 'multipla', prompt: 'Na decisão A || (B && !C), qual par de testes mostra que C muda o resultado sozinha?', options: [
+      { text: 'A=0, B=1, C=0 e A=0, B=1, C=1', correct: true, feedback: 'Só C muda, e o resultado vai de verdadeiro para falso.' },
+      { text: 'A=1, B=1, C=0 e A=1, B=1, C=1', feedback: 'Com A=1 o resultado é sempre verdadeiro: C não faz diferença.' },
+      { text: 'A=0, B=0, C=0 e A=0, B=0, C=1', feedback: 'Com B=0 o parêntese é sempre falso: C não faz diferença.' },
+    ] },
+    { type: 'vf', prompt: 'Uma ferramenta de análise estática como o cppcheck pode dar alarmes falsos e também deixar passar defeitos reais.', answer: true, explanation: 'Ferramentas rápidas usam heurísticas. Só as de prova formal garantem a ausência de certas classes de erro, e custam mais.' },
+    { type: 'multipla', prompt: 'A cobertura de uma função está em 95 % e o trecho que falta é um tratamento de erro que nenhum teste consegue alcançar. O que fazer?', options: [
+      { text: 'Investigar por que é inalcançável: pode ser código morto ou um defeito de projeto', correct: true, feedback: 'Em projeto certificado, código inalcançável é removido ou justificado.' },
+      { text: 'Aceitar os 95 %', feedback: 'Sem entender o porquê, você pode estar deixando um defeito.' },
+      { text: 'Apagar a linha sem investigar', feedback: 'Pode ser que o teste é que esteja faltando.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual critério a DO-178C exige para o software de nível A?', options: [
+      { text: 'MC/DC', correct: true, feedback: 'Nível B pede decisões; nível C, instruções.' },
+      { text: 'Cobertura de instruções', feedback: 'É o exigido no nível C.' },
+      { text: 'Todas as combinações de entrada', feedback: 'Seria inviável em decisões com muitas condições.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- A análise estática lê o código sem rodar e acha defeitos de fluxo e de linguagem; ferramentas rápidas dão alarmes falsos, as de prova formal garantem mais e custam mais.
+- Trate todo aviso: corrija ou suprima no ponto exato, com o motivo.
+- Cobertura mede o que os testes exercitaram: instruções, decisões, condições e MC/DC, do mais fraco ao mais forte.
+- MC/DC mostra que cada condição muda o resultado sozinha; precisa de pelo menos N + 1 testes.
+- GCC 14 e Clang 18 medem MC/DC de graça no computador.
+
+Cobertura diz o que faltou testar, mas só o requisito diz o que o teste deve conferir. A próxima aula liga as duas pontas: <LinkAula id="m53-sistemas-criticos/05-requisitos-e-rastreabilidade" />.

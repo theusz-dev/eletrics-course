@@ -1,0 +1,205 @@
+---
+titulo: Quando um erro de software machuca alguém
+modulo: m53-sistemas-criticos
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Contar o que aconteceu em quatro acidentes causados ou agravados por software, e o que mudou depois de cada um
+  - Explicar o modelo do queijo suíço e por que um acidente raramente tem uma causa só
+  - Reconhecer os padrões que se repetem (proteção só em software, reuso sem análise, sensor único, erro de contagem e mensagem confusa)
+  - Dizer o que diferencia um sistema crítico de um sistema comum, e onde eles aparecem no mercado de trabalho
+prerequisitos:
+  - m42-rtos/05-semaforos-e-mutex
+  - m19-comandos-eletricos/07-seguranca-de-maquinas
+tags: [sistemas críticos, segurança funcional, Therac-25, Ariane 5, Boeing 737 MAX, Patriot, queijo suíço, acidentes]
+seguranca: nenhum
+---
+
+import BarreirasDoAcidente from '../../../lessons/m53/BarreirasDoAcidente.tsx';
+
+Em março de 1986, num hospital do Texas, um homem deitado numa máquina de radioterapia sentiu algo como um choque elétrico no ombro. A operadora, na sala ao lado, viu na tela uma mensagem curta, "MALFUNCTION 54", e apertou uma tecla para continuar. A máquina tinha acabado de aplicar uma dose de radiação dezenas de vezes maior que a prescrita. Ele morreu meses depois. Não havia peça quebrada: a causa estava no software.
+
+Este módulo é sobre firmware que **não pode falhar**: freios, marca-passos, bombas de insulina, aviões, elevadores, máquinas industriais, aquecedores. Antes das normas, das regras e das técnicas, vale entender por que elas existem. Cada uma foi escrita depois de alguém se machucar.
+
+## O que é um sistema crítico
+
+Um sistema é **crítico para a segurança** quando uma falha dele pode ferir ou matar pessoas, ou causar um dano grande ao ambiente. O nome técnico da disciplina que cuida disso é <Term id="seguranca-funcional">segurança funcional</Term>: a parte da segurança que depende de o sistema **funcionar corretamente**, em oposição à segurança "passiva" de uma carcaça isolada ou de uma grade de proteção.
+
+Há outras duas famílias parecidas, que não são o assunto aqui:
+
+- **Crítico para a missão**: a falha custa caro, mas não machuca ninguém. Um satélite que para de responder, um caixa eletrônico fora do ar.
+- **Crítico para a segurança da informação** (em inglês, _security_): alguém mal-intencionado tenta fazer o sistema falhar. É o assunto do M51. Em português as duas coisas se chamam "segurança"; em inglês, _safety_ é o que este módulo trata.
+
+O que muda no trabalho de quem escreve o firmware? Quase tudo que você aprendeu na trilha continua valendo. A diferença é que, num sistema crítico, **"funcionou no teste" não basta**. É preciso mostrar, com documentos que outra pessoa consegue conferir, que o firmware faz o que deve, que os perigos foram pensados e que, quando algo falhar, o sistema vai para uma situação segura.
+
+## Quatro casos que mudaram a área
+
+### Therac-25: a proteção que só existia no software
+
+O Therac-25 era um acelerador linear para radioterapia, vendido a partir de 1982. Ele tinha dois modos: um feixe de elétrons fraco, aplicado direto no paciente, e um feixe forte, que só é seguro com um alvo de metal na frente (o alvo converte o feixe em raios X e espalha a energia). Os modelos anteriores tinham **travas de hardware**: chaves que impediam fisicamente o feixe forte sem o alvo no lugar. No Therac-25, essas travas foram retiradas, e o software passou a ser a única proteção.
+
+Entre 1985 e 1987 houve seis acidentes conhecidos com doses enormes, e pelo menos três pacientes morreram em consequência. A investigação, publicada por Nancy Leveson e Clark Turner em 1993, achou dois defeitos principais:
+
+- Uma condição de corrida (aula 42.8): se a operadora digitasse o modo errado e corrigisse em poucos segundos, a tarefa que preparava a máquina já tinha lido a configuração antiga. A tela mostrava o modo certo; a máquina estava no errado.
+- Um contador de 1 byte que era **incrementado** em vez de receber um valor fixo. A cada 256 passagens ele voltava a zero, e zero queria dizer "não precisa verificar". Se a operadora apertasse um botão justamente nesse instante, uma verificação era pulada.
+
+Nenhum dos dois era novo: estavam no código dos modelos anteriores, onde as travas de hardware impediam que causassem dano. **Reaproveitar código num sistema diferente, sem analisar de novo, é um padrão que volta em quase todo acidente.**
+
+### Ariane 5: a redundância que falhou igual
+
+Em junho de 1996, o primeiro foguete Ariane 5 se desviou e foi destruído cerca de 40 segundos depois do lançamento. O software do sistema de referência inercial (o que diz ao foguete onde ele está e para onde aponta) tinha vindo do Ariane 4. Um valor de velocidade horizontal, guardado em ponto flutuante de 64 bits, era convertido para um inteiro de 16 bits com sinal. No Ariane 4, mais lento, o valor sempre cabia. No Ariane 5, não coube, a conversão gerou uma exceção e o computador parou.
+
+O sistema tinha dois computadores inerciais, um reserva do outro. Os dois rodavam **o mesmo software, com os mesmos dados**, e falharam da mesma forma, com 72 milissegundos de diferença. Redundância só protege contra falhas independentes. Duas cópias do mesmo programa têm o mesmo defeito. Você vai ver isso como <Term id="falha-de-causa-comum">falha de causa comum</Term> nas aulas 53.6 e 53.7.
+
+Ninguém se feriu, mas o caso virou referência em todos os cursos da área, por ser o exemplo mais claro de estouro na conversão de tipos (aula 37.2) e de reuso sem revisar as premissas.
+
+### Patriot, 1991: o erro de arredondamento que cresceu
+
+Na Guerra do Golfo, uma bateria de mísseis antiaéreos Patriot, em Dhahran, na Arábia Saudita, não interceptou um míssil que atingiu um quartel e matou 28 soldados. O sistema contava o tempo em décimos de segundo e convertia para segundos multiplicando por 0,1, guardado num registrador de 24 bits. Só que 0,1 não tem representação exata em binário: cada multiplicação perdia um pouquinho. Depois de cerca de 100 horas ligado, o erro acumulado chegava a uns 0,34 segundo, tempo em que o míssil inimigo percorre mais de meio quilômetro. O radar procurou o alvo no lugar errado.
+
+A correção já estava a caminho. A recomendação provisória era reiniciar o sistema de tempos em tempos, mas ninguém tinha dito quanto tempo era "muito". **Um erro pequeno que se acumula com o tempo de funcionamento** é uma classe inteira de defeitos, a mesma do contador de milissegundos que dá a volta depois de 49 dias (aula 37.2).
+
+### Boeing 737 MAX: um sensor só
+
+Em outubro de 2018 e março de 2019, dois aviões Boeing 737 MAX caíram, na Indonésia e na Etiópia, e 346 pessoas morreram. Um sistema automático, o MCAS, empurrava o nariz do avião para baixo quando achava que o ângulo de ataque (o ângulo entre a asa e o vento) estava alto demais. Ele lia **um único sensor** de ângulo de ataque, embora o avião tivesse dois. Quando esse sensor falhou e passou a indicar um ângulo absurdo, o sistema acionou repetidas vezes, e os pilotos, que não tinham sido treinados sobre ele, não conseguiram recuperar o avião.
+
+Depois das investigações, o sistema passou a comparar os dois sensores e a não agir se eles discordarem, a acionar uma vez só por evento e a ter força limitada, e os pilotos passaram a ser treinados. Os dois aviões ficaram proibidos de voar no mundo inteiro por cerca de dois anos. Comparar dois sensores e desistir quando eles discordam é exatamente o que você vai implementar na aula 53.6.
+
+<Callout type="atencao" title="Não é só uma linha de código">
+  Em nenhum desses casos a culpa foi de "um programador que errou uma linha". Sempre houve decisões
+  de projeto, de análise, de teste e de organização por trás. É por isso que as normas cobram um
+  processo inteiro, e não só código bem escrito.
+</Callout>
+
+## O modelo do queijo suíço
+
+O psicólogo James Reason descreveu os acidentes numa imagem que pegou: cada proteção de um sistema é uma fatia de queijo suíço. Toda fatia tem furos, porque nenhuma proteção é perfeita. O acidente só acontece quando **os furos de todas as fatias se alinham**. Enquanto uma fatia estiver inteira naquele ponto, o perigo para ali.
+
+A ideia tem duas consequências práticas para quem escreve firmware:
+
+1. **Várias barreiras independentes** são mais fortes do que uma barreira "perfeita". Um limitador térmico de hardware, que não depende do firmware, protege contra todos os defeitos do firmware de uma vez.
+2. **Tirar uma barreira custa mais do que parece.** O Therac-25 tirou a trava de hardware porque "o software já cuidava disso". Na prática, a trava era a fatia que tapava os furos do software.
+
+Onde a analogia deixa de valer: as fatias não são realmente independentes. Um defeito de projeto pode furar várias ao mesmo tempo (como as duas cópias do software do Ariane 5), e um furo numa fatia pode aumentar a chance de furos nas outras (uma interface confusa faz a operadora ignorar alarmes).
+
+## Explore: os furos do Therac-25
+
+<BarreirasDoAcidente client:visible />
+
+<Steps>
+  <Step title="Siga a história">
+    Avance os fatos um a um. A barreira destacada é a que aquele fato mostra furada. Repare em
+    quanto tempo passou entre o primeiro acidente e a primeira investigação séria.
+  </Step>
+  <Step title="Feche uma barreira">
+    Marque qualquer uma como "funcionando". O acidente deixa de acontecer. Leia o que a barreira
+    teria feito.
+  </Step>
+  <Step title="Escolha a mais barata">
+    Das seis, qual teria custado menos ao fabricante? E qual protegeria contra defeitos que ninguém
+    tinha descoberto ainda? Guarde a resposta: é a discussão da aula 53.6.
+  </Step>
+</Steps>
+
+## Os padrões que se repetem
+
+Lidos lado a lado, os casos mostram poucos padrões, e todos aparecem em firmware comum:
+
+| Padrão | Caso | O que se faz hoje |
+| --- | --- | --- |
+| Proteção só em software | Therac-25 | Barreira independente do software para o perigo mais grave (aula 53.6) |
+| Reuso sem rever as premissas | Therac-25, Ariane 5 | Análise de impacto e testes de novo a cada mudança de contexto (aula 53.5) |
+| Redundância com a mesma falha | Ariane 5 | Diversidade e análise de causa comum (aula 53.7) |
+| Estouro e erro acumulado | Ariane 5, Patriot, Therac-25 | Regras de codificação e análise estática (aulas 53.3 e 53.4) |
+| Sensor único sem verificação | 737 MAX | Dois canais comparados, verificação de plausibilidade (aula 53.6) |
+| Mensagem confusa, alarme banalizado | Therac-25 | Requisitos de interface e estado seguro explícito (aula 53.5) |
+| Análise de riscos que supõe "software não falha" | Therac-25, 737 MAX | Normas de segurança funcional (aula 53.2) |
+
+## Exemplo resolvido: o contador do Therac-25 em C
+
+O segundo defeito do Therac-25 cabe em poucas linhas. Uma versão em C, com a mesma ideia:
+
+```c
+static uint8_t verificar_posicao;   /* 0 = posição já conferida */
+
+void preparar_tratamento(void)       /* chamada em laço enquanto o operador edita */
+{
+    verificar_posicao++;             /* "diferente de zero" = precisa conferir */
+    ...
+}
+
+void liberar_feixe(void)
+{
+    if (verificar_posicao != 0u) {
+        conferir_posicao_do_alvo();  /* pulada quando o contador acabou de dar a volta */
+    }
+    ligar_feixe();
+}
+```
+
+1. **O que a pessoa queria:** uma flag, "precisa conferir". Qualquer valor diferente de zero serve.
+2. **O que escreveu:** um incremento, talvez por ser mais rápido no processador da época.
+3. **O que acontece:** depois de 255, `verificar_posicao++` dá 0 (aula 37.2). Uma vez a cada 256 passagens, a flag diz "já conferi".
+4. **Por que os testes não pegaram:** a janela dura uma passagem do laço. Só aparece se alguém apertar o botão naquele instante exato.
+5. **O conserto:** `verificar_posicao = 1u;` em vez de `++`, ou melhor, um `bool`. Hoje, uma ferramenta de análise estática configurada com as regras do MISRA C reclamaria de usar um número como booleano (aula 53.3). E uma trava de hardware tornaria o defeito inofensivo.
+
+<RealCase title="O que o mercado pede">
+  Vagas de firmware em automotivo, aviação, equipamentos médicos, ferrovias e automação industrial
+  pedem "experiência com ISO 26262", "IEC 62304" ou "MISRA C" com frequência. Quem chega a uma
+  entrevista sabendo contar o caso do Therac-25 e explicar por que a trava de hardware importava mostra
+  que entende o porquê das regras, e não só as regras. Você não precisa de experiência numa área
+  certificada para começar: as aulas seguintes e a oficina do módulo dão a base que essas equipes
+  esperam de quem chega.
+</RealCase>
+
+## Erros comuns
+
+- **Procurar "o culpado".** Um acidente tem várias causas. Investigar só a última (a operadora que apertou a tecla) esconde as outras.
+- **Achar que software não desgasta, então não falha.** Software não desgasta, mas os defeitos estão lá desde o primeiro dia, esperando a combinação certa de entradas.
+- **Confiar que "já funcionou por anos".** O código do Therac-25 funcionou por anos nos modelos anteriores.
+- **Confundir redundância com segurança.** Duas cópias iguais falham juntas.
+- **Tratar mensagens de erro como detalhe.** Um alarme que aparece toda hora vira ruído e deixa de proteger.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Por que os defeitos do software do Therac-25 não tinham causado acidentes nos modelos anteriores?', options: [
+      { text: 'Porque os modelos anteriores tinham travas de hardware que impediam o feixe forte sem o alvo', correct: true, feedback: 'A trava tapava o furo do software. Quando ela saiu, o furo ficou exposto.' },
+      { text: 'Porque o código era outro, escrito do zero', feedback: 'Parte do código veio justamente dos modelos anteriores.' },
+      { text: 'Porque os operadores antigos digitavam mais devagar', feedback: 'A velocidade de digitação revelou a corrida, mas o que impedia o dano era o hardware.' },
+    ] },
+    { type: 'multipla', prompt: 'No Ariane 5, os dois computadores inerciais falharam quase ao mesmo tempo. O que isso ensina?', options: [
+      { text: 'Redundância com cópias idênticas não protege contra um defeito de projeto', correct: true, feedback: 'É uma falha de causa comum: as duas cópias tinham o mesmo defeito e os mesmos dados.' },
+      { text: 'Que dois computadores sempre são piores que um', feedback: 'Dois computadores ajudam contra falhas independentes, como uma peça queimada.' },
+      { text: 'Que o hardware dos dois era defeituoso', feedback: 'O hardware estava bom; o problema era a conversão no software.' },
+    ] },
+    { type: 'vf', prompt: 'No caso do Patriot, o erro de tempo aumentava quanto mais tempo o sistema ficava ligado.', answer: true, explanation: 'Cada multiplicação por 0,1 perdia um pouco de precisão, e o erro se acumulava. Depois de 100 horas chegava a cerca de 0,34 s.' },
+    { type: 'multipla', prompt: 'Qual foi a principal mudança no MCAS do 737 MAX depois dos acidentes?', options: [
+      { text: 'Passar a comparar os dois sensores de ângulo de ataque e não agir quando eles discordam', correct: true, feedback: 'Além disso, limitar a força e acionar uma vez por evento.' },
+      { text: 'Trocar o sensor por um modelo mais caro', feedback: 'Um sensor melhor ainda pode falhar; o problema era depender de um só.' },
+      { text: 'Desligar o sistema de vez', feedback: 'O sistema continuou, com redundância e limites.' },
+    ] },
+    { type: 'multipla', prompt: 'No modelo do queijo suíço, quando acontece o acidente?', options: [
+      { text: 'Quando os furos de todas as barreiras se alinham', correct: true, feedback: 'Uma barreira inteira naquele ponto basta para parar o perigo.' },
+      { text: 'Quando a primeira barreira falha', feedback: 'As outras ainda podem segurar.' },
+      { text: 'Quando a barreira mais importante falha', feedback: 'Não há uma barreira mais importante; o acidente precisa de todos os furos alinhados.' },
+    ] },
+    { type: 'multipla', prompt: 'Um contador uint8_t que começa em 1 e recebe ++ a cada passagem vale zero depois de quantas passagens?', options: [
+      { text: '255', correct: true, feedback: 'De 1 a 255 são 254 passagens; a 255ª passagem leva 255 a 0. Com início em 0, ele volta a 0 a cada 256.' },
+      { text: '256', feedback: 'Começando em 1, basta chegar a 255 e somar mais um: 255 passagens.' },
+      { text: 'Nunca, ele para em 255', feedback: 'Tipos sem sinal dão a volta (aula 37.2).' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Um sistema é crítico para a segurança quando sua falha pode ferir pessoas; a disciplina que cuida disso é a segurança funcional.
+- Therac-25, Ariane 5, Patriot e 737 MAX mostram os padrões: proteção só em software, reuso sem análise, redundância com a mesma falha, erro de contagem e sensor único.
+- Acidentes têm várias causas: é o modelo do queijo suíço. Barreiras independentes, inclusive de hardware, se somam.
+- "Funcionou no teste" não basta: é preciso mostrar, com evidência, que os perigos foram tratados.
+- Cada técnica deste módulo responde a um desses casos.
+
+A próxima aula mostra como a indústria transformou essas lições em normas, e como se decide quanto rigor uma função precisa: <LinkAula id="m53-sistemas-criticos/02-normas-de-seguranca-funcional" />.
