@@ -1,0 +1,222 @@
+---
+titulo: RS-485 robusto
+modulo: m50-redes-industriais-no-firmware
+ordem: 2
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Explicar quando o cabo RS-485 se comporta como linha de transmissão e por que a terminação evita reflexões
+  - Calcular os resistores de polarização para que a linha tenha nível definido em repouso
+  - Avaliar a diferença de terra entre aparelhos contra a faixa de modo comum, e quando isolar
+  - Escolher cabo, topologia, proteção contra surtos e cargas unitárias para uma linha de campo
+  - Escrever o controle de direção e os contadores de erro que o firmware precisa ter
+prerequisitos:
+  - m50-redes-industriais-no-firmware/01-a-fabrica-vista-pelo-dispositivo
+  - m40-protocolos-e-drivers/02-uart-e-rs485
+tags: [RS-485, terminação, polarização, fail-safe, reflexão, linha de transmissão, impedância característica, modo comum, isolamento, TVS, DE, driver enable]
+seguranca: baixa-tensao
+---
+
+import BarramentoRs485 from '../../../lessons/m50/BarramentoRs485.tsx';
+
+Uma linha de oito aparelhos funcionou durante a instalação e nos primeiros dias. Depois, começaram a aparecer bytes estranhos entre uma mensagem e outra, respostas perdidas quando a bomba grande partia e, num dia de chuva, um transceptor queimado no fim da linha. Nada disso era bug de firmware, mas quem estava com o notebook ligado no painel era o engenheiro de firmware. Nesta aula você aprende a olhar para o par de fios do jeito que a fábrica exige.
+
+## O que você já sabe, e o que falta
+
+Na <LinkAula id="m29-automacao-industrial/08-redes-industriais">aula de redes industriais</LinkAula> você montou uma linha <Term id="rs-485">RS-485</Term> com aparelhos em fila e terminação nas duas pontas, e na aula 40.2 viu o transceptor: o transmissor liga quando o pino **DE** (*driver enable*) está em 1, e o receptor lê a diferença entre os fios A e B. Um nível lógico 1 é A − B ≥ +200 mV; um 0 é A − B ≤ −200 mV. Entre os dois, o receptor não garante nada.
+
+<Callout type="atencao" title="A e B não querem dizer a mesma coisa em todo lugar">
+  Nesta aula, como na maioria das folhas de dados de transceptores, A é o fio não inversor: A mais
+  alto que B é 1. A norma original chama os fios ao contrário, e alguns fabricantes seguem a norma.
+  Por isso há aparelhos marcados D+ e D−, ou A e B invertidos. Quando ninguém responde, trocar os dois
+  fios num aparelho é um teste legítimo.
+</Callout>
+
+Faltam três perguntas, que são a diferença entre uma linha que funciona na bancada e uma que funciona por dez anos: o que acontece com o sinal num cabo longo, qual é o nível da linha quando ninguém fala, e o que acontece quando o terra de um aparelho não é o terra do outro.
+
+## O cabo como linha de transmissão
+
+Num fio curto, a tensão é a mesma em todo ponto ao mesmo tempo. Num cabo longo, não: a borda do sinal **viaja** pelo cabo, a cerca de dois terços da velocidade da luz. Num par trançado típico, isso dá uns **5 ns por metro**. Em 300 m, a borda leva 1,5 µs para ir de uma ponta à outra.
+
+Enquanto viaja, a onda "vê" o cabo como uma resistência chamada <Term id="impedancia-caracteristica">impedância característica</Term>, $Z_0$, que depende da geometria do par. Cabos feitos para RS-485 têm $Z_0 \approx 120\,\Omega$. Quando a onda chega na ponta, o que ela encontra decide o que volta:
+
+$$
+\Gamma = \frac{R_{ponta} - Z_0}{R_{ponta} + Z_0}
+$$
+
+- $\Gamma$ é o **coeficiente de reflexão**: a fração da onda que volta.
+- Ponta aberta ($R_{ponta} = \infty$): $\Gamma = 1$, a onda volta inteira.
+- Ponta com $120\,\Omega$: $\Gamma = 0$, a onda é absorvida, como se o cabo continuasse para sempre.
+
+A onda que volta bate no transmissor, reflete de novo, e o sinal fica oscilando até as reflexões morrerem. Se essa oscilação ainda estiver acontecendo quando o receptor lê o bit, ou se ela cruzar o limiar de ±200 mV, a serial vê bordas que não existem.
+
+### Quando a terminação importa
+
+A pergunta é sempre: o tempo que as reflexões levam para morrer é pequeno perto de um bit? A 9.600 bit/s, um bit dura 104 µs; em 10 m de cabo, a oscilação dura frações de microssegundo e some muito antes. A 115.200 bit/s, um bit dura 8,7 µs; em 300 m, cada ida e volta leva 3 µs, e a oscilação atravessa o bit inteiro.
+
+Por isso tanta linha sem terminação "funciona": é curta e lenta. E por isso ela para de funcionar quando alguém aumenta a taxa, ou estende o cabo até o galpão do lado.
+
+<Callout type="nota" title="A regra prática de taxa × comprimento">
+  Notas de aplicação de fabricantes de transceptores costumam dar um limite prático de taxa ×
+  comprimento perto de $10^8$: 100 kbit/s em 1.000 m, 1 Mbit/s em 100 m. Acima disso, a perda do
+  próprio cabo arredonda as bordas, e nem a terminação resolve. Os 1.200 m que aparecem em todo lugar
+  valem para taxas baixas.
+</Callout>
+
+## Polarização: o nível da linha quando ninguém fala
+
+O RS-485 é meio-duplex: fala um de cada vez. Entre o fim de uma mensagem e o começo da próxima, **nenhum** transmissor está ligado. Com duas terminações de 120 Ω ligando A a B, a diferença entre eles cai para zero, dentro da zona em que o receptor não garante nada. O ruído faz o resto: a UART recebe bytes fantasmas, quase sempre `0xFF`, `0x00` ou erros de quadro, bem no intervalo entre o pedido e a resposta.
+
+A solução é a <Term id="polarizacao-do-barramento">polarização do barramento</Term>: um resistor puxa A para a alimentação e outro puxa B para o terra, normalmente num ponto só da linha, no mestre. As terminações ficam entre os dois e formam um divisor:
+
+$$
+V_{AB,repouso} = V_{cc} \cdot \frac{R_{carga}}{2R_{pol} + R_{carga}}
+$$
+
+- $V_{cc}$: a alimentação dos resistores, 5 V no exemplo.
+- $R_{pol}$: cada um dos dois resistores de polarização.
+- $R_{carga}$: tudo o que está entre A e B: as terminações em paralelo com a entrada dos receptores.
+
+O repouso precisa ficar acima de +200 mV, com margem. Repare que a terminação entra na conta: quanto menor $R_{carga}$, mais forte precisa ser a polarização.
+
+### Exemplo resolvido: calcular a polarização
+
+**Dados.** Oito aparelhos, terminação de 120 Ω nas duas pontas, alimentação de 5 V. Cada receptor é uma carga unitária de 12 kΩ. Queremos pelo menos 250 mV em repouso.
+
+1. **Carga entre A e B.** As duas terminações em paralelo dão 60 Ω. Os oito receptores, $12.000 / 8 = 1.500\,\Omega$. Tudo junto: $60 \parallel 1.500 \approx 57{,}7\,\Omega$.
+2. **Isolar $R_{pol}$.** De $0{,}25 = 5 \cdot 57{,}7 / (2R_{pol} + 57{,}7)$ vem $2R_{pol} + 57{,}7 = 1.154$, então $R_{pol} \approx 548\,\Omega$.
+3. **Valor comercial.** 560 Ω (série E12), um pouco maior e um pouco mais fraco.
+4. **Conferência.** $5 \cdot 57{,}7 / (1.120 + 57{,}7) \approx 0{,}245$ V. Passa dos 200 mV. É o número que o simulador mostra.
+5. **Dissipação.** Pelo caminho de 5 V, $2 \times 560 + 58 \approx 1.178\,\Omega$, passam 4,2 mA o tempo todo, menos de 10 mW em cada resistor.
+
+E se alguém usar resistores de 10 kΩ, como num *pull-up* comum? O repouso cai para uns 14 mV. É polarização só no nome.
+
+<Callout type="dica" title="Transceptores com fail-safe">
+  Muitos transceptores modernos deslocam o limiar de entrada para que 0 V entre A e B já seja lido
+  como 1 (a folha de dados chama de *full fail-safe* ou *true fail-safe*). Com eles, a linha
+  terminada e solta não gera bytes fantasmas mesmo sem polarização. Mas basta um aparelho antigo na
+  mesma linha para o problema voltar; na dúvida, polarize no mestre.
+</Callout>
+
+## Terra, modo comum e isolamento
+
+O RS-485 mede a **diferença** entre A e B, mas o receptor também tem um limite para a tensão média dos dois fios em relação ao **seu próprio terra**: a faixa de modo comum, de −7 V a +12 V na norma. O transmissor coloca A e B perto de metade da alimentação, uns 2,5 V. Se o terra do aparelho do fim da linha estiver 10 V abaixo do terra do mestre, ele vê A e B em torno de 12,5 V: fora da faixa.
+
+Isso acontece de verdade. Aparelhos em quadros diferentes, alimentados por fontes diferentes, com motores grandes partindo e correntes de falta passando pelo aterramento, podem ter vários volts de diferença de terra. Num raio, centenas ou milhares.
+
+Há duas respostas, que se somam:
+
+- **Fio de referência.** O cabo RS-485 de campo tem um terceiro condutor (ou um segundo par) que liga o 0 V de todos os transceptores. Ele mantém o modo comum perto de zero, mas só se a diferença de terra for pequena; senão, vira um caminho para a corrente de terra.
+- **<Term id="isolacao-galvanica">Isolação galvânica</Term>.** O transceptor do aparelho fica do outro lado de uma barreira de isolação (acoplamento capacitivo ou magnético, como em chips do tipo ISO308x ou ADM2587E), alimentado por um pequeno conversor CC-CC isolado. O lado do barramento "flutua" junto com a linha, e a diferença de terra fica na barreira, que aguenta tipicamente de 2,5 kV a 5 kV eficazes, conforme o componente. É o padrão em aparelhos industriais sérios.
+
+## Explore: um barramento de oito aparelhos
+
+<BarramentoRs485 client:visible />
+
+<Steps>
+  <Step title="Veja a linha como muita gente instala">
+    Sem terminação, sem polarização, 300 m a 115.200 bit/s. Quantas mudanças de nível o receptor vê? Quanto vale A − B com a linha solta?
+  </Step>
+  <Step title="Desça a taxa">
+    Passe para 9.600 bit/s. As reflexões ainda atrapalham? O que continua errado?
+  </Step>
+  <Step title="Termine e polarize">
+    Volte para 115.200, coloque terminação nas duas pontas e polarização de 560 Ω. A linha fica robusta? Agora troque para 10 kΩ e depois para terminação em todos os aparelhos.
+  </Step>
+  <Step title="Afaste os terras">
+    Com a linha robusta, suba a diferença de terra até aparecer o problema. Com quantos volts? Marque o transceptor isolado.
+  </Step>
+  <Step title="Estique o cabo">
+    Coloque 1.200 m a 115.200 bit/s. O que o simulador diz, e por quê?
+  </Step>
+</Steps>
+
+**O que você deve ter visto.** Sem terminação, a 115.200 bit/s em 300 m, a oscilação cruza o limiar várias vezes e o receptor vê bordas falsas; a 9.600 bit/s a oscilação some antes do meio do bit, mas a linha solta continua em 0 mV. Terminação nas duas pontas com 560 Ω deixa tudo certo, com 245 mV em repouso. Com 10 kΩ, o repouso cai para 14 mV; com terminação em todos os aparelhos, a carga vira uns 15 Ω, o repouso cai para 65 mV e o transmissor mal passa de 1,5 V. A partir de 10 V de diferença de terra o modo comum sai da faixa, e o transceptor isolado resolve. Em 1.200 m a 115.200 bit/s, a linha sai da regra prática: o modelo não tem perdas, mas o cabo real tem.
+
+## Topologia, cabo e cargas
+
+- **Em fila, com derivações curtas.** Cada aparelho entra e sai da linha, sem ramais longos em estrela. Um ramal é uma ponta sem terminação no meio da linha: reflete. Mantenha derivações de poucos centímetros a poucos metros, tanto mais curtas quanto mais rápida a taxa.
+- **Cabo de par trançado de 120 Ω, blindado.** A malha aterrada de um lado só é a recomendação mais comum, para não formar laço de terra; siga o manual do fabricante do sistema. Passe longe dos cabos de motor e de inversor, e cruze-os em ângulo reto.
+- **Cargas unitárias.** A norma garante funcionamento com até 32 cargas unitárias (32 receptores de 12 kΩ). Transceptores de 1/4 ou 1/8 de carga unitária permitem 128 ou 256 aparelhos na mesma linha; a folha de dados diz quanto cada um vale.
+- **Proteção contra surtos.** Cabos de campo trazem surtos de raios e de manobras. Um diodo TVS bidirecional feito para a faixa assimétrica do RS-485 (−7 V a +12 V, como o SM712), às vezes com resistores em série ou PTCs, fica entre cada fio e o terra, junto do conector.
+
+## O que é do firmware
+
+O hardware certo não basta; o firmware tem quatro responsabilidades na linha.
+
+**1. Controle de direção sem cortar o último byte.** O DE precisa subir antes do primeiro bit e só descer quando o **último bit de parada** saiu. O aviso de "registrador de envio vazio" (TXE, na maioria dos chips) chega quando o último byte **começou** a sair; é preciso esperar o "transmissão completa" (TC):
+
+```c
+void rs485_enviar(const uint8_t *buf, uint16_t n) {
+    DE_LIGAR();                              /* transmissor no barramento */
+    for (uint16_t i = 0u; i < n; i++) {
+        while (!(USART1->SR & USART_SR_TXE)) { }   /* espaço no registrador */
+        USART1->DR = buf[i];
+    }
+    while (!(USART1->SR & USART_SR_TC)) { }  /* o último bit saiu de verdade */
+    DE_DESLIGAR();                           /* solta a linha */
+}
+```
+
+Na versão de produção, o envio é feito por interrupção ou DMA, e o DE desce na interrupção de TC. Muitos microcontroladores têm um modo em que a própria UART controla o pino DE, com atrasos configuráveis: use-o quando existir.
+
+**2. Não responder rápido demais.** Quem acabou de perguntar precisa de tempo para soltar o próprio DE. O Modbus já impõe uma pausa no fim do quadro (aula 50.3); em protocolos próprios, defina um tempo mínimo de virada.
+
+**3. Ignorar o próprio eco, ou usá-lo.** Com o receptor sempre ligado, o aparelho recebe o que ele mesmo envia. Ou o firmware desliga a recepção durante o envio, ou compara o eco com o que mandou: se forem diferentes, houve colisão.
+
+**4. Contar os erros.** A UART marca erro de quadro (o bit de parada veio 0), de paridade e de *overrun*. Cada um deve ir para um contador que o mestre possa ler. Um contador de erros de quadro subindo é o sinal de linha sem polarização ou com reflexões, e é o que o técnico vai pedir quando ligar para o suporte.
+
+<RealCase title="A estação de bombeamento que perdia o último aparelho">
+  Numa estação com oito aparelhos em 400 m de cabo, só o último falhava, e só quando a bomba de 75 cv
+  partia. A instalação tinha terminação no meio da linha, e não na ponta, e o último aparelho estava
+  num quadro alimentado por outro transformador. As medidas com osciloscópio diferencial mostraram
+  oscilação em cada borda e, na partida da bomba, o modo comum passando de 12 V. Mover a terminação
+  para a ponta, ligar o fio de referência e trocar o transceptor daquele aparelho por um isolado
+  resolveu. O relatório do integrador começava com "não era o firmware", mas foram os contadores de
+  erro de quadro do firmware que apontaram o aparelho certo.
+</RealCase>
+
+## Erros comuns e segurança
+
+- **Terminação em todos os aparelhos**, ou em nenhum, ou no meio da linha. Só nas duas pontas.
+- **Polarização fraca**, calculada sem considerar a terminação, ou repetida em todos os aparelhos.
+- **Ramal em estrela** "porque era mais perto".
+- **Malha aterrada nas duas pontas** em aparelhos com terras diferentes: corrente de terra pela malha.
+- **DE desligado no TXE**: o último byte de toda resposta sai cortado (você vai ver esse defeito na oficina 50.8).
+- **Ligar o RS-485 a uma entrada de 24 V**: em painéis há borne de tudo. Confira antes de energizar; o transceptor não aguenta.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Num par trançado com 5 ns por metro, quanto tempo a borda leva para ir e voltar num cabo de 200 m?', answer: 2, tolerance: 0.02, unit: 'µs', explanation: '2 × 200 m × 5 ns/m = 2.000 ns = 2 µs.' },
+    { type: 'numerica', prompt: 'Qual é o coeficiente de reflexão numa ponta terminada com 60 Ω, num cabo de 120 Ω?', answer: -0.333, tolerance: 0.02, explanation: 'Γ = (60 − 120) / (60 + 120) = −1/3. Terminação menor que Z₀ também reflete, invertendo a onda.' },
+    { type: 'multipla', prompt: 'Uma linha sem terminação funcionava a 9.600 bit/s e passou a falhar a 115.200 bit/s. Por quê?', options: [
+      { text: 'O bit ficou curto perto do tempo que as reflexões levam para morrer', correct: true, feedback: 'A 9.600 bit/s a oscilação some muito antes do meio do bit; a 115.200, não.' },
+      { text: 'A 115.200 bit/s o cabo tem outra impedância característica', feedback: 'Z₀ depende do cabo, não da taxa.' },
+      { text: 'O transceptor não aceita taxas acima de 19.200 bit/s', feedback: 'Transceptores comuns vão bem além disso.' },
+    ] },
+    { type: 'numerica', prompt: 'Com 5 V, resistores de polarização de 470 Ω e 60 Ω entre A e B (ignore os receptores), quanto vale A − B em repouso?', answer: 0.300, tolerance: 0.02, unit: 'V', explanation: '5 × 60 / (940 + 60) = 0,300 V.' },
+    { type: 'multipla', prompt: 'O terra de um aparelho está 11 V abaixo do terra do mestre. O transmissor põe A e B em torno de 2,5 V. O que o receptor desse aparelho enfrenta?', options: [
+      { text: 'Modo comum de cerca de 13,5 V, acima do limite de +12 V', correct: true, feedback: 'A solução é fio de referência, se a diferença for pequena, ou transceptor isolado.' },
+      { text: 'Nada, porque o RS-485 é diferencial', feedback: 'É diferencial, mas o receptor tem faixa de modo comum.' },
+      { text: 'A diferença A − B cai 11 V', feedback: 'A diferença entre A e B não muda; muda a tensão dos dois em relação ao terra dele.' },
+    ] },
+    { type: 'multipla', prompt: 'Quando o firmware deve desligar o DE depois de enviar uma resposta?', options: [
+      { text: 'Quando a UART avisa transmissão completa (TC), depois do bit de parada do último byte', correct: true, feedback: 'O TXE chega um byte antes, e o último byte seria cortado.' },
+      { text: 'Logo depois de escrever o último byte no registrador de dados', feedback: 'O byte ainda nem começou a sair.' },
+      { text: 'Só quando chegar o próximo pedido', feedback: 'Aí o mestre não consegue falar: o seu transmissor está segurando a linha.' },
+    ] },
+    { type: 'vf', prompt: 'Transceptores de 1/8 de carga unitária permitem até 256 aparelhos na mesma linha, contra 32 dos transceptores de uma carga unitária.', answer: true, explanation: 'A norma garante 32 cargas unitárias; 32 × 8 = 256.' },
+  ]}
+/>
+
+## Resumo
+
+- Em cabo longo e taxa alta, o par é uma **linha de transmissão** de 120 Ω: sem terminação nas pontas, o sinal reflete e a serial vê bordas falsas.
+- A linha solta precisa de **polarização** calculada junto com a terminação; 560 Ω em 5 V é um valor típico com duas terminações.
+- A diferença de **terra** entre aparelhos não pode tirar o receptor da faixa de −7 V a +12 V: fio de referência e **transceptor isolado**.
+- Cabo de 120 Ω blindado, **em fila**, derivações curtas, **TVS** nos conectores e atenção às cargas unitárias.
+- O firmware controla o **DE pelo TC**, respeita o tempo de virada, trata o eco e **conta os erros** da UART.
+
+Com a linha robusta, falta o protocolo. Você vai escrever o lado do aparelho de um Modbus RTU: <LinkAula id="m50-redes-industriais-no-firmware/03-modbus-rtu-escravo" />.

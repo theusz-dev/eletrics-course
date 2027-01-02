@@ -1,0 +1,199 @@
+---
+titulo: 'Serviços, logs e atualização A/B'
+modulo: m47-linux-embarcado
+ordem: 9
+nivel: I
+duracaoMin: 60
+objetivos:
+  - Escrever uma unidade do systemd que sobe a aplicação na ordem certa, reinicia se cair e usa o watchdog
+  - Ler e filtrar os logs com journalctl e limitar o espaço que eles ocupam
+  - Organizar a memória com raiz somente leitura e uma partição de dados
+  - Explicar a atualização A/B com contador de boot e rollback, e por que ela resiste a quedas de energia
+prerequisitos:
+  - m47-linux-embarcado/02-do-boot-ao-shell
+  - m47-linux-embarcado/04-buildroot
+tags: [systemd, unidade, service, journalctl, journal, watchdog, somente leitura, overlayfs, atualização A/B, RAUC, SWUpdate, Mender, bootcount, rollback, OTA]
+seguranca: baixa-tensao
+---
+
+import AtualizacaoAB from '../../../lessons/m47/AtualizacaoAB.tsx';
+
+O gateway vai ficar num quadro elétrico de uma fábrica a 400 km do escritório, por dez anos. A energia vai cair no meio de gravações. A aplicação vai travar um dia, por um bug que ninguém previu. E você vai precisar mandar uma correção de segurança para mil unidades sem que nenhuma vire tijolo. Nada disso é sobre o driver ou o kernel: é sobre como o sistema é organizado. É o que esta aula ensina, e é o que diferencia um protótipo de um produto.
+
+## Serviços com systemd
+
+O <Term id="systemd">systemd</Term> é o primeiro processo da placa. Cada coisa que ele sobe é descrita por uma **unidade**. A da aplicação do gateway:
+
+```text
+# /etc/systemd/system/gateway.service
+[Unit]
+Description=Gateway de sensores
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=sensor
+Group=sensor
+SupplementaryGroups=i2c gpio dialout
+ExecStart=/usr/bin/gateway --config /etc/gateway.toml
+Restart=on-failure
+RestartSec=5
+WatchdogSec=30
+ProtectSystem=strict
+ReadWritePaths=/data/gateway
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Linha por linha:
+
+- **`Wants=` e `After=network-online.target`**: suba só depois que a rede tiver endereço. Sem isso, o serviço sobe antes da rede e falha na primeira conexão.
+- **`User=` e `SupplementaryGroups=`**: o usuário sem privilégios da aula <LinkAula id="m47-linux-embarcado/07-gpio-i2c-e-spi-no-linux" />.
+- **`Restart=on-failure` e `RestartSec=5`**: se o programa morrer com erro, tente de novo em 5 s. Para sempre.
+- **`WatchdogSec=30`**: o programa precisa avisar o systemd que está vivo (`sd_notify(0, "WATCHDOG=1")`) pelo menos a cada 30 s. Se travar sem morrer, num laço infinito ou num deadlock, o systemd mata e reinicia. É o watchdog do microcontrolador, um nível acima.
+- **`ProtectSystem=strict` e `ReadWritePaths=`**: o serviço enxerga o sistema inteiro como somente leitura, exceto a pasta de dados. Um bug não consegue estragar o resto.
+
+E o próprio systemd pode alimentar o **watchdog de hardware** do SoC (`RuntimeWatchdogSec=` em `/etc/systemd/system.conf`): se o kernel inteiro travar, o chip reinicia a placa.
+
+```text
+$ systemctl enable --now gateway     # habilita no boot e sobe agora
+$ systemctl status gateway           # estado, PID e últimas linhas de log
+$ systemctl restart gateway
+$ systemctl list-units --failed      # o que falhou
+```
+
+## Logs com o journal
+
+Tudo o que os serviços escrevem na saída padrão vai para o **journal**:
+
+```text
+$ journalctl -u gateway              # só o gateway
+$ journalctl -u gateway -b           # desde o último boot
+$ journalctl -u gateway -b -1        # no boot anterior (o que aconteceu antes de reiniciar?)
+$ journalctl -p err -b               # só erros
+$ journalctl -f                      # acompanhar ao vivo
+```
+
+Dois cuidados em embarcados. Primeiro, o journal pode ficar só na RAM (`Storage=volatile`) e se perder a cada reinício, ou na memória (`Storage=persistent`), e aí precisa de limite (`SystemMaxUse=20M`) para não encher a eMMC. Segundo, a memória flash tem vida limitada de gravações: um log que escreve uma linha por segundo, por dez anos, desgasta um cartão barato. Guarde no disco só o que importa, e mande o resto para o servidor.
+
+## Raiz somente leitura
+
+O <Term id="sistema-de-arquivos-raiz">sistema de arquivos raiz</Term> do produto é montado **somente leitura** (o `ro` nos bootargs da aula 47.2). Vantagens:
+
+- Uma queda de energia não corrompe o sistema, porque ninguém está escrevendo nele.
+- Toda unidade em campo tem exatamente a mesma raiz que saiu do build.
+- A atualização troca a raiz inteira, de uma vez.
+
+O que muda vai para outros lugares: `/tmp` e `/run` na RAM (`tmpfs`), e os dados, configurações do cliente e a fila de mensagens numa **partição de dados** (`/data`), que as atualizações não tocam. Um layout típico da eMMC:
+
+| Partição | Tamanho típico | Montagem |
+| --- | --- | --- |
+| Boot (U-Boot e ambiente) | 8 a 64 MB | não montada |
+| Sistema A | 256 MB a 1 GB | `/`, somente leitura, quando ativa |
+| Sistema B | igual à A | `/`, somente leitura, quando ativa |
+| Dados | o resto | `/data`, leitura e escrita |
+
+## Atualização A/B
+
+Agora o problema difícil. Gravar a versão nova por cima da única cópia do sistema tem uma janela de minutos em que a partição tem metade de cada versão. Se a energia cair nesse momento, a placa não inicia mais, e alguém precisa ir até ela.
+
+A <Term id="atualizacao-ab">atualização A/B</Term> resolve com duas cópias:
+
+1. O sistema roda da partição **A**. A versão nova é baixada, conferida pela assinatura e gravada na **B**, que está parada.
+2. O programa de atualização confere a B e grava no ambiente do U-Boot: "inicie pela B, esta é uma tentativa, contador de boot em zero".
+3. A placa reinicia. O U-Boot soma 1 ao contador e inicia a B.
+4. Um serviço de saúde confere se a aplicação subiu, se a rede funciona e se o servidor responde. Se sim, grava "a B é boa" e zera o contador.
+5. Se a B não chegar a ser confirmada (travou, reiniciou pelo watchdog, a aplicação não sobe), o contador passa do limite (`bootlimit`) e o U-Boot executa o `altbootcmd`: volta para a A. O produto se recupera **sozinho**.
+
+Em nenhum momento existe um estado em que a placa não tenha um sistema inteiro para iniciar. A troca do slot é a única gravação crítica, e o ambiente do U-Boot tem **duas cópias com contador e CRC**: se a energia cair no meio dela, o U-Boot usa a cópia anterior, inteira.
+
+## Explore: corte a energia
+
+<AtualizacaoAB client:visible />
+
+<Steps>
+  <Step title="Uma partição só">
+    Escolha o esquema de uma partição e corte a energia durante a gravação. Depois, sem corte, marque que a versão 2 tem defeito. Quantos caminhos levam ao tijolo?
+  </Step>
+  <Step title="A/B">
+    Passe para A/B e corte a energia em cada passo, um de cada vez. Em algum deles a placa fica sem sistema?
+  </Step>
+  <Step title="O passo crítico">
+    Corte durante a troca do slot. Por que o resultado é sempre a versão 1 inteira, e nunca uma mistura?
+  </Step>
+  <Step title="Versão com defeito">
+    Sem corte, marque a versão 2 com defeito. Conte os boots na B até voltar para a A. De onde vem esse número?
+  </Step>
+</Steps>
+
+## As ferramentas
+
+Ninguém escreve isso do zero. Três projetos livres fazem a atualização A/B em Linux embarcado, com pacotes assinados, integração com U-Boot e com Buildroot ou Yocto:
+
+- **RAUC**: leve, configurado por um arquivo, pacotes assinados em formato próprio.
+- **SWUpdate**: muito flexível, com scripts, atualização de partes e servidor próprio (hawkBit).
+- **Mender**: cliente e servidor, com painel para gerenciar a frota.
+
+O fluxo e os nomes mudam; a ideia é a que você acabou de explorar. A aula de OTA do ESP32 (<LinkAula id="m43-iot-profissional/07-atualizacao-ota" />) usa o mesmo princípio dentro de um microcontrolador, e o M51 acrescenta assinatura e anti-rollback.
+
+## Exemplo resolvido: cabe?
+
+Uma eMMC de 4 GB (cerca de 3.900 MB úteis) vai receber boot de 32 MB, duas partições de sistema e dados. O sistema ocupa 380 MB hoje, e a equipe quer 50 % de folga para versões futuras.
+
+- Cada partição de sistema: $380 \times 1{,}5 = 570$ MB. Arredonde para 600 MB.
+- Sistema A + B: $2 \times 600 = 1.200$ MB.
+- Dados: $3.900 - 32 - 1.200 = 2.668$ MB, uns 2,6 GB, para fila de mensagens e logs.
+
+A decisão de tamanho é para sempre: depois que mil unidades estiverem em campo, mudar a tabela de partições é arriscado. Folga agora é barata.
+
+<RealCase title="A atualização que desligou mil relógios de ponto">
+  Um fabricante mandou uma atualização pela internet para os relógios de ponto de seus clientes. A versão tinha um erro
+  que só aparecia com a configuração de um cliente grande: a aplicação travava no boot. O sistema tinha uma partição só,
+  e mil aparelhos ficaram com a tela preta numa segunda-feira de manhã. Técnicos viajaram por duas semanas com cartões
+  de memória. Na geração seguinte, o produto passou a usar A/B com contador de boot e um serviço de saúde que testava a
+  leitura do cartão de ponto antes de confirmar a versão. Uma falha igual voltaria sozinha em três reinícios.
+</RealCase>
+
+## Erros comuns
+
+- **Confirmar a versão nova cedo demais**, logo no boot, antes de testar a aplicação. Aí o rollback não protege de nada. Confirme depois que o que importa funcionou.
+- **Guardar dados na raiz.** Com a raiz somente leitura, a gravação falha (`Read-only file system`); com a raiz gravável, cada atualização apaga os dados. Use `/data`.
+- **`Restart=always` sem `RestartSec`**: um serviço que falha na hora reinicia centenas de vezes por segundo e enche o log.
+- **Esquecer o `After=network-online.target`**, e o serviço falha em todo boot depois de queda de energia, quando a rede demora mais.
+- **Testar a atualização só na bancada.** Teste com corte de energia em cada passo, como no exercício, e com uma versão propositalmente quebrada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O serviço falha em todo boot com "Temporary failure in name resolution", mas funciona quando reiniciado à mão. O que falta na unidade?', options: [
+      { text: 'Wants= e After=network-online.target', correct: true, feedback: 'O serviço sobe antes de a rede ter endereço. Com as duas linhas, ele espera a rede.' },
+      { text: 'User=root', feedback: 'Permissão não tem relação com resolução de nomes.' },
+      { text: 'WatchdogSec=', feedback: 'O watchdog detecta travamentos, não a ordem de partida.' },
+    ] },
+    { type: 'multipla', prompt: 'Para que serve o WatchdogSec= numa unidade do systemd?', options: [
+      { text: 'Reiniciar o serviço se ele travar sem morrer, quando para de avisar que está vivo', correct: true, feedback: 'O programa chama sd_notify("WATCHDOG=1") periodicamente; se parar, o systemd mata e reinicia.' },
+      { text: 'Limitar o tempo de CPU do serviço', feedback: 'Isso é CPUQuota=.' },
+      { text: 'Reiniciar a placa a cada 30 s', feedback: 'Só age se o serviço parar de avisar.' },
+    ] },
+    { type: 'vf', prompt: 'Na atualização A/B, uma queda de energia durante a gravação da partição B deixa a placa sem sistema para iniciar.', answer: false, explanation: 'A partição A continua inteira e o U-Boot ainda aponta para ela. A atualização simplesmente recomeça.' },
+    { type: 'ordenar', prompt: 'Coloque os passos da atualização A/B na ordem.', items: ['Baixar e conferir a assinatura da versão nova', 'Gravar na partição parada', 'Trocar o slot no ambiente do U-Boot', 'Reiniciar e somar 1 ao contador de boot', 'Testar a aplicação', 'Confirmar a versão nova'] },
+    { type: 'numerica', prompt: 'Uma eMMC tem 7.400 MB úteis. O boot ocupa 64 MB e cada partição de sistema terá 1.024 MB (A e B). Quantos MB sobram para a partição de dados?', answer: 5288, tolerance: 0.001, unit: 'MB', explanation: 'Boot e sistemas: 64 + 2 × 1.024 = 2.112 MB. Sobram 7.400 − 2.112 = 5.288 MB para os dados.' },
+    { type: 'multipla', prompt: 'O gateway precisa guardar a fila de mensagens quando a internet cai. Onde ela deve ficar?', options: [
+      { text: 'Na partição de dados (/data), que é gravável e não é tocada pela atualização', correct: true, feedback: 'A raiz é somente leitura e é trocada inteira a cada atualização.' },
+      { text: 'Em /var/lib, na raiz', feedback: 'A raiz está somente leitura; e, se não estivesse, a próxima atualização apagaria a fila.' },
+      { text: 'Em /tmp', feedback: '/tmp fica na RAM e some na queda de energia, justo quando mais importa.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Uma unidade do systemd diz quando subir (`After=`), com que usuário, o que fazer se cair (`Restart=`) e se travar (`WatchdogSec=`).
+- `journalctl -u serviço -b` mostra os logs; limite o tamanho e poupe a flash.
+- A raiz fica somente leitura; dados vão para `/data`; temporários, para a RAM.
+- A/B: grava na cópia parada, troca o slot de forma atômica, testa e confirma; o contador de boot volta sozinho para a versão anterior.
+- RAUC, SWUpdate e Mender implementam isso com Buildroot e Yocto.
+
+Você tem todas as peças. Na oficina, junta tudo num produto: <LinkAula id="m47-linux-embarcado/10-oficina-gateway" />.

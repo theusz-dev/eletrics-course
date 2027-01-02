@@ -1,0 +1,191 @@
+---
+titulo: A fábrica vista pelo dispositivo
+modulo: m50-redes-industriais-no-firmware
+ordem: 1
+nivel: I
+duracaoMin: 40
+objetivos:
+  - Situar um dispositivo (sensor, atuador, transmissor, gateway) nos níveis da pirâmide da automação
+  - Explicar o que é determinismo e por que o pior caso importa mais que a média
+  - Listar o que um cliente industrial espera do firmware de um aparelho, além de funcionar
+  - Reconhecer as redes que cada tipo de aparelho costuma falar
+prerequisitos:
+  - m29-automacao-industrial/08-redes-industriais
+  - m40-protocolos-e-drivers/02-uart-e-rs485
+tags: [automação industrial, pirâmide da automação, determinismo, tempo real, firmware industrial, Modbus, EtherCAT, PROFINET, IO-Link]
+seguranca: nenhum
+---
+
+import PiramideDoDispositivo from '../../../lessons/m50/PiramideDoDispositivo.tsx';
+import PiorCaso from '../../../lessons/m50/PiorCaso.tsx';
+
+Um fabricante de medidores de energia lançou um modelo novo, mais barato e mais preciso que o concorrente. Três meses depois, os integradores pararam de comprar. Nas fábricas, o supervisório mostrava "falha de comunicação" uma ou duas vezes por hora, por alguns segundos, sem padrão. A medida estava certa; o problema era que, a cada tanto, o firmware demorava para responder. Na automação industrial, **funcionar quase sempre não basta**. Este módulo é sobre fazer o lado do aparelho do jeito que a fábrica aceita.
+
+## Onde o firmware entra
+
+No <LinkAula id="m29-automacao-industrial" /> você viu a fábrica do ponto de vista de quem programa o <Term id="clp">CLP</Term>: ele pergunta, os aparelhos respondem. Aqui o ponto de vista se inverte. Você é quem escreve o firmware do aparelho do outro lado do cabo: o transmissor, o inversor, a remota de entradas, o gateway. O CLP é o seu cliente.
+
+A fábrica costuma ser desenhada como uma pirâmide de cinco níveis. Embaixo ficam muitos aparelhos simples e rápidos; em cima, poucos sistemas lentos e cheios de dados:
+
+| Nível | O que tem | Tempo típico |
+| --- | --- | --- |
+| Gestão da empresa | ERP: pedidos, estoque, custos | horas, dias |
+| Gestão da produção | MES: ordens de produção, rastreabilidade | minutos |
+| Supervisão | SCADA e IHM: telas, alarmes, histórico | segundos |
+| Controle | CLP, controlador de robô, CNC | milissegundos |
+| Campo | Sensores, atuadores, inversores, remotas | micro a milissegundos |
+
+Quase todo firmware embarcado industrial mora nos dois níveis de baixo. Alguns aparelhos, como gateways e medidores, atravessam vários níveis: falam Modbus com o quadro elétrico e MQTT com a nuvem.
+
+## Explore: onde o seu firmware mora
+
+<PiramideDoDispositivo client:visible />
+
+<Steps>
+  <Step title="Compare o transmissor com o servo">
+    Veja o ciclo típico de cada um. Quantas vezes mais rápido o servoacionamento precisa trocar dados?
+  </Step>
+  <Step title="Olhe o gateway">
+    Em quantos níveis ele trabalha? O que o cliente cobra dele que não cobra do transmissor?
+  </Step>
+  <Step title="Procure o que se repete">
+    Em quase todos os aparelhos aparece alguma exigência sobre falhas: energia que cai, rede que cai, sensor que abre. Anote quais.
+  </Step>
+</Steps>
+
+O ciclo do servoacionamento chega a 125 µs, e o do transmissor de temperatura a 1 s: 8.000 vezes mais lento, e tudo bem, porque a temperatura de um forno não muda em um milissegundo. Cada aparelho tem o seu tempo, mas todos têm um **prazo**.
+
+## Determinismo: o pior caso manda
+
+<Term id="determinismo">Determinismo</Term> é a garantia de que o aparelho responde, ou cumpre o ciclo, **sempre** dentro de um tempo conhecido. Não "quase sempre", não "em média".
+
+O motivo é simples. O CLP (ou o mestre da rede) espera cada resposta por um tempo limite, digamos 20 ms. Se a resposta chega em 21 ms, para ele é como se não tivesse chegado: conta uma falha, repete a pergunta e, depois de algumas falhas seguidas, acende um alarme. Para o operador, isso é um aparelho com defeito.
+
+Dois jeitos de escrever o mesmo firmware mostram a diferença:
+
+- **Tudo no laço principal.** O `for (;;)` do `main` lê o sensor, atualiza o visor, confere a serial e responde quando chega um pedido. Normalmente uma volta leva de 0 a 10 ms. Mas, de vez em quando, o laço também grava um registro na flash, e essa gravação trava o processador por 40 ms.
+- **Orientado a eventos.** A interrupção da serial guarda os bytes (aula 37.8), um timer avisa quando o quadro terminou, e o pedido é atendido na hora, por uma máquina de estados (aula 37.9). A gravação na flash é dividida em pedaços curtos, que não seguram o processador.
+
+<PiorCaso client:visible />
+
+<Steps>
+  <Step title="Olhe a média">
+    Com o firmware do laço principal, a média é boa, abaixo de 10 ms. Quantas respostas passaram do prazo de 20 ms mesmo assim?
+  </Step>
+  <Step title="Aumente o prazo">
+    Suba o tempo limite do CLP até zerar as falhas. De quanto precisa ser? É razoável pedir isso ao cliente?
+  </Step>
+  <Step title="Troque a arquitetura">
+    Escolha o firmware orientado a eventos e volte o prazo para 20 ms. O que aconteceu com o pior caso e com o jitter?
+  </Step>
+</Steps>
+
+Com o laço principal, 17 das 1.000 respostas passam de 20 ms, todas por causa da gravação na flash, e o pior caso passa de 50 ms. A média esconde isso completamente. O firmware orientado a eventos responde sempre entre 1,0 e 1,3 ms: o jitter (a variação entre a resposta mais rápida e a mais lenta) fica abaixo de meio milissegundo.
+
+<Callout type="dica" title="Determinístico não quer dizer rápido">
+  Um transmissor que responde sempre em 50 ms é determinístico; um que responde em 2 ms na média e
+  às vezes em 80 ms não é. O prazo pode ser folgado, desde que seja cumprido sempre e esteja escrito
+  no manual.
+</Callout>
+
+## Como se garante o pior caso
+
+Você vai ver as ferramentas ao longo da trilha; aqui vale juntar as ideias:
+
+1. **Nada que bloqueia no caminho da resposta.** Gravação em flash, `printf` por uma serial lenta, espera por um sensor I2C: tudo isso vai para fora do caminho entre "chegou o pedido" e "saiu a resposta". Aulas 38.6 e 42.1.
+2. **Interrupções curtas.** A interrupção guarda o byte e sai; o trabalho pesado fica para depois. Aula 38.6.
+3. **Medir, não supor.** Um pino de depuração que sobe quando o quadro chega e desce quando a resposta sai, medido no osciloscópio por horas, mostra o pior caso de verdade (aula 39.5).
+4. **Prioridades certas.** Com um sistema operacional de tempo real (M42), a tarefa da rede tem prioridade maior que a do visor.
+
+## O que o cliente industrial espera
+
+Além de medir certo e responder a tempo, um aparelho industrial é avaliado por coisas que um protótipo de bancada nunca testa:
+
+- **Um mapa de dados estável e documentado.** O <Term id="mapa-de-registradores">mapa de registradores</Term> (aula 50.3) é um contrato. Mudar o endereço de um valor numa versão nova do firmware quebra todas as instalações que já existem.
+- **Diagnóstico que diz o que falhou.** "Sensor aberto", "CRC errado na rede 12 vezes na última hora", "temperatura interna alta". O técnico de manutenção não tem depurador.
+- **Comportamento definido nas falhas.** O que acontece com as saídas quando a rede cai? Com a configuração quando a energia cai no meio de uma gravação? Cada caso tem uma resposta escrita.
+- **Arquivo de descrição.** Cada rede tem o seu: EDS no CANopen e no EtherNet/IP, GSDML no PROFINET, ESI no EtherCAT, IODD no IO-Link. É ele que a ferramenta do CLP lê para entender o seu aparelho.
+- **Vida longa.** Um aparelho industrial fica 10 a 20 anos instalado. O firmware precisa rodar esse tempo todo sem reiniciar por falta de memória, contador estourado (aula 37.2) ou desgaste da flash.
+- **Certificação.** PROFINET, EtherCAT, EtherNet/IP e IO-Link têm testes de conformidade das organizações que cuidam de cada rede. Muitos clientes só compram aparelho certificado.
+
+## As redes, do ponto de vista do firmware
+
+| Rede | Camada física | Quem faz o trabalho pesado | Aula |
+| --- | --- | --- | --- |
+| Modbus RTU | RS-485 | O seu firmware, inteiro, com a UART | 50.2 a 50.4 |
+| Modbus TCP | Ethernet | Uma pilha TCP/IP (lwIP, por exemplo) e o seu firmware | 50.4 |
+| CANopen, J1939 | CAN | O controlador CAN do chip e uma pilha de protocolo | 50.5 |
+| PROFINET, EtherNet/IP | Ethernet | Pilhas prontas, muitas vezes num chip ou módulo dedicado | 50.6 |
+| EtherCAT | Ethernet | Um chip controlador EtherCAT, obrigatório | 50.6 |
+| IO-Link | Ponto a ponto, 24 V | Um chip transceptor e uma pilha pronta | 50.7 |
+| 4 a 20 mA com HART | Laço de corrente | Um modem HART e a pilha | 50.7 |
+
+Repare na terceira coluna: quanto mais rápida e mais exigente a rede, menos dela você escreve do zero, e mais o seu trabalho vira **integrar** uma pilha ou um chip: ligar os dados da aplicação aos dados da rede, tratar os eventos e os erros. O Modbus é a exceção, e por isso é o melhor lugar para aprender: em poucas centenas de linhas de C, você escreve o protocolo inteiro.
+
+## Exemplo resolvido: o prazo de um transmissor
+
+**Situação.** Um CLP lê 12 transmissores de temperatura numa linha Modbus RTU a 19.200 bit/s. O integrador quer o ciclo completo em no máximo 250 ms e configura o tempo limite em 50 ms. Quanto tempo o seu firmware pode levar para começar a responder?
+
+1. **Tempo na linha.** Cada caractere leva 11 bits: $11 / 19.200 \approx 0{,}57$ ms. O pedido de leitura tem 8 bytes (4,6 ms) e a resposta de 1 registrador tem 7 bytes (4,0 ms). A pausa de fim de quadro, que você vai ver na aula 50.3, é de cerca de 2 ms depois de cada um.
+2. **Por transmissor, sem contar o firmware:** $4{,}6 + 2 + 4{,}0 + 2 \approx 12{,}6$ ms.
+3. **Para os 12 caberem em 250 ms:** $250 / 12 \approx 20{,}8$ ms cada. Sobram $20{,}8 - 12{,}6 \approx 8$ ms para o firmware responder.
+4. **Conferência com o tempo limite:** 8 ms de resposta mais 4 ms da própria resposta na linha dá 12 ms, bem abaixo dos 50 ms. Quem manda aqui é o ciclo, não o tempo limite.
+
+O seu manual deveria dizer: **"tempo de resposta: até 5 ms"**, e o firmware deveria cumprir isso no pior caso, medido.
+
+<RealCase title="O medidor que caía da rede uma vez por hora">
+  O caso do gancho é uma história frequente. O firmware do medidor guardava a energia acumulada na
+  flash a cada hora e, durante a gravação, as interrupções ficavam desligadas por dezenas de
+  milissegundos. Um pedido que chegasse nessa janela perdia bytes e ficava sem resposta. Em bancada,
+  com uma pergunta a cada poucos segundos, nunca aparecia; na fábrica, com o supervisório perguntando
+  sem parar, aparecia sempre. A correção foi gravar com as interrupções ligadas, num setor reservado,
+  e medir o pior tempo de resposta com um pino de depuração durante um fim de semana inteiro.
+</RealCase>
+
+## Erros comuns
+
+- **Testar com uma pergunta por vez, na bancada.** Na fábrica o mestre pergunta sem parar, e é aí que aparecem as janelas ruins.
+- **Medir a média.** Meça o pior caso, por horas, e publique esse número.
+- **Colocar trabalho lento no caminho da resposta**: flash, logs pela serial, esperas por sensor.
+- **Mudar o mapa de registradores** entre versões do firmware.
+- **Não definir o que acontece quando a rede cai.** Saídas paradas no último valor podem ser perigosas; o comportamento precisa ser configurável e documentado.
+- **Usar a rede comum para a segurança.** Parada de emergência e intertravamentos passam por circuitos ou redes de segurança próprios, como você viu na <LinkAula id="m19-comandos-eletricos/07-seguranca-de-maquinas">aula de segurança de máquinas</LinkAula>.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Em qual nível da pirâmide fica um transmissor de pressão ligado ao CLP?', options: [
+      { text: 'Campo', correct: true, feedback: 'Sensores, atuadores e transmissores são o nível de campo.' },
+      { text: 'Supervisão', feedback: 'Supervisão é o SCADA e a IHM, que mostram os dados.' },
+      { text: 'Gestão da produção', feedback: 'O MES trabalha com ordens e rastreabilidade, não com sinais.' },
+    ] },
+    { type: 'multipla', prompt: 'Dois firmwares respondem em 3 ms na média. O A responde sempre entre 2 e 4 ms; o B, às vezes, em 60 ms. Com tempo limite de 20 ms, qual é determinístico?', options: [
+      { text: 'Só o A', correct: true, feedback: 'O pior caso do A cabe no prazo; o do B não, e o mestre vai contar falhas.' },
+      { text: 'Os dois, porque a média é igual', feedback: 'A média não diz nada sobre o pior caso.' },
+      { text: 'Só o B, porque às vezes ele é mais rápido', feedback: 'Determinismo é sobre o pior caso.' },
+    ] },
+    { type: 'numerica', prompt: 'A 9.600 bit/s, com 11 bits por caractere, quanto tempo leva um pedido Modbus de 8 bytes?', answer: 9.17, tolerance: 0.02, unit: 'ms', explanation: '8 × 11 / 9.600 = 0,00917 s ≈ 9,2 ms.' },
+    { type: 'multipla', prompt: 'O firmware grava um log na flash no meio do laço e a gravação trava o processador por 40 ms. Qual é a correção mais adequada?', options: [
+      { text: 'Tirar a gravação do caminho da resposta e dividi-la em pedaços curtos', correct: true, feedback: 'Assim nenhum pedido espera a flash.' },
+      { text: 'Pedir ao cliente um tempo limite de 100 ms', feedback: 'Pode ajudar, mas esconde o problema e deixa o ciclo do cliente mais lento.' },
+      { text: 'Gravar o log com mais frequência', feedback: 'Isso aumentaria as falhas.' },
+    ] },
+    { type: 'vf', prompt: 'Depois de publicado, o mapa de registradores de um aparelho pode ganhar registradores novos, mas não deve ter endereços existentes mudados.', answer: true, explanation: 'Instalações antigas leem os endereços antigos. Acrescentar não quebra nada; mudar quebra.' },
+    { type: 'multipla', prompt: 'Por que, para usar EtherCAT, o aparelho precisa de um chip controlador dedicado?', options: [
+      { text: 'Porque os dados são lidos e escritos enquanto o quadro passa, rápido demais para software', correct: true, feedback: 'A troca acontece em hardware, em nanossegundos.' },
+      { text: 'Porque a norma proíbe microcontroladores', feedback: 'O microcontrolador continua lá, ligado ao chip EtherCAT.' },
+      { text: 'Porque EtherCAT não usa Ethernet', feedback: 'Usa Ethernet comum, com um jeito especial de tratar o quadro.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Quase todo firmware industrial mora no **campo** e no **controle**; o CLP e o supervisório são os seus clientes.
+- **Determinismo** é cumprir o prazo **sempre**: o pior caso manda, a média engana.
+- O pior caso se garante tirando trabalho lento do caminho da resposta, com interrupções curtas, prioridades certas e medição.
+- O cliente espera mapa de dados estável, diagnóstico claro, comportamento definido nas falhas, arquivo de descrição e vida longa.
+- Quanto mais exigente a rede, mais o trabalho vira integrar uma pilha ou um chip; o Modbus você escreve inteiro.
+
+A base de tudo o que vem a seguir é um par de fios que não pode falhar: <LinkAula id="m50-redes-industriais-no-firmware/02-rs485-robusto" />.

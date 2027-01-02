@@ -1,0 +1,202 @@
+---
+titulo: 'Yocto: camadas, receitas e imagens'
+modulo: m47-linux-embarcado
+ordem: 5
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Explicar o que são o Yocto Project, o OpenEmbedded, o Poky e o BitBake
+  - Ler uma receita e entender SRC_URI, as tarefas e as variáveis mais comuns
+  - Organizar o produto em camadas, com o BSP do fabricante e uma camada própria
+  - Prever qual receita vence quando várias camadas têm a mesma, e usar .bbappend sem editar as camadas dos outros
+prerequisitos:
+  - m47-linux-embarcado/04-buildroot
+tags: [Yocto, OpenEmbedded, Poky, BitBake, camada, receita, bbappend, BSP, BBFILE_PRIORITY, PREFERRED_VERSION, MACHINE, devtool]
+seguranca: nenhum
+---
+
+import CamadasYocto from '../../../lessons/m47/CamadasYocto.tsx';
+
+O fabricante do processador que sua empresa escolheu entrega o suporte à placa como uma "camada Yocto". O cliente pede a mesma aplicação em três placas diferentes. A equipe de segurança exige saber a licença e a versão de cada pacote na imagem. E tudo isso precisa continuar funcionando quando a próxima versão do sistema sair. É nesse cenário, comum em empresas grandes, que o <Term id="yocto">Yocto</Term> aparece, e é por isso que tantas vagas de Linux embarcado pedem experiência com ele.
+
+## Os nomes
+
+- **Yocto Project**: o projeto da Linux Foundation que organiza tudo, lança uma versão a cada seis meses (com nomes como Kirkstone, Scarthgap) e as versões de suporte longo (LTS).
+- **OpenEmbedded**: a comunidade e as receitas. O **OpenEmbedded-Core** (a camada `meta`) tem o básico.
+- **BitBake**: o programa que lê as receitas e executa as tarefas, como um `make` muito mais esperto.
+- **Poky**: a distribuição de referência, que junta BitBake, OpenEmbedded-Core e a configuração `meta-poky`. É por onde se começa.
+
+## Receitas e tarefas
+
+Uma **receita** (`.bb`) diz como obter e construir um programa. O nome do arquivo traz o nome e a versão: `mosquitto_2.0.18.bb` tem `PN = "mosquitto"` e `PV = "2.0.18"`.
+
+```text
+SUMMARY = "Leitor de sensores do gateway"
+LICENSE = "MIT"
+LIC_FILES_CHKSUM = "file://LICENSE;md5=..."
+
+SRC_URI = "git://github.com/empresa/leitor.git;protocol=https;branch=main \
+           file://leitor.service"
+SRCREV = "3f1c2a9..."
+
+S = "${WORKDIR}/git"
+
+inherit cmake systemd
+
+SYSTEMD_SERVICE:${PN} = "leitor.service"
+DEPENDS = "libgpiod mosquitto"
+
+do_install:append() {
+    install -D -m 0644 ${WORKDIR}/leitor.service ${D}${systemd_system_unitdir}/leitor.service
+}
+```
+
+O BitBake executa, para cada receita, uma sequência de **tarefas**: `do_fetch` (baixa o `SRC_URI`), `do_unpack`, `do_patch`, `do_configure`, `do_compile`, `do_install` e `do_package`. O `inherit cmake` traz as tarefas prontas para projetos CMake; `inherit systemd` cuida de habilitar o serviço. Você só escreve o que for diferente.
+
+Uma **imagem** também é uma receita: `core-image-minimal`, ou a sua, que lista os pacotes em `IMAGE_INSTALL`.
+
+## Camadas
+
+Uma **camada** é uma pasta `meta-algo` com receitas e um `conf/layer.conf`. A configuração do build lista as camadas em `conf/bblayers.conf` e escolhe a placa com `MACHINE` em `conf/local.conf`. Um produto típico tem:
+
+| Camada | Quem mantém | O que tem |
+| --- | --- | --- |
+| `meta` (OpenEmbedded-Core) | Yocto Project | Toolchain, BusyBox, bibliotecas básicas |
+| `meta-openembedded` | Comunidade | Milhares de pacotes a mais (MQTT, Python, redes) |
+| BSP (`meta-placa`) | Fabricante do processador ou do SoM | Kernel, U-Boot, firmware, configuração de `MACHINE` |
+| `meta-empresa` | A sua equipe | A aplicação, a imagem do produto e os ajustes |
+
+A regra de ouro: **nunca edite a camada dos outros**. Se o kernel do BSP precisa de um patch ou de uma opção a mais, você acrescenta isso na sua camada, com um **`.bbappend`**: um arquivo com o mesmo nome da receita, terminado em `.bbappend`, que é aplicado por cima dela. Na próxima atualização do BSP, o seu ajuste continua separado e visível.
+
+```text
+# meta-empresa/recipes-kernel/linux/linux-placa_%.bbappend
+FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+SRC_URI += "file://gateway.cfg file://0001-rs485-na-uart2.patch"
+```
+
+O `%` no nome casa com qualquer versão. Sem ele, o `.bbappend` só vale para uma versão exata.
+
+## Quem vence
+
+Quando duas camadas têm a mesma receita, o BitBake segue regras que você precisa saber de cor:
+
+1. Vence a receita da camada com maior **`BBFILE_PRIORITY`**, **mesmo que a versão seja mais velha**.
+2. Empatou a prioridade? Vence a maior versão.
+3. Se houver **`PREFERRED_VERSION_<receita>`**, ele passa por cima das duas regras.
+4. Todo `.bbappend` cujo nome casa com a versão escolhida é aplicado, em ordem de prioridade.
+5. Um `.bbappend` que não casa com nenhuma receita é **erro**, e o build para.
+
+## Explore: camadas empilhadas
+
+<CamadasYocto client:visible />
+
+<Steps>
+  <Step title="Prioridade contra versão">
+    Com as quatro camadas ligadas, qual kernel vence, o 6.6 do fabricante ou o 6.12 da comunidade? Por quê?
+  </Step>
+  <Step title="Forçar a versão">
+    Ponha PREFERRED_VERSION_linux-placa = "6.12%". O .bbappend da sua camada continua valendo? O que o `%` no nome dele tem a ver com isso?
+  </Step>
+  <Step title="Tirar o BSP">
+    Desligue as duas camadas da placa. O que o BitBake diz? Por que o erro é bom?
+  </Step>
+  <Step title="A atualização do Poky">
+    Escolha o busybox e marque a atualização do Poky. O que quebrou na sua camada, e como você escreveria o .bbappend para não quebrar de novo?
+  </Step>
+</Steps>
+
+O último passo acontece de verdade a cada seis meses. O erro parece chato, mas evita o pior: um ajuste de segurança que some em silêncio porque a versão mudou.
+
+## O fluxo de trabalho
+
+```text
+$ git clone -b scarthgap https://git.yoctoproject.org/poky
+$ source poky/oe-init-build-env build
+$ bitbake-layers add-layer ../meta-openembedded/meta-oe ../meta-placa ../meta-empresa
+$ echo 'MACHINE = "placa-gateway"' >> conf/local.conf
+$ bitbake gateway-image           # a primeira vez leva horas e uns 100 GB de disco
+$ bitbake -e linux-placa | grep ^SRC_URI=   # o valor final de uma variável
+$ bitbake-layers show-appends     # que .bbappend vale para cada receita
+$ devtool modify leitor           # abre o código da receita para editar e testar
+```
+
+Dois detalhes que economizam dias: o Yocto guarda o resultado de cada tarefa no **sstate-cache**, então o segundo build leva minutos; e o `bitbake -c populate_sdk gateway-image` gera um **SDK**, com toolchain e sysroot, para a equipe de aplicação compilar sem instalar o Yocto.
+
+<DeepDive title="Buildroot ou Yocto?">
+
+| | Buildroot | Yocto |
+| --- | --- | --- |
+| Curva de aprendizado | Dias | Semanas |
+| Primeiro build | 20 min a 1 h | Horas |
+| Resultado | Uma imagem | Pacotes (ipk, rpm, deb) e imagens |
+| Várias placas e produtos | Um defconfig para cada | Camadas reaproveitadas |
+| Suporte do fabricante do SoC | Às vezes | Quase sempre (BSP em camada) |
+| Licenças e SBOM | Relatório simples | Relatórios detalhados, SPDX |
+
+Produtos simples, uma placa, equipe pequena: Buildroot. Vários produtos, BSP oficial em Yocto, exigência de auditoria de licenças: Yocto. Saber os dois é o que o mercado pede.
+
+</DeepDive>
+
+## Exemplo resolvido: o kernel que ninguém pediu
+
+Uma equipe adicionou a camada da comunidade ao build para usar um pacote de Bluetooth. No build seguinte, o kernel mudou de 6.6 para 6.12 e o driver do RS-485 parou de funcionar. Por quê, se o BSP do fabricante estava lá?
+
+- A camada da comunidade tinha `BBFILE_PRIORITY = "9"`, acima dos 8 do BSP.
+- As duas tinham `linux-placa`. Pela regra 1, venceu a de maior prioridade: a 6.12.
+- O patch do RS-485 estava num `linux-placa_6.6.bbappend`, com a versão no nome. Não casou com a 6.12... e, como a 6.6 ainda existia no BSP, não deu erro: o patch simplesmente deixou de ser aplicado.
+
+**Conserto:** `PREFERRED_VERSION_linux-placa = "6.6%"` na configuração da máquina ou da distribuição do produto, e revisar os `.bbappend` com `bitbake-layers show-appends`. Regra geral: **fixe as versões do que importa** no seu produto, em vez de depender da prioridade das camadas dos outros.
+
+<RealCase title="A auditoria de licenças">
+  Um cliente do setor automotivo pediu a lista de todos os componentes de software do gateway, com licença e versão
+  (uma SBOM). Com uma imagem montada à mão, seriam semanas de trabalho e nenhuma garantia. No Yocto, o build já gera
+  os manifestos das licenças e uma SBOM em SPDX a cada imagem. Exigências assim aparecem cada vez mais em contratos e
+  em regulamentações de segurança de produtos conectados, como o Cyber Resilience Act europeu.
+</RealCase>
+
+## Erros comuns
+
+- **Editar a camada do BSP.** A próxima atualização do fabricante apaga a sua mudança, e ninguém percebe. Use `.bbappend`.
+- **Pôr tudo no `local.conf`.** Ele é a configuração do seu build, não do produto. O que define o produto vai para a sua camada (uma `distro` e uma `image` próprias).
+- **Misturar camadas de versões diferentes do Yocto.** Cada camada declara com que versões é compatível (`LAYERSERIES_COMPAT`). Camadas de versões diferentes dão erros difíceis.
+- **Achar que a versão mais nova vence.** Vence a prioridade. Confira com `bitbake -e` e `bitbake-layers show-recipes`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe cada nome ao que ele é.', pairs: [
+      ['BitBake', 'O programa que executa as tarefas das receitas'],
+      ['Poky', 'A distribuição de referência para começar'],
+      ['OpenEmbedded-Core', 'A camada meta, com as receitas básicas'],
+      ['BSP', 'A camada com kernel, U-Boot e configuração da placa'],
+    ] },
+    { type: 'multipla', prompt: 'A camada A (prioridade 7) tem openssl_3.2.bb e a camada B (prioridade 6) tem openssl_3.3.bb. Sem PREFERRED_VERSION, qual é usada?', options: [
+      { text: 'openssl_3.2, da camada A, porque a prioridade vale mais que a versão', correct: true, feedback: 'É a regra do BBFILE_PRIORITY. A versão só desempata entre camadas de mesma prioridade.' },
+      { text: 'openssl_3.3, porque é a mais nova', feedback: 'A versão mais nova só vence com prioridades iguais ou com PREFERRED_VERSION.' },
+      { text: 'O BitBake para com erro de receita duplicada', feedback: 'Receitas iguais em várias camadas são normais; a prioridade decide.' },
+    ] },
+    { type: 'multipla', prompt: 'Você precisa de um patch no U-Boot do BSP. Qual é o jeito certo?', options: [
+      { text: 'Um u-boot-placa_%.bbappend na sua camada, com o patch no SRC_URI', correct: true, feedback: 'O ajuste fica na sua camada e sobrevive às atualizações do BSP.' },
+      { text: 'Editar a receita do U-Boot dentro da camada do fabricante', feedback: 'A próxima atualização do BSP apaga a mudança.' },
+      { text: 'Aplicar o patch à mão em tmp/work e rodar bitbake de novo', feedback: 'O diretório tmp é descartável; o patch some no próximo build limpo.' },
+    ] },
+    { type: 'vf', prompt: 'Um arquivo busybox_1.36.1.bbappend continua sendo aplicado quando a receita do busybox passa para a versão 1.37.0.', answer: false, explanation: 'Com a versão no nome, ele só casa com a 1.36.1. Sem receita para casar, o build para com erro. Use busybox_%.bbappend quando o ajuste vale para qualquer versão.' },
+    { type: 'ordenar', prompt: 'Coloque as tarefas de uma receita na ordem em que o BitBake as executa.', items: ['do_fetch', 'do_unpack', 'do_patch', 'do_configure', 'do_compile', 'do_install', 'do_package'] },
+    { type: 'multipla', prompt: 'Como descobrir o valor final de SRC_URI do kernel depois de todos os .bbappend?', options: [
+      { text: 'bitbake -e linux-placa | grep ^SRC_URI=', correct: true, feedback: 'O -e mostra o ambiente final da receita, com todas as camadas aplicadas.' },
+      { text: 'Lendo a receita .bb do BSP', feedback: 'A receita sozinha não mostra o que os .bbappend acrescentaram.' },
+      { text: 'Olhando o local.conf', feedback: 'O local.conf é só uma das fontes de configuração.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Yocto organiza o sistema em receitas (como construir cada programa) e camadas (quem mantém o quê); o BitBake executa as tarefas.
+- O produto típico tem a camada do núcleo, a da comunidade, o BSP do fabricante e a sua.
+- Vence a receita da camada de maior prioridade, mesmo com versão mais velha; `PREFERRED_VERSION` passa por cima.
+- Ajuste as camadas dos outros com `.bbappend` na sua; use `%` quando o ajuste vale para qualquer versão.
+- `bitbake -e`, `bitbake-layers show-appends` e `devtool` mostram e testam o que o build vai fazer.
+
+Com a imagem pronta, falta ensinar o kernel que hardware está na placa. É o papel do <LinkAula id="m47-linux-embarcado/06-device-tree" />.
