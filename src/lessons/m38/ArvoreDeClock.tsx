@@ -13,6 +13,7 @@ import {
   mhz,
   type ClockConfig,
 } from './clock';
+import DiagramaClock from './DiagramaClock';
 import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -163,6 +164,7 @@ export default function ArvoreDeClock({ poster }: { poster?: string }) {
             onChange={(apb2) => set({ apb2 })}
           />
         </div>
+        <DiagramaClock c={c} r={r} />
         <div className="emb__tiles">
           <p
             className={`emb__tile ${usesPll && r.warnings.some((w) => w.id === 'vco-in') ? 'emb__tile--danger' : ''}`}

@@ -199,8 +199,9 @@
 
 .emb__cell > em {
   color: var(--fg-muted);
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   font-style: normal;
+  letter-spacing: -0.04em;
   overflow-wrap: anywhere;
 }
 
@@ -712,4 +713,35 @@
 .emb__tile strong,
 .lw__btn {
   font-variant-ligatures: none;
+}
+
+/* An arrow with the pointer's name over the byte it points at. */
+.emb__mem--ponteiro {
+  row-gap: 1.6rem;
+  padding-top: 1.5rem;
+}
+.emb__cell[data-ponteiro] {
+  position: relative;
+}
+.emb__cell[data-ponteiro]::before {
+  content: attr(data-ponteiro) ' ▼';
+  position: absolute;
+  bottom: calc(100% + 0.1rem);
+  left: 0;
+  right: 0;
+  color: var(--copper);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .emb__cell[data-ponteiro]::before {
+    animation: emb-aponta 260ms ease-out;
+  }
+}
+@keyframes emb-aponta {
+  from {
+    transform: translateY(-0.5rem);
+    opacity: 0;
+  }
 }
