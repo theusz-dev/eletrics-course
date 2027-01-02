@@ -43,71 +43,78 @@ function Timeline({
   const missed = s.outcomes.filter((o) => o.missed);
   return (
     <>
-      <svg
-        className="m38__svg"
-        viewBox={`0 0 ${W} ${LANES.length * LANE_H + 30}`}
-        role="img"
-        aria-label={`Linha do tempo de 0 a ${HORIZON} microssegundos. ${missed.length ? `${missed.length} byte da serial perdido.` : 'Nenhum byte perdido.'}`}
+      <div
+        className="emb__scroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Linha do tempo (role para o lado se precisar)"
       >
-        {LANES.map((l) => (
-          <g key={l.id}>
+        <svg
+          className="m38__svg m38__svg--wide"
+          viewBox={`0 0 ${W} ${LANES.length * LANE_H + 30}`}
+          role="img"
+          aria-label={`Linha do tempo de 0 a ${HORIZON} microssegundos. ${missed.length ? `${missed.length} byte da serial perdido.` : 'Nenhum byte perdido.'}`}
+        >
+          {LANES.map((l) => (
+            <g key={l.id}>
+              <rect
+                className="m38__lane"
+                x={LEFT}
+                y={y(l.id)}
+                width={W - LEFT - 8}
+                height={LANE_H - 6}
+                rx={3}
+              />
+              <text x={4} y={y(l.id) + 15}>
+                {l.label}
+              </text>
+            </g>
+          ))}
+          {[0, 50, 100, 150, 200, 250].map((t) => (
+            <g key={t}>
+              <line
+                className="m38__grid-line"
+                x1={x(t)}
+                x2={x(t)}
+                y1={4}
+                y2={LANES.length * LANE_H + 6}
+              />
+              <text x={x(t) - 8} y={LANES.length * LANE_H + 22}>
+                {t} µs
+              </text>
+            </g>
+          ))}
+          {s.segments.map((g, i) => (
             <rect
-              className="m38__lane"
-              x={LEFT}
-              y={y(l.id)}
-              width={W - LEFT - 8}
-              height={LANE_H - 6}
-              rx={3}
+              key={i}
+              className={`m38__seg-${g.who}`}
+              x={x(g.start)}
+              y={y(g.who) + 2}
+              width={Math.max(1, x(g.end) - x(g.start))}
+              height={LANE_H - 10}
+              rx={2}
             />
-            <text x={4} y={y(l.id) + 15}>
-              {l.label}
-            </text>
-          </g>
-        ))}
-        {[0, 50, 100, 150, 200, 250].map((t) => (
-          <g key={t}>
-            <line
-              className="m38__grid-line"
-              x1={x(t)}
-              x2={x(t)}
-              y1={4}
-              y2={LANES.length * LANE_H + 6}
+          ))}
+          {irqs.flatMap((q) =>
+            q.arrivals.map((t) => (
+              <path
+                key={`${q.id}-${t}`}
+                d={`M${x(t)} ${y(q.id) - 2} l-4 -5 h8 z`}
+                className={`m38__seg-${q.id}`}
+              />
+            )),
+          )}
+          {missed.map((o) => (
+            <circle
+              key={o.arrival}
+              className="m38__miss"
+              cx={x(o.arrival + 86.8)}
+              cy={y(o.id) + 10}
+              r={5}
             />
-            <text x={x(t) - 8} y={LANES.length * LANE_H + 22}>
-              {t} µs
-            </text>
-          </g>
-        ))}
-        {s.segments.map((g, i) => (
-          <rect
-            key={i}
-            className={`m38__seg-${g.who}`}
-            x={x(g.start)}
-            y={y(g.who) + 2}
-            width={Math.max(1, x(g.end) - x(g.start))}
-            height={LANE_H - 10}
-            rx={2}
-          />
-        ))}
-        {irqs.flatMap((q) =>
-          q.arrivals.map((t) => (
-            <path
-              key={`${q.id}-${t}`}
-              d={`M${x(t)} ${y(q.id) - 2} l-4 -5 h8 z`}
-              className={`m38__seg-${q.id}`}
-            />
-          )),
-        )}
-        {missed.map((o) => (
-          <circle
-            key={o.arrival}
-            className="m38__miss"
-            cx={x(o.arrival + 86.8)}
-            cy={y(o.id) + 10}
-            r={5}
-          />
-        ))}
-      </svg>
+          ))}
+        </svg>
+      </div>
       <div
         className="emb__scroll"
         tabIndex={0}
