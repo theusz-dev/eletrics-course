@@ -1,0 +1,133 @@
+---
+titulo: 'Rede celular: NB-IoT, LTE-M e Cat-1'
+modulo: m43-iot-profissional
+ordem: 9
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Escolher entre Wi-Fi, NB-IoT, LTE-M e Cat-1 pelo alcance, consumo, mobilidade e custo
+  - Controlar um modem celular por comandos AT e tratar suas respostas
+  - Configurar PSM e eDRX e calcular o efeito no consumo e no atraso dos comandos
+  - Planejar chip, plano de dados e certificação de um produto celular
+prerequisitos:
+  - m43-iot-profissional/08-bateria-e-sono-profundo
+  - m40-protocolos-e-drivers/02-uart-e-rs485
+tags: [rede celular, NB-IoT, LTE-M, Cat-1, modem, comandos AT, PSM, eDRX, SIM, eSIM, consumo]
+seguranca: nenhum
+---
+
+import ModemCelular from '../../../lessons/m43/ModemCelular.tsx';
+
+O Wi-Fi depende de um roteador que o cliente controla, num lugar que o cliente escolhe. Para um medidor de água na calçada, um rastreador num caminhão, um sensor numa plantação ou um alarme que precisa funcionar justamente quando a energia da casa cai, não há roteador. Há a rede celular, com versões feitas para IoT: pouco consumo, módulos baratos e planos de poucos megabytes por mês.
+
+## As três opções
+
+| | NB-IoT | LTE-M | LTE Cat-1 (e Cat-1 bis) |
+| --- | --- | --- | --- |
+| Taxa típica | dezenas de kbit/s | centenas de kbit/s | alguns Mbit/s |
+| Latência | segundos | centenas de ms | dezenas de ms |
+| Mobilidade | ruim (parado) | boa, troca de antena | boa |
+| Voz | não | possível | sim, em alguns |
+| Penetração (subsolo, prédio) | a melhor | boa | a da rede 4G comum |
+| Consumo | o menor | baixo | maior |
+| Bom para | Medidores, sensores parados | Rastreadores, alarmes, vestíveis | Pagamento, gateways, vídeo pequeno |
+
+A cobertura depende da **operadora e da região**: confira o mapa de cobertura de cada tecnologia antes de escolher. Muitos módulos suportam NB-IoT e LTE-M ao mesmo tempo e escolhem o que houver, com 2G ou Cat-1 como reserva em alguns.
+
+## O modem e os comandos AT
+
+O modem celular é quase sempre um **módulo separado**, com seu próprio processador e firmware, ligado ao seu microcontrolador por UART. Você o controla com **comandos AT**: texto, uma linha por comando, com resposta `OK`, `ERROR` ou dados.
+
+```text
+> AT+CFUN=1                 liga o rádio
+< OK
+> AT+CEREG?                 está registrado na rede?
+< +CEREG: 0,1               1 = registrado na rede da operadora
+< OK
+> AT+CPSMS=1,,,"00100001","00000011"
+< OK                        pede PSM: atualização a cada 1 h, ativo por 6 s depois de cada envio
+```
+
+O driver é uma máquina de estados (módulo 41) em cima de uma UART com buffer circular (módulos 37 e 40):
+
+- **Cada comando tem tempo limite**, e alguns demoram muito: registrar na rede pode levar minutos na primeira vez.
+- **Respostas não solicitadas** (*URCs*) chegam a qualquer hora, no meio de outra resposta: `+CEREG: 5` (registrado em roaming), dados recebidos, rede perdida. O parser precisa separá-las.
+- **O modem também trava.** Tenha um pino para reiniciá-lo pelo hardware e use-o depois de N falhas.
+
+Os fabricantes de módulos oferecem comandos próprios para abrir conexões TCP, UDP, MQTT e até TLS dentro do modem. É mais fácil, mas prende o firmware àquele módulo; a alternativa é usar o modem só como interface de rede (PPP) e manter a pilha no seu microcontrolador.
+
+## PSM e eDRX
+
+O consumo de um modem celular parado é dominado pelo tempo que ele passa **escutando a rede** à espera de uma chamada. Dois modos atacam isso:
+
+- **<Term id="edrx">eDRX</Term>**: em vez de escutar a cada 1 ou 2 s, o modem escuta a cada ciclo longo, por exemplo 81,92 s. Continua alcançável, com atraso.
+- **<Term id="psm">PSM</Term>**: depois de mandar os dados e ficar alguns segundos ouvindo a resposta, o modem **desliga o rádio** por horas, continua registrado na rede (sem refazer a conexão ao acordar) e consome poucos microampères. O servidor só consegue falar com ele logo depois de um envio.
+
+## Explore: o modem em cada modo
+
+<ModemCelular client:visible />
+
+<Steps>
+  <Step title="NB-IoT, um envio por hora">Sempre alcançável, a pilha dura menos de 2 anos. Com eDRX, cerca de 10. Com PSM, mais de 15.</Step>
+  <Step title="O preço do PSM">Na coluna do meio: com PSM, um comando do servidor pode esperar até o próximo envio, 1 hora. Para um medidor, ótimo. Para um alarme que precisa ser desarmado pelo aplicativo, não.</Step>
+  <Step title="Cat-1">Troque para Cat-1. O consumo parado é muito maior: é a tecnologia para quem está na tomada ou precisa de taxa.</Step>
+</Steps>
+
+A escolha do modo é uma decisão de **produto**, não só de firmware: quanto tempo o cliente aceita esperar para um comando chegar?
+
+## Chip, plano e certificação
+
+- **Chip.** SIM físico, chip soldado (MFF2, resistente a vibração e mais barato na montagem) ou eSIM, que permite trocar de operadora por software. Para produtos espalhados por vários países, operadoras de IoT com contratos globais simplificam muito.
+- **Plano.** Planos de IoT são cobrados por dispositivo e por megabyte, com valores muito menores que os de celular. Faça a conta com a carga da aula 5, mais o TLS e o protocolo. E combine com a operadora se PSM e eDRX estão habilitados: nem toda rede aceita os valores que o módulo pede.
+- **Certificação.** Um produto com rádio vendido no Brasil precisa de homologação da Anatel. Usar um módulo já homologado simplifica muito, mas o produto final ainda tem requisitos. As operadoras também podem exigir certificações próprias para liberar o dispositivo na rede.
+
+<DeepDive title="Cobertura melhorada">
+  NB-IoT e LTE-M têm modos de **cobertura melhorada**: o modem repete cada pacote muitas vezes para
+  ser ouvido no subsolo ou longe da antena. Funciona, mas cada repetição custa energia. Um medidor
+  no fundo de um poço de inspeção pode gastar dez vezes mais por mensagem que um igual na calçada.
+  Por isso, registre a qualidade do sinal e o nível de cobertura a cada envio: é o dado que explica
+  as baterias que acabam antes.
+</DeepDive>
+
+<RealCase title="O medidor que ninguém conseguia desligar">
+  Uma distribuidora de água instalou medidores NB-IoT com PSM de 24 h, e a vida da bateria ficou
+  excelente. Até a primeira vez em que precisou fechar a válvula de um imóvel com vazamento: o
+  comando esperava até 24 h para chegar. A versão seguinte combinou PSM com um despertar curto a
+  cada 15 minutos para checar comandos pendentes, aceitando alguns anos a menos de bateria em troca
+  de uma resposta aceitável.
+</RealCase>
+
+## Erros comuns
+
+- **Escolher a tecnologia sem conferir a cobertura** onde o produto vai estar.
+- **Comandos AT sem tempo limite** e parser que não trata respostas não solicitadas.
+- **Sem reinício do modem pelo hardware.**
+- **PSM num produto que precisa receber comandos rápido.**
+- **Assumir que a operadora aceita os tempos de PSM pedidos.** Confira o que a rede concedeu.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um rastreador para caminhões precisa mandar a posição a cada minuto em movimento. Qual tecnologia?', options: [
+      { text: 'LTE-M', correct: true, feedback: 'Boa mobilidade, consumo baixo e latência razoável.' },
+      { text: 'NB-IoT', feedback: 'Não lida bem com troca de antena em movimento.' },
+      { text: 'Wi-Fi', feedback: 'Não há roteador na estrada.' },
+    ] },
+    { type: 'numerica', prompt: 'Com eDRX de 81,92 s, qual o maior atraso, em segundos, para um comando do servidor chegar ao modem?', answer: 81.92, tolerance: 0.001, unit: 's', explanation: 'O modem só escuta a rede uma vez por ciclo.' },
+    { type: 'vf', prompt: 'Em PSM, o modem precisa se registrar de novo na rede a cada despertar.', answer: false, explanation: 'Ele continua registrado; por isso acordar e mandar é rápido.' },
+    { type: 'multipla', prompt: 'O modem responde +CEREG: 5. O que isso quer dizer?', options: [
+      { text: 'Registrado na rede, em roaming', correct: true, feedback: '1 é a rede da própria operadora, 5 é roaming.' },
+      { text: 'Erro 5', feedback: 'É um estado de registro, não um erro.' },
+      { text: 'Sinal com 5 barras', feedback: 'O sinal vem de outro comando.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- NB-IoT para sensores parados e de pouco dado; LTE-M para o que se move; Cat-1 para taxa e latência.
+- O modem é controlado por comandos AT: máquina de estados, tempos limite, respostas não solicitadas, reinício pelo hardware.
+- eDRX escuta a cada ciclo longo; PSM dorme até o próximo envio.
+- O modo de energia decide quanto tempo um comando espera: decisão de produto.
+- Chip, plano, cobertura e homologação fazem parte do projeto.

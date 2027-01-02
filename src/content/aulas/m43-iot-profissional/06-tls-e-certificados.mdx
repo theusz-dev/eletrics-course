@@ -1,0 +1,125 @@
+---
+titulo: TLS, certificados e identidade do dispositivo
+modulo: m43-iot-profissional
+ordem: 6
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Explicar o que o TLS garante e o papel de cada verificação do certificado
+  - Diagnosticar falhas de conexão por certificado vencido, relógio errado, nome errado e servidor falso
+  - Identificar cada dispositivo com TLS mútuo e um certificado próprio
+  - Planejar a memória do TLS e a renovação de certificados e raízes durante a vida do produto
+prerequisitos:
+  - m43-iot-profissional/04-mqtt-em-producao
+tags: [TLS, certificado, cadeia de certificados, autoridade certificadora, TLS mútuo, identidade do dispositivo, SNTP, mbedTLS, segurança]
+seguranca: nenhum
+---
+
+import HandshakeTLS from '../../../lessons/m43/HandshakeTLS.tsx';
+
+Um dispositivo que manda dados em texto aberto pela internet entrega tudo a quem estiver no caminho: a medida, a senha do broker, os comandos. O **<Term id="tls">TLS</Term>** resolve isso, e é obrigatório em qualquer produto sério. Mas "ligar o TLS" não basta. Ele só protege se o dispositivo **conferir com quem está falando**, e é justamente essa parte que os firmwares desligam quando algo não funciona. Esta aula explica o que acontece em cada passo, por que cada verificação existe, e como fazê-las funcionar em vez de desligá-las. O módulo 51 aprofunda a segurança do firmware; aqui, o foco é a conexão.
+
+## O que o TLS garante
+
+Três coisas, e só elas:
+
+1. **Sigilo**: quem está no meio vê bytes cifrados, não o conteúdo.
+2. **Integridade**: ninguém altera um byte sem que o outro lado perceba.
+3. **Autenticidade do servidor**: o dispositivo está falando com o servidor verdadeiro, não com alguém se passando por ele. Esta é a que depende do **<Term id="certificado-digital">certificado</Term>**.
+
+A terceira é a mais importante e a mais frágil. Sem ela, um atacante na mesma rede Wi-Fi se põe no meio, estabelece TLS com o dispositivo de um lado e com o servidor do outro, e lê e altera tudo, com as duas conexões "cifradas".
+
+## O certificado e a cadeia
+
+O servidor apresenta um certificado que diz, em resumo: "a chave pública X pertence a mqtt.exemplo.com.br, válido de tal data a tal data, assinado por tal autoridade". O dispositivo confere:
+
+- **A cadeia**: o certificado do servidor está assinado por um intermediário, que está assinado por uma **raiz**. A raiz tem de estar **gravada no firmware**. É a âncora de confiança: o dispositivo só acredita em quem essa raiz (ou uma das poucas gravadas) assinou.
+- **A validade**: a data de hoje está dentro do período do certificado. Para isso, o dispositivo precisa **saber a data**.
+- **O nome**: o certificado é para o servidor que o dispositivo pediu, e não para outro domínio qualquer.
+- **A prova de posse**: o servidor assina o resumo da conversa com a chave privada, provando que tem a chave, não só uma cópia do certificado (que é público).
+
+## Explore: o aperto de mão
+
+<HandshakeTLS client:visible />
+
+<Steps>
+  <Step title="Tudo certo">Veja os passos em ordem. O dispositivo confere a cadeia, a validade e o nome antes de aceitar. O certificado do cliente é pulado: não há TLS mútuo.</Step>
+  <Step title="Relógio em 1970">Um dispositivo sem relógio com bateria liga achando que é 1970. Todo certificado parece "ainda não válido". A solução é acertar a hora pela rede (SNTP) antes de conectar.</Step>
+  <Step title="Servidor falso">A cadeia falha: o certificado do falso não vem de uma raiz conhecida. Agora desligue a verificação do servidor e repita: o dispositivo conecta ao falso, cifrado e feliz.</Step>
+  <Step title="TLS mútuo">Ligue o TLS mútuo e escolha "sem certificado do cliente": quem recusa agora é o servidor.</Step>
+</Steps>
+
+O passo 3 é o erro mais comum em firmware de IoT. A conexão falha por um certificado vencido ou uma raiz faltando, alguém põe `MBEDTLS_SSL_VERIFY_NONE` (ou o equivalente da biblioteca) "só para testar", e o produto sai assim. **Nunca desligue a verificação**; descubra qual passo falha e conserte esse passo.
+
+## Os problemas de verdade
+
+- **A hora.** Acerte o relógio por SNTP depois de conectar ao Wi-Fi e antes do TLS. Guarde a última hora conhecida na RAM que sobrevive ao sono, ou num relógio com bateria, para o dispositivo não voltar a 1970 a cada reinício.
+- **A raiz.** Grave as raízes que o seu servidor usa, e **mais de uma**: raízes também vencem e são trocadas, e um produto que dura 10 anos vai ver isso acontecer. Tenha um jeito de atualizar a lista por OTA, antes de a antiga vencer.
+- **A memória.** O TLS pede de 30 a 50 KB de RAM durante o aperto de mão num microcontrolador: buffers de entrada e saída de até 16 KB cada, mais a verificação da cadeia. No ESP32 cabe com folga; em chips menores, reduza os buffers (a extensão *max fragment length*) e prefira certificados de curva elíptica (ECDSA P-256), bem menores e mais rápidos que RSA-2048.
+- **O tempo.** Um aperto de mão completo leva de centenas de milissegundos a alguns segundos num microcontrolador. A **retomada de sessão** evita refazê-lo a cada reconexão.
+
+## Identidade do dispositivo: TLS mútuo
+
+O TLS comum autentica o servidor. E o dispositivo, como prova que é ele? Três formas, da pior para a melhor:
+
+1. **Usuário e senha iguais para todos.** Extraia de um aparelho e você se passa por todos. Nunca.
+2. **Usuário e senha por dispositivo**, gravados na fábrica. Melhor, mas a senha viaja e fica no servidor.
+3. **<Term id="tls-mutuo">TLS mútuo</Term>** com **um certificado por dispositivo**. Na fábrica, cada aparelho gera (de preferência dentro do próprio chip) um par de chaves; a chave pública é assinada pela autoridade da empresa; o certificado vai para a flash. O broker aceita só certificados dessa autoridade e usa o nome do certificado como identidade, inclusive para as permissões de tópico da aula 4.
+
+A chave privada é o segredo do dispositivo. Ela nunca sai do aparelho, e deve ficar protegida: flash cifrada, ou um elemento seguro (um chip à parte que guarda a chave e faz as assinaturas sem jamais revelá-la). O módulo 51 trata disso.
+
+<DeepDive title="Fixar o certificado do servidor">
+  Em vez de confiar em qualquer certificado assinado por uma raiz, o dispositivo pode guardar o
+  próprio certificado do servidor (ou a chave pública dele) e aceitar só esse: é o *pinning*. Fecha a
+  porta para uma autoridade comprometida, mas cria outro risco: quando o certificado do servidor é
+  renovado, todos os aparelhos param de conectar. Se usar, fixe a chave pública (que pode ser
+  mantida na renovação) e sempre tenha uma chave reserva já gravada.
+</DeepDive>
+
+<RealCase title="O dia em que a raiz venceu">
+  Uma raiz de uma grande autoridade certificadora venceu num dia marcado havia anos. Os servidores
+  já tinham passado a usar uma cadeia nova, mas milhares de dispositivos em campo, de várias
+  empresas, só tinham a raiz antiga gravada. Nesse dia, pararam de conectar. Os que tinham
+  atualização remota funcionando e uma segunda raiz gravada passaram sem perceber. Os outros
+  precisaram de visita técnica ou troca.
+</RealCase>
+
+## Erros comuns
+
+- **Desligar a verificação do certificado** para "fazer funcionar".
+- **Conectar antes de acertar a hora.**
+- **Uma raiz só, sem jeito de trocar por OTA.**
+- **Mesma senha em toda a frota.**
+- **Chave privada do dispositivo em texto na flash** sem nenhuma proteção.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe o erro à verificação que o pega.', pairs: [
+      ['Certificado venceu ontem', 'Validade'],
+      ['Alguém na rede apresenta um certificado feito por ele mesmo', 'Cadeia até uma raiz conhecida'],
+      ['Certificado válido, mas de outro domínio', 'Nome'],
+      ['Cópia do certificado verdadeiro, sem a chave privada', 'Prova de posse (CertificateVerify)'],
+    ] },
+    { type: 'multipla', prompt: 'O dispositivo falha no TLS com "certificado ainda não válido" logo depois de ligar. Qual a causa mais provável?', options: [
+      { text: 'O relógio do dispositivo ainda não foi acertado', correct: true, feedback: 'Acerte por SNTP antes de conectar.' },
+      { text: 'O servidor está com certificado vencido', feedback: 'Vencido daria erro de expiração, não de "ainda não válido".' },
+      { text: 'A raiz está errada', feedback: 'Daria erro na cadeia.' },
+    ] },
+    { type: 'vf', prompt: 'Com a verificação do servidor desligada, o TLS ainda protege contra um servidor falso, porque a conexão é cifrada.', answer: false, explanation: 'A conexão é cifrada com o falso. A cifra sem autenticação não protege de quem está no meio.' },
+    { type: 'multipla', prompt: 'Qual é a melhor forma de identificar cada dispositivo para o broker?', options: [
+      { text: 'Um certificado por dispositivo, com TLS mútuo', correct: true, feedback: 'A chave privada não sai do aparelho e o broker usa o nome do certificado.' },
+      { text: 'Um usuário e senha para toda a frota', feedback: 'Um aparelho extraído compromete todos.' },
+      { text: 'O endereço MAC no tópico', feedback: 'Qualquer um pode dizer qualquer MAC.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- TLS dá sigilo, integridade e, com o certificado verificado, autenticidade do servidor.
+- O dispositivo confere cadeia, validade, nome e prova de posse. Nunca desligue a verificação.
+- Acerte a hora antes de conectar; grave mais de uma raiz e tenha como trocá-las por OTA.
+- Prefira certificados de curva elíptica e retomada de sessão em microcontroladores.
+- Identifique cada aparelho com TLS mútuo e um certificado próprio, com a chave protegida.
