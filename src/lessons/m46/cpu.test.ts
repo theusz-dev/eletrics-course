@@ -1,6 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { assemble, createCpu, run, step, readMem, hex32 } from './cpu';
-
+import { runPipeline } from './pipeline';
+import {
+  EXAMPLES,
+  PIPELINE_PROGRAM,
+  STACK_PROGRAM,
+  STACK_OPTIONS,
+  STARTUP_PROGRAM,
+  STARTUP_OPTIONS,
+} from './programas';
+import { exception } from './excecao';
+import { cacheScenario, waitStates, effectiveMips } from './cache';
+import {
+  compare,
+  coefficients,
+  cyclesPerSample,
+  cpuShare,
+  worstAccumulator,
+  SAFE,
+  firSample,
+} from './fir';
+import { C_EXAMPLES } from './compilador';
 const go = (src: string, o = {}) => {
   const p = assemble(src);
   expect(p.errors).toEqual([]);
@@ -115,5 +135,135 @@ describe('loops, memory and calls', () => {
   });
   it('formats 32-bit hex', () => {
     expect(hex32(0x20000400)).toBe('0x20000400');
+  });
+});
+
+describe('lesson programs', () => {
+  it('every example assembles and stops cleanly', () => {
+    for (const e of EXAMPLES) {
+      const p = assemble(e.src);
+      expect(p.errors, e.id).toEqual([]);
+      const c = createCpu(p, e.options);
+      run(c);
+      expect(c.fault, e.id).toBeNull();
+    }
+  });
+  it('the vector sum gives 14', () => {
+    const e = EXAMPLES.find((x) => x.id === 'soma-vetor')!;
+    const c = createCpu(assemble(e.src), e.options);
+    run(c);
+    expect(c.r[2]).toBe(14);
+  });
+  it('the bit example sets bit 5 and clears bits 0 and 1', () => {
+    const e = EXAMPLES.find((x) => x.id === 'bits')!;
+    const c = createCpu(assemble(e.src), e.options);
+    run(c);
+    expect(c.r[1]).toBe(0x2c);
+    expect(c.r[3]).toBe(1);
+  });
+  it('the stack program returns 26 and restores r4 and sp', () => {
+    const c = createCpu(assemble(STACK_PROGRAM), STACK_OPTIONS);
+    const sp0 = c.r[13];
+    run(c);
+    expect(c.fault).toBeNull();
+    expect(c.r[0]).toBe(26);
+    expect(c.r[4]).toBe(0xaaaa);
+    expect(c.r[13]).toBe(sp0);
+  });
+  it('the startup copies .data and zeroes .bss', () => {
+    const c = createCpu(assemble(STARTUP_PROGRAM), STARTUP_OPTIONS);
+    run(c);
+    expect(readMem(c, 0x20000000, 4)).toBe(100);
+    expect(readMem(c, 0x20000004, 4)).toBe(0x12345678);
+    expect(readMem(c, 0x20000008, 4)).toBe(0x3f800000);
+    expect(readMem(c, 0x2000000c, 4)).toBe(0);
+    expect(readMem(c, 0x20000014, 4)).toBe(0);
+    expect(c.fault).toBeNull();
+  });
+  it('the pipeline loses two cycles per taken branch', () => {
+    const r = runPipeline(PIPELINE_PROGRAM);
+    expect(r.steps).toBe(12);
+    expect(r.rows.filter((x) => x.flushed).length).toBe(4);
+  });
+});
+
+describe('exceptions', () => {
+  it('stacks eight words and returns with 0xFFFFFFF9', () => {
+    const e = exception('simples');
+    expect(e.frameWords).toBe(8);
+    expect(e.spBefore - e.spAfter).toBe(32);
+    expect(e.excReturn).toBe(0xfffffff9);
+    expect(e.totalOverhead).toBe(22);
+  });
+  it('uses the PSP inside a task and the extended frame with the FPU', () => {
+    expect(exception('psp')).toMatchObject({ stack: 'PSP', excReturn: 0xfffffffd });
+    expect(exception('fpu')).toMatchObject({ frameWords: 26, excReturn: 0xffffffe9 });
+  });
+  it('tail-chaining costs 6 cycles instead of unstacking and stacking again', () => {
+    expect(exception('encadeada').totalOverhead).toBe(28);
+  });
+});
+
+describe('cache and DMA', () => {
+  const none = { clean: false, invalidate: false, noncacheable: false };
+  it('sending without clean transmits stale bytes', () => {
+    expect(cacheScenario('envio', none).ok).toBe(false);
+    expect(cacheScenario('envio', { ...none, clean: true }).ok).toBe(true);
+  });
+  it('receiving without invalidate reads stale bytes', () => {
+    expect(cacheScenario('recepcao', none).ok).toBe(false);
+    expect(cacheScenario('recepcao', { ...none, invalidate: true }).ok).toBe(true);
+  });
+  it('a non-cacheable buffer needs no maintenance', () => {
+    expect(cacheScenario('envio', { ...none, noncacheable: true }).ok).toBe(true);
+    expect(cacheScenario('recepcao', { ...none, noncacheable: true }).ok).toBe(true);
+  });
+  it('flash wait states grow with the clock', () => {
+    expect(waitStates(16)).toBe(0);
+    expect(waitStates(168)).toBe(5);
+    expect(effectiveMips(168, 0)).toBe(28);
+    expect(effectiveMips(168, 1)).toBe(168);
+  });
+});
+
+describe('FIR filter', () => {
+  it('the safe options match the reference', () => {
+    expect(compare('passa-baixas', 32, SAFE).ok).toBe(true);
+  });
+  it('unrolling without the tail fails only when taps are not a multiple of 4', () => {
+    const o = { ...SAFE, unrollNoTail: true };
+    expect(compare('passa-baixas', 32, o).ok).toBe(true);
+    expect(compare('passa-baixas', 30, o).ok).toBe(false);
+  });
+  it('dropping saturation fails on the worst-case signal', () => {
+    const r = compare('passa-baixas', 32, { ...SAFE, noSaturation: true });
+    expect(r.ok).toBe(false);
+    expect(r.first!.signal).toBeGreaterThanOrEqual(50);
+  });
+  it('a 32-bit accumulator is enough for gain 1 and overflows for gain 4', () => {
+    expect(worstAccumulator(coefficients('passa-baixas', 32))).toBeLessThan(1);
+    expect(worstAccumulator(coefficients('reforco', 32))).toBeGreaterThan(1);
+    expect(compare('passa-baixas', 32, { ...SAFE, acc32: true }).ok).toBe(true);
+    expect(compare('reforco', 32, { ...SAFE, acc32: true }).ok).toBe(false);
+  });
+  it('the filter passes DC with gain close to 1', () => {
+    const h = coefficients('passa-baixas', 32);
+    const x = new Array(64).fill(10000);
+    expect(Math.abs(firSample(h, x, 63) - 9800)).toBeLessThan(5);
+  });
+  it('SIMD is several times faster than -O0', () => {
+    expect(cyclesPerSample('o0', 32)).toBe(478);
+    expect(cyclesPerSample('simd', 32)).toBe(76);
+    expect(cpuShare(cyclesPerSample('o0', 32), 48000, 80)).toBeGreaterThan(0.25);
+  });
+});
+
+describe('compiler listings', () => {
+  it('every assembly line points at an existing C line', () => {
+    for (const ex of C_EXAMPLES) {
+      const n = ex.c.split('\n').length;
+      for (const v of ex.variants)
+        for (const l of v.asm) expect(l.c, `${ex.id} ${v.id} ${l.text}`).toBeLessThanOrEqual(n);
+    }
   });
 });
