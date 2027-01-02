@@ -4,6 +4,7 @@
  */
 import { useId, useState } from 'react';
 import CodeListing from '../embarcados/CodeListing';
+import { tokenize } from '../embarcados/realce';
 import { CODIGO, CORRIGIDO, conferir, LINHAS_CERTAS, VIOLACOES } from './misra';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -16,6 +17,8 @@ export default function CacaMisra() {
   const [corrigido, setCorrigido] = useState(false);
   const linhas = CODIGO.split('\n');
   const r = conferir(marcadas);
+
+  const cores = tokenize(linhas);
 
   function alternar(n: number) {
     setConferido(false);
@@ -70,7 +73,11 @@ export default function CacaMisra() {
                   <span className="m53__n" aria-hidden="true">
                     {n}
                   </span>
-                  {l}
+                  {cores[i]!.map((t, k) => (
+                    <span key={k} className={`emb__tk-${t.kind}`}>
+                      {t.text}
+                    </span>
+                  ))}
                 </button>
               );
             })}

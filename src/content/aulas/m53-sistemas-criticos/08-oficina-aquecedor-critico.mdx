@@ -19,6 +19,7 @@ seguranca: baixa-tensao
 ---
 
 import CampanhaDeFalhas from '../../../lessons/m53/CampanhaDeFalhas.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Esta oficina junta o módulo num projeto só: o controle de um aquecedor, feito do jeito que uma equipe de segurança funcional faria, em escala de bancada. Você não vai ligar nada na tomada. O "aquecedor" é um resistor de potência de 12 V preso num bloco de alumínio, que esquenta de verdade e queima se você encostar. O que sai daqui é o projeto de portfólio que mais chama a atenção de equipes de automotivo, médico e industrial: um repositório com análise de riscos, requisitos, código MISRA, testes com cobertura e um relatório de falhas injetadas.
 
@@ -238,7 +239,7 @@ Para cada lacuna de cobertura, escreva o teste a partir do requisito (aula 53.4)
 
 Antes de montar, confira o projeto contra as falhas. A campanha abaixo injeta oito falhas, quase as mesmas que você vai provocar na bancada. Ela usa os números do aquecedor de água das aulas anteriores (corte em 75 °C, limitador em 80 °C, perigo acima de 90 °C); na bancada, os seus são 55 °C, 72 °C e 60 °C.
 
-<CampanhaDeFalhas client:visible />
+<CampanhaDeFalhas client:visible poster={getPoster('water-heater')} />
 
 <Steps>
   <Step title="Comece sem nada">

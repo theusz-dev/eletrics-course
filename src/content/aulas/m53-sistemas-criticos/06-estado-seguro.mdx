@@ -18,6 +18,7 @@ seguranca: nenhum
 ---
 
 import SegundoCanal from '../../../lessons/m53/SegundoCanal.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Um aquecedor de água mantém 60 °C com um sensor e um relé. Numa manhã, o sensor descola da resistência e fica pendurado no ar da caixa. Ele continua funcionando: lê 25 °C, um valor perfeitamente razoável. O firmware, obediente, liga o aquecedor para chegar a 60 °C. A água passa de 90 °C em menos de meio minuto e ferve logo depois. Não houve bug. O código fez exatamente o que foi escrito. O que faltou foi uma arquitetura que **duvidasse** do sensor. Esta aula mostra como se constrói essa dúvida, e para onde o firmware vai quando ela se confirma.
 
@@ -58,13 +59,14 @@ Repare no tempo de confirmação: sem ele, um ruído de um ciclo desligaria o ap
 
 ## Explore: o sensor que mente
 
-<SegundoCanal client:visible />
+<SegundoCanal client:visible poster={getPoster('water-heater')} />
 
 O sensor A falha em t = 60 s. A linha vermelha é a temperatura real; as tracejadas, o que cada sensor lê. As faixas amarelas mostram quando o aquecedor está ligado.
 
 <Steps>
   <Step title="Sensor descolado, um canal">
-    Com a falha "Sensor descolado" e um sensor só, veja a temperatura real passar de 90 °C. Ligue a
+    Com a falha "Sensor descolado" e um sensor só, aperte Rodar e compare a água do tanque com o
+    visor. A temperatura real passa de 90 °C e a água ferve, com o visor em 25 °C. Ligue a
     verificação de faixa: muda alguma coisa?
   </Step>
   <Step title="Fio rompido, um canal">

@@ -3,6 +3,7 @@
  * a campaign of eight injected faults and see how each one ends.
  */
 import { useId, useState } from 'react';
+import Palco from '../embarcados/Palco';
 import { campanha, MECANISMOS, NENHUM, type Mecanismos, type Watchdog } from './falhas';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -14,12 +15,33 @@ const NOME_FIM = {
 };
 const TOM_FIM = { seguro: 'ok', limitador: 'warn', perigo: 'danger' };
 
-export default function CampanhaDeFalhas() {
+/** How each ending looks on the bench. */
+const CENA_FIM = {
+  seguro: { temp: 58, heating: false, safe: true },
+  limitador: { temp: 80, heating: false, safe: false },
+  perigo: { temp: 100, heating: true, safe: false },
+};
+const CENA_FALHA: Record<string, { fault?: string; reading?: number }> = {
+  'ntc-aberto': { fault: 'aberto', reading: -40 },
+  'ntc-solto': { fault: 'solto', reading: 25 },
+  'ntc-deriva': { reading: 48 },
+  'rele-colado': { fault: 'rele' },
+};
+
+export default function CampanhaDeFalhas({ poster }: { poster?: string }) {
   const titleId = useId();
   const [m, setM] = useState<Mecanismos>(NENHUM);
   const [rodou, setRodou] = useState(false);
   const res = campanha(m);
   const seguros = res.filter((r) => r.resultado.fim === 'seguro').length;
+  const [vista, setVista] = useState<string | null>(null);
+  const visto =
+    res.find((r) => r.falha.id === vista) ??
+    res.find((r) => r.resultado.fim === 'perigo') ??
+    res[0]!;
+  const cena = rodou
+    ? { ...CENA_FIM[visto.resultado.fim], ...CENA_FALHA[visto.falha.id] }
+    : { temp: 60, heating: true, safe: false };
   const set = <K extends keyof Mecanismos>(k: K, v: Mecanismos[K]) => {
     setRodou(false);
     setM((x) => ({ ...x, [k]: v }));
@@ -38,6 +60,22 @@ export default function CampanhaDeFalhas() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="water-heater"
+          props={{ ...cena, sensors: m.segundoSensor ? 2 : 1, cutoff: m.limitador }}
+          label="O aquecedor da campanha"
+          description={
+            rodou
+              ? `${visto.falha.nome}: ${NOME_FIM[visto.resultado.fim]}.`
+              : 'O aquecedor funcionando a 60 graus, com os mecanismos escolhidos.'
+          }
+          poster={poster}
+          caption={
+            rodou
+              ? `${visto.falha.nome}: ${NOME_FIM[visto.resultado.fim].toLowerCase()}. Escolha outra falha na lista para ver como termina.`
+              : 'O segundo sensor e o limitador aparecem no tanque quando você os escolhe.'
+          }
+        />
         <fieldset className="lw__group">
           <legend className="lw__legend">Mecanismos de segurança</legend>
           <div className="lw__controls">
@@ -84,9 +122,14 @@ export default function CampanhaDeFalhas() {
                 >
                   <span className="lw__status-dot" aria-hidden="true" />
                   <span>
-                    <strong>
+                    <button
+                      type="button"
+                      className="m53__ver"
+                      aria-pressed={visto.falha.id === falha.id}
+                      onClick={() => setVista(falha.id)}
+                    >
                       {falha.nome}: {NOME_FIM[resultado.fim]}.
-                    </strong>{' '}
+                    </button>{' '}
                     {falha.efeito} {resultado.texto}
                   </span>
                 </li>

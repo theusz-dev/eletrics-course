@@ -3,6 +3,7 @@
  * the RPN recomputed, and a small fault tree with a common cause to switch on.
  */
 import { useId, useState } from 'react';
+import ArvoreDeFalhas from './ArvoreDeFalhas';
 import {
   arvore,
   avaliar,
@@ -113,6 +114,18 @@ export default function FmeaAquecedor() {
           </div>
         ) : (
           <div className="emb__reg">
+            <ArvoreDeFalhas
+              limitador={limitador}
+              mesmoRele={mesmoRele}
+              topo={a.topo}
+              controle={a.controleFalhaLigado}
+              p={{
+                sensor: P_SENSOR_BAIXO,
+                firmware: P_FIRMWARE_TRAVADO,
+                rele: P_RELE_COLADO,
+                limitador: P_LIMITADOR_FALHA,
+              }}
+            />
             <ul className="emb__reg">
               <li className="lw__note">
                 <strong>Topo:</strong> o aquecedor superaquece = o controle falha ligado{' '}
