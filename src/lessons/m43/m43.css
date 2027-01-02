@@ -110,3 +110,308 @@
   color: var(--fg-muted);
   font-size: 0.875rem;
 }
+
+/* --- Product chain (43.1) --- */
+.m43__cadeia {
+  min-width: 40rem;
+}
+.m43__no-base {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.m43__no--fora .m43__no-base {
+  fill: var(--danger-soft);
+  stroke: var(--danger);
+  stroke-dasharray: 5 4;
+}
+.m43__ico {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.m43__ico .m43__ico-cheio {
+  fill: var(--fg);
+  stroke: none;
+}
+.m43__no--fora .m43__ico {
+  opacity: 0.45;
+}
+.m43__x {
+  fill: var(--danger);
+}
+.m43__x-risco {
+  stroke: var(--bg);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.m43__no-nome,
+.m43__legenda,
+.m43__fila text,
+.m43__part text,
+.m43__flash-dica {
+  fill: var(--fg);
+  font-size: 12.5px;
+  text-anchor: middle;
+}
+.m43__no-nome {
+  font-weight: 600;
+}
+.m43__legenda {
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: start;
+}
+.m43__legenda--ida {
+  fill: var(--accent);
+}
+.m43__legenda--volta {
+  fill: var(--copper);
+}
+.m43__elo {
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.m43__elo--corte {
+  stroke: var(--danger-border);
+  stroke-dasharray: 3 5;
+}
+.m43__fluxo {
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 21;
+}
+.m43__fluxo--volta {
+  stroke: var(--copper);
+}
+.m43__fila > rect:first-child {
+  fill: var(--success-soft);
+  stroke: var(--success-border);
+}
+.m43__fila .m43__fila-item {
+  fill: var(--success);
+}
+.m43__fila text {
+  font-size: 11px;
+}
+
+/* --- Handshake as a conversation (43.6) --- */
+.m43__seq {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+}
+.m43__seq-ponta {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+}
+.m43__seq-ponta span {
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.m43__steps--seq {
+  container-type: inline-size;
+  padding: 0 0.9rem;
+  background:
+    linear-gradient(var(--border-strong), var(--border-strong)) 2.4rem 0 / 2px 100% no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) calc(100% - 2.4rem) 0 / 2px 100%
+      no-repeat;
+}
+.m43__steps--seq li {
+  position: relative;
+  width: min(90%, 30rem);
+  background: var(--bg);
+  border-left-width: 1px;
+}
+.m43__steps--seq li[data-sentido='ida'] {
+  justify-self: start;
+  border-left-width: 4px;
+}
+.m43__steps--seq li[data-sentido='volta'] {
+  justify-self: end;
+  border-right-width: 4px;
+}
+.m43__steps--seq li[data-sentido='local'] {
+  justify-self: start;
+  width: min(80%, 24rem);
+  border-left-width: 4px;
+  border-style: dashed;
+  border-left-style: solid;
+}
+.m43__steps--seq li[data-sentido='volta'][data-status='ok'] {
+  border-left-color: var(--border);
+  border-right-color: var(--success);
+}
+@media (min-width: 48rem) {
+  /* The arrow that carries the message to the other side. */
+  .m43__steps--seq li:not([data-sentido='local']):not([data-status='nao-chegou'])::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    /* From the card to the other lifeline. */
+    width: calc(100cqw - 32rem);
+    height: 0.8rem;
+    background: var(--accent);
+    translate: 0 -50%;
+    clip-path: polygon(
+      0 42%,
+      calc(100% - 0.7rem) 42%,
+      calc(100% - 0.7rem) 0,
+      100% 50%,
+      calc(100% - 0.7rem) 100%,
+      calc(100% - 0.7rem) 58%,
+      0 58%
+    );
+  }
+  .m43__steps--seq li[data-sentido='ida']::after {
+    left: calc(100% + 0.3rem);
+  }
+  .m43__steps--seq li[data-sentido='volta']::after {
+    right: calc(100% + 0.3rem);
+    rotate: 180deg;
+  }
+  .m43__steps--seq li[data-status='pulado']::after {
+    opacity: 0;
+  }
+  .m43__steps--seq li[data-status='falha']::after {
+    background: var(--danger) !important;
+  }
+}
+
+/* --- Flash strip (43.7) --- */
+.m43__flash {
+  min-width: 38rem;
+}
+.m43__part > rect {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.m43__part .m43__part-cheio {
+  stroke: none;
+}
+.m43__part--boa .m43__part-cheio {
+  fill: var(--success-soft);
+}
+.m43__part--vazia .m43__part-cheio {
+  fill: var(--warning-soft);
+}
+.m43__part--ruim .m43__part-cheio {
+  fill: var(--danger-soft);
+}
+.m43__part--roda > rect:first-child {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.m43__part text {
+  fill: var(--fg-muted);
+}
+.m43__part text:not(.m43__part-nome) {
+  font-size: 12px;
+}
+.m43__part .m43__part-nome {
+  fill: var(--fg);
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+.m43__aponta {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.m43__aponta-ponta {
+  fill: var(--accent);
+}
+.m43__flash-dica {
+  font-size: 12px;
+  text-anchor: start;
+}
+
+/* --- Energy profile (43.8) --- */
+.m43__energia {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.m43__energia > p {
+  margin: 0;
+}
+.m43__energia [data-fase='0'] {
+  --fase: light-dark(#0c7d74, #5cd6c8);
+}
+.m43__energia [data-fase='1'] {
+  --fase: light-dark(#1a5bd0, #74abff);
+}
+.m43__energia [data-fase='2'] {
+  --fase: light-dark(#7a4bc2, #bfa0ff);
+}
+.m43__energia [data-fase='3'] {
+  --fase: light-dark(#b0561c, #f0a468);
+}
+.m43__energia [data-fase='4'] {
+  --fase: light-dark(#8a94a3, #6d7888);
+}
+.m43__fase {
+  fill: var(--fase);
+}
+.m43__grade {
+  stroke: var(--border);
+}
+.m43__eixo {
+  fill: var(--fg-muted);
+  font-size: 11.5px;
+}
+.m43__partilha {
+  display: flex;
+  height: 1.4rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  gap: 1px;
+}
+.m43__partilha > span {
+  flex-basis: 0;
+  background: var(--fase);
+}
+.m43__partilha-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+.m43__partilha-legenda span {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  margin-right: 0.35rem;
+  border-radius: 0.2rem;
+  background: var(--fase);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m43__fluxo {
+    animation: m43-fluxo 800ms linear infinite;
+  }
+  .m43__partilha > span {
+    transition: flex-grow 350ms ease;
+  }
+  .m43__fase {
+    transition:
+      x 350ms ease,
+      width 350ms ease;
+  }
+}
+@keyframes m43-fluxo {
+  to {
+    stroke-dashoffset: -21.1;
+  }
+}

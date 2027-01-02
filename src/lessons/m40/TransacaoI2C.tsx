@@ -24,7 +24,7 @@ const CASES: readonly [I2cCase, string][] = [
   ['leitura', 'Ler o registrador 0x0F'],
   ['endereco-errado', 'Endereço sem dispositivo'],
 ];
-const RES = [1_000, 2_200, 4_700, 10_000, 40_000] as const;
+const RES = [1_000, 1_500, 2_200, 4_700, 10_000, 40_000] as const;
 
 export default function TransacaoI2C({ poster }: { poster?: string }) {
   const titleId = useId();

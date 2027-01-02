@@ -1,12 +1,12 @@
 .m46__cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   align-items: start;
 }
 .m46__regs {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
   gap: 0.3rem;
   margin: 0;
   padding: 0;
@@ -127,4 +127,107 @@
   border-radius: 0.5rem;
   background: var(--surface);
   color: var(--fg);
+}
+
+/* The listing takes the full width, so its comments stay readable. */
+.m46__cols > div:not(.emb__scroll) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.m46__cols > div:not(.emb__scroll) > :not(button) {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+
+/* --- Cache and DMA drawing (46.6) --- */
+.m46__caminho {
+  display: block;
+  width: 100%;
+  min-width: 38rem;
+}
+.m46__caminho-texto {
+  margin: 0;
+  min-height: 2.8em;
+}
+.m46__passos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.m46__tr--on > * {
+  background: var(--accent-soft);
+}
+.m46__caixa rect {
+  fill: var(--surface);
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+.m46__caixa--on rect {
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.m46__caixa text,
+.m46__difere {
+  fill: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.m46__difere {
+  fill: var(--danger);
+}
+.m46__byte rect {
+  fill: var(--bg);
+  stroke: var(--border-strong);
+}
+.m46__byte--difere rect {
+  fill: var(--danger-soft);
+  stroke: var(--danger);
+}
+.m46__byte text {
+  fill: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-variant-ligatures: none;
+  text-anchor: middle;
+}
+.m46__apagado {
+  opacity: 0.35;
+}
+.m46__fio path {
+  fill: none;
+  stroke: var(--border-strong);
+  stroke-width: 2;
+}
+.m46__fio--on path {
+  stroke: var(--accent-soft);
+  stroke-width: 6;
+}
+.m46__fio .m46__fio-fluxo {
+  stroke: var(--accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.1 13;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m46__fio-fluxo {
+    animation: m46-fluxo 700ms linear infinite;
+  }
+  .m46__fio-fluxo--volta {
+    animation-direction: reverse;
+  }
+}
+@keyframes m46-fluxo {
+  to {
+    stroke-dashoffset: -13.1;
+  }
+}
+
+.m46__cols .lw__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
 }

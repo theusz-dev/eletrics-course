@@ -84,7 +84,12 @@ export function cacheScenario(dir: Direction, f: CacheFix): CacheResult {
   } else {
     got = [...ram];
     if (cached) cache = [...ram];
-    snap('A CPU lê o buffer. A cache busca a linha na RAM: chegam os bytes do DMA.', 'cpu');
+    snap(
+      cached
+        ? 'A CPU lê o buffer. A cache busca a linha na RAM: chegam os bytes do DMA.'
+        : 'A CPU lê o buffer. A região não é cacheável: a leitura vai direto à RAM.',
+      'cpu',
+    );
   }
   return { steps, got, expected: pkt, ok: got.every((b, i) => b === pkt[i]) };
 }

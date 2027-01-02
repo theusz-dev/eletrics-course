@@ -15,6 +15,9 @@ const STATUS: Record<StepStatus, string> = {
   'nao-chegou': 'não chegou aqui',
 };
 
+/** Checks the device makes on its own; everything else crosses the network. */
+const LOCAL = new Set(['cadeia', 'validade', 'nome']);
+
 export default function HandshakeTLS() {
   const titleId = useId();
   const [sc, setSc] = useState<TlsScenario>('ok');
@@ -57,17 +60,28 @@ export default function HandshakeTLS() {
           <input type="checkbox" checked={mutual} onChange={(e) => setMutual(e.target.checked)} />O
           broker exige TLS mútuo (certificado também no dispositivo)
         </label>
-        <ol className="m43__steps">
-          {r.steps.map((s) => (
-            <li key={s.id} data-passo={s.id} data-status={s.status}>
-              <strong>
-                {s.who === 'dispositivo' ? 'Dispositivo' : 'Servidor'}: {s.title} ·{' '}
-                {STATUS[s.status]}
-              </strong>
-              <span>{s.error ?? s.detail}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="m43__seq">
+          <p className="m43__seq-ponta" aria-hidden="true">
+            <span>Dispositivo</span>
+            <span>Servidor</span>
+          </p>
+          <ol className="m43__steps m43__steps--seq">
+            {r.steps.map((s) => (
+              <li
+                key={s.id}
+                data-passo={s.id}
+                data-status={s.status}
+                data-sentido={LOCAL.has(s.id) ? 'local' : s.who === 'dispositivo' ? 'ida' : 'volta'}
+              >
+                <strong>
+                  {s.who === 'dispositivo' ? 'Dispositivo' : 'Servidor'}: {s.title} ·{' '}
+                  {STATUS[s.status]}
+                </strong>
+                <span>{s.error ?? s.detail}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
         <p
           className={`lw__status ${r.compromised ? 'lw__status--danger' : r.connected ? 'lw__status--ok' : 'lw__status--warn'}`}
           data-conectado={r.connected ? 'sim' : 'nao'}

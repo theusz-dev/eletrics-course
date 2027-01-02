@@ -12,6 +12,7 @@ import {
   type Board,
   type EnergyPlan,
 } from './energia';
+import PerfilDeEnergia from './PerfilDeEnergia';
 import { formatNumber } from '../m00/formato';
 import Palco from '../embarcados/Palco';
 import '../m00/widget.css';
@@ -134,6 +135,7 @@ export default function OrcamentoDeEnergia({ poster }: { poster?: string }) {
           />
           Retomada de sessão TLS, sem o aperto de mão completo
         </label>
+        <PerfilDeEnergia b={b} sleepUa={BOARDS[p.board].sleepUa} />
         <div className="emb__scroll" tabIndex={0} role="region" aria-label="Fases do ciclo">
           <table className="emb__table">
             <thead>

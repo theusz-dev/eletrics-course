@@ -3,6 +3,7 @@
  * and the signature check and rollback turned on or off.
  */
 import { useId, useState } from 'react';
+import MapaDaFlash from './MapaDaFlash';
 import { OTA_FAULTS, PARTITIONS, runOta, type OtaEnd, type OtaFault } from './ota';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -45,6 +46,7 @@ export default function AtualizacaoOta() {
         </p>
       </div>
       <div className="lw__body">
+        <MapaDaFlash r={r} fault={fault} />
         <div className="emb__scroll" tabIndex={0} role="region" aria-label="Tabela de partições">
           <table className="emb__table">
             <thead>

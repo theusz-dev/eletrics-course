@@ -38,12 +38,16 @@ E a duração:
 O **<Term id="sono-profundo">sono profundo</Term>** do ESP32 desliga os núcleos, o rádio e quase toda a RAM. Fica ligado o domínio **RTC**: um relógio, um pouco de memória e um coprocessador de baixíssimo consumo (ULP). O chip consome da ordem de **10 µA**. Acordar é, na prática, um reinício: o programa começa de novo em `app_main`, e a causa do despertar diz o que fazer.
 
 ```c
+#define LOTE           12                            /* envia a cada 12 medidas, 1 hora */
+#define MAX_GUARDADAS  96                            /* aguenta 8 horas sem rede */
+
 RTC_DATA_ATTR static uint16_t n_guardadas;           /* sobrevive ao sono profundo */
-RTC_DATA_ATTR static medida_t guardadas[12];
+RTC_DATA_ATTR static medida_t guardadas[MAX_GUARDADAS];
 
 void app_main(void) {
+    if (n_guardadas == MAX_GUARDADAS) descartar_mais_antiga();          /* nunca passa do fim do vetor */
     guardadas[n_guardadas++] = sensor_ler();
-    if (n_guardadas == 12 || bateria_critica()) {
+    if (n_guardadas % LOTE == 0 || bateria_critica()) {
         if (wifi_mqtt_enviar(guardadas, n_guardadas)) n_guardadas = 0;  /* só zera com PUBACK */
     }
     esp_sleep_enable_timer_wakeup(300ULL * 1000 * 1000);                /* 5 minutos */
@@ -51,7 +55,7 @@ void app_main(void) {
 }
 ```
 
-Duas técnicas aparecem nessas linhas: **guardar na memória RTC** (`RTC_DATA_ATTR`), que sobrevive ao sono mas não a um corte de energia, e **juntar medidas em lotes**, para ligar o Wi-Fi uma vez a cada doze.
+Duas técnicas aparecem nessas linhas: **guardar na memória RTC** (`RTC_DATA_ATTR`), que sobrevive ao sono mas não a um corte de energia, e **juntar medidas em lotes**, para ligar o Wi-Fi uma vez a cada doze. Repare que o vetor é maior que o lote: se o envio falhar, as medidas continuam guardadas, e a próxima tentativa só acontece depois de mais doze. Com um vetor de 12 posições, a primeira falha de rede faria a medida seguinte escrever fora dele.
 
 ## Explore: quanto dura
 
@@ -91,7 +95,7 @@ Meça o ciclo completo, várias vezes, e também o caso ruim: o Wi-Fi fraco, que
   frequência mas raramente tem algo a relatar, isso muda a conta por completo.
 </DeepDive>
 
-<RealCase title="O LED que comia a bateria">
+<RealCase title="O divisor que comia a bateria">
   Um sensor de temperatura para câmaras frias, projetado para durar dois anos, durava quatro meses
   nas primeiras unidades de campo. O firmware dormia direitinho. O culpado estava na placa: o
   divisor resistivo que media a tensão da bateria ficava ligado o tempo todo, puxando 30 µA, e o

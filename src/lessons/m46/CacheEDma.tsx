@@ -5,6 +5,7 @@
  */
 import { useId, useState } from 'react';
 import { cacheScenario, effectiveMips, waitStates, type CacheFix, type Direction } from './cache';
+import CaminhoDosBytes from './CaminhoDosBytes';
 import { formatNumber } from '../m00/formato';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
@@ -33,7 +34,13 @@ export default function CacheEDma() {
   const [f, setF] = useState<CacheFix>({ clean: false, invalidate: false, noncacheable: false });
   const [mhz, setMhz] = useState(168);
   const [hit, setHit] = useState(0.9);
+  const [step, setStep] = useState(0);
   const r = cacheScenario(dir, f);
+  const at = Math.min(step, r.steps.length - 1);
+  const turn = (d: Direction) => {
+    setDir(d);
+    setStep(0);
+  };
   return (
     <section className="lw not-prose" aria-labelledby={titleId}>
       <div className="lw__head">
@@ -52,7 +59,7 @@ export default function CacheEDma() {
             type="button"
             className="lw__btn"
             aria-pressed={dir === 'envio'}
-            onClick={() => setDir('envio')}
+            onClick={() => turn('envio')}
           >
             Enviar pela UART com DMA
           </button>
@@ -60,7 +67,7 @@ export default function CacheEDma() {
             type="button"
             className="lw__btn"
             aria-pressed={dir === 'recepcao'}
-            onClick={() => setDir('recepcao')}
+            onClick={() => turn('recepcao')}
           >
             Receber pela UART com DMA
           </button>
@@ -89,6 +96,33 @@ export default function CacheEDma() {
           />
           Pôr o buffer numa região que a MPU marca como não cacheável
         </label>
+        <CaminhoDosBytes
+          step={r.steps[at]!}
+          dir={dir}
+          noncacheable={f.noncacheable}
+          ascii={ascii}
+        />
+        <div className="m46__passos">
+          <button
+            type="button"
+            className="lw__btn"
+            disabled={at === 0}
+            onClick={() => setStep(at - 1)}
+          >
+            Passo anterior
+          </button>
+          <span className="m46__muted" aria-live="polite">
+            Passo {at + 1} de {r.steps.length}
+          </span>
+          <button
+            type="button"
+            className="lw__btn lw__btn--primary"
+            disabled={at === r.steps.length - 1}
+            onClick={() => setStep(at + 1)}
+          >
+            Próximo passo
+          </button>
+        </div>
         <div className="emb__scroll" tabIndex={0} role="region" aria-label="Passo a passo">
           <table className="emb__table">
             <thead>
@@ -100,7 +134,7 @@ export default function CacheEDma() {
             </thead>
             <tbody>
               {r.steps.map((s, i) => (
-                <tr key={i}>
+                <tr key={i} className={i === at ? 'm46__tr--on' : undefined}>
                   <th scope="row">{s.text}</th>
                   <td className="emb__mono">
                     {ascii(s.cache)}
