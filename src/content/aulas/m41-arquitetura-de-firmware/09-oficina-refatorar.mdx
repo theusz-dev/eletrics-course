@@ -1,0 +1,145 @@
+---
+titulo: 'Oficina: refatorar um firmware espaguete'
+modulo: m41-arquitetura-de-firmware
+ordem: 9
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Proteger o comportamento de um firmware sem testes com testes de caracterização
+  - Planejar a ordem dos passos de uma refatoração, respeitando as dependências entre eles
+  - Levar um firmware de arquivo único a camadas, com interface de sensor e máquina de estados
+  - Publicar o antes e o depois com métricas, diagramas e decisões registradas
+prerequisitos:
+  - m41-arquitetura-de-firmware/05-interfaces-em-c
+  - m41-arquitetura-de-firmware/07-erros-e-logs
+tags: [oficina, portfólio, refatoração, testes de caracterização, código legado, camadas, máquina de estados]
+seguranca: baixa-tensao
+---
+
+import Refatoracao from '../../../lessons/m41/Refatoracao.tsx';
+
+Na vida real, quase ninguém começa um firmware do zero. O trabalho mais comum em uma vaga de firmware é **mexer em código que já existe**, que funciona, que vende, e que ninguém entende direito. Esta oficina é esse trabalho: pegar um firmware espaguete e levá-lo às camadas do módulo, **sem mudar o que ele faz**.
+
+## A regra de ouro
+
+Uma **<Term id="refatoracao">refatoração</Term>** muda a estrutura, não o comportamento. O problema: num código sem testes, como saber que o comportamento não mudou? Gravando na placa e olhando? Isso pega o óbvio e deixa passar o sutil, como um arredondamento diferente que faz o termostato ligar um centésimo de grau mais tarde.
+
+A resposta são os **<Term id="teste-de-caracterizacao">testes de caracterização</Term>**: antes de mexer, você roda a lógica com entradas reais e **grava as saídas atuais**, certas ou erradas. Esses testes não dizem se o código está correto. Dizem se ele **mudou**. Com eles no lugar, cada passo da refatoração é conferido em um segundo.
+
+## Explore: a ordem importa
+
+<Refatoracao client:visible />
+
+<Steps>
+  <Step title="Sem testes">Recomece e faça os passos sem começar pelos testes. No fim, veja o veredito.</Step>
+  <Step title="Testes primeiro">Recomece com os testes de caracterização. Repare no que acontece ao extrair o driver do sensor.</Step>
+  <Step title="Dependências">Tente pôr o sensor atrás de uma interface antes de extrair o driver. Alguns passos dependem de outros.</Step>
+  <Step title="As métricas">Compare os números no fim: linhas em main.c, globais, arquivos e testes.</Step>
+</Steps>
+
+A mudança de arredondamento do widget é baseada num caso muito comum: ao mover a conversão do sensor para uma função própria, alguém troca `(x * 175 + 32767) / 65535` (arredonda para o mais próximo) por `x * 175 / 65535` (arredonda para baixo). Ninguém vê na bancada. Os testes veem.
+
+## Como escrever testes de caracterização em firmware
+
+O truque é separar o que **decide** do que **toca hardware**. No código espaguete, os dois estão misturados:
+
+```c
+/* antes: tudo junto no laço */
+uint16_t bruto = (i2c_buf[0] << 8) | i2c_buf[1];
+temp = -4500 + (bruto * 17500 + 32767) / 65535;
+if (temp > setpoint + 50 && modo != MODO_MANUAL) GPIOA->BSRR = 1u << (5 + 16);
+```
+
+O primeiro passo é extrair a decisão para uma função **pura**, que recebe valores e devolve valores, sem tocar em registrador:
+
+```c
+/* depois do primeiro passo: a mesma conta, agora testável */
+int16_t converter(uint16_t bruto) { return -4500 + (bruto * 17500 + 32767) / 65535; }
+bool    aquecer(int16_t t, int16_t alvo, modo_t m, bool atual) { /* ... */ }
+```
+
+Essa extração é a única feita "às cegas", e por isso deve ser **mecânica**: copiar a expressão exatamente como está. Depois, os testes gravam o comportamento:
+
+```c
+void test_conversao_caracterizacao(void) {
+    TEST_ASSERT_EQUAL_INT16(-4500, converter(0));
+    TEST_ASSERT_EQUAL_INT16( 2430, converter(25952));    /* valores gravados de uma placa real */
+    TEST_ASSERT_EQUAL_INT16(13000, converter(65535));
+}
+```
+
+De onde vêm as entradas? Do próprio produto: ligue o console, registre um dia de leituras brutas e as decisões tomadas, e transforme isso em casos de teste. Um dia de dados reais cobre situações que você não pensaria em escrever.
+
+## O plano
+
+A ordem que funciona, e que o widget premia:
+
+1. **Testes de caracterização** da lógica pura.
+2. **HAL**: registradores viram funções. Passo grande, mas mecânico.
+3. **BSP**: pinos e periféricos num arquivo.
+4. **Drivers**: um por chip, com status.
+5. **Interfaces** onde houver mais de uma implementação (o sensor real e o simulado).
+6. **Máquina de estados** no lugar das flags.
+7. **Log e causa do reset**, agora que há lugar para eles.
+
+E a disciplina de cada passo: **um commit por passo**, testes passando antes do commit, placa gravada e o roteiro manual conferido a cada dois ou três passos. Se um passo quebrar algo que os testes não pegaram, acrescente um teste antes de corrigir.
+
+## Da simulação à placa
+
+<Workshop id="refatorar-firmware" />
+
+## Exemplo resolvido: o teste que falhou no passo da máquina de estados
+
+Na troca das flags por estados, um teste de caracterização falha: no firmware antigo, apertar o botão **durante** o alarme de superaquecimento mudava o setpoint; na máquina nova, o botão é ignorado no estado Alarme.
+
+1. **É um defeito antigo ou da refatoração?** O comportamento antigo era acidental: ninguém escreveu "o botão muda o setpoint durante o alarme", foi uma flag esquecida.
+2. **O que é o certo?** Mudar o setpoint durante um alarme pode ser perigoso; ignorar é mais seguro.
+3. **Decisão:** manter o novo comportamento, mudar o teste de caracterização para o valor novo, e registrar num ADR: "ADR-003: botão ignorado no estado Alarme; antes, por acidente, mudava o setpoint".
+
+Esse é o tipo de decisão que aparece em toda refatoração real. O valor dos testes não é impedir mudanças: é garantir que **nenhuma mudança passe despercebida**.
+
+<RealCase title="A refatoração que ninguém notou">
+  Uma equipe de firmware de equipamentos de laboratório refatorou, ao longo de quatro meses, o
+  controlador de temperatura de uma incubadora, de um arquivo de 6 mil linhas para camadas. Cada passo
+  foi um pull request pequeno, com os testes de caracterização passando. O produto continuou sendo
+  fabricado e atualizado durante todo o período, e nenhum cliente percebeu diferença, que era
+  exatamente o objetivo. No semestre seguinte, a troca do sensor de temperatura, antes estimada em dois
+  meses, levou uma semana.
+</RealCase>
+
+## Erros comuns
+
+- **Refatorar sem testes.** Só a bancada não pega mudanças sutis.
+- **Corrigir defeitos durante a refatoração.** Anote e corrija depois, num commit separado; senão, não dá para saber o que mudou por quê.
+- **Passos grandes.** Um commit que muda tudo é impossível de revisar e de desfazer.
+- **Reescrever do zero.** Parece mais rápido e quase nunca é: o código antigo guarda anos de correções que ninguém documentou.
+- **Esquecer de medir o antes.** Sem o antes, o depois não conta nenhuma história.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'O que um teste de caracterização confere?', options: [
+      { text: 'Que o código continua fazendo o que fazia antes, certo ou errado', correct: true, feedback: 'Ele detecta mudança, não defeito.' },
+      { text: 'Que o código faz o que a especificação pede', feedback: 'Esse é um teste de aceitação.' },
+      { text: 'Que o código é rápido o bastante', feedback: 'Isso é um teste de desempenho.' },
+    ] },
+    { type: 'ordenar', prompt: 'Coloque em ordem os passos da refatoração.', items: ['Testes de caracterização', 'Extrair a HAL', 'Criar o BSP', 'Extrair os drivers', 'Pôr o sensor atrás de uma interface', 'Trocar as flags por uma máquina de estados'] },
+    { type: 'vf', prompt: 'Durante uma refatoração, um defeito antigo encontrado deve ser corrigido no mesmo commit.', answer: false, explanation: 'Anote e corrija num commit separado, com um teste próprio. Misturar esconde o que mudou por quê.' },
+    { type: 'numerica', prompt: 'Com x = 26.656, quanto dá −4.500 + (x × 17.500 + 32.767) ÷ 65.535, em divisão inteira?', answer: 2618, tolerance: 0, explanation: '26.656 × 17.500 = 466.480.000; + 32.767 = 466.512.767; ÷ 65.535 = 7.118 (inteiro); − 4.500 = 2.618.' },
+    { type: 'multipla', prompt: 'Um teste de caracterização falha depois da troca por máquina de estados. Qual o próximo passo?', options: [
+      { text: 'Decidir se o comportamento antigo era intencional; se não era, atualizar o teste e registrar a decisão', correct: true, feedback: 'Nenhuma mudança passa despercebida, e cada uma fica documentada.' },
+      { text: 'Apagar o teste', feedback: 'Aí a mudança passa despercebida.' },
+      { text: 'Desfazer a máquina de estados', feedback: 'Só se a mudança for um erro da refatoração.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Refatorar é mudar a estrutura sem mudar o comportamento.
+- Testes de caracterização gravam o comportamento atual e detectam qualquer mudança.
+- Separe primeiro o que decide do que toca hardware, de forma mecânica; depois teste.
+- Ordem: testes, HAL, BSP, drivers, interfaces, máquina de estados, log.
+- Um commit por passo. Defeitos antigos encontrados viram decisões registradas, em commits separados.
+- Publique o antes e o depois com métricas, diagramas e ADRs.

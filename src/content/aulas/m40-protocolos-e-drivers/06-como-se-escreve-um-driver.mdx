@@ -1,0 +1,239 @@
+---
+titulo: Como se escreve um driver
+modulo: m40-protocolos-e-drivers
+ordem: 6
+nivel: A
+duracaoMin: 60
+objetivos:
+  - 'Separar o driver de um dispositivo em camadas: barramento, dispositivo e aplicação'
+  - Projetar a interface de um driver com estado explícito, códigos de erro e sem variáveis globais
+  - Tornar um driver robusto com tempo limite, conferência de CRC, novas tentativas e recuperação
+  - Testar um driver no computador, sem a placa, trocando o barramento por uma imitação
+prerequisitos:
+  - m40-protocolos-e-drivers/03-i2c-a-fundo
+  - m37-c-para-embarcados/09-ponteiros-para-funcao
+tags: [driver, camadas, interface, códigos de erro, CRC, tempo limite, novas tentativas, teste no computador, injeção de dependência, datasheet]
+seguranca: nenhum
+---
+
+import DriverDoSensor from '../../../lessons/m40/DriverDoSensor.tsx';
+
+Quase todo firmware tem uma pasta `drivers/` com um arquivo para cada chip da placa. Um **<Term id="driver">driver</Term>** é o código que conhece um dispositivo (o sensor, a memória, a tela) e o esconde do resto do programa: a aplicação pede "a temperatura" e não sabe que existe um I2C, um comando 0x2400 e um CRC. Em entrevistas de emprego, "escreva um driver para este sensor" é uma das tarefas práticas mais comuns. E a diferença entre um driver de tutorial e um de produto aparece logo que algo dá errado.
+
+## Três camadas
+
+```text
+  aplicação        termostato.c: "se temperatura > 28 °C, liga a ventoinha"
+     │   sht_ler(&sensor, &medida)
+  driver do        sht.c: comandos, tempo de medida, CRC, conversão para °C
+  dispositivo
+     │   i2c_escrever(bus, 0x44, ...), i2c_ler(bus, 0x44, ...)
+  driver do        i2c_stm32.c: registradores do periférico, tempo limite, recuperação
+  barramento
+     │
+  hardware
+```
+
+- O **driver do barramento** sabe falar I2C neste microcontrolador e não sabe nada de sensores.
+- O **driver do dispositivo** sabe falar com este sensor e não sabe nada de registradores do microcontrolador. Ele recebe o barramento como parâmetro.
+- A **aplicação** não sabe que existe I2C.
+
+A vantagem aparece no dia em que a placa muda de microcontrolador: só o driver do barramento é reescrito. E no dia em que você quer testar o driver do sensor no computador, como veremos no fim da aula.
+
+## A interface
+
+A primeira coisa a escrever é o arquivo `.h`: o que o resto do programa pode chamar. Compare dois cabeçalhos.
+
+**Tutorial:**
+
+```c
+void  sht_init(void);
+float sht_temperatura(void);
+```
+
+**Produto:**
+
+```c
+typedef enum { SHT_OK, SHT_ERRO_NACK, SHT_ERRO_CRC, SHT_ERRO_TEMPO, SHT_ERRO_BARRAMENTO } sht_status_t;
+
+typedef struct {
+    i2c_bus_t *bus;        /* o barramento vem de fora */
+    uint8_t    endereco;   /* 0x44 ou 0x45, conforme o pino ADDR */
+} sht_t;
+
+typedef struct {
+    int16_t  centi_celsius;  /* 2431 = 24,31 °C */
+    uint16_t centi_umidade;  /* 5120 = 51,20 % */
+} sht_medida_t;
+
+sht_status_t sht_iniciar(sht_t *s, i2c_bus_t *bus, uint8_t endereco);
+sht_status_t sht_ler(sht_t *s, sht_medida_t *out);
+```
+
+As diferenças, uma por uma:
+
+- **Estado numa estrutura, não em variáveis globais.** Com `sht_t`, a mesma placa pode ter dois sensores (um em cada endereço, ou um em cada barramento) sem duplicar código.
+- **O barramento vem de fora.** O driver não escolhe o I2C1; quem monta o sistema escolhe. Isso se chama **injeção de dependência**, e é o que permite o teste no computador.
+- **Todo o resultado volta como status.** A medida sai por um ponteiro. A função que devolve `float` não tem como dizer "não consegui ler". Ela devolve algum número, e a aplicação acredita nele.
+- **Sem `float` na interface**, quando o projeto evita ponto flutuante (aula <LinkAula id="m37-c-para-embarcados/02-tipos-de-tamanho-fixo" />). Centésimos em inteiro dão a mesma resolução.
+
+## O que o datasheet pede
+
+Antes de escrever o `.c`, leia o datasheet procurando cinco coisas (aula <LinkAula id="m38-firmware-cortex-m/02-datasheet-manual-e-errata" />):
+
+1. **O endereço** e como ele muda (pino ADDR).
+2. **Os comandos**: aqui, 0x2400 para uma medida de alta repetibilidade.
+3. **O tempo de medida**: até 15 ms. Ler antes dá NACK.
+4. **O formato da resposta**: 2 bytes de temperatura, 1 de CRC, 2 de umidade, 1 de CRC.
+5. **O CRC**: polinômio 0x31, valor inicial 0xFF. O datasheet traz um exemplo de conferência: 0xBE 0xEF dá 0x92. Use-o como teste.
+
+E as fórmulas de conversão: T = −45 + 175 × bruto ÷ 65.535; UR = 100 × bruto ÷ 65.535.
+
+## Explore: dois drivers, cinco situações
+
+<DriverDoSensor client:visible />
+
+<Steps>
+  <Step title="Tudo certo">Os dois drivers mostram 24,3 °C. Nesta situação, não dá para ver a diferença entre eles.</Step>
+  <Step title="Sensor desconectado">O ingênuo ignora o NACK e converte zeros: −45,0 °C. A aplicação liga o aquecedor. O robusto devolve ERRO_NACK.</Step>
+  <Step title="Leitura cedo demais">Com 1 ms de espera em vez de 15, o ingênuo lê zeros de novo. O robusto espera o tempo do datasheet.</Step>
+  <Step title="Ruído">Um bit trocado. O ingênuo mostra uma temperatura plausível e errada, o pior tipo de erro. O robusto confere o CRC, repete e acerta.</Step>
+  <Step title="Barramento travado">O ingênuo trava o firmware inteiro num while. O robusto estoura o tempo limite, recupera o barramento e lê.</Step>
+</Steps>
+
+## O driver robusto
+
+```c
+#define TENTATIVAS 3
+
+sht_status_t sht_ler(sht_t *s, sht_medida_t *out) {
+    static const uint8_t cmd[2] = { 0x24, 0x00 };
+    uint8_t b[6];
+    sht_status_t st = SHT_ERRO_NACK;
+
+    for (int i = 0; i < TENTATIVAS; i++) {
+        i2c_status_t e = i2c_escrever(s->bus, s->endereco, cmd, 2, I2C_COM_STOP);
+        if (e == I2C_ERRO_TEMPO) { i2c_recuperar(s->bus); st = SHT_ERRO_BARRAMENTO; continue; }
+        if (e != I2C_OK)         { st = SHT_ERRO_NACK; continue; }
+
+        espera_ms(16);                                   /* datasheet: até 15 ms */
+
+        e = i2c_ler(s->bus, s->endereco, b, 6);
+        if (e != I2C_OK) { st = SHT_ERRO_NACK; continue; }
+
+        if (crc8(&b[0], 2) != b[2] || crc8(&b[3], 2) != b[5]) { st = SHT_ERRO_CRC; continue; }
+
+        uint16_t rt = (uint16_t)((b[0] << 8) | b[1]);
+        uint16_t rh = (uint16_t)((b[3] << 8) | b[4]);
+        out->centi_celsius = (int16_t)(-4500 + (int32_t)17500 * rt / 65535);
+        out->centi_umidade = (uint16_t)((uint32_t)10000 * rh / 65535);
+        return SHT_OK;
+    }
+    return st;                                           /* o último erro visto */
+}
+```
+
+O que cada parte faz:
+
+- **Cada chamada de barramento tem o resultado conferido.** É o NACK que denuncia o sensor desconectado.
+- **O tempo limite fica no driver do barramento.** `i2c_escrever` nunca espera para sempre: devolve `I2C_ERRO_TEMPO`. O driver do sensor decide o que fazer: recuperar e tentar de novo.
+- **O CRC é conferido em cada par de bytes.** Sem ele, ruído vira dado.
+- **Novas tentativas, com limite.** Um erro isolado (ruído, uma medida atrasada) se resolve sozinho. Um erro permanente (sensor desconectado) volta para a aplicação depois de 3 tentativas, sem travar.
+- **A conversão usa inteiros de 32 bits** para não estourar: 17.500 × 65.535 cabe em 32 bits, não em 16.
+
+O `espera_ms(16)` bloqueia o programa por 16 ms. Num superloop simples, serve. Num firmware com RTOS (módulo 41), essa espera vira um `vTaskDelay`, e outras tarefas rodam enquanto isso. Num firmware orientado a eventos, a leitura se divide em dois passos: mandar o comando e, 16 ms depois, num timer, ler a resposta.
+
+## O que a aplicação faz com o erro
+
+O driver devolve o erro; **a aplicação decide**. Um termostato pode, por exemplo:
+
+- Com uma falha isolada: manter a última medida boa e tentar de novo no próximo ciclo.
+- Com falhas seguidas por mais de 10 s: desligar o aquecimento (o estado seguro), acender um LED de defeito e registrar o erro.
+- Contar os erros de CRC e mandar o total no relatório diário. Um número crescente indica um cabo se degradando, muito antes de o produto falhar.
+
+Nenhuma dessas decisões cabe no driver. Ele não sabe se está num termostato ou num registrador de dados.
+
+## Testar sem a placa
+
+Como o barramento vem de fora, o teste pode passar um **barramento de mentira**, escrito em C no computador, que responde o que o teste quiser:
+
+```c
+/* teste_sht.c, compilado e rodado no computador */
+static uint8_t resposta[6];
+static i2c_status_t resultado_ler = I2C_OK;
+
+i2c_status_t falso_ler(i2c_bus_t *b, uint8_t a, uint8_t *buf, size_t n) {
+    memcpy(buf, resposta, n);
+    return resultado_ler;
+}
+
+void teste_crc_errado_devolve_erro(void) {
+    uint8_t certo[6] = { 0x66, 0x66, 0x93, 0x83, 0x12, 0xAE };   /* bytes de exemplo */
+    memcpy(resposta, certo, 6);
+    resposta[0] ^= 0x10;                                          /* um bit trocado */
+    sht_medida_t m;
+    ASSERT_EQ(sht_ler(&sensor_de_teste, &m), SHT_ERRO_CRC);
+}
+```
+
+Com isso dá para testar, em milissegundos e sem equipamento, exatamente as situações que são difíceis de reproduzir na bancada: o CRC errado, o NACK na terceira tentativa, o tempo limite. O módulo de prática profissional volta a esse assunto com frameworks de teste (Unity, CMock) e integração contínua.
+
+<DeepDive title="Driver com ponteiros para funções">
+  Uma forma comum de passar o barramento é uma estrutura de ponteiros para funções:
+  `typedef struct { i2c_status_t (*escrever)(...); i2c_status_t (*ler)(...); void *ctx; } i2c_bus_t;`.
+  O driver do sensor chama `s->bus->ler(s->bus->ctx, ...)`. Na placa, os ponteiros apontam para as
+  funções do STM32; no teste, para as falsas. É o mesmo mecanismo das "interfaces" de linguagens
+  orientadas a objetos, feito à mão em C. O Zephyr e o Linux usam essa ideia em todos os drivers.
+</DeepDive>
+
+<RealCase title="A câmara fria que marcava −45 °C">
+  Um sistema de monitoramento de câmaras frias mandava alarmes falsos de "temperatura crítica"
+  algumas vezes por mês. O valor era sempre o mesmo: −45,0 °C. Quem conhecia a fórmula do sensor
+  reconheceu na hora: é o resultado de converter zero. Um conector com mau contato fazia o sensor
+  sumir por um instante, o driver ignorava o NACK, e zeros viravam a temperatura mais baixa possível.
+  A correção foi conferir o NACK e o CRC, e o alarme passou a distinguir "sensor com defeito" de
+  "temperatura errada", que exigem ações diferentes.
+</RealCase>
+
+## Erros comuns
+
+- **Função que devolve o valor e não tem como devolver o erro.** Use status e ponteiro de saída.
+- **Ignorar o NACK ou o CRC.** O driver entrega lixo com cara de dado.
+- **Esperar sem tempo limite.** Um sensor travado trava tudo.
+- **Esperar menos que o datasheet pede.** Funciona em temperatura ambiente e falha no frio, quando a medida demora mais.
+- **Estado em variáveis globais.** O segundo sensor obriga a copiar o driver.
+- **O driver decidir o que fazer com o erro.** Quem decide é a aplicação.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um driver ingênuo mostra exatamente −45,0 °C de vez em quando. Qual a causa mais provável?', options: [
+      { text: 'Um NACK ignorado: os bytes ficaram em zero e a fórmula converteu zero em −45 °C', correct: true, feedback: 'T = −45 + 175 × 0 ÷ 65.535 = −45.' },
+      { text: 'A câmara realmente chegou a −45 °C', feedback: 'Um valor exatamente igual ao mínimo da fórmula é suspeito.' },
+      { text: 'O CRC está errado', feedback: 'Um CRC errado daria um valor qualquer, não sempre −45.' },
+    ] },
+    { type: 'ordenar', prompt: 'Coloque em ordem uma leitura robusta do sensor.', items: ['Mandar o comando de medida e conferir o ACK', 'Esperar o tempo de medida do datasheet', 'Ler os 6 bytes e conferir o ACK', 'Conferir os dois CRCs', 'Converter para centésimos de grau e de umidade', 'Devolver SHT_OK'] },
+    { type: 'vf', prompt: 'Passar o barramento como parâmetro para o driver permite testar o driver do sensor no computador.', answer: true, explanation: 'No teste, o barramento é uma imitação que responde o que o teste quiser.' },
+    { type: 'multipla', prompt: 'O sensor continua sem responder depois de 3 tentativas. O que o driver deve fazer?', options: [
+      { text: 'Devolver ERRO_NACK e deixar a aplicação decidir', correct: true, feedback: 'O driver não sabe qual é o estado seguro do produto; a aplicação sabe.' },
+      { text: 'Tentar para sempre até o sensor responder', feedback: 'Isso trava o firmware.' },
+      { text: 'Devolver a última medida boa como se fosse nova', feedback: 'Isso esconde o defeito da aplicação.' },
+    ] },
+    { type: 'numerica', prompt: 'O valor bruto de temperatura é 26.214. Qual a temperatura, em °C, com uma casa?', answer: 25, tolerance: 0.005, unit: '°C', explanation: '−45 + 175 × 26.214 ÷ 65.535 = 25,0 °C.' },
+    { type: 'multipla', prompt: 'Por que a conversão usa int32_t para 17.500 × bruto?', options: [
+      { text: 'Porque o produto chega a mais de 1 bilhão e estoura 16 bits', correct: true, feedback: '17.500 × 65.535 ≈ 1,15 bilhão, que cabe em 32 bits.' },
+      { text: 'Porque o resultado é negativo', feedback: 'O resultado cabe em int16_t; o problema é o produto intermediário.' },
+      { text: 'Porque é mais rápido', feedback: 'Não é uma questão de velocidade.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Camadas: barramento (sabe o microcontrolador), dispositivo (sabe o chip), aplicação (sabe o produto).
+- Interface com estado numa estrutura, barramento injetado, status em toda função e saída por ponteiro.
+- Leia no datasheet: endereço, comandos, tempo de medida, formato e CRC.
+- Robustez: conferir cada ACK, tempo limite em toda espera, CRC, novas tentativas com limite, recuperação do barramento.
+- O driver relata o erro; a aplicação decide o que fazer.
+- Com o barramento injetado, dá para testar o driver no computador, inclusive as falhas raras.

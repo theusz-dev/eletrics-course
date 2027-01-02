@@ -1,0 +1,155 @@
+---
+titulo: Memória e pilhas das tarefas
+modulo: m42-rtos
+ordem: 7
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Estimar o uso de pilha de uma tarefa a partir das chamadas, variáveis locais e contexto salvo
+  - Medir a folga real com uxTaskGetStackHighWaterMark e ligar a detecção de estouro
+  - Escolher entre alocação dinâmica e estática de tarefas e objetos do FreeRTOS
+  - Evitar os consumidores escondidos de pilha, como printf e buffers locais
+prerequisitos:
+  - m42-rtos/02-tarefas-e-escalonador
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [FreeRTOS, pilha, estouro de pilha, marca d'água, heap, alocação estática, configCHECK_FOR_STACK_OVERFLOW, uxTaskGetStackHighWaterMark]
+seguranca: nenhum
+---
+
+import PilhasDasTarefas from '../../../lessons/m42/PilhasDasTarefas.tsx';
+
+Num superloop, há **uma** pilha, e o linker reserva um espaço para ela. Num RTOS, **cada tarefa tem a sua**, e você escolhe o tamanho de cada uma no `xTaskCreate`. Pequena demais, e a tarefa escreve por cima da memória vizinha: o **<Term id="estouro-de-pilha">estouro de pilha</Term>**, o defeito mais comum em firmwares com RTOS. Grande demais, e a RAM acaba na quarta tarefa. Esta aula ensina a acertar.
+
+## O que vai na pilha de uma tarefa
+
+Três coisas somam:
+
+1. **Os quadros das funções**: cada função chamada empilha o endereço de retorno, os registradores que precisa preservar e as **variáveis locais**. O pior caminho de chamadas é o que conta.
+2. **O contexto salvo**: quando a tarefa é interrompida ou preemptada, o processador e o FreeRTOS guardam os registradores na pilha dela. No Cortex-M, cerca de **64 bytes**; com a FPU em uso, cerca de **200**, porque os registradores de ponto flutuante vão junto.
+3. **As interrupções**, em algumas arquiteturas. No Cortex-M, não: as interrupções usam uma pilha separada (a MSP), e as tarefas, a PSP. É uma vantagem que outras arquiteturas não têm.
+
+Os consumidores escondidos:
+
+- **printf e família.** `snprintf` com formatação de ponto flutuante pode usar de 500 bytes a mais de 1 KB de pilha, dependendo da biblioteca C.
+- **Buffers locais.** `char json[512];` dentro de uma função são 512 bytes de pilha, toda vez que ela é chamada.
+- **Recursão.** Evite em firmware: a profundidade depende dos dados.
+- **Bibliotecas de terceiros**: pilhas de rede, de sistema de arquivos e de criptografia documentam o que precisam. Leia.
+
+## Explore: três tarefas, 512 bytes cada
+
+<PilhasDasTarefas client:visible />
+
+<Steps>
+  <Step title="O básico">Com 128 palavras (512 bytes) cada, as três cabem com folga: o pior caso do Sensor usa 200 bytes, a Rede 304, a Tela 256.</Step>
+  <Step title="Ligue o printf">O log com printf soma 560 bytes ao Sensor e à Rede, e as duas estouram. A Tela, que não usa, continua bem.</Step>
+  <Step title="Buffer local e FPU">Ligue o buffer local e a FPU: a Rede chega a mais de 1.500 bytes. Aumente as pilhas até nenhuma estourar, e veja a RAM total subir.</Step>
+  <Step title="Corte o consumidor">Agora desligue o buffer local (ele vira estático) e veja quanto sobra. Tirar o consumidor costuma ser melhor que aumentar a pilha.</Step>
+</Steps>
+
+## Medir, não adivinhar
+
+Estimar dá o ponto de partida. A palavra final é da medição, e o FreeRTOS tem duas ferramentas.
+
+**A marca d'água.** Na criação, o FreeRTOS preenche a pilha da tarefa com um padrão conhecido (`0xA5`). `uxTaskGetStackHighWaterMark` conta quantas palavras, a partir do fundo, ainda têm o padrão: é o **mínimo de folga** que a tarefa já teve.
+
+```c
+void tarefa_diagnostico(void *arg) {
+    for (;;) {
+        vTaskDelay(pdMS_TO_TICKS(10000));
+        log_info("pilha livre: sensor %u, rede %u, tela %u palavras",
+                 (unsigned)uxTaskGetStackHighWaterMark(h_sensor),
+                 (unsigned)uxTaskGetStackHighWaterMark(h_rede),
+                 (unsigned)uxTaskGetStackHighWaterMark(h_tela));
+    }
+}
+```
+
+Rode o produto **em todos os caminhos**: com erro de rede, com reconexão, com o log ligado, com o menu mais profundo da tela. Depois deixe uma margem de **25 % a 50 %** sobre o pior uso medido.
+
+**A detecção de estouro.** Com `configCHECK_FOR_STACK_OVERFLOW` em 2, a cada troca de contexto o FreeRTOS confere se os últimos bytes da pilha ainda têm o padrão. Se não, chama um gancho seu:
+
+```c
+void vApplicationStackOverflowHook(TaskHandle_t t, char *nome) {
+    (void)t;
+    falha_registrar(FALHA_PILHA, nome);    /* guarde na RAM .noinit (módulo 41) */
+    NVIC_SystemReset();
+}
+```
+
+Não pega todo estouro (um que pule o fim da pilha de uma vez escapa), mas pega a maioria, e transforma um defeito aleatório num registro com o nome da tarefa. Em Cortex-M33 e acima, o registrador **PSPLIM** faz isso no hardware, sem custo: use-o se o seu microcontrolador tiver.
+
+## O heap do FreeRTOS
+
+`xTaskCreate` pede memória para a pilha e para a estrutura de controle da tarefa (o TCB, por volta de 100 bytes) a um **heap** que o FreeRTOS administra, de tamanho fixo `configTOTAL_HEAP_SIZE`. Há cinco implementações (`heap_1.c` a `heap_5.c`):
+
+| Arquivo | Libera memória? | Use quando |
+| --- | --- | --- |
+| `heap_1` | Nunca | Tudo é criado na partida e nunca apagado. O mais simples e seguro |
+| `heap_4` | Sim, juntando blocos vizinhos | Tarefas ou filas criadas e apagadas em funcionamento. O mais usado |
+| `heap_5` | Sim, em várias regiões de RAM | RAM em pedaços separados |
+
+Com três tarefas de 512 bytes, o heap precisa de pelo menos 3 × (512 + 100) = 1.836 bytes, mais as filas e os semáforos. `xPortGetMinimumEverFreeHeapSize()` diz quanto sobrou no pior momento; ponha no diagnóstico também.
+
+## Alocação estática
+
+Em produtos que não podem falhar, a preferência é não usar heap nenhum. Com `configSUPPORT_STATIC_ALLOCATION`, você fornece a memória:
+
+```c
+static StackType_t  pilha_sensor[256];
+static StaticTask_t tcb_sensor;
+
+TaskHandle_t h = xTaskCreateStatic(tarefa_sensor, "sensor", 256, NULL, 3,
+                                   pilha_sensor, &tcb_sensor);
+```
+
+A memória fica visível no mapa do linker, a falta de RAM aparece **na compilação**, não em campo, e não existe fragmentação. Há versões estáticas de tudo: `xQueueCreateStatic`, `xSemaphoreCreateMutexStatic` e assim por diante.
+
+<DeepDive title="Onde colocar cada pilha">
+  Em microcontroladores com RAMs de velocidades diferentes, como uma memória acoplada ao núcleo
+  (TCM, CCM) mais rápida que a RAM principal, vale pôr ali as pilhas das tarefas mais críticas. Com
+  alocação estática, basta um atributo de seção na declaração do vetor. Mas cuidado: algumas dessas
+  memórias não são acessíveis pelo DMA, e um buffer de DMA na pilha de uma tarefa ali não funciona.
+</DeepDive>
+
+<RealCase title="O estouro que só acontecia em inglês">
+  Um painel de equipamento reiniciava ao trocar o idioma para inglês, e só nele. A tarefa da
+  interface tinha 1 KB de pilha, medidos em português. Em inglês, um texto de erro mais longo fazia
+  a função de quebra de linha recursiva descer mais níveis, e a pilha estourava sobre a fila de
+  eventos. Com a detecção de estouro ligada, o gancho registrou o nome da tarefa na primeira vez.
+  A função foi reescrita sem recursão, e a pilha medida em todos os idiomas ficou em 600 bytes.
+</RealCase>
+
+## Erros comuns
+
+- **Pilha "de tamanho padrão" para todas as tarefas.** Cada uma tem um pior caso diferente.
+- **Medir só o caminho feliz.** O estouro mora no caminho de erro.
+- **printf numa tarefa de pilha pequena.**
+- **Buffer grande local.** Faça estático, ou de um conjunto de buffers.
+- **Desligar a detecção de estouro na versão final** para economizar ciclos. O custo é mínimo; o diagnóstico, enorme.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Uma tarefa chama funções cujos quadros somam 180 bytes no pior caminho, tem um buffer local de 256 bytes e usa a FPU (contexto de 200 bytes). Qual o pior uso de pilha, em bytes?', answer: 636, tolerance: 0, unit: 'bytes', explanation: '180 + 256 + 200 = 636 bytes. Com 50 % de margem, reserve perto de 960 bytes, ou 240 palavras.' },
+    { type: 'multipla', prompt: 'uxTaskGetStackHighWaterMark devolve 12. O que isso quer dizer?', options: [
+      { text: 'No pior momento até agora, sobraram só 12 palavras de pilha', correct: true, feedback: 'Folga perigosamente pequena: aumente a pilha ou reduza o consumo.' },
+      { text: 'A tarefa usa 12 palavras', feedback: 'É a folga, não o uso.' },
+      { text: 'Houve 12 estouros', feedback: 'Não é um contador de estouros.' },
+    ] },
+    { type: 'vf', prompt: 'No Cortex-M, as interrupções usam a pilha da tarefa que estava rodando.', answer: false, explanation: 'Elas usam a pilha principal (MSP), e as tarefas, a PSP. Por isso as pilhas das tarefas não precisam de espaço para interrupções.' },
+    { type: 'multipla', prompt: 'Por que produtos críticos preferem xTaskCreateStatic?', options: [
+      { text: 'A falta de RAM aparece na compilação e não há fragmentação', correct: true, feedback: 'Nada de surpresa em campo.' },
+      { text: 'É mais rápido em tempo de execução', feedback: 'A diferença de velocidade é desprezível.' },
+      { text: 'Permite pilhas maiores que a RAM', feedback: 'Nada permite isso.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Cada tarefa tem sua pilha: quadros das funções + locais + contexto salvo (64 bytes, ou 200 com FPU).
+- printf, buffers locais e recursão são os consumidores escondidos.
+- Meça com uxTaskGetStackHighWaterMark em todos os caminhos e deixe de 25 % a 50 % de margem.
+- Ligue configCHECK_FOR_STACK_OVERFLOW em 2 e registre o nome da tarefa no gancho.
+- Prefira heap_1 ou alocação estática; com heap_4, monitore o mínimo livre.

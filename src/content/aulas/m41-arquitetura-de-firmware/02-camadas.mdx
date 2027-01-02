@@ -1,0 +1,174 @@
+---
+titulo: 'Camadas: HAL, BSP, drivers, serviços e aplicação'
+modulo: m41-arquitetura-de-firmware
+ordem: 2
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Descrever as cinco camadas típicas de um firmware e o que cada uma pode saber
+  - Classificar arquivos reais de um firmware na camada certa
+  - Aplicar a regra das dependências para baixo e achar chamadas que a violam
+  - Resolver a comunicação de baixo para cima com callbacks e eventos
+prerequisitos:
+  - m41-arquitetura-de-firmware/01-por-que-arquitetura-importa
+tags: [camadas, HAL, BSP, drivers, serviços, aplicação, dependências, callback, estrutura de pastas]
+seguranca: nenhum
+---
+
+import CamadasDoFirmware from '../../../lessons/m41/CamadasDoFirmware.tsx';
+
+A forma mais comum de organizar um firmware é em **camadas**: cada camada conhece a de baixo e ignora a de cima. Você já viu a versão de três camadas na aula sobre drivers (<LinkAula id="m40-protocolos-e-drivers/06-como-se-escreve-um-driver" />). Aqui ela ganha os nomes usados no mercado e duas camadas a mais.
+
+## As cinco camadas
+
+```text
+  ┌─────────────────────────────────────────────┐
+  │ Aplicação      termostato.c, modos.c         │  regras do produto
+  ├─────────────────────────────────────────────┤
+  │ Serviços       log.c, registro.c, console.c  │  infraestrutura reaproveitável
+  ├─────────────────────────────────────────────┤
+  │ Drivers        sht.c, w25.c, display.c       │  um por chip externo
+  ├─────────────────────────────────────────────┤
+  │ BSP            placa_v2.c                    │  o que é desta placa
+  ├─────────────────────────────────────────────┤
+  │ HAL            gpio_stm32.c, i2c_stm32.c     │  os periféricos deste microcontrolador
+  └─────────────────────────────────────────────┘
+                 hardware
+```
+
+- **<Term id="hal">HAL</Term>** (camada de abstração do hardware): `gpio_escrever`, `i2c_ler`, `uart_enviar`. Sabe os registradores deste microcontrolador e mais nada. É a única camada que escreve em `GPIOB->BSRR`.
+- **<Term id="bsp">BSP</Term>** (pacote de suporte à placa): diz que o LED está no PB3 e acende com 0, que o sensor está no I2C1, que o cristal é de 8 MHz. Inicializa o hardware da placa e entrega os barramentos prontos.
+- **Drivers**: um por chip externo (o sensor, a memória, o display). Recebem o barramento de fora e não sabem em que placa estão.
+- **Serviços**: código que qualquer produto da empresa reaproveitaria: log, registro de dados, console, atualização de firmware, gerenciamento de energia.
+- **Aplicação**: as regras deste produto. "Se a temperatura passar de 28 °C no modo automático, liga a ventoinha."
+
+Muitas empresas juntam BSP e HAL, ou serviços e aplicação. O número exato importa menos que a regra.
+
+## A regra: dependências para baixo
+
+**Cada camada só chama a de baixo** (ou as de baixo). Nunca a de cima. Com isso:
+
+- A HAL pode ser trocada para outro microcontrolador sem mexer nos drivers.
+- Um driver pode ir para outro produto sem levar a aplicação junto.
+- A aplicação pode rodar no computador, com as camadas de baixo trocadas por imitações.
+
+Algumas empresas são mais rígidas e só permitem chamar a camada **imediatamente** abaixo. Outras deixam a aplicação chamar um driver diretamente. O essencial é que **nenhuma seta aponte para cima**.
+
+## Explore: cada arquivo no seu lugar
+
+<CamadasDoFirmware client:visible />
+
+<Steps>
+  <Step title="Os arquivos">Classifique os sete. Dica: pergunte "se eu trocar o microcontrolador, este arquivo muda?" e "se eu trocar de produto, este arquivo vai junto?".</Step>
+  <Step title="As chamadas">Julgue as cinco. Duas apontam para cima e uma pula camadas.</Step>
+  <Step title="O console">Por que o console é serviço, se os comandos são do produto? Leia a explicação.</Step>
+</Steps>
+
+## E quando alguém de baixo precisa avisar alguém de cima?
+
+O botão foi apertado (HAL, interrupção). A medida ficou pronta (driver). Como a aplicação fica sabendo, se a HAL não pode chamar a aplicação?
+
+**1. A aplicação pergunta** (*polling*). O laço chama `botao_apertado()` a cada volta. Simples, e ótimo quando o laço já roda rápido.
+
+**2. Um callback.** A camada de baixo guarda um ponteiro para uma função que alguém de cima registrou:
+
+```c
+/* gpio.h (HAL) */
+typedef void (*gpio_cb_t)(void *ctx);
+void gpio_ao_mudar(pino_t p, gpio_cb_t cb, void *ctx);
+
+/* termostato.c (aplicação) */
+static void ao_apertar(void *ctx) { ((termostato_t *)ctx)->botao_pendente = true; }
+...
+gpio_ao_mudar(BSP_BOTAO, ao_apertar, &termostato);
+```
+
+A HAL chama uma função, mas **não sabe qual**. A dependência continua para baixo: é a aplicação que conhece a HAL. É o ponteiro para função da aula <LinkAula id="m37-c-para-embarcados/09-ponteiros-para-funcao" /> no seu uso mais comum.
+
+Cuidado: o callback roda no contexto de quem chamou. Se quem chamou é uma interrupção, o callback também é, e precisa ser curto (marcar uma flag, pôr um evento numa fila).
+
+**3. Um evento.** A camada de baixo publica "botão apertado" numa fila, e quem se interessar assina. É o assunto da aula <LinkAula id="m41-arquitetura-de-firmware/04-firmware-orientado-a-eventos" />.
+
+## Como fica no disco
+
+Uma estrutura de pastas que reflete as camadas ajuda qualquer pessoa a se achar:
+
+```text
+firmware/
+  app/          termostato.c, modos.c, main.c
+  servicos/     log.c, registro.c, console.c
+  drivers/      sht.c, w25.c, display.c
+  bsp/          placa_v1.c, placa_v2.c, bsp.h
+  hal/          stm32/ gpio.c, i2c.c, uart.c   (e hal.h, igual para todos)
+  tests/        os testes que rodam no computador
+  tools/        scripts de gravação e de análise
+  CMakeLists.txt
+```
+
+Um truque que pega violações sozinho: configure o sistema de build para que `drivers/` **não enxergue** os cabeçalhos de `app/`. Se alguém incluir `termostato.h` num driver, a compilação falha.
+
+## E a HAL do fabricante?
+
+Fabricantes de microcontroladores distribuem HALs prontas, gratuitas, geradas por ferramentas de configuração. Elas economizam muito tempo: inicializar um USB ou um Ethernet por registradores é trabalho de semanas. Duas ressalvas:
+
+- Elas são **grandes e genéricas**, e às vezes lentas em caminhos críticos (uma interrupção que passa por três funções antes de chegar ao seu código).
+- Elas **amarram o código ao fabricante**. Se a aplicação chama `HAL_GPIO_WritePin` diretamente, trocar de fabricante significa reescrever a aplicação.
+
+A solução usual é um meio-termo: usar a HAL do fabricante **por baixo** da sua própria HAL fina. Sua `gpio_escrever` chama a do fabricante hoje e pode chamar outra amanhã. O resto do código só conhece a sua.
+
+<DeepDive title="O padrão CMSIS">
+  A ARM define o **CMSIS**, um conjunto de cabeçalhos comuns a todos os Cortex-M: os nomes dos
+  registradores do núcleo (NVIC, SysTick), funções como `__disable_irq()` e o formato dos cabeçalhos
+  de periféricos que os fabricantes seguem. Ele fica **abaixo** da HAL: é o que permite escrever
+  `GPIOB->BSRR` com os nomes do manual. Há também interfaces padronizadas de drivers (CMSIS-Driver),
+  usadas por alguns RTOS e pilhas de rede.
+</DeepDive>
+
+<RealCase title="O driver que só funcionava num produto">
+  Uma empresa de automação tinha um driver de display excelente, usado num painel de controle. Quando
+  um segundo produto precisou do mesmo display, descobriram que o driver chamava funções do menu do
+  painel para saber o que desenhar. Separar levou mais tempo que escrever o driver do zero. A regra
+  que ficou escrita no guia de estilo da empresa: "um driver nunca inclui um cabeçalho de app/".
+</RealCase>
+
+## Erros comuns
+
+- **Registrador na aplicação.** Tudo que toca hardware passa pela HAL.
+- **Driver que chama a aplicação.** Use callback ou evento.
+- **Driver que conhece a placa.** O pino de CS, o barramento e o endereço chegam como parâmetros.
+- **Callback longo chamado de interrupção.** Marque e saia.
+- **Camadas só no nome.** Pastas bonitas com `#include "../app/..."` dentro dos drivers não são camadas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe cada arquivo à sua camada.', pairs: [
+      ['uart_stm32.c', 'HAL'],
+      ['placa_v3.c', 'BSP'],
+      ['bme280.c', 'Drivers'],
+      ['atualizacao.c', 'Serviços'],
+      ['irrigacao.c', 'Aplicação'],
+    ] },
+    { type: 'multipla', prompt: 'O driver do sensor precisa avisar a aplicação que uma medida ficou pronta. Como, sem violar as camadas?', options: [
+      { text: 'Chamar um callback que a aplicação registrou, ou publicar um evento', correct: true, feedback: 'O driver chama uma função, mas não sabe de quem ela é.' },
+      { text: 'Chamar termostato_nova_medida() diretamente', feedback: 'O driver passaria a depender da aplicação.' },
+      { text: 'Escrever numa variável global que a aplicação lê', feedback: 'Funciona, mas acopla os dois por um detalhe escondido.' },
+    ] },
+    { type: 'vf', prompt: 'Usar a HAL do fabricante por baixo de uma HAL própria, fina, permite trocar de fabricante sem reescrever a aplicação.', answer: true, explanation: 'A aplicação só conhece a HAL própria.' },
+    { type: 'multipla', prompt: 'Qual pergunta ajuda a decidir se um arquivo é do BSP ou de um driver?', options: [
+      { text: 'Se eu levar este chip para outra placa, este arquivo vai junto sem mudar?', correct: true, feedback: 'Se vai, é driver. Se só vale para esta placa, é BSP.' },
+      { text: 'Este arquivo tem mais de 500 linhas?', feedback: 'Tamanho não define camada.' },
+      { text: 'Este arquivo usa interrupções?', feedback: 'Drivers e HAL podem usar.' },
+    ] },
+    { type: 'vf', prompt: 'Um callback registrado na HAL e chamado de dentro de uma interrupção pode fazer uma escrita lenta na flash.', answer: false, explanation: 'Ele roda dentro da interrupção. Marque uma flag ou ponha um evento numa fila e saia.' },
+  ]}
+/>
+
+## Resumo
+
+- Cinco camadas: HAL (o microcontrolador), BSP (a placa), drivers (os chips), serviços (o que se reaproveita) e aplicação (o produto).
+- Dependências só para baixo. Nenhuma seta para cima.
+- De baixo para cima, use polling, callbacks ou eventos.
+- Reflita as camadas nas pastas e no build, para violações falharem na compilação.
+- A HAL do fabricante vai por baixo da sua, não no lugar dela.
