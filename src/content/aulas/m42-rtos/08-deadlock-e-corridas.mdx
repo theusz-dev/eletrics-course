@@ -1,0 +1,157 @@
+---
+titulo: Deadlock, fome e condições de corrida
+modulo: m42-rtos
+ordem: 8
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Reconhecer deadlock, fome e condição de corrida pela linha do tempo das tarefas
+  - Prevenir deadlocks com ordem fixa de mutex e tempos limite
+  - Proteger operações de ler, alterar e escrever contra corridas
+  - Usar o watchdog para vigiar todas as tarefas, e não só o laço principal
+prerequisitos:
+  - m42-rtos/05-semaforos-e-mutex
+  - m42-rtos/06-interrupcoes-no-rtos
+tags: [FreeRTOS, deadlock, fome, condição de corrida, mutex, ordem de aquisição, watchdog, rastreio, depuração]
+seguranca: nenhum
+---
+
+import TresTravados from '../../../lessons/m42/TresTravados.tsx';
+
+Os defeitos desta aula não existem num superloop. Eles nascem de duas coisas ao mesmo tempo: **várias tarefas** e **recursos compartilhados**. São difíceis porque dependem da ordem exata em que as coisas acontecem: aparecem uma vez por semana, somem quando você põe um `printf`, e nunca acontecem na bancada. São também os favoritos das entrevistas. Há três famílias, e cada uma tem uma cara na linha do tempo.
+
+## Deadlock
+
+Duas tarefas, dois mutex. O registro pega o do I2C e, depois, o da flash. A configuração pega o da flash e, depois, o do I2C. Se cada uma pegar o primeiro antes de a outra pegar o segundo, as duas esperam **para sempre**. É o **<Term id="deadlock">deadlock</Term>**.
+
+Na linha do tempo: duas ou mais tarefas ficam **bloqueadas e nunca voltam**, enquanto as que não usam aqueles recursos continuam rodando normalmente. O produto parece vivo (a tela atualiza), mas uma função inteira parou.
+
+**Prevenção:**
+
+- **Ordem fixa.** Se toda tarefa que precisa dos dois pega sempre o I2C primeiro e a flash depois, o deadlock é impossível. Documente a ordem no cabeçalho dos drivers.
+- **Um recurso por vez.** Melhor ainda: projete para nunca precisar de dois mutex ao mesmo tempo. Solte um antes de pegar o outro.
+- **Tempo limite.** Com `xSemaphoreTake(m, pdMS_TO_TICKS(100))`, um deadlock vira um erro que você registra e de que se recupera, não um silêncio.
+- **Tarefa dona.** Se uma só tarefa fala com a flash, não há mutex de flash.
+
+## Fome
+
+A tarefa de rede confere se chegou pacote num laço, sem bloquear. Ela tem prioridade 3. O controle (2) e a tarefa que alimenta o watchdog (1) **nunca rodam**: estão prontas, mas nunca são as de maior prioridade. O watchdog não é alimentado e reinicia o produto.
+
+Na linha do tempo: uma tarefa ocupa a CPU o tempo todo, e as de baixo ficam **prontas** (amarelas) para sempre. A tarefa ociosa nunca roda.
+
+**Prevenção:** toda tarefa **bloqueia** em algum ponto do laço: fila, notificação, `vTaskDelay`. Laços de espera ocupada só em trechos de poucos microssegundos, nunca numa tarefa.
+
+## Condição de corrida
+
+Duas tarefas de mesma prioridade somam pulsos num contador compartilhado. Cada soma é **ler, somar, escrever**. Se a fatia de tempo troca de tarefa entre a leitura e a escrita:
+
+```text
+ A lê contador (10)
+                      B lê contador (10)
+                      B escreve 11
+ A escreve 11         ← a soma de B se perdeu
+```
+
+O contador termina com menos do que devia, e a diferença muda a cada execução. É a **<Term id="condicao-de-corrida">condição de corrida</Term>**. Não precisa de duas tarefas: uma tarefa e uma interrupção mexendo na mesma variável dão o mesmo efeito.
+
+Na linha do tempo: nada de anormal. Ninguém bloqueia, ninguém trava. Só o **resultado** está errado. É a mais difícil das três.
+
+**Prevenção:**
+
+- **Proteja a sequência inteira**, do ler ao escrever, com um mutex (entre tarefas) ou uma seção crítica (com interrupção envolvida).
+- **Atômicas**: no Cortex-M3 e acima, as instruções `LDREX`/`STREX` e, em C11, `atomic_fetch_add` fazem a soma sem interrupção possível no meio.
+- **Não compartilhe**: cada tarefa conta os seus pulsos, e quem precisa do total soma as duas contagens.
+- **`volatile` não resolve.** Ele obriga o compilador a ler e escrever na memória, mas não impede a troca de tarefa no meio. Esse é um erro de entrevista clássico.
+
+## Explore: três firmwares com defeito
+
+<TresTravados client:visible />
+
+<Steps>
+  <Step title="Firmware 1">Veja o registro e a configuração travarem em poucos milissegundos, enquanto a tela segue. Ligue a correção, com a ordem fixa dos mutex, e o travamento some.</Step>
+  <Step title="Firmware 2">A rede ocupa tudo. O controle e o watchdog nunca rodam, e prazos são perdidos. Com a correção, a rede bloqueia na fila, e as outras voltam a rodar.</Step>
+  <Step title="Firmware 3">A linha do tempo parece perfeita, mas o contador termina em 13, quando houve 26 somas. Com o mutex, termina em 26.</Step>
+</Steps>
+
+## O watchdog de um RTOS
+
+No módulo de Cortex-M, o watchdog era alimentado no laço principal. Num RTOS, não há laço principal: se só a tarefa de prioridade mais baixa alimentar o watchdog, ele detecta fome, mas não detecta a tarefa de rede travada num deadlock. O padrão profissional é um **supervisor**:
+
+```c
+enum { VIVA_SENSOR = 1u << 0, VIVA_REDE = 1u << 1, VIVA_TELA = 1u << 2, TODAS = 0x7u };
+static EventGroupHandle_t vivas;
+
+/* cada tarefa, uma vez por volta do seu laço */
+xEventGroupSetBits(vivas, VIVA_REDE);
+
+/* a tarefa supervisora */
+void tarefa_supervisor(void *arg) {
+    for (;;) {
+        EventBits_t b = xEventGroupWaitBits(vivas, TODAS, pdTRUE, pdTRUE,
+                                            pdMS_TO_TICKS(2000));
+        if ((b & TODAS) == TODAS) {
+            IWDG->KR = 0xAAAA;                 /* todas deram sinal: alimenta */
+        } else {
+            falha_registrar(FALHA_TAREFA_MUDA, b);  /* registra quem faltou */
+        }
+    }
+}
+```
+
+O watchdog de hardware só é alimentado se **todas** as tarefas deram sinal de vida no intervalo. Se uma trava, o registro diz qual, e o watchdog reinicia o produto.
+
+## Depurando concorrência
+
+- **Rastreio de tarefas.** Ferramentas de rastreio gravam cada troca de contexto e desenham a linha do tempo, como as deste módulo. O FreeRTOS tem ganchos (`traceTASK_SWITCHED_IN` e outros) para isso, e há opções gratuitas e comerciais. É a ferramenta que mais economiza tempo num firmware com RTOS.
+- **Depurador ciente do RTOS.** Os depuradores modernos listam as tarefas, o estado de cada uma e onde cada uma está parada. Num deadlock, isso mostra na hora quem espera o quê.
+- **Estresse.** Rode com os tempos apertados: mais interrupções, tique mais rápido, tarefas extras ocupando CPU. Corridas raras ficam frequentes.
+- **Desconfie do printf.** Ele muda os tempos, e o defeito some. Prefira gravar eventos numa área de RAM e ler depois.
+
+<RealCase title="A soma que nunca fechava">
+  Um contador de peças numa linha de produção registrava, por turno, de 0,1 % a 0,3 % a menos que a
+  contagem manual. A equipe trocou sensores, filtros e cabos. O defeito estava no firmware: a
+  interrupção do sensor somava um contador de 32 bits que a tarefa de relatório zerava depois de
+  ler, e a leitura e o zero não estavam numa seção crítica. Um pulso que chegava entre os dois se
+  perdia. Duas linhas de `taskENTER_CRITICAL` e `taskEXIT_CRITICAL` resolveram meses de
+  investigação.
+</RealCase>
+
+## Erros comuns
+
+- **Pegar dois mutex em ordens diferentes** em lugares diferentes do código.
+- **Espera ocupada numa tarefa.** Fome garantida para as de baixo.
+- **Achar que volatile protege contra corrida.**
+- **Watchdog alimentado por uma tarefa só.** Não vê as outras travarem.
+- **Concluir que o defeito sumiu** porque ele não apareceu depois de uma mudança de tempo.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'associar', prompt: 'Associe o sintoma na linha do tempo ao defeito.', pairs: [
+      ['Duas tarefas bloqueadas para sempre; as outras seguem', 'Deadlock'],
+      ['Tarefas de prioridade baixa prontas o tempo todo, sem rodar', 'Fome'],
+      ['Linha do tempo normal, resultado errado', 'Condição de corrida'],
+    ] },
+    { type: 'multipla', prompt: 'Qual destas regras torna o deadlock entre dois mutex impossível?', options: [
+      { text: 'Todas as tarefas pegam os dois mutex sempre na mesma ordem', correct: true, feedback: 'Sem ciclo de espera, não há deadlock.' },
+      { text: 'Dar prioridades diferentes às tarefas', feedback: 'O deadlock acontece com qualquer prioridade.' },
+      { text: 'Ligar a herança de prioridade', feedback: 'A herança resolve a inversão, não o deadlock.' },
+    ] },
+    { type: 'vf', prompt: 'Declarar o contador compartilhado como volatile evita a condição de corrida na soma.', answer: false, explanation: 'volatile garante o acesso à memória, não que ler, somar e escrever aconteçam sem troca de tarefa no meio.' },
+    { type: 'numerica', prompt: 'Duas tarefas somam 1 a um contador 13 vezes cada, começando em 0, sem proteção. Em 5 das somas, a troca de tarefa caiu entre a leitura e a escrita, perdendo a soma da outra. Qual o valor final?', answer: 21, tolerance: 0, explanation: '26 somas, 5 perdidas: 21.' },
+    { type: 'multipla', prompt: 'Num RTOS, como o watchdog deve ser alimentado?', options: [
+      { text: 'Por um supervisor que só alimenta se todas as tarefas deram sinal de vida', correct: true, feedback: 'Assim o watchdog percebe qualquer tarefa travada.' },
+      { text: 'Pela tarefa de maior prioridade', feedback: 'Ela roda mesmo com as outras travadas.' },
+      { text: 'Pela interrupção do tique', feedback: 'O tique continua mesmo com as tarefas travadas.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Deadlock: tarefas esperando umas pelas outras para sempre. Evite com ordem fixa, um mutex por vez e tempo limite.
+- Fome: uma tarefa que nunca bloqueia deixa as de baixo sem CPU. Toda tarefa bloqueia.
+- Corrida: ler, alterar e escrever interrompido no meio. Proteja a sequência inteira; volatile não basta.
+- Watchdog num RTOS: um supervisor confere o sinal de vida de todas as tarefas.
+- Depure com rastreio de tarefas, depurador ciente do RTOS e testes de estresse.

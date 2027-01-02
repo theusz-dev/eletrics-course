@@ -139,7 +139,7 @@ Os exemplos usam a API do FreeRTOS, gratuita e a mais pedida nas vagas. O Zephyr
 | 42.6 | Interrupções no RTOS | Funções seguras para ISR, adiar o trabalho para uma tarefa, notificações diretas | Interrupção que acorda a tarefa certa, com a latência medida |
 | 42.7 | Memória e pilhas | Pilha por tarefa, marca d'água, estouro, alocação estática e dinâmica, fragmentação | Tarefas com pilha pequena demais e o gancho de estouro disparando |
 | 42.8 | Deadlock, fome e condições de corrida (A) | Ordem de bloqueio, tempo limite, tarefa que nunca roda, corrida sem mutex | Três firmwares travados para descobrir a causa pela linha do tempo |
-| 42.9 | Oficina: registrador de dados com quatro tarefas | Sensor, filtro, gravação e comunicação em tarefas, com pilha e prioridade dimensionadas. Projeto de portfólio | Projeto com o rastreador de tarefas e defeitos |
+| 42.9 | Oficina: registrador de dados em FreeRTOS | Sensor, filtro, gravação, tela e comunicação em cinco tarefas, com pilha e prioridade dimensionadas. Projeto de portfólio | Cinco placas com defeito para diagnosticar pela linha do tempo |
 
 ## M43 · IoT profissional com ESP32 (`m43-iot-profissional`)
 

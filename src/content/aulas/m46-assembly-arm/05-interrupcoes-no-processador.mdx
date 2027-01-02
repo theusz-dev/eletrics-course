@@ -1,0 +1,134 @@
+---
+titulo: Interrupções no nível do processador
+modulo: m46-assembly-arm
+ordem: 5
+nivel: I
+duracaoMin: 55
+objetivos:
+  - Descrever o que o hardware faz sozinho ao entrar e sair de uma exceção no Cortex-M
+  - Interpretar o quadro empilhado e o valor de EXC_RETURN
+  - Explicar tail-chaining, chegada tardia e empilhamento preguiçoso da FPU
+  - Usar o quadro empilhado para achar a instrução que causou um HardFault
+prerequisitos:
+  - m46-assembly-arm/04-chamadas-e-a-pilha
+  - m38-firmware-cortex-m/06-interrupcoes-e-nvic
+tags: [interrupção, exceção, NVIC, EXC_RETURN, MSP, PSP, tail-chaining, latência, HardFault, FPU, empilhamento]
+seguranca: nenhum
+---
+
+import InterrupcaoCameraLenta from '../../../lessons/m46/InterrupcaoCameraLenta.tsx';
+
+No módulo 38, uma interrupção era uma função em C que o NVIC chamava. Agora você vai ver o que acontece entre o pedido do periférico e a primeira linha desse C, e entre a última linha e a volta ao laço principal. O Cortex-M faz isso de um jeito especial: **o hardware salva o contexto sozinho**, seguindo o AAPCS da aula anterior, e por isso um tratador de interrupção pode ser uma função C comum, sem nenhum assembly.
+
+## A entrada, pelo hardware
+
+Quando uma interrupção é aceita, o processador, sem executar nenhuma instrução sua:
+
+1. **Empilha oito registradores** na pilha que estava em uso: r0, r1, r2, r3, r12, lr, pc e xPSR. São exatamente os que o AAPCS permite que uma função destrua. Os outros (r4 a r11), se o tratador usar, ele mesmo salva, como qualquer função C.
+2. **Lê o endereço do tratador** na <Term id="tabela-de-vetores">tabela de vetores</Term>.
+3. **Põe no lr um valor especial**, o **<Term id="exc-return">EXC_RETURN</Term>**, que diz como voltar.
+4. Passa a usar a pilha principal (MSP) e começa a executar o tratador.
+
+No Cortex-M3 e no M4, isso leva **12 ciclos**. A saída, quando o tratador faz `bx lr` com o EXC_RETURN, desempilha tudo em **10 ciclos**.
+
+## EXC_RETURN
+
+O tratador termina com um `bx lr` comum, mas o lr contém um endereço impossível, começando com 0xFFFFFF. O processador reconhece o valor e, em vez de desviar, desempilha. Os bits dizem de onde veio:
+
+| EXC_RETURN | Volta para | Pilha | Quadro de FPU |
+| --- | --- | --- | --- |
+| 0xFFFFFFF1 | Outra exceção | MSP | Não |
+| 0xFFFFFFF9 | Modo thread | MSP | Não |
+| 0xFFFFFFFD | Modo thread | PSP | Não |
+| 0xFFFFFFE9 / E1 / ED | Iguais aos de cima | | Sim |
+
+A **PSP** é a pilha das tarefas de um RTOS: cada tarefa tem a sua, e a interrupção empilha o contexto na pilha da tarefa interrompida. É assim que o FreeRTOS troca de tarefa: o PendSV salva r4 a r11 na pilha da tarefa atual, troca a PSP para a pilha da próxima, restaura os r4 a r11 dela e retorna com EXC_RETURN 0xFFFFFFFD. O hardware desempilha o resto. Agora a troca de contexto do módulo 42 é visível até o último registrador.
+
+## Explore: uma interrupção em câmera lenta
+
+<InterrupcaoCameraLenta client:visible />
+
+<Steps>
+  <Step title="Uma interrupção">Oito palavras empilhadas na MSP, EXC_RETURN 0xFFFFFFF9, 22 ciclos de custo fixo (12 de entrada e 10 de saída). O pc salvo é o endereço da instrução que seria executada a seguir.</Step>
+  <Step title="Dentro de uma tarefa">A mesma interrupção, mas o quadro vai para a PSP, a pilha da tarefa. O EXC_RETURN passa a 0xFFFFFFFD.</Step>
+  <Step title="Duas em seguida">A UART está pendente quando o timer termina. Em vez de desempilhar e empilhar de novo, o processador encadeia: 6 ciclos. O custo total fica em 28, não em 44.</Step>
+  <Step title="Chegada tardia">O ADC, mais urgente, chega durante o empilhamento do timer. O processador aproveita o quadro já empilhado e vai direto ao tratador do ADC.</Step>
+  <Step title="Com a FPU">Com ponto flutuante em uso, o quadro tem 26 palavras (mais s0 a s15 e o FPSCR). O espaço é reservado, mas o empilhamento é preguiçoso: só acontece se o tratador usar a FPU.</Step>
+</Steps>
+
+Dois nomes para guardar: **<Term id="encadeamento-de-interrupcoes">tail-chaining</Term>** (encadear sem desempilhar) e **chegada tardia** (*late arrival*). Os dois existem para a latência ficar pequena e, sobretudo, **previsível**: é por isso que o Cortex-M é tão usado em controle em tempo real.
+
+## O quadro empilhado como pista
+
+Quando o firmware cai num HardFault, o quadro empilhado é a melhor pista que existe. O pc salvo diz **qual instrução** estava executando; o lr salvo, **quem chamou** a função. Um tratador de HardFault que ajuda no diagnóstico faz isto:
+
+```c
+void HardFault_Handler(void) __attribute__((naked));
+void HardFault_Handler(void) {
+    __asm volatile(
+        "tst lr, #4      \n"   /* bit 2 do EXC_RETURN: MSP ou PSP? */
+        "ite eq          \n"
+        "mrseq r0, msp   \n"
+        "mrsne r0, psp   \n"
+        "b hardfault_c   \n"); /* r0 aponta para o quadro */
+}
+
+void hardfault_c(uint32_t *quadro) {
+    uint32_t pc = quadro[6], lr = quadro[5];
+    uint32_t cfsr = SCB->CFSR, bfar = SCB->BFAR;
+    registra_falha(pc, lr, cfsr, bfar);       /* guarda numa RAM que sobrevive ao reset */
+    NVIC_SystemReset();
+}
+```
+
+Com o pc em mãos, `arm-none-eabi-addr2line -e firmware.elf 0x0800123A` diz o arquivo e a linha. Os bits do CFSR (módulo 38) dizem o tipo de falha. Produtos sérios guardam isso e enviam no próximo contato com o servidor: é assim que se corrige um defeito que só acontece em campo.
+
+<DeepDive title="Latência no pior caso">
+  Os 12 ciclos são o melhor caso. A latência real soma o tempo até a instrução em curso terminar
+  (uma divisão ou um `ldm` longo podem levar vários ciclos, embora o M3 e o M4 interrompam algumas
+  instruções de múltiplos registradores), os estados de espera da flash ao ler o vetor e o código
+  do tratador, e o tempo com interrupções desligadas por `cpsid i` em seções críticas. Esta última
+  costuma ser a maior, e é a única que depende só de você.
+</DeepDive>
+
+<RealCase title="O HardFault que só acontecia no cliente">
+  Um fabricante de medidores recebia relatos de reinícios esporádicos, impossíveis de reproduzir
+  na bancada. Eles acrescentaram um tratador de HardFault como o acima, guardando pc, lr e CFSR numa
+  região de RAM que não é zerada no reset, e enviando-os na conexão seguinte. Em uma semana,
+  centenas de relatórios apontavam para a mesma instrução: um acesso desalinhado a um campo de uma
+  struct empacotada, lida de um pacote de rádio. Três linhas de código corrigiram o problema.
+</RealCase>
+
+## Erros comuns
+
+- **Achar que o tratador precisa salvar todos os registradores.** O hardware salva os que o AAPCS exige.
+- **Confundir MSP e PSP** ao ler o quadro num HardFault com RTOS. Olhe o bit 2 do EXC_RETURN.
+- **Usar a FPU no tratador sem perceber** o custo do empilhamento do quadro de 26 palavras.
+- **Seções críticas longas**, que aumentam a latência de todas as interrupções.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Quais registradores o Cortex-M empilha sozinho ao entrar numa interrupção, sem FPU?', options: [
+      { text: 'r0 a r3, r12, lr, pc e xPSR', correct: true, feedback: 'Exatamente os que uma função C pode destruir, mais pc e xPSR.' },
+      { text: 'Todos os 16 registradores', feedback: 'r4 a r11 ficam com o tratador, se ele usar.' },
+      { text: 'Só o pc', feedback: 'Isso obrigaria o tratador a ser assembly.' },
+    ] },
+    { type: 'associar', prompt: 'Associe o EXC_RETURN ao retorno.', pairs: [
+      ['0xFFFFFFF9', 'Modo thread, pilha MSP'],
+      ['0xFFFFFFFD', 'Modo thread, pilha PSP'],
+      ['0xFFFFFFF1', 'Outra exceção'],
+    ] },
+    { type: 'numerica', prompt: 'Duas interrupções seguidas com tail-chaining: 12 ciclos de entrada, 6 de encadeamento e 10 de saída. Qual o custo fixo total, em ciclos?', answer: 28, tolerance: 0, unit: 'ciclos', explanation: '12 + 6 + 10 = 28, contra 44 desempilhando e empilhando de novo.' },
+    { type: 'vf', prompt: 'No quadro empilhado, o pc salvo ajuda a achar a linha do C que causou um HardFault.', answer: true, explanation: 'Use addr2line com o .elf para converter o endereço em arquivo e linha.' },
+  ]}
+/>
+
+## Resumo
+
+- O hardware empilha r0 a r3, r12, lr, pc e xPSR: por isso tratadores podem ser C comum.
+- 12 ciclos para entrar, 10 para sair no M3 e no M4; tail-chaining encadeia em 6.
+- EXC_RETURN no lr diz para onde voltar e qual pilha usar; a PSP é a pilha das tarefas.
+- Com FPU, o quadro tem 26 palavras, empilhadas só quando necessário.
+- O pc e o lr empilhados, com o CFSR, localizam um HardFault até a linha.
