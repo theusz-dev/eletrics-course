@@ -1,0 +1,241 @@
+---
+titulo: Sem heap e sem exceções
+modulo: m48-cpp-para-embarcados
+ordem: 5
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Explicar por que o heap e as exceções são evitados em firmware
+  - Trocar std::vector e std::string por containers de tamanho fixo, como std::array
+  - Tratar erros com std::optional, std::expected ou uma classe de resultado, sem exceções
+  - Garantir, com opções do compilador e o arquivo .map, que nada trouxe malloc nem exceções escondidas
+prerequisitos:
+  - m48-cpp-para-embarcados/03-templates-e-constexpr
+  - m37-c-para-embarcados/05-onde-cada-variavel-mora
+tags: [C++, heap, fragmentação, std::array, std::optional, std::expected, exceções, -fno-exceptions, nodiscard, tratamento de erros]
+seguranca: nenhum
+---
+
+import EstrategiasDeErro from '../../../lessons/m48/EstrategiasDeErro.tsx';
+
+Um registrador de dados de temperatura funcionou perfeitamente nos testes de uma semana. Em campo, alguns aparelhos começaram a reiniciar depois de três ou quatro meses ligados, sempre com a memória livre "sobrando". O firmware usava um `std::vector` para guardar as leituras antes de enviar e um `std::string` para montar a mensagem. Cada envio reservava e devolvia pedaços do heap de tamanhos diferentes, e com o tempo a memória livre virou um queijo suíço: havia bytes livres de sobra, mas nenhum pedaço inteiro do tamanho pedido. Esta aula mostra como escrever C++ que nunca pede memória depois de ligar, e como tratar erros sem as exceções que você desligou na aula 48.1.
+
+## Por que o heap é perigoso no microcontrolador
+
+Na aula <LinkAula id="m37-c-para-embarcados/05-onde-cada-variavel-mora" /> você viu o <Term id="heap">heap</Term>, a área de onde `malloc` e `new` tiram memória. No computador ele funciona bem porque há gigabytes de memória e o sistema operacional cuida do resto. Num microcontrolador com 20 kB de RAM, aparecem três problemas:
+
+1. **Fragmentação.** Reservar e devolver blocos de tamanhos diferentes deixa buracos. Depois de muito tempo, um pedido de 200 bytes falha com 2 kB livres espalhados em pedaços de 100.
+2. **Falha sem aviso claro.** Quando `new` não tem memória, o C++ padrão lança uma exceção. Com `-fno-exceptions`, o programa aborta. Em ambos os casos, o aparelho para longe de você.
+3. **Tempo imprevisível.** Procurar um bloco livre leva um tempo que depende do histórico inteiro do programa, o que não combina com uma interrupção ou uma tarefa de tempo real.
+
+Por isso as regras de codificação de sistemas críticos, como a MISRA (M53), proíbem o heap, ou permitem só durante a inicialização. A regra prática: **reserve tudo antes de o sistema começar a trabalhar, e depois nunca mais peça memória**.
+
+## Containers de tamanho fixo
+
+Vários tipos da biblioteca padrão usam o heap por baixo, mesmo sem você escrever `new`: `std::vector`, `std::string`, `std::map`, `std::list`, `std::function` (quando guarda algo maior que o espaço interno) e `std::shared_ptr`. Cada um tem um substituto sem heap:
+
+| Em vez de | Use | O que muda |
+| --- | --- | --- |
+| `std::vector<T>` | `std::array<T, N>` | Tamanho fixo, decidido na compilação |
+| `std::vector` que cresce até um limite | um vetor de capacidade fixa (ETL `etl::vector<T, N>`, ou o seu) | Guarda até N, e `push_back` numa fila cheia devolve erro em vez de pedir memória |
+| `std::string` | `std::array<char, N>` com `snprintf`, ou `std::string_view` para textos que já existem | Texto num buffer fixo, como em C |
+| `std::function` | ponteiro para função, ou um template que recebe a função | Sem guardar objetos grandes escondidos |
+
+O `std::array` é uma struct com um vetor do C dentro, mais as funções úteis dos containers (`size()`, `begin()`, `end()`, `fill()`), sem custo ao rodar. No firmware da oficina deste módulo (48.8), trocar `std::vector` por `std::array` tirou **1,1 kB de flash e 216 bytes de RAM**, que eram o `malloc` e as estruturas do heap.
+
+```cpp
+std::array<int16_t, 32> historico{};   // 64 bytes na .bss, conhecidos na compilação
+
+for (auto v : historico) soma += v;    // o tamanho vem junto
+historico.size();                       // 32, sem sizeof dividido por sizeof
+```
+
+A <Term id="etl">ETL</Term> (Embedded Template Library) é uma biblioteca livre muito usada que reimplementa os containers da biblioteca padrão com capacidade fixa: `etl::vector<T, N>`, `etl::string<N>`, `etl::map<K, V, N>`, `etl::queue<T, N>`. Eles têm a mesma interface, o que deixa o código familiar, e nunca usam o heap.
+
+## Erros sem exceções
+
+Sem exceções, a função precisa **devolver** o erro. Em C, o jeito tradicional é um código de retorno:
+
+```c
+int ler(int16_t *saida);        /* 0 = ok, negativo = erro */
+```
+
+Funciona, mas tem dois defeitos. O valor e o erro andam separados (um no retorno, outro num ponteiro) e nada obriga quem chama a conferir: `ler(&t); usar(t);` compila, e `t` fica com lixo.
+
+O C++ moderno oferece tipos que carregam o valor **ou** o erro num objeto só:
+
+- **`std::optional<T>`** (C++17): tem um valor ou não tem. Bom quando "não deu" basta.
+- **`std::expected<T, E>`** (C++23): tem um valor ou um erro do tipo `E`, que diz o motivo. É o que a maioria dos projetos quer.
+
+```cpp
+enum class Erro : uint8_t { Nack, Tempo, ForaDaFaixa };
+
+std::expected<int16_t, Erro> ler() {
+    if (I2C_SR & NACK)  return std::unexpected(Erro::Nack);
+    if (I2C_SR & TEMPO) return std::unexpected(Erro::Tempo);
+    int16_t v = I2C_DR;
+    if (v > 2000)       return std::unexpected(Erro::ForaDaFaixa);
+    return v;
+}
+
+auto t = ler();
+if (t) {
+    usar(*t);                 // o valor
+} else {
+    registrar(t.error());     // o motivo
+}
+```
+
+Nenhum dos dois usa heap: o `std::expected<int16_t, Erro>` ocupa poucos bytes e, no Cortex-M, volta da função em registradores.
+
+## Explore: comparador de estratégias de erro
+
+<EstrategiasDeErro client:visible />
+
+<Steps>
+  <Step title="O preço">
+    Compare a flash das quatro estratégias. Quantos bytes o std::expected custa a mais que o código de retorno? E a exceção?
+  </Step>
+  <Step title="O motivo">
+    Escolha "Barramento travado" e passe pelas quatro. Em qual delas quem chama não descobre por que falhou?
+  </Step>
+  <Step title="O esquecimento">
+    Para cada uma, leia a linha "Dá para esquecer de conferir?". Qual deixa o erro passar mais fácil?
+  </Step>
+</Steps>
+
+Os tamanhos são do programa inteiro, compilado de verdade. O `std::expected` custou 32 bytes a mais que o código de retorno; a exceção, quase 12 kB a mais.
+
+## `[[nodiscard]]`: não ignore o resultado
+
+Para a função que devolve um código ou um resultado, marque `[[nodiscard]]`:
+
+```cpp
+[[nodiscard]] std::expected<int16_t, Erro> ler();
+
+ler();                    // aviso: o resultado foi ignorado
+```
+
+Com `-Werror`, o aviso vira erro. Vale também para tipos inteiros: `enum class [[nodiscard]] Erro { ... };` faz toda função que devolve `Erro` ser conferida.
+
+## E se o compilador não tem `std::expected`?
+
+O `std::expected` chegou no C++23 (GCC 12 em diante, Clang 16 em diante). Em projetos presos a C++17, uma classe de resultado simples faz o mesmo papel:
+
+```cpp
+template <typename T, typename E>
+class Resultado {
+public:
+    Resultado(T v) : ok_(true), valor_(v) {}
+    static Resultado falha(E e) { Resultado r; r.ok_ = false; r.erro_ = e; return r; }
+
+    explicit operator bool() const { return ok_; }
+    const T &operator*() const { return valor_; }
+    E erro() const { return erro_; }
+private:
+    Resultado() = default;
+    bool ok_ = false;
+    T valor_{};
+    E erro_{};
+};
+```
+
+São 20 linhas, sem heap e sem exceção. Bibliotecas como a ETL (`etl::expected`) e a `tl::expected` trazem versões completas para C++11 e C++17.
+
+## Garantir que nada escondido entrou
+
+Desligar um recurso no papel não basta: uma biblioteca de terceiros pode trazer de volta. Três conferências:
+
+1. **Opções do compilador:** `-fno-exceptions -fno-rtti`. Um `throw` no seu código vira erro de compilação.
+2. **Proibir o heap no ligador.** Se o seu firmware não deve usar heap, não defina `_sbrk` (a função que a newlib usa para pedir memória) ou defina uma que trava com uma mensagem clara. Qualquer `malloc` escondido vai aparecer.
+3. **Ler o `.map`.** Procure por `malloc`, `_sbrk`, `__cxa_throw`, `__gxx_personality` e `_Unwind`. Se aparecerem, alguém trouxe. O arquivo diz qual objeto puxou cada símbolo.
+
+```bash
+grep -E "malloc|_sbrk|__cxa_throw|_Unwind" firmware.map
+```
+
+## Exemplo resolvido: o vetor que crescia
+
+O registrador de dados do começo da aula guardava as leituras assim:
+
+```cpp
+std::vector<Leitura> pendentes;
+
+void nova_leitura(Leitura l) {
+    pendentes.push_back(l);              // pede memória quando enche
+    if (pendentes.size() >= 50) enviar_e_limpar();
+}
+```
+
+Cada `Leitura` tem 12 bytes. O `std::vector` cresce dobrando a capacidade: 1, 2, 4, 8, 16, 32, 64 elementos. Para guardar 50, ele chega a reservar 64 × 12 = 768 bytes, e no caminho pediu e devolveu blocos de 12, 24, 48, 96, 192 e 384 bytes. Entre um envio e outro, a montagem da mensagem (`std::string`) também pedia blocos. Depois de meses, a fragmentação fez um pedido de 768 bytes falhar.
+
+A versão sem heap:
+
+```cpp
+etl::vector<Leitura, 50> pendentes;      // 600 bytes na .bss, reservados no boot
+
+[[nodiscard]] bool nova_leitura(Leitura l) {
+    if (pendentes.full()) return false;  // quem chama decide: descartar ou enviar já
+    pendentes.push_back(l);
+    if (pendentes.full()) enviar_e_limpar();
+    return true;
+}
+```
+
+A RAM é de 50 × 12 = 600 bytes, conhecidos na compilação e mostrados no `.map`. Se não cabe, o ligador avisa no computador, não o cliente depois de três meses.
+
+<RealCase title="Memória reservada no boot em sistemas que não podem parar">
+  A prática de reservar toda a memória na inicialização vem da indústria aeroespacial e automotiva e
+  está nas regras da MISRA e da AUTOSAR. Sistemas operacionais de tempo real como o FreeRTOS (M42)
+  oferecem versões "estáticas" de todas as funções que criam tarefas, filas e semáforos
+  (`xTaskCreateStatic`, `xQueueCreateStatic`), em que você passa a memória em vez de deixar o
+  sistema tirar do heap. Em entrevistas, "como você lida com memória dinâmica no firmware?" é uma
+  pergunta frequente, e "não lido: reservo no boot e provo pelo .map" é uma ótima resposta.
+</RealCase>
+
+## Erros comuns
+
+- **Usar `std::vector` ou `std::string` "só um pouquinho".** Um único uso já traz o heap.
+- **Achar que `-fno-exceptions` tira o custo do `new`.** O `new` continua usando o heap; só muda o que acontece quando falta memória.
+- **Ignorar o retorno de erro.** Use `[[nodiscard]]` e `-Werror`.
+- **Usar `std::optional` quando o motivo importa.** Para um sensor, NACK e tempo esgotado pedem reações diferentes; use `std::expected`.
+- **Chamar `.value()` de um `std::optional` vazio com `-fno-exceptions`.** Ele tentaria lançar `bad_optional_access` e, sem exceções, aborta. Confira antes com `if`.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um firmware tem 3 kB de heap livre, mas um pedido de 500 bytes falha. Qual a causa mais provável?', options: [
+      { text: 'Fragmentação: a memória livre está em pedaços menores que 500 bytes', correct: true, feedback: 'É o queijo suíço do começo da aula.' },
+      { text: 'A pilha estourou', feedback: 'Estouro de pilha causa outros sintomas; aqui o heap tem memória, mas em pedaços.' },
+      { text: 'O malloc da newlib-nano não aceita pedidos maiores que 256 bytes', feedback: 'Não há esse limite.' },
+    ] },
+    { type: 'multipla', prompt: 'Qual destes tipos NÃO usa o heap?', options: [
+      { text: 'std::array<uint8_t, 64>', correct: true, feedback: 'Tamanho fixo, decidido na compilação.' },
+      { text: 'std::vector<uint8_t>', feedback: 'Cresce pedindo memória ao heap.' },
+      { text: 'std::string', feedback: 'Textos maiores que o espaço interno vão para o heap.' },
+    ] },
+    { type: 'multipla', prompt: 'Um driver de sensor precisa dizer se falhou por NACK ou por tempo esgotado. Qual o tipo de retorno mais adequado, sem exceções?', options: [
+      { text: 'std::expected<int16_t, Erro>', correct: true, feedback: 'Carrega o valor ou o motivo do erro.' },
+      { text: 'std::optional<int16_t>', feedback: 'Só diz que não tem valor; o motivo se perde.' },
+      { text: 'int16_t, devolvendo -1 no erro', feedback: 'Sacrifica um valor válido e perde o motivo.' },
+    ] },
+    { type: 'numerica', prompt: 'Um etl::vector guarda até 40 leituras de 12 bytes. Quantos bytes de RAM ele reserva para os dados?', answer: 480, tolerance: 0, unit: 'B', explanation: '40 × 12 = 480 bytes, reservados na compilação (mais alguns bytes para o tamanho atual).' },
+    { type: 'vf', prompt: 'Marcar uma função com [[nodiscard]] faz o compilador avisar quando alguém ignora o que ela devolve.', answer: true, explanation: 'Com -Werror, o aviso vira erro.' },
+    { type: 'multipla', prompt: 'Como confirmar que nenhuma biblioteca trouxe malloc ou exceções para o firmware?', options: [
+      { text: 'Procurar malloc, _sbrk, __cxa_throw e _Unwind no arquivo .map', correct: true, feedback: 'O .map também diz qual objeto puxou cada símbolo.' },
+      { text: 'Olhar se o código tem a palavra new', feedback: 'std::vector e std::string usam o heap sem você escrever new.' },
+      { text: 'Confiar no -Os', feedback: '-Os otimiza; não tira o que é usado.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- O heap fragmenta, falha longe de você e leva um tempo imprevisível: reserve tudo no boot.
+- `std::vector`, `std::string` e `std::function` usam o heap por baixo; troque por `std::array`, buffers fixos ou a ETL.
+- Sem exceções, devolva o erro: `std::optional` quando basta "não deu", `std::expected` quando o motivo importa.
+- `[[nodiscard]]` impede que um erro seja ignorado em silêncio.
+- Confirme com `-fno-exceptions`, sem `_sbrk` e lendo o `.map` que nada escondido entrou.
+
+Falta uma peça para o driver ficar testável sem placa: trocar o barramento de verdade por um de mentira, sem pagar o preço das funções virtuais. <LinkAula id="m48-cpp-para-embarcados/06-polimorfismo-estatico" />.
