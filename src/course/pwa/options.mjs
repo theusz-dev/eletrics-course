@@ -73,7 +73,7 @@ export function pwaOptions({ base, name, shortName, description }) {
       display: 'standalone',
       orientation: 'any',
       background_color: '#ffffff',
-      theme_color: '#1a5bd0',
+      theme_color: '#0f4030',
       categories: ['education'],
       icons: [
         { src: `${root}icons/icon-192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -104,6 +104,7 @@ export function pwaOptions({ base, name, shortName, description }) {
         '_astro/*.css',
         '_astro/*.js',
         '_astro/*-latin-wght-normal.*.woff2',
+        '_astro/*-latin-opsz-normal.*.woff2',
         'icons/*.png',
         'favicon.svg',
       ],

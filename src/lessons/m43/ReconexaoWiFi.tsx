@@ -106,7 +106,7 @@ export default function ReconexaoWiFi() {
                 x2={x(t)}
                 y1={40}
                 y2={54}
-                stroke="var(--accent)"
+                stroke="var(--diagram)"
                 strokeWidth={1}
               />
             ))}

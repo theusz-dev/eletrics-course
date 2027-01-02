@@ -117,11 +117,8 @@
     position: relative;
     overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 1rem;
-    background:
-      radial-gradient(90% 70% at 85% 65%, rgb(255 77 61 / 0.08), transparent 60%),
-      linear-gradient(180deg, var(--surface), var(--bg));
-    box-shadow: var(--shadow-md);
+    border-radius: var(--radius);
+    background: var(--board-deep);
   }
 
   .hero-circuit__svg {
@@ -169,7 +166,7 @@
   }
 
   .hc-part .hc-mask {
-    fill: var(--surface);
+    fill: var(--board-deep);
     stroke: none;
   }
 
@@ -237,10 +234,8 @@
 
   .hero-circuit__readouts dt {
     color: var(--fg-subtle);
-    font-size: 0.6875rem;
+    font-size: 0.8125rem;
     font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   .hero-circuit__readouts dd {

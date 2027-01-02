@@ -4,15 +4,12 @@
  * /busca/, /progresso/): the site layout, a page header and a content column.
  */
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import type { CourseIconName } from './icons';
-import CourseIcon from './CourseIcon.astro';
 
 interface Props {
   title: string;
   /** Text above the title. */
   eyebrow?: string | undefined;
   lead?: string | undefined;
-  icon?: CourseIconName | undefined;
   description?: string | undefined;
   noindex?: boolean;
   /** Content width: `wide` for catalogs, `narrow` for reading. */
@@ -25,7 +22,6 @@ const {
   title,
   eyebrow,
   lead,
-  icon,
   description = lead,
   noindex = false,
   width = 'wide',
@@ -44,13 +40,8 @@ const {
     data-pagefind-filter={search ? `tipo:${search}` : undefined}
   >
     <header class="cpage__header">
-      {icon && (
-        <span class="cpage__icon">
-          <CourseIcon name={icon} size={26} />
-        </span>
-      )}
       {eyebrow && (
-        <p class="eyebrow" data-pagefind-ignore>
+        <p class="cpage__eyebrow" data-pagefind-ignore>
           {eyebrow}
         </p>
       )}
@@ -77,7 +68,7 @@ const {
   }
 
   .cpage--narrow {
-    max-width: 52rem;
+    max-width: 48rem;
   }
 
   @media (min-width: 48rem) {
@@ -93,30 +84,27 @@ const {
     margin-bottom: 2.5rem;
   }
 
-  .cpage__icon {
-    display: grid;
-    place-items: center;
-    width: 3.25rem;
-    height: 3.25rem;
-    margin-bottom: 0.25rem;
-    border: 1px solid var(--border);
-    border-radius: 0.875rem;
-    background: var(--accent-soft);
-    color: var(--accent);
+  .cpage__eyebrow {
+    color: var(--brand);
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    font-style: italic;
   }
 
   h1 {
-    font-size: clamp(2rem, 1.5rem + 2.4vw, 3rem);
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    line-height: 1.08;
+    font-family: var(--font-serif);
+    font-size: clamp(2.5rem, 1.7rem + 3.2vw, 3.75rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
     text-wrap: balance;
   }
 
   .cpage__lead {
-    max-width: 44rem;
+    max-width: 42.5rem;
     color: var(--fg-muted);
-    font-size: 1.125rem;
-    line-height: 1.6;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    line-height: 1.55;
   }
 </style>

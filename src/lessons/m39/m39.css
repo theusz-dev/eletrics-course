@@ -90,7 +90,7 @@
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius);
 }
 
 .m39-sheet {
@@ -132,12 +132,12 @@
 }
 
 .m39-block:hover rect.m39-block__hit {
-  stroke: var(--accent);
+  stroke: var(--diagram);
 }
 
 .m39-block[data-ativo='true'] rect.m39-block__hit {
-  fill: color-mix(in srgb, var(--accent) 14%, transparent);
-  stroke: var(--accent);
+  fill: color-mix(in srgb, var(--diagram) 14%, transparent);
+  stroke: var(--diagram);
 }
 
 /* --- Block buttons list (keyboard and touch alternative) --- */
@@ -153,7 +153,7 @@
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
-  border-radius: 0.6rem;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -169,8 +169,8 @@
 }
 
 .m39-chart__area {
-  fill: color-mix(in srgb, var(--accent) 22%, transparent);
-  stroke: var(--accent);
+  fill: color-mix(in srgb, var(--diagram) 22%, transparent);
+  stroke: var(--diagram);
   stroke-width: 1.5;
 }
 
@@ -188,7 +188,7 @@
   align-items: start;
   padding: 0.45rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--surface);
   font-size: 0.9rem;
 }
@@ -237,7 +237,7 @@
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--fg);
 }
@@ -269,7 +269,7 @@
 }
 
 .m39-cir__chip {
-  fill: color-mix(in srgb, var(--accent) 6%, var(--bg));
+  fill: color-mix(in srgb, var(--diagram) 6%, var(--bg));
   stroke: var(--border-strong);
   stroke-width: 1.4;
 }

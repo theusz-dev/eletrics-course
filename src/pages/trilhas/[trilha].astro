@@ -30,17 +30,10 @@ const minutes = minutesOf(ready);
 const first = ready[0];
 ---
 
-<CoursePage
-  title={track.titulo}
-  eyebrow="Trilha"
-  icon={track.icone}
-  lead={track.resumo}
-  width="narrow"
->
+<CoursePage title={track.titulo} eyebrow="Trilha" lead={track.resumo} width="narrow">
   <Fragment slot="header">
     <p class="track__who">
-      <strong>Para quem:</strong>
-      {track.paraQuem}
+      <strong>Para quem:</strong> {track.paraQuem}
     </p>
     <ul class="track__facts" aria-label="Sobre a trilha">
       <li class="chip">
@@ -96,7 +89,7 @@ const first = ready[0];
     {track.steps.map((step, i) => (
       <li class="track__step">
         <div class="track__step-head">
-          <span class="track__step-index num">{String(i + 1).padStart(2, '0')}</span>
+          <span class="track__step-index num">{i + 1}</span>
           <h2 class="track__step-title">
             {step.module.href ? (
               <a href={step.module.href}>{step.module.titulo}</a>
@@ -147,7 +140,9 @@ const first = ready[0];
   .track__who {
     max-width: 44rem;
     color: var(--fg);
-    line-height: 1.6;
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+    line-height: 1.55;
   }
 
   .track__facts {
@@ -161,10 +156,9 @@ const first = ready[0];
     display: grid;
     gap: 1rem;
     margin-bottom: 2.5rem;
-    padding: 1.25rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--surface);
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
   }
 
   .track__cta {
@@ -191,48 +185,74 @@ const first = ready[0];
   }
 
   .track__soon a {
-    color: var(--accent);
+    color: var(--brand);
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
 
+  /* The modules are pads joined by a trace, in the order of the current. */
   .track__steps {
     display: grid;
-    gap: 2rem;
   }
 
   .track__step {
+    position: relative;
     display: grid;
     gap: 0.875rem;
+    padding: 0 0 3rem 3.25rem;
   }
 
-  .track__step-head {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 0.875rem;
-    align-items: baseline;
+  .track__step::before {
+    content: '';
+    position: absolute;
+    top: 1rem;
+    bottom: -1rem;
+    left: 0.875rem;
+    width: 4px;
+    background: var(--gold);
+  }
+
+  .track__step:last-child::before {
+    display: none;
   }
 
   .track__step-index {
-    grid-row: span 2;
-    color: var(--copper);
-    font-size: 0.9375rem;
+    position: absolute;
+    top: -0.125rem;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 4px solid var(--gold);
+    border-radius: 50%;
+    background: var(--board);
+    color: var(--on-board);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
     font-weight: 700;
   }
 
+  @media (max-width: 30rem) {
+    .track__step {
+      padding-left: 2.75rem;
+    }
+  }
+
   .track__step-title {
-    font-size: 1.25rem;
-    font-weight: 650;
+    font-family: var(--font-serif);
+    font-size: 1.5rem;
+    font-weight: 600;
     letter-spacing: -0.01em;
-    line-height: 1.3;
+    line-height: 1.2;
   }
 
   .track__step-title a:hover {
-    color: var(--accent);
+    color: var(--brand);
   }
 
   .track__step-meta {
     color: var(--fg-muted);
-    font-size: 0.875rem;
+    font-size: 0.9375rem;
   }
 </style>

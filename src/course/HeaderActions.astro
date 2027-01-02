@@ -154,7 +154,7 @@ const current = Astro.url.pathname;
     gap: 0.5rem;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 0.625rem;
+    border-radius: var(--radius);
     color: var(--fg-muted);
   }
 
@@ -270,7 +270,7 @@ const current = Astro.url.pathname;
       max-height: calc(100dvh - 8rem);
       padding: 1.25rem;
       border: 1px solid var(--border);
-      border-radius: 1rem;
+      border-radius: var(--radius);
       box-shadow: var(--shadow-md);
     }
   }
@@ -309,7 +309,7 @@ const current = Astro.url.pathname;
     align-items: center;
     min-height: 3rem;
     padding: 0 0.875rem;
-    border-radius: 0.625rem;
+    border-radius: var(--radius);
     color: var(--fg);
     font-size: 1.0625rem;
     font-weight: 500;
@@ -321,7 +321,7 @@ const current = Astro.url.pathname;
 
   .mmenu__list a[aria-current='page'] {
     background: var(--accent-soft);
-    color: var(--accent);
+    color: var(--brand);
     font-weight: 600;
   }
 </style>

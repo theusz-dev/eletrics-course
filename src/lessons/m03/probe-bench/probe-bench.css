@@ -6,7 +6,7 @@
   margin: 2em 0;
   padding: 1rem;
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: var(--radius);
   background: var(--surface);
   font-size: 0.9375rem;
   line-height: 1.5;
@@ -45,14 +45,13 @@
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .pb-select {
   width: 100%;
   padding: 0.5rem 0.625rem;
   border: 1px solid var(--border-strong);
-  border-radius: 0.5rem;
+  border-radius: var(--radius);
   background: var(--bg);
   color: var(--fg);
   font: inherit;
@@ -66,7 +65,7 @@
 /* Drawing */
 .pb-drawing {
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: var(--bg);
 }
 
@@ -115,12 +114,12 @@
 }
 
 .pb-point:hover .pb-hit {
-  fill: color-mix(in oklab, var(--accent) 16%, transparent);
+  fill: color-mix(in oklab, var(--diagram) 16%, transparent);
 }
 
 .pb-dot {
   fill: var(--bg);
-  stroke: var(--accent);
+  stroke: var(--diagram);
   stroke-width: 2.5;
 }
 
@@ -303,7 +302,7 @@
   gap: 0 0.5rem;
   padding: 0.6rem 0.9rem;
   border: 6px solid #14171c;
-  border-radius: 0.75rem;
+  border-radius: var(--radius);
   background: #b8c6a3;
   color: #1c2318;
   font-family: var(--font-mono);
@@ -320,7 +319,6 @@
   justify-self: end;
   font-size: 2.25rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
   line-height: 1.1;
 }
 
@@ -443,7 +441,7 @@
   padding: 0.875rem 1rem;
   border: 1px solid var(--border);
   border-left-width: 4px;
-  border-radius: 0.625rem;
+  border-radius: var(--radius);
   background: var(--bg);
 }
 

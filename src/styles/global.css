@@ -1,7 +1,10 @@
 @import 'tailwindcss';
 
 /*
- * Design system.
+ * Design system: a book with circuit-board details. Text is set in a serif on
+ * plain paper and divided by rules; the interface is sans. Red marks links,
+ * ink marks controls, `--diagram` blue belongs to the drawings, and board
+ * green with gold marks the laboratory (simulations, 3D, progress).
  * Colors are tokens with a light and a dark value (`light-dark()`); the theme
  * follows the system until the student picks one (`data-theme` on <html>).
  * Tailwind utilities use the same tokens: `bg-surface`, `text-fg-muted`,
@@ -11,7 +14,9 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans:
+    'Public Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-serif: 'Source Serif 4 Variable', 'Iowan Old Style', Charter, Georgia, serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
   --breakpoint-xs: 22.5rem;
 }
@@ -43,41 +48,61 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#ffffff, #0b0e13);
-  --surface: light-dark(#f6f7f9, #11151c);
-  --surface-2: light-dark(#eceff3, #181d26);
-  --border: light-dark(#e1e5eb, #232a35);
-  --border-strong: light-dark(#c9cfd8, #333d4b);
-  --fg: light-dark(#11151b, #e7eaef);
-  --fg-muted: light-dark(#475162, #a5aebb);
-  --fg-subtle: light-dark(#5f6979, #8a94a3);
+  --bg: light-dark(#ffffff, #161715);
+  --surface: light-dark(#f7f7f5, #1d1f1c);
+  --surface-2: light-dark(#ededea, #282a27);
+  --border: light-dark(#dfe1e0, #353834);
+  --border-strong: light-dark(#b9bdbc, #50544e);
+  --fg: light-dark(#17191c, #e8e6df);
+  --fg-muted: light-dark(#474c52, #b7b6ae);
+  --fg-subtle: light-dark(#5e6369, #9b9b92);
+  /* Full-strength rules, as on a printed page. */
+  --rule: light-dark(#17191c, #77796f);
 
-  --accent: light-dark(#1a5bd0, #74abff);
-  --accent-strong: light-dark(#1448a8, #9bc3ff);
-  --accent-soft: light-dark(#ebf2fe, #132138);
-  --on-accent: light-dark(#ffffff, #0b0e13);
-  --copper: light-dark(#a8541f, #e59a63);
+  /* Links and editorial marks. */
+  --brand: light-dark(#b3261e, #f39a8e);
+
+  /* Controls: ink. */
+  --accent: light-dark(#17191c, #e8e6df);
+  --accent-strong: light-dark(#3b4046, #ffffff);
+  --accent-soft: light-dark(#ecece8, #2e312d);
+  --on-accent: light-dark(#ffffff, #161715);
+
+  /* Drawings: the highlighted line or area. */
+  --diagram: light-dark(#1d5a9c, #8dbbee);
+  --diagram-strong: light-dark(#16467a, #b3d2f4);
+  --diagram-soft: light-dark(#e6eef7, #1c2a3a);
+  --copper: light-dark(#9a4d16, #e59a63);
+
+  /* Circuit board. */
+  --board: light-dark(#0f4030, #12382b);
+  --board-deep: light-dark(#0a2e22, #0b241b);
+  --board-trace: light-dark(#2c6b50, #2a5f48);
+  --board-edge: light-dark(#0f4030, #2a5f48);
+  --on-board: #f4f0e2;
+  --on-board-muted: #bcd1c5;
+  --gold-on-board: #e3b04b;
+  --gold: light-dark(#a87410, #e3b04b);
 
   --danger: light-dark(#b42318, #ff8f85);
-  --danger-soft: light-dark(#fef3f2, #2a1513);
-  --danger-border: light-dark(#f4c4be, #5e2620);
-  --warning: light-dark(#8f5106, #f8c063);
-  --warning-soft: light-dark(#fff9eb, #261e0f);
-  --warning-border: light-dark(#f2d79b, #574117);
+  --danger-soft: light-dark(#fdf1f0, #2c1815);
+  --danger-border: light-dark(#eebdb7, #6b2f28);
+  --danger-solid: light-dark(#a8231b, #8a2820);
+  --warning: light-dark(#85500a, #f3c063);
+  --warning-soft: light-dark(#fdf7e8, #282113);
+  --warning-border: light-dark(#e6cd94, #5d4a20);
   --success: light-dark(#06713f, #72e0a7);
-  --success-soft: light-dark(#edfcf3, #0f2419);
-  --success-border: light-dark(#b2e3c7, #1f4a33);
-  --info: light-dark(#1a5bd0, #8fbaff);
-  --info-soft: light-dark(#eff5ff, #121c2e);
-  --info-border: light-dark(#c4d7f7, #283b5c);
+  --success-soft: light-dark(#ecf7f0, #15281e);
+  --success-border: light-dark(#acd9bf, #28523b);
+  --info: light-dark(#1d5a9c, #9cc4f0);
+  --info-soft: light-dark(#eff4fa, #1a2430);
+  --info-border: light-dark(#c3d4e6, #33475d);
 
   --hazard: repeating-linear-gradient(-45deg, #f2c200 0 7px, #16181c 7px 14px);
-  --shadow-sm: 0 1px 2px light-dark(rgb(16 24 40 / 0.06), rgb(0 0 0 / 0.4));
-  --shadow-md:
-    0 1px 2px light-dark(rgb(16 24 40 / 0.05), rgb(0 0 0 / 0.35)),
-    0 6px 18px -6px light-dark(rgb(16 24 40 / 0.12), rgb(0 0 0 / 0.5));
-  --radius: 0.75rem;
-  --header-h: 3.5rem;
+  --shadow-sm: none;
+  --shadow-md: 0 8px 28px -10px light-dark(rgb(23 25 28 / 0.28), rgb(0 0 0 / 0.7));
+  --radius: 0.125rem;
+  --header-h: 4rem;
 }
 
 :root[data-theme='light'] {
@@ -93,7 +118,6 @@
     background: var(--bg);
     color: var(--fg);
     font-family: var(--font-sans);
-    font-feature-settings: 'cv11', 'ss01';
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     scroll-padding-top: calc(var(--header-h) + 1rem);
@@ -106,13 +130,12 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 25%, transparent);
+    background: color-mix(in oklab, var(--gold) 32%, transparent);
   }
 
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 0.25rem;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -130,62 +153,52 @@
     font-size: 0.94em;
   }
 
-  .eyebrow {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--fg-subtle);
+  /* Counts and lesson numbers in the running interface follow the text. */
+  :where(.chip, .pbar, .term__lesson, .prog__stat, .lesson-row, .llist) .num {
+    font-family: inherit;
+    font-size: inherit;
   }
 
+  .serif {
+    font-family: var(--font-serif);
+  }
+
+  /* Small heading over a list or a title. */
+  .eyebrow {
+    color: var(--fg-muted);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  /* One fact in a line of facts ("Básico", "20 min"): plain text, no pill. */
   .chip {
     display: inline-flex;
     align-items: center;
     gap: 0.375rem;
-    height: 1.75rem;
-    padding: 0 0.625rem;
-    border: 1px solid var(--border);
-    border-radius: 999px;
-    background: var(--surface);
+    margin-right: 0.75rem;
     color: var(--fg-muted);
-    font-size: 0.8125rem;
-    font-weight: 500;
+    font-size: 0.9375rem;
     white-space: nowrap;
   }
 
   .chip svg {
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 1rem;
+    height: 1rem;
+    color: var(--fg-subtle);
   }
 
-  .chip--danger {
-    border-color: var(--danger-border);
-    background: var(--danger-soft);
+  .chip--danger,
+  .chip--danger svg {
     color: var(--danger);
   }
 
-  .chip--warning {
-    border-color: var(--warning-border);
-    background: var(--warning-soft);
+  .chip--danger {
+    font-weight: 600;
+  }
+
+  .chip--warning,
+  .chip--warning svg {
     color: var(--warning);
-  }
-
-  .card {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--bg);
-    box-shadow: var(--shadow-sm);
-  }
-
-  a.card {
-    transition:
-      border-color 150ms,
-      box-shadow 150ms;
-  }
-
-  a.card:hover {
-    border-color: var(--border-strong);
-    box-shadow: var(--shadow-md);
   }
 
   .btn {
@@ -193,11 +206,11 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    height: 2.75rem;
-    padding: 0 1.125rem;
-    border-radius: 0.625rem;
+    min-height: 3rem;
+    padding: 0.5rem 1.375rem;
+    border-radius: var(--radius);
     font-weight: 600;
-    font-size: 0.9375rem;
+    font-size: 1rem;
     transition: background-color 150ms;
   }
 
@@ -207,7 +220,19 @@
   }
 
   .btn--primary:hover {
-    background: var(--accent-strong);
+    background: light-dark(#a8231b, #ffffff);
+  }
+
+  /* A link that stands on its own line. */
+  .link {
+    color: var(--brand);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.28em;
+  }
+
+  .link:hover {
+    text-decoration-thickness: 2px;
   }
 
   .icon-btn {
@@ -215,12 +240,30 @@
     place-items: center;
     width: 2.5rem;
     height: 2.5rem;
-    border-radius: 0.625rem;
+    border-radius: var(--radius);
     color: var(--fg-muted);
   }
 
   .icon-btn:hover {
     background: var(--surface-2);
+    color: var(--fg);
+  }
+
+  /* A block set on the circuit board: same components, board colors. */
+  .on-board {
+    --bg: var(--board-deep);
+    --surface: var(--board);
+    --surface-2: var(--board-deep);
+    --border: var(--board-trace);
+    --border-strong: #4d8a6c;
+    --rule: #4d8a6c;
+    --fg: var(--on-board);
+    --fg-muted: var(--on-board-muted);
+    --fg-subtle: var(--on-board-muted);
+    --brand: var(--gold-on-board);
+    --accent: var(--gold-on-board);
+    --copper: var(--gold-on-board);
+    background: var(--board);
     color: var(--fg);
   }
 
@@ -234,66 +277,115 @@
   }
 }
 
-/* Long-form lesson text. Interactive blocks can use `.breakout` to take the full column. */
+/*
+ * Long-form lesson text. The text itself is serif; interactive blocks and
+ * drawings stay in the interface font. `.breakout` takes the full column.
+ */
 @layer components {
   .prose {
-    --prose-measure: 42rem;
-    font-size: 1.0625rem;
-    line-height: 1.72;
+    --prose-measure: 42.5rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
     color: var(--fg);
     overflow-wrap: break-word;
-  }
-
-  @media (min-width: 48rem) {
-    .prose {
-      font-size: 1.125rem;
-    }
   }
 
   .prose > * {
     max-width: var(--prose-measure);
   }
 
-  .prose > h2,
   .prose > .breakout,
-  .prose > .callout,
   .prose > .table-wrap,
   .prose > .katex-display,
   .prose > figure {
     max-width: 100%;
   }
 
+  .prose
+    > :where(
+      p,
+      ul,
+      ol,
+      dl,
+      blockquote,
+      h2,
+      h3,
+      h4,
+      .table-wrap,
+      .callout,
+      .real-case,
+      .deep-dive,
+      .katex-display
+    ) {
+    font-family: var(--font-serif);
+    font-size: 1.1875rem;
+  }
+
+  @media (min-width: 48rem) {
+    .prose
+      > :where(
+        p,
+        ul,
+        ol,
+        dl,
+        blockquote,
+        .callout,
+        .real-case,
+        .deep-dive,
+        .table-wrap,
+        .katex-display
+      ) {
+      font-size: 1.25rem;
+    }
+  }
+
+  .prose :is(astro-island, figure, .quiz-wrap, .wshop, .lw) {
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+  }
+
+  .prose > p {
+    text-wrap: pretty;
+  }
+
   .prose > * + * {
     margin-top: 1.15em;
   }
 
+  .prose > * + :is(astro-island, .breakout, figure, .callout, .real-case, .deep-dive, .table-wrap) {
+    margin-top: 2rem;
+  }
+
+  .prose > :is(astro-island, .breakout, figure, .callout, .real-case, .deep-dive, .table-wrap) + * {
+    margin-top: 2rem;
+  }
+
   .prose :where(h2, h3, h4) {
-    font-weight: 650;
+    font-weight: 600;
     letter-spacing: -0.015em;
-    line-height: 1.25;
+    line-height: 1.2;
     color: var(--fg);
     text-wrap: balance;
   }
 
-  .prose h2 {
-    margin-top: 2.6em;
-    padding-top: 1.4rem;
-    border-top: 1px solid var(--border);
-    font-size: 1.55em;
+  .prose > h2 {
+    margin-top: 3.25rem;
+    font-size: clamp(1.75rem, 1.5rem + 0.9vw, 2.125rem);
+    line-height: 1.15;
   }
 
-  .prose h3 {
-    margin-top: 2em;
-    font-size: 1.22em;
+  .prose > h3 {
+    margin-top: 2.25rem;
+    font-size: clamp(1.375rem, 1.3rem + 0.3vw, 1.5rem);
   }
 
-  .prose h4 {
-    margin-top: 1.6em;
-    font-size: 1.05em;
+  .prose > h4 {
+    margin-top: 1.75rem;
+    font-size: 1.25rem;
   }
 
-  .prose :where(h2, h3, h4) + * {
-    margin-top: 0.7em;
+  .prose > :is(h2, h3, h4) + * {
+    margin-top: 0.875rem;
   }
 
   .prose :where(h2, h3, h4) a {
@@ -302,11 +394,11 @@
   }
 
   .prose a {
-    color: var(--accent);
+    color: var(--brand);
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
-    text-decoration-color: color-mix(in oklab, var(--accent) 45%, transparent);
+    text-decoration-color: color-mix(in oklab, var(--brand) 50%, transparent);
   }
 
   .prose a:hover {
@@ -334,13 +426,14 @@
   }
 
   .prose li::marker {
-    color: var(--fg-subtle);
+    color: var(--brand);
   }
 
   .prose blockquote {
     padding-left: 1em;
-    border-left: 3px solid var(--border-strong);
+    border-left: 2px solid var(--brand);
     color: var(--fg-muted);
+    font-style: italic;
   }
 
   .prose hr {
@@ -350,7 +443,7 @@
 
   .prose :not(pre) > code {
     padding: 0.12em 0.36em;
-    border-radius: 0.3rem;
+    border-radius: var(--radius);
     background: var(--surface-2);
     font-family: var(--font-mono);
     font-size: 0.86em;
@@ -377,10 +470,16 @@
     overflow-y: hidden;
   }
 
+  .prose > .katex-display > .katex {
+    padding-left: clamp(0rem, 4vw, 2rem);
+    /* katex.css is not in a layer. */
+    text-align: left !important;
+  }
+
   .prose .table-wrap {
     overflow-x: auto;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
   }
 
   .prose table {
@@ -391,13 +490,15 @@
   }
 
   .prose th {
-    background: var(--surface);
+    color: var(--fg-muted);
+    font-family: var(--font-sans);
+    font-size: 0.9em;
     font-weight: 600;
     text-align: left;
   }
 
   .prose :where(th, td) {
-    padding: 0.6em 0.9em;
+    padding: 0.7em 1.1em 0.7em 0;
     border-bottom: 1px solid var(--border);
     vertical-align: top;
   }
@@ -413,7 +514,7 @@
     }
 
     .prose :where(th, td) {
-      padding: 0.5em 0.6em;
+      padding: 0.55em 0.75em 0.55em 0;
     }
   }
 

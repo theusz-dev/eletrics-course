@@ -1,0 +1,130 @@
+---
+/*
+ * Glossary definitions in the margin of the lesson, next to the first use of
+ * each term, on screens with room for them (80rem). They repeat what the
+ * term's popover (Term.astro) already says, so they are hidden from screen
+ * readers and from the search index. A note that would run into a wide figure,
+ * a table or another note is left out.
+ */
+---
+
+<div class="mnotes" aria-hidden="true" data-margin-notes data-pagefind-ignore></div>
+
+<script>
+  const layer = document.querySelector<HTMLElement>('[data-margin-notes]');
+  const body = document.querySelector<HTMLElement>('.lesson-body');
+  const roomy = window.matchMedia('(min-width: 80rem)');
+  const GAP = 20;
+
+  interface Note {
+    term: HTMLElement;
+    element: HTMLElement;
+  }
+
+  /** The blocks of the text; an island has no box of its own (`display: contents`). */
+  function boxes(parent: Element): Element[] {
+    return [...parent.children].flatMap((child) =>
+      getComputedStyle(child).display === 'contents' ? boxes(child) : [child],
+    );
+  }
+
+  function build(): Note[] {
+    const seen = new Set<string>();
+    const notes: Note[] = [];
+    for (const term of body?.querySelectorAll<HTMLElement>('button[data-term]') ?? []) {
+      const id = term.dataset.term ?? '';
+      // Only terms in the running text: in a table or a widget the margin is taken.
+      const inText = term.closest('.lesson-body > :is(p, ul, ol)');
+      const pop = document.getElementById(term.getAttribute('popovertarget') ?? '');
+      if (seen.has(id) || !inText || !pop) continue;
+      seen.add(id);
+      const element = document.createElement('p');
+      element.className = 'mnotes__note';
+      const name = document.createElement('strong');
+      name.textContent = pop.querySelector('.term-pop__name')?.textContent ?? '';
+      element.append(name, pop.querySelector('.term-pop__text')?.textContent ?? '');
+      notes.push({ term, element });
+    }
+    return notes;
+  }
+
+  if (layer && body) {
+    let notes: Note[] | undefined;
+    const place = () => {
+      if (!roomy.matches) return;
+      if (!notes) {
+        notes = build();
+        layer.append(...notes.map((n) => n.element));
+      }
+      const origin = layer.getBoundingClientRect();
+      // Blocks that reach into the margin.
+      const taken = boxes(body)
+        .map((child) => child.getBoundingClientRect())
+        .filter((box) => box.width > 0 && box.right > origin.left)
+        .map((box) => ({ top: box.top - origin.top, bottom: box.bottom - origin.top }));
+      const heights = notes.map((n) => n.element.offsetHeight);
+      const tops = notes.map((n) => n.term.getBoundingClientRect().top - origin.top);
+      notes.forEach(({ element }, i) => {
+        const top = tops[i]!;
+        const bottom = top + heights[i]!;
+        const free = taken.every((t) => bottom + GAP <= t.top || top >= t.bottom + GAP);
+        element.style.top = `${Math.round(top)}px`;
+        element.dataset.shown = String(free);
+        if (free) taken.push({ top, bottom });
+      });
+    };
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(place);
+    };
+    new ResizeObserver(schedule).observe(body);
+    roomy.addEventListener('change', schedule);
+    void document.fonts.ready.then(schedule);
+  }
+</script>
+
+<style>
+  .mnotes {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: none;
+    width: 11rem;
+    height: 0;
+  }
+
+  @media (min-width: 80rem) {
+    .mnotes {
+      display: block;
+    }
+  }
+
+  @media print {
+    .mnotes {
+      display: none;
+    }
+  }
+
+  .mnotes :global(.mnotes__note) {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    padding-top: 0.5rem;
+    border-top: 2px solid var(--brand);
+    color: var(--fg-muted);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    visibility: hidden;
+  }
+
+  .mnotes :global(.mnotes__note[data-shown='true']) {
+    visibility: visible;
+  }
+
+  .mnotes :global(.mnotes__note strong) {
+    display: block;
+    color: var(--fg);
+    font-weight: 600;
+  }
+</style>
