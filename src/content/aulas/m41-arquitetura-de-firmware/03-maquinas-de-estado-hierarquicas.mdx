@@ -1,0 +1,165 @@
+---
+titulo: Máquinas de estado hierárquicas
+modulo: m41-arquitetura-de-firmware
+ordem: 3
+nivel: A
+duracaoMin: 55
+objetivos:
+  - Explicar por que máquinas de estado planas explodem em transições e como estados aninhados resolvem
+  - Ler e desenhar um statechart com estados aninhados, ações de entrada e de saída e guardas
+  - Prever a sequência de ações de uma transição entre estados de níveis diferentes
+  - Implementar uma máquina de estados hierárquica em C com uma tabela ou com funções
+prerequisitos:
+  - m12-microcontroladores/02-maquinas-de-estado
+  - m41-arquitetura-de-firmware/02-camadas
+tags: [máquina de estados, statechart, estados aninhados, ações de entrada, ações de saída, guarda, evento, transição]
+seguranca: nenhum
+---
+
+import MaquinaDeCafe from '../../../lessons/m41/MaquinaDeCafe.tsx';
+
+Você já viu máquinas de estado no módulo de microcontroladores (<LinkAula id="m12-microcontroladores/02-maquinas-de-estado" />): um `enum` de estados, um `switch`, e transições disparadas por eventos. Elas são a forma mais clara de organizar comportamento em firmware. Mas, num produto de verdade, a máquina plana cresce mal. Esta aula mostra o porquê, e a solução que a indústria usa: a **<Term id="maquina-de-estados-hierarquica">máquina de estados hierárquica</Term>**, desenhada como *statechart*.
+
+## O problema da máquina plana
+
+Imagine uma máquina de café com estes estados: Desligada, Aquecendo, Pronta, Moendo, Extraindo e Sem água. Agora adicione uma regra simples: **o botão de desligar funciona em qualquer estado**.
+
+Numa máquina plana, isso são **cinco transições**: de Aquecendo, de Pronta, de Moendo, de Extraindo e de Sem água para Desligada. E "ficou sem água" vale em quatro estados. E "a porta abriu" vale em dois. Cada regra geral multiplica as setas. Com 15 estados e 6 regras gerais, o diagrama vira um novelo, e o código vira um `switch` em que cada `case` repete o tratamento do botão de desligar. Um dia, alguém esquece um.
+
+## Estados dentro de estados
+
+A solução é agrupar: os estados Aquecendo, Pronta, Preparando e Sem água ficam **dentro** de um estado Ligada. E o botão de desligar é tratado **uma vez**, no estado Ligada.
+
+A regra que faz isso funcionar:
+
+> Quando chega um evento, o estado ativo mais interno tenta tratar. Se ele não tem transição para esse evento, o evento **sobe** para o estado pai, e assim por diante até o topo.
+
+Quem está em Moendo (dentro de Preparando, dentro de Ligada) e recebe DESLIGAR: Moendo não trata, Preparando não trata, Ligada trata. Uma transição desenhada, cinco estados cobertos.
+
+## Entrada, saída e guardas
+
+Três recursos completam o statechart:
+
+- **Ação de entrada**: roda sempre que se entra no estado, venha de onde vier. Preparando, na entrada, trava a porta.
+- **Ação de saída**: roda sempre que se sai, vá para onde for. Preparando, na saída, destrava a porta. Moendo, na saída, desliga o moedor.
+- **Guarda**: uma condição que precisa ser verdadeira para a transição acontecer. O botão de café só leva a Preparando **[se o copo estiver no lugar]**.
+
+As ações de saída são a parte mais valiosa. Sem elas, cada transição que sai de Moendo precisaria lembrar de desligar o moedor: a que vai para Extraindo, a do "sem água", a do desligar. Com elas, o moedor desliga **sempre**, e ninguém precisa lembrar. É uma garantia de segurança escrita em um só lugar.
+
+## Explore: a máquina de café
+
+<MaquinaDeCafe client:visible />
+
+<Steps>
+  <Step title="Ligue e prepare">Ligar, Água quente, Botão de café. Veja a porta travar ao entrar em Preparando e o moedor ligar ao entrar em Moendo.</Step>
+  <Step title="Sem água no meio">Em Moendo, mande Sem água. Quem tratou? Repare na ordem: sai de Moendo (desliga o moedor), sai de Preparando (destrava a porta), entra em Sem água. Ligada não sai nem entra de novo.</Step>
+  <Step title="Desligar de qualquer lugar">Desligue a partir de estados diferentes. É sempre a mesma transição, a de Ligada.</Step>
+  <Step title="A guarda">Tire o copo e aperte o botão de café em Pronta. A transição existe, mas a guarda a barra.</Step>
+  <Step title="Evento sem dono">Com a máquina desligada, aperte o botão de café. Ninguém trata: o evento é ignorado. Numa máquina bem desenhada, isso é uma decisão, não um esquecimento.</Step>
+</Steps>
+
+## A ordem das ações numa transição
+
+Quando a transição sai de um estado profundo e vai para outro, a regra é:
+
+1. Ache o **ancestral comum** mais próximo da origem e do destino. De Moendo para Sem água, é Ligada.
+2. Rode as **saídas** de baixo para cima, da origem até o ancestral comum (sem incluí-lo): Moendo, depois Preparando.
+3. Rode a **ação da transição**, se houver.
+4. Rode as **entradas** de cima para baixo, do ancestral comum até o destino: Sem água.
+5. Se o destino tem subestados, entre no **subestado inicial** e repita a entrada.
+
+Por isso Ligada não apaga o LED de ligada quando a máquina vai para Sem água: ela nunca saiu de Ligada.
+
+## Em C
+
+Há duas formas comuns de implementar.
+
+**Tabela de estados.** Cada estado é uma estrutura com o pai, o subestado inicial, as funções de entrada e de saída e uma tabela de transições. Um motor genérico (umas 80 linhas) faz a subida do evento e a sequência de saídas e entradas. É o que o widget usa. Bom quando a máquina é grande e você quer um diagrama gerado a partir da tabela.
+
+**Uma função por estado.** Cada estado é uma função que recebe o evento e devolve "tratei", "ignorei" ou "transição para X". O estado sabe quem é o pai e, se não trata o evento, devolve "pergunte ao pai":
+
+```c
+typedef enum { TRATADO, IGNORADO, TRANSICAO, SUPER } resultado_t;
+
+static resultado_t moendo(cafe_t *m, evento_t e) {
+    switch (e) {
+    case EV_ENTRADA:    moedor(true);  return TRATADO;
+    case EV_SAIDA:      moedor(false); return TRATADO;
+    case EV_MOAGEM_FIM: return transicao(m, extraindo);
+    default:            return super(m, preparando);   /* sobe para o pai */
+    }
+}
+
+static resultado_t ligada(cafe_t *m, evento_t e) {
+    switch (e) {
+    case EV_ENTRADA:  led_ligada(true);  return TRATADO;
+    case EV_SAIDA:    resistencia(false); led_ligada(false); return TRATADO;
+    case EV_DESLIGAR: return transicao(m, desligada);
+    case EV_SEM_AGUA: return transicao(m, sem_agua);
+    default:          return super(m, topo);
+    }
+}
+```
+
+O motor que chama essas funções fica num arquivo separado e é reaproveitado por todas as máquinas do produto. Existem bibliotecas prontas com esse formato, algumas livres, e ferramentas que geram o código a partir do diagrama.
+
+## Dicas de projeto
+
+- **Desenhe antes de codificar.** Um statechart no papel ou numa ferramenta de diagrama revela estados faltando e eventos sem dono.
+- **Todo evento, em todo estado, precisa de uma decisão.** Tratar, ignorar de propósito ou registrar como erro.
+- **Ações de saída para tudo que precisa ser desligado.** É a forma mais confiável de garantir um estado seguro.
+- **Guardas simples.** Se a guarda precisa de dez linhas, talvez falte um estado.
+- **Estados, não flags.** Se há `bool modo_noturno` e `bool em_manutencao` mudando o comportamento em vários lugares, eles provavelmente são estados.
+
+<DeepDive title="Estados com memória e regiões paralelas">
+  Statecharts têm mais dois recursos. O **histórico** (*history*) faz um estado composto lembrar em
+  que subestado estava: ao voltar de Sem água, a máquina poderia retomar a extração de onde parou.
+  As **regiões ortogonais** são duas máquinas independentes dentro do mesmo estado, como o controle
+  de temperatura e o controle do display rodando juntos dentro de Ligada. Use com parcimônia: cada
+  recurso a mais é algo a mais para o leitor entender.
+</DeepDive>
+
+<RealCase title="O moedor que não desligava">
+  Numa linha de máquinas de café para escritório, um defeito raro deixava o moedor ligado depois
+  de um alarme de porta aberta. O firmware era uma máquina plana: a transição de "porta aberta"
+  saindo de Moendo tinha sido escrita antes do moedor existir e nunca foi atualizada. Na reescrita
+  com statechart, "desliga o moedor" passou a ser a ação de saída de Moendo, e o defeito deixou de
+  ser possível, não só corrigido.
+</RealCase>
+
+## Erros comuns
+
+- **Repetir a mesma transição em todos os estados.** Suba-a para o estado pai.
+- **Desligar atuadores nas transições, não na saída.** Uma transição nova esquece.
+- **Flags no lugar de estados.** As combinações de flags são estados que ninguém desenhou.
+- **Eventos sem decisão.** Ignorar de propósito é diferente de esquecer.
+- **Lógica pesada nas ações de entrada.** Elas rodam dentro do tratamento do evento; mantenha curtas.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Uma máquina plana tem 8 estados em que o botão de emergência deve levar a Parada. Quantas transições são necessárias numa máquina plana?', answer: 8, tolerance: 0, explanation: 'Uma por estado. Numa hierárquica, uma só, no estado pai.' },
+    { type: 'ordenar', prompt: 'A máquina está em Extraindo (dentro de Preparando, dentro de Ligada) e recebe DESLIGAR, tratado por Ligada. Coloque as ações em ordem.', items: ['Sai de Extraindo: desliga a bomba', 'Sai de Preparando: destrava a porta', 'Sai de Ligada: desliga a resistência e apaga o LED', 'Entra em Desligada'] },
+    { type: 'multipla', prompt: 'Por que é melhor desligar o moedor na ação de saída de Moendo do que em cada transição?', options: [
+      { text: 'Porque a saída roda em qualquer transição que deixa o estado, inclusive as criadas depois', correct: true, feedback: 'É uma garantia escrita uma vez.' },
+      { text: 'Porque fica mais rápido', feedback: 'A velocidade é a mesma.' },
+      { text: 'Porque transições não podem ter ações', feedback: 'Podem, mas a saída é mais segura para isso.' },
+    ] },
+    { type: 'vf', prompt: 'Numa transição de Moendo para Sem água, ambos dentro de Ligada, a ação de saída de Ligada é executada.', answer: false, explanation: 'Ligada é o ancestral comum: a máquina não sai dela.' },
+    { type: 'multipla', prompt: 'O código tem bool noturno e bool manutencao, e 14 ifs que combinam os dois. O que isso sugere?', options: [
+      { text: 'Que noturno e manutenção são estados, e deveriam estar na máquina', correct: true, feedback: 'As combinações de flags são estados implícitos.' },
+      { text: 'Que faltam mais flags', feedback: 'Mais flags multiplicam as combinações.' },
+      { text: 'Que os ifs devem virar um switch', feedback: 'Muda a forma, não o problema.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- Máquinas planas multiplicam transições a cada regra geral.
+- Em máquinas hierárquicas, um evento não tratado sobe para o pai: regras gerais ficam num lugar só.
+- Ações de entrada e de saída rodam sempre que se entra e se sai; use a saída para desligar o que precisa ser desligado.
+- Guardas condicionam transições.
+- Numa transição: saídas de baixo para cima até o ancestral comum, ação, entradas de cima para baixo, subestado inicial.
+- Em C: tabela de estados com um motor genérico, ou uma função por estado que devolve "pergunte ao pai".

@@ -1,0 +1,150 @@
+---
+titulo: USB, 1-Wire e I2S
+modulo: m40-protocolos-e-drivers
+ordem: 8
+nivel: A
+duracaoMin: 55
+objetivos:
+  - 'Explicar como um dispositivo USB se apresenta ao computador: enumeração, descritores, endpoints e classes'
+  - Escolher a classe USB certa para um produto (CDC, HID, MSC) e entender VID e PID
+  - Ler um sensor 1-Wire, com seus tempos rígidos e o endereço de 64 bits
+  - Ligar um microfone ou um conversor de áudio por I2S com DMA em buffer duplo
+prerequisitos:
+  - m40-protocolos-e-drivers/01-como-dois-chips-conversam
+  - m38-firmware-cortex-m/08-adc-e-dma
+tags: [USB, enumeração, descritor, endpoint, CDC, HID, MSC, VID, PID, 1-Wire, I2S, áudio, DMA, buffer duplo]
+seguranca: baixa-tensao
+---
+
+import EnumeracaoUsb from '../../../lessons/m40/EnumeracaoUsb.tsx';
+
+Os protocolos das aulas anteriores cobrem a maior parte dos chips de uma placa. Esta aula fecha o módulo com três que aparecem com frequência em vagas e produtos: o **USB**, que liga o produto ao computador; o **1-Wire**, dos sensores de temperatura em cabo; e o **I2S**, do áudio digital. Cada um tem uma ideia central diferente, e é ela que vale entender.
+
+## USB: o computador manda
+
+No USB, **o computador (host) controla tudo**. O dispositivo nunca fala sozinho: ele responde quando o host pergunta. E, antes de qualquer dado útil, o host precisa descobrir **o que é** o dispositivo. Esse processo se chama **<Term id="enumeracao-usb">enumeração</Term>**, e é onde mora a maior parte dos problemas de firmware USB.
+
+### As peças
+
+- **Endpoints**: as "caixas de correio" do dispositivo. O endpoint 0 é obrigatório e serve para controle. Os outros carregam dados, numa direção cada: IN (do dispositivo para o host) ou OUT (do host para o dispositivo).
+- **Tipos de transferência**: **controle** (configuração, no endpoint 0), **bulk** (muitos dados, sem pressa garantida: arquivos, porta serial), **interrupção** (pouco dado, com latência garantida: teclado, mouse) e **isócrona** (tempo garantido, sem retransmissão: áudio, vídeo).
+- **Descritores**: estruturas fixas no firmware que descrevem o dispositivo. O **descritor de dispositivo** traz o VID, o PID e a versão do USB. O **de configuração** traz as interfaces, os endpoints e o consumo de corrente. Os **textos** trazem o nome do fabricante, do produto e o número de série.
+- **VID e PID**: o **VID** (vendor ID) identifica o fabricante e é comprado do USB-IF, a entidade que mantém a norma; o **PID** (product ID) o fabricante escolhe. O sistema operacional pode usar o par para escolher o driver.
+
+### As classes
+
+Em vez de escrever um driver para o computador, o produto pode se declarar de uma **classe** padrão, que Windows, Linux e macOS já entendem:
+
+| Classe | Aparece como | Uso típico |
+| --- | --- | --- |
+| **CDC ACM** | Porta serial virtual (COM, /dev/ttyACM0) | Console de configuração, registro de dados, atualização |
+| **HID** | Teclado, mouse, controle | Leitores de código de barras, botões, dispositivos sem driver em qualquer computador |
+| **MSC** | Pen drive | Copiar arquivos de um registrador, atualização arrastando um arquivo |
+| **Áudio, vídeo** | Placa de som, câmera | Microfones, interfaces de áudio |
+
+A pilha USB do dispositivo (TinyUSB é a mais usada em projetos abertos; os fabricantes também têm as suas) implementa as classes. O firmware preenche os descritores e as funções de envio e recebimento.
+
+## Explore: a enumeração passo a passo
+
+<EnumeracaoUsb client:visible />
+
+<Steps>
+  <Step title="Siga o endereço">Note que o dispositivo começa no endereço 0 e só recebe o seu (7) no quinto passo. Até ali, qualquer erro de descritor derruba a enumeração.</Step>
+  <Step title="O primeiro pedido">No terceiro passo, o host pede só 8 bytes do descritor, para saber o tamanho do endpoint 0. Se o firmware declarar um tamanho errado, a enumeração falha aqui.</Step>
+  <Step title="O driver">No oitavo passo, o sistema escolhe o driver pela classe. Um CDC aparece como porta serial sem instalar nada.</Step>
+  <Step title="O DTR">No último passo, o programa do computador abre a porta. Por que um firmware que espera o DTR "não manda nada" até alguém abrir o terminal?</Step>
+</Steps>
+
+### O que dá errado
+
+- **Descritor com tamanho ou valor inconsistente.** O computador mostra "dispositivo desconhecido" ou "falha na solicitação do descritor". Um analisador de USB (ou o Wireshark com captura USB, no Linux) mostra em que passo parou.
+- **Clock do USB impreciso.** O USB full-speed exige 48 MHz com precisão de 0,25 %. O oscilador RC interno de muitos microcontroladores não chega lá sem um mecanismo de ajuste pelo próprio USB (o CRS, nos STM32). Um cristal resolve.
+- **Resistor de pull-up do D+** (1,5 kΩ), que anuncia a presença e a velocidade. Na maioria dos microcontroladores é interno; se o firmware não o ligar, o computador nem percebe o cabo.
+- **Consumo declarado.** O descritor de configuração diz quanto o produto consome (até 500 mA no USB 2.0). Declarar 100 mA e consumir 400 mA funciona em alguns computadores e não em outros.
+- **VID e PID emprestados.** Usar o par de outro fabricante para pegar o driver dele é um problema legal e técnico. Para produtos, compre um VID ou use um PID de um programa de sublicença.
+
+O USB tem muito mais (velocidades altas, USB-C e negociação de energia pelo <Term id="usb-power-delivery">Power Delivery</Term>), mas a enumeração é a base de tudo.
+
+## 1-Wire: um fio e tempos rígidos
+
+O **1-Wire** liga sensores com um fio de dados e o GND (às vezes o próprio fio de dados alimenta o sensor). É o protocolo do sensor de temperatura mais usado em cabos à prova d'água, em aquários, freezers e estufas. A linha é **open-drain com pull-up** de 4,7 kΩ, como no I2C.
+
+A ideia central: **todo bit é definido pelo tempo**.
+
+- **Reset**: o controlador puxa a linha para 0 por 480 µs e solta. Os sensores presentes respondem com um **pulso de presença** (puxam a linha por 60 a 240 µs).
+- **Escrever 1**: puxa por 1 a 15 µs e solta.
+- **Escrever 0**: puxa por 60 µs.
+- **Ler**: puxa por 1 µs, solta, e lê a linha por volta de 15 µs. Se o sensor puxou, é 0.
+
+Cada sensor tem um **endereço único de 64 bits**, gravado de fábrica (8 bits de família, 48 de número de série e 8 de CRC). Com um algoritmo de busca, o controlador descobre todos os sensores de um fio, e dá para pendurar dezenas no mesmo cabo.
+
+No firmware, o desafio são os tempos de microssegundos: uma interrupção no meio de um bit estraga a leitura. As saídas:
+
+- **Desligar as interrupções durante cada bit** (não durante a transação inteira, que leva milissegundos).
+- **Usar a UART** como gerador de pulsos: um byte enviado a 115.200 bit/s tem exatamente a forma de um bit de 1-Wire. É um truque clássico e elimina o problema de tempo.
+- **Lembrar a conversão**: a medida de temperatura leva até 750 ms. Como no sensor I2C da aula anterior, quem lê antes recebe um valor antigo.
+
+## I2S: áudio contínuo
+
+O **<Term id="i2s">I2S</Term>** transporta áudio digital entre chips: microfones digitais, conversores de áudio (DAC e ADC), amplificadores classe D. Três sinais:
+
+- **BCLK** (clock de bit).
+- **LRCLK** ou **WS** (seleção de canal): em 0, canal esquerdo; em 1, direito. Sua frequência é a **taxa de amostragem**.
+- **SD** (dados).
+
+Com 48 kHz, 2 canais e 32 bits por canal: BCLK = 48.000 × 2 × 32 = 3,072 MHz.
+
+A ideia central do I2S é que **o fluxo nunca para**. A cada 20,8 µs (a 48 kHz), chega uma nova amostra. Se o firmware atrasar, o som estala. A solução é sempre a mesma, a da aula de ADC com DMA (<LinkAula id="m38-firmware-cortex-m/08-adc-e-dma" />): **DMA circular com buffer duplo**. Enquanto o DMA enche uma metade, o firmware processa a outra. A interrupção de "meia transferência" avisa que a primeira metade está pronta; a de "transferência completa", que a segunda está.
+
+O tamanho do buffer é um compromisso: maior dá mais folga ao firmware e mais atraso no som. Com 256 amostras por metade a 48 kHz, cada metade dura 5,3 ms, e o firmware tem esse tempo para processar.
+
+E um cuidado de hardware: a taxa de amostragem precisa ser exata. 48 kHz pede um clock de áudio que seja múltiplo dela. Muitos microcontroladores têm um PLL dedicado ao áudio, justamente porque o clock do sistema raramente divide certinho.
+
+<DeepDive title="Microfones PDM">
+  Muitos microfones digitais baratos não usam I2S, e sim **PDM** (modulação por densidade de
+  pulsos): um fio de dados com um bit por pulso de clock, a 1 a 3 MHz, em que a densidade de uns
+  representa o nível do som. O firmware (ou um periférico dedicado) filtra e reduz essa sequência
+  para amostras PCM comuns. É o mesmo princípio de um conversor sigma-delta.
+</DeepDive>
+
+<RealCase title="O registrador que só enviava com o terminal aberto">
+  Um equipamento de laboratório mandava medidas por uma porta serial USB (CDC). Com um programa
+  de terminal, tudo funcionava. Com o programa de coleta, escrito pela equipe de software, nada
+  chegava. O firmware esperava o sinal DTR, que o terminal ligava e o programa novo não. A biblioteca
+  de exemplo fazia isso para não perder as mensagens de boot. Uma linha na abertura da porta, do
+  lado do computador, resolveu; e o firmware passou a documentar a dependência.
+</RealCase>
+
+## Erros comuns
+
+- **USB**: descritores inconsistentes, clock de 48 MHz impreciso, consumo declarado errado, esperar o DTR sem documentar.
+- **1-Wire**: interrupções no meio de um bit, ler antes do fim da conversão, pull-up ausente ou grande demais num cabo longo.
+- **I2S**: buffer pequeno demais (estalos), processar a metade errada do buffer, taxa de amostragem aproximada.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um produto precisa de um console de configuração pelo USB, sem instalar driver em nenhum sistema. Qual classe?', options: [
+      { text: 'CDC ACM', correct: true, feedback: 'Aparece como porta serial em Windows, Linux e macOS.' },
+      { text: 'MSC', feedback: 'MSC aparece como pen drive, não como console.' },
+      { text: 'Uma classe própria do fabricante', feedback: 'Isso exigiria um driver no computador.' },
+    ] },
+    { type: 'ordenar', prompt: 'Coloque em ordem o começo da enumeração USB.', items: ['O host detecta o pull-up no D+', 'O host reseta o barramento', 'O host pede o descritor do dispositivo, no endereço 0', 'O host dá um endereço ao dispositivo', 'O host pede o descritor de configuração', 'O host ativa a configuração'] },
+    { type: 'numerica', prompt: 'Áudio a 44,1 kHz, 2 canais, 16 bits por canal. Qual o BCLK do I2S, em MHz?', answer: 1.4112, tolerance: 0.01, unit: 'MHz', explanation: '44.100 × 2 × 16 = 1,4112 MHz.' },
+    { type: 'multipla', prompt: 'Uma leitura de sensor 1-Wire às vezes vem errada quando a placa também está recebendo dados pela serial. Qual a causa provável?', options: [
+      { text: 'A interrupção da serial atrasa um bit de 1-Wire, que depende de microssegundos', correct: true, feedback: 'Desligue as interrupções durante cada bit, ou gere os bits com a UART.' },
+      { text: 'O endereço de 64 bits colide com a serial', feedback: 'São barramentos separados.' },
+      { text: 'O sensor não aguenta a taxa da serial', feedback: 'O sensor não vê a serial.' },
+    ] },
+    { type: 'numerica', prompt: 'Um buffer duplo de I2S tem 512 amostras por metade, a 48 kHz. Quanto tempo, em ms, o firmware tem para processar cada metade?', answer: 10.67, tolerance: 0.01, unit: 'ms', explanation: '512 ÷ 48.000 = 10,67 ms.' },
+    { type: 'vf', prompt: 'No USB, o dispositivo pode mandar dados ao computador a qualquer momento, sem ser perguntado.', answer: false, explanation: 'O host controla o barramento; o dispositivo só responde quando o host pede (mesmo em transferências de interrupção, o host pergunta periodicamente).' },
+  ]}
+/>
+
+## Resumo
+
+- USB: o host manda. A enumeração lê os descritores e dá um endereço. Endpoints carregam os dados; classes padrão (CDC, HID, MSC) dispensam driver.
+- Cuidados de USB: descritores consistentes, 48 MHz precisos, pull-up do D+, consumo declarado, VID e PID próprios.
+- 1-Wire: um fio, open-drain, bits definidos por tempo, endereço único de 64 bits. Proteja os tempos das interrupções.
+- I2S: BCLK, LRCLK e dados, fluxo contínuo. DMA circular com buffer duplo e um clock de áudio exato.

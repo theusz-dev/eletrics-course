@@ -1,0 +1,93 @@
+---
+titulo: 'Oficina: registrador de dados em FreeRTOS'
+modulo: m42-rtos
+ordem: 9
+nivel: A
+duracaoMin: 90
+objetivos:
+  - Projetar as tarefas, filas e mutex de um firmware real antes de escrever o código
+  - Diagnosticar defeitos de escalonamento pela linha do tempo e pelos contadores
+  - Portar um firmware de superloop para FreeRTOS, com diagnóstico de pilhas, filas e watchdog
+  - Publicar o projeto com a linha do tempo medida e os defeitos provocados de propósito
+prerequisitos:
+  - m42-rtos/08-deadlock-e-corridas
+  - m40-protocolos-e-drivers/09-oficina-sensor-e-memoria
+tags: [oficina, portfólio, FreeRTOS, tarefas, filas, mutex, diagnóstico, linha do tempo, registrador de dados]
+seguranca: baixa-tensao
+---
+
+import RegistradorDeDados from '../../../lessons/m42/RegistradorDeDados.tsx';
+
+Na oficina do módulo 40, você fez um registrador de dados num superloop: um sensor I2C, uma memória flash SPI e um console serial. Agora ele cresce: uma tela, um botão, um envio periódico para o computador, um filtro nas medidas. É exatamente o ponto em que o superloop aperta, e o que você vai fazer é o trabalho de muitas vagas: **levar um firmware para um RTOS, do jeito certo**.
+
+## As cinco tarefas
+
+| Tarefa | Acorda por | Faz | Prioridade |
+| --- | --- | --- | --- |
+| Sensor | A cada 80 ms | Lê uma rajada de 4 amostras | 5 |
+| Filtro | Fila de medidas | Média de cada amostra | 4 |
+| Gravação | Fila de gravação | Grava na flash, com o mutex do SPI (e o do I2C, para o relógio) | 3 |
+| Tela | A cada 40 ms, e o botão | Desenha no display | 2 |
+| Comunicação | A cada 200 ms | Lê da flash e envia pela serial | 1 |
+
+As prioridades seguem a taxa monotônica, com um ajuste: Filtro e Gravação não são periódicas, mas vêm logo abaixo de quem as alimenta, para a fila não acumular.
+
+## Explore: cinco placas com defeito
+
+Antes de ir para a bancada, um treino de diagnóstico. Cada placa abaixo tem um defeito de RTOS, e a queixa é a que um cliente faria. A linha do tempo e os contadores são tudo que você tem. Comece pela referência, sem defeito, para saber como é o normal: 12 medidas lidas, 12 gravadas, 1 envio, nenhum descarte.
+
+<RegistradorDeDados client:visible />
+
+<Steps>
+  <Step title="Leia a referência">Veja as rajadas do Sensor a cada 80 ms, o Filtro e a Gravação logo em seguida, a Tela a cada 40 ms e o envio da Comunicação em 76 ms.</Step>
+  <Step title="Diagnostique as cinco">Para cada placa, olhe primeiro os contadores (o que está faltando?) e depois a linha do tempo (quem está amarelo, quem nunca roda, quem some). Escolha o diagnóstico e leia a explicação.</Step>
+  <Step title="Anote o padrão">Para cada defeito, escreva uma frase: "quando vejo X na linha do tempo, desconfio de Y". É o que você vai usar na bancada e em entrevistas.</Step>
+</Steps>
+
+Repare que as cinco placas cobrem as aulas do módulo: prioridade errada (aula 3), fila pequena (aula 4), falta de herança (aula 5), fome e deadlock (aula 8). Nenhuma delas trava o produto inteiro. É o normal: defeitos de RTOS quase sempre deixam o produto parecendo vivo.
+
+## Da simulação à placa
+
+<Workshop id="registrador-quatro-tarefas" />
+
+## Exemplo resolvido: a fila que enchia às 3 da manhã
+
+Depois de portar, um aluno viu o contador de descartes da fila de gravação subir só durante a noite. De dia, zero. A linha do tempo noturna mostrou a causa: à meia-noite, a Comunicação começava a descarregar o dia inteiro da flash para o computador, segurando o mutex do SPI por transações longas. A Gravação, esperando o SPI, não esvaziava a fila.
+
+Três correções possíveis, e o raciocínio de cada uma:
+
+1. **Aumentar a fila.** Resolve se o atraso é limitado. Aqui não era: a descarga demorava minutos.
+2. **Subir a prioridade da Gravação.** Não ajuda: ela não estava esperando CPU, estava esperando o mutex.
+3. **Dividir as transações da Comunicação** em leituras de uma página (256 bytes), soltando o mutex entre elas. A Gravação passa a conseguir o SPI a cada poucos milissegundos.
+
+A terceira foi a certa. A regra de segurar o mutex pelo menor tempo possível vale também para quem lê muito.
+
+## Erros comuns
+
+- **Portar tarefa por tarefa sem a tabela.** As prioridades saem de improviso.
+- **Filas sem contador de descartes.** Você não vai saber que perde dados.
+- **Medir pilhas só no caminho feliz.**
+- **Deixar o diagnóstico para o fim.** Ele é o que torna os outros passos rápidos.
+- **Publicar sem a linha do tempo.** É o que mostra que você entende o que o firmware faz.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'A fila de gravação descarta itens, mas a Gravação tem prioridade maior que todas as tarefas que usam o SPI. Qual a causa mais provável?', options: [
+      { text: 'A Gravação está esperando o mutex do SPI, segurado por transações longas de outra tarefa', correct: true, feedback: 'Prioridade não ajuda quem espera um recurso.' },
+      { text: 'A Gravação está sem CPU', feedback: 'Com a prioridade mais alta entre as que usam o SPI, CPU não falta.' },
+      { text: 'O sensor está mandando dados demais', feedback: 'Possível, mas a fila foi dimensionada para a rajada.' },
+    ] },
+    { type: 'ordenar', prompt: 'Coloque em ordem os passos do porte.', items: ['Escrever a tabela de tarefas e calcular a utilização', 'Colocar o kernel e piscar um LED', 'Criar as tarefas, as filas e o mutex', 'Instrumentar pilhas, filas e linha do tempo', 'Provocar os defeitos de propósito e publicar'] },
+    { type: 'vf', prompt: 'Num registrador com RTOS, um defeito de escalonamento costuma travar o produto inteiro.', answer: false, explanation: 'Quase sempre só uma parte para ou perde dados; o resto continua, e o produto parece vivo.' },
+  ]}
+/>
+
+## Resumo
+
+- Projete as tarefas numa tabela antes do código: período, prazo, pior tempo, prioridade, pilha, comunicação.
+- Filas entre as tarefas, mutex dentro dos drivers, tempo limite em toda espera.
+- Instrumente: marcas d'água, descartes, heap mínimo, espera pelo mutex, supervisor do watchdog.
+- Aprenda a reconhecer cada defeito pela linha do tempo, provocando-os de propósito.
+- Publique a tabela, a linha do tempo medida e os cinco defeitos com antes e depois.

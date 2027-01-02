@@ -1,0 +1,131 @@
+---
+titulo: HTTP, CoAP e formatos de dados
+modulo: m43-iot-profissional
+ordem: 5
+nivel: I
+duracaoMin: 50
+objetivos:
+  - Comparar MQTT, HTTP e CoAP e escolher o protocolo pelo padrão de comunicação
+  - Codificar a mesma leitura em JSON, CBOR, Protocol Buffers e struct binária
+  - Calcular o custo em bytes e em tempo de rádio de cada combinação
+  - Versionar um formato para aparelhos antigos e novos conviverem
+prerequisitos:
+  - m43-iot-profissional/04-mqtt-em-producao
+  - m37-c-para-embarcados/07-structs-unions-e-alinhamento
+tags: [HTTP, REST, CoAP, UDP, JSON, CBOR, Protocol Buffers, formato binário, versionamento, webhooks]
+seguranca: nenhum
+---
+
+import QuatroFormatos from '../../../lessons/m43/QuatroFormatos.tsx';
+
+O MQTT não é a única forma de um dispositivo falar com a nuvem, e o JSON não é a única forma de escrever os dados. Esta aula compara as alternativas pelo que elas custam: bytes, tempo de rádio, memória no microcontrolador e trabalho da equipe.
+
+## Três protocolos
+
+| | MQTT | HTTP | CoAP |
+| --- | --- | --- | --- |
+| Transporte | TCP, conexão aberta | TCP, uma conexão por pedido (ou mantida) | UDP |
+| Padrão | Publicar e se inscrever, pelo broker | Pedido e resposta, direto ao servidor | Pedido e resposta, e observar um recurso |
+| Servidor manda algo ao dispositivo | Sim, a qualquer hora | Não: o dispositivo precisa perguntar | Sim, se o dispositivo estiver observando |
+| Cabeçalho típico | 2 a 5 bytes, mais o tópico | 100 a 500 bytes de texto | 4 bytes, mais opções curtas |
+| Bom para | Telemetria contínua e comandos | Chamadas raras, baixar arquivos, APIs existentes | Redes muito limitadas, dispositivos que dormem |
+
+- **HTTP** é o que a equipe da nuvem conhece. É ótimo para coisas que o dispositivo faz raramente: baixar uma atualização de firmware, registrar-se na primeira ligação, consultar uma configuração. Para telemetria frequente, o cabeçalho pesa mais que os dados, e o servidor não tem como avisar o dispositivo.
+- **<Term id="coap">CoAP</Term>** é "HTTP para coisas": métodos GET, POST, PUT, DELETE, recursos por URL, mas sobre UDP, com cabeçalho binário de 4 bytes e confirmação opcional. Brilha em redes de longo alcance e baixo consumo (módulo 49) e com dispositivos que dormem e acordam sem manter conexão.
+- **MQTT** continua sendo a escolha padrão quando há conexão razoável e o servidor precisa mandar comandos.
+
+**Webhooks** aparecem do outro lado: é o servidor da sua plataforma chamando um endereço HTTP de outro sistema quando algo acontece ("a temperatura passou do limite"). Não é coisa do firmware, mas é a forma de integrar o seu produto com o resto do mundo.
+
+## Quatro formatos
+
+A mesma leitura pode ir como:
+
+- **JSON**: texto, legível, auto-descritivo. Todo mundo entende. Grande, e custa CPU e RAM para montar e interpretar num microcontrolador.
+- **<Term id="cbor">CBOR</Term>**: o mesmo modelo do JSON (mapas, listas, números, textos), em binário. Não precisa de esquema. Números ficam binários, e o decodificador é pequeno.
+- **<Term id="protocol-buffers">Protocol Buffers</Term>**: binário **com esquema**. Os campos são definidos num arquivo `.proto`, e cada mensagem leva só o número do campo e o valor. Muito compacto; precisa do esquema dos dois lados.
+- **Struct binária**: os bytes da `struct` do C, empacotada e em little-endian. O menor possível, zero custo para montar, e o mais frágil: qualquer mudança de campo quebra quem lê.
+
+```proto
+syntax = "proto3";
+message Medida {
+  string id         = 1;
+  uint32 t          = 2;   // horário Unix, segundos
+  sint32 temp_c100  = 3;   // centésimos de grau; sint32 codifica negativos bem
+  uint32 umid_c10   = 4;   // décimos de %
+  uint32 bat_mv     = 5;
+}
+```
+
+## Explore: a mesma leitura, quatro vezes
+
+<QuatroFormatos client:visible />
+
+<Steps>
+  <Step title="Só a carga">JSON, 67 bytes; CBOR, 46; Protocol Buffers, 24; struct, 12. Leia os bytes do protobuf: 0a 07 é o campo 1, texto de 7 letras, seguido de "sala-03".</Step>
+  <Step title="Dentro do MQTT">O MQTT acrescenta 29 bytes, quase todos do nome do tópico. Para a struct, o protocolo já pesa mais que os dados.</Step>
+  <Step title="Dentro do HTTP">Cada POST do HTTP soma quase 200 bytes de cabeçalhos. A 250 bit/s, uma medida em JSON passa de 8 s no ar.</Step>
+  <Step title="Dentro do CoAP">O CoAP soma 15 bytes. Com protobuf, a medida inteira cabe em 39.</Step>
+</Steps>
+
+No Wi-Fi, nada disso importa muito: 67 ou 12 bytes dá no mesmo. Numa rede celular cobrada por megabyte, numa rede de longo alcance que permite poucos bytes por minuto, ou num sensor a bateria em que cada milissegundo de rádio custa, a escolha decide o produto.
+
+## Versionar o formato
+
+Os aparelhos em campo não são atualizados todos no mesmo dia. Por meses, versões diferentes do firmware convivem mandando dados para o mesmo servidor. Regras para não quebrar:
+
+- **Campos novos são opcionais** e entram no fim. Quem lê ignora o que não conhece. JSON, CBOR e protobuf fazem isso naturalmente; a struct, não.
+- **Nunca mude o significado de um campo.** Se `temp` era em °C e precisa virar centésimos, crie `temp_c100`.
+- **No protobuf, nunca reaproveite um número de campo.** Marque o removido como `reserved`.
+- **Com struct, um byte de versão no começo.** O servidor escolhe como ler pela versão.
+- **Versão também no tópico** (`v1`, `v2`), quando a mudança for grande.
+
+<DeepDive title="E o TLS por cima?">
+  Com TLS (próxima aula), cada registro cifrado soma cerca de 20 a 30 bytes, e o aperto de mão
+  inicial troca alguns kilobytes, sobretudo pelos certificados. Numa conexão MQTT que fica aberta,
+  isso se paga uma vez. Num dispositivo que acorda, conecta, manda 12 bytes e dorme, o aperto de mão
+  é quase todo o custo, e é por isso que existem a retomada de sessão TLS e o DTLS sobre UDP, usado
+  com CoAP.
+</DeepDive>
+
+<RealCase title="A conta de dados que triplicou">
+  Um rastreador de frotas com modem celular mandava a posição a cada 30 s em JSON, por HTTP. Com 20
+  mil veículos, a conta de dados era o maior custo da operação. A troca para MQTT com uma conexão
+  mantida e carga em protobuf reduziu o tráfego por veículo a menos de um quinto. A equipe de nuvem
+  resistiu no começo, porque perdia a legibilidade; a solução foi um decodificador no servidor que
+  transformava cada mensagem em JSON logo na entrada, para todo o resto do sistema.
+</RealCase>
+
+## Erros comuns
+
+- **HTTP para telemetria frequente.**
+- **Struct binária sem byte de versão.** O primeiro campo novo quebra o servidor.
+- **Mudar o significado ou a unidade de um campo existente.**
+- **Ponto flutuante onde um inteiro escalado resolve.** Centésimos de grau em inteiro são exatos, menores e sem surpresas de arredondamento.
+- **Esquecer a ordem dos bytes** na struct. Documente little-endian.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'multipla', prompt: 'Um sensor de campo manda 20 bytes por hora por uma rede de longo alcance muito lenta e dorme o resto do tempo. Qual combinação faz mais sentido?', options: [
+      { text: 'CoAP com carga em Protocol Buffers ou CBOR', correct: true, feedback: 'Cabeçalho mínimo, sem conexão mantida, carga compacta.' },
+      { text: 'HTTP com JSON', feedback: 'Os cabeçalhos seriam dez vezes maiores que os dados.' },
+      { text: 'MQTT com conexão sempre aberta', feedback: 'Manter a conexão custa energia num dispositivo que dorme.' },
+    ] },
+    { type: 'numerica', prompt: 'Uma medida de 24 bytes vai a cada 5 minutos. Quantos kilobytes de carga por mês de 30 dias, com 1 KB = 1.024 bytes? Arredonde para inteiro.', answer: 203, tolerance: 0.005, unit: 'KB', explanation: '12 por hora × 24 × 30 = 8.640 medidas; × 24 bytes = 207.360 bytes ≈ 203 KB.' },
+    { type: 'vf', prompt: 'Num arquivo .proto, um número de campo removido pode ser reaproveitado para um campo novo.', answer: false, explanation: 'Aparelhos antigos ainda mandam o campo antigo com aquele número, e o servidor o leria como o novo.' },
+    { type: 'multipla', prompt: 'Qual destes é um bom uso de HTTP num dispositivo IoT?', options: [
+      { text: 'Baixar a imagem de uma atualização de firmware', correct: true, feedback: 'Uma transferência grande e rara: o cabeçalho não pesa.' },
+      { text: 'Mandar a temperatura a cada 10 s', feedback: 'O cabeçalho pesaria mais que os dados.' },
+      { text: 'Receber comandos do servidor', feedback: 'O servidor não tem como iniciar a conversa.' },
+    ] },
+  ]}
+/>
+
+## Resumo
+
+- MQTT para telemetria e comandos; HTTP para coisas grandes e raras; CoAP para redes e dispositivos limitados.
+- JSON é legível e grande; CBOR é JSON binário; protobuf é compacto com esquema; struct é mínima e frágil.
+- O protocolo em volta pode pesar mais que os dados.
+- Versione: campos novos opcionais, nunca mudar significado, nunca reaproveitar número de campo.
+- Inteiros escalados em vez de ponto flutuante, e little-endian documentado.

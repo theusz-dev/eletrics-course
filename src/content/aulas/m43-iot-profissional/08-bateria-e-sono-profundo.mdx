@@ -1,0 +1,131 @@
+---
+titulo: Bateria, sono profundo e orçamento de energia
+modulo: m43-iot-profissional
+ordem: 8
+nivel: A
+duracaoMin: 60
+objetivos:
+  - Montar o orçamento de energia de um sensor a bateria, fase por fase
+  - Calcular a corrente média e a duração da bateria
+  - Reduzir o consumo com sono profundo, lotes de medidas e conexão rápida
+  - Guardar dados entre despertares na memória que sobrevive ao sono
+prerequisitos:
+  - m43-iot-profissional/02-wi-fi-no-firmware
+  - m38-firmware-cortex-m/09-baixo-consumo-e-watchdog
+tags: [bateria, sono profundo, deep sleep, orçamento de energia, corrente média, ESP32, RTC, ULP, medição de corrente]
+seguranca: baixa-tensao
+---
+
+import OrcamentoDeEnergia from '../../../lessons/m43/OrcamentoDeEnergia.tsx';
+
+"Dura anos com duas pilhas" é uma frase que vende produto. Chegar a ela é uma conta, e a conta tem um nome: **<Term id="orcamento-de-energia">orçamento de energia</Term>**. Quase sempre, quem monta o orçamento pela primeira vez descobre que a bateria não vai para onde imaginava.
+
+## A conta
+
+Um sensor a bateria vive num ciclo: dorme, acorda, mede, talvez transmite, dorme de novo. Para cada fase, anote **quanto tempo** dura e **quanta corrente** puxa. A carga de cada fase é corrente × tempo. A **corrente média** é a soma das cargas dividida pelo período do ciclo:
+
+**I média = (I₁ × t₁ + I₂ × t₂ + … + I_sono × t_sono) ÷ T**
+
+E a duração:
+
+**duração (h) = capacidade útil (mAh) ÷ I média (mA)**
+
+"Capacidade útil" é menos que a do rótulo: a bateria perde capacidade no frio, com picos de corrente e com a idade, e o aparelho para antes de ela zerar, quando a tensão cai abaixo do mínimo do regulador. Usar 70 % a 80 % do rótulo é uma boa primeira estimativa.
+
+## O ESP32 dormindo
+
+O **<Term id="sono-profundo">sono profundo</Term>** do ESP32 desliga os núcleos, o rádio e quase toda a RAM. Fica ligado o domínio **RTC**: um relógio, um pouco de memória e um coprocessador de baixíssimo consumo (ULP). O chip consome da ordem de **10 µA**. Acordar é, na prática, um reinício: o programa começa de novo em `app_main`, e a causa do despertar diz o que fazer.
+
+```c
+RTC_DATA_ATTR static uint16_t n_guardadas;           /* sobrevive ao sono profundo */
+RTC_DATA_ATTR static medida_t guardadas[12];
+
+void app_main(void) {
+    guardadas[n_guardadas++] = sensor_ler();
+    if (n_guardadas == 12 || bateria_critica()) {
+        if (wifi_mqtt_enviar(guardadas, n_guardadas)) n_guardadas = 0;  /* só zera com PUBACK */
+    }
+    esp_sleep_enable_timer_wakeup(300ULL * 1000 * 1000);                /* 5 minutos */
+    esp_deep_sleep_start();                                             /* não volta */
+}
+```
+
+Duas técnicas aparecem nessas linhas: **guardar na memória RTC** (`RTC_DATA_ATTR`), que sobrevive ao sono mas não a um corte de energia, e **juntar medidas em lotes**, para ligar o Wi-Fi uma vez a cada doze.
+
+## Explore: quanto dura
+
+<OrcamentoDeEnergia client:visible />
+
+<Steps>
+  <Step title="A placa de desenvolvimento">Com a placa de desenvolvimento, as duas pilhas AA duram 13 dias. O sono profundo do chip é de microampères, mas o regulador comum e o conversor USB da placa puxam 6 mA o tempo todo.</Step>
+  <Step title="A placa própria">Troque pela placa própria. Agora são cerca de dois meses. E repare: 99 % da energia vai para o tempo acordado, quase tudo conectando ao Wi-Fi e fazendo o TLS.</Step>
+  <Step title="Atalhos de conexão">Ligue a conexão rápida e a retomada de TLS. A corrente média cai para um terço.</Step>
+  <Step title="Lotes">Junte 12 medidas por envio. A bateria passa de três anos e meio.</Step>
+  <Step title="A bateria de moeda">Experimente a CR2032. Ela não entrega o pico do Wi-Fi.</Step>
+</Steps>
+
+## Onde a bateria realmente vai
+
+O widget mostra o padrão de quase todo sensor Wi-Fi a bateria:
+
+1. **A placa, dormindo.** Reguladores lineares comuns têm corrente quiescente de miliampères; LEDs de "ligado", divisores de tensão para medir a bateria, sensores esquecidos ligados, conversores USB. Um produto a bateria precisa de **placa própria**, com regulador de corrente quiescente baixíssima (de 1 a alguns µA) e tudo que não é essencial desligável por um pino.
+2. **A conexão.** Ligar o Wi-Fi, achar o roteador, negociar o DHCP, fazer o TLS: segundos a mais de 100 mA. Cada segundo economizado aqui vale mais que qualquer otimização de código.
+3. **O resto.** Medir o sensor, processar, gravar: quase sempre pouco.
+
+Por isso o Wi-Fi não é a escolha natural para sensores a bateria que transmitem com frequência. BLE, rede celular com PSM (próxima aula) ou redes de longo alcance (módulo 49) gastam menos por mensagem. O Wi-Fi funciona a bateria quando o envio é raro, em lotes, com conexão rápida.
+
+## Medir de verdade
+
+A conta é o começo; a medição é a palavra final. Duas formas:
+
+- **Multímetro em série**, na faixa de µA, para o sono. Ele não mostra os picos e pode derrubar o circuito na transmissão (a resistência interna da faixa de µA é alta): meça o sono e, para o resto, troque de faixa ou use outra ferramenta.
+- **Medidor de energia para embarcados**: instrumentos que alimentam a placa e registram a corrente milhares de vezes por segundo, de nanoampères a centenas de miliampères, e mostram o gráfico de um ciclo inteiro. É a ferramenta certa, e há modelos de custo acessível.
+
+Meça o ciclo completo, várias vezes, e também o caso ruim: o Wi-Fi fraco, que faz a conexão demorar o dobro.
+
+<DeepDive title="O coprocessador ULP">
+  O ESP32 tem um coprocessador ULP que roda um programa pequeno durante o sono profundo, a
+  microampères. Ele pode ler um sensor pelo ADC ou pelo I2C a cada segundo e só acordar os núcleos
+  principais quando o valor passa de um limite. Para um sensor que precisa vigiar algo com
+  frequência mas raramente tem algo a relatar, isso muda a conta por completo.
+</DeepDive>
+
+<RealCase title="O LED que comia a bateria">
+  Um sensor de temperatura para câmaras frias, projetado para durar dois anos, durava quatro meses
+  nas primeiras unidades de campo. O firmware dormia direitinho. O culpado estava na placa: o
+  divisor resistivo que media a tensão da bateria ficava ligado o tempo todo, puxando 30 µA, e o
+  regulador escolhido tinha corrente quiescente de 50 µA, quando o chip dormindo precisava de 10. Um
+  transistor para ligar o divisor só na hora da medida e a troca do regulador triplicaram a vida da
+  bateria.
+</RealCase>
+
+## Erros comuns
+
+- **Medir o consumo na placa de desenvolvimento** e prometer anos.
+- **Esquecer o tempo de conexão** na conta. Ele domina.
+- **Enviar toda medida**, quando lotes resolvem.
+- **Dados só na memória RTC**, que se perdem num corte de energia. O que não pode se perder vai para a flash.
+- **Bateria sem folga para o pico** do rádio.
+
+## Exercícios
+
+<Quiz
+  questions={[
+    { type: 'numerica', prompt: 'Um sensor dorme a 10 µA e, a cada 10 minutos, fica 2 s acordado a 100 mA. Qual a corrente média, em µA?', answer: 343, tolerance: 0.005, unit: 'µA', explanation: '100 mA × 2 s = 200 mC por ciclo; ÷ 600 s = 333 µA; mais os 10 µA do sono (desprezando os 2 s): 343 µA.' },
+    { type: 'numerica', prompt: 'Com corrente média de 50 µA e 2.400 mAh úteis, quantos dias dura a bateria?', answer: 2000, tolerance: 0, unit: 'dias', explanation: '2.400 ÷ 0,05 = 48.000 h; ÷ 24 = 2.000 dias, perto de 5 anos e meio.' },
+    { type: 'multipla', prompt: 'Num sensor Wi-Fi a bateria que envia a cada 5 minutos, onde está quase toda a energia?', options: [
+      { text: 'Na conexão ao Wi-Fi e no aperto de mão TLS', correct: true, feedback: 'Segundos a mais de 100 mA, a cada envio.' },
+      { text: 'Na leitura do sensor', feedback: 'Dura milissegundos.' },
+      { text: 'No sono profundo do chip', feedback: 'Numa placa própria, é a menor parcela.' },
+    ] },
+    { type: 'vf', prompt: 'Variáveis com RTC_DATA_ATTR sobrevivem a um corte de energia.', answer: false, explanation: 'Sobrevivem ao sono profundo, não à falta de alimentação.' },
+  ]}
+/>
+
+## Resumo
+
+- Corrente média = soma de corrente × tempo de cada fase, dividida pelo período.
+- Use 70 % a 80 % da capacidade do rótulo.
+- A placa dormindo e o tempo de conexão costumam dominar; o código, raramente.
+- Sono profundo, memória RTC, lotes de medidas, conexão rápida e retomada de TLS.
+- Meça com um medidor de energia para embarcados, no caso ruim também.
