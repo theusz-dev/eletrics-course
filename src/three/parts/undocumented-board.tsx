@@ -20,6 +20,7 @@ import {
 } from '../pcb/layout';
 import { PrintedCircuitBoard } from '../pcb/PrintedCircuitBoard';
 import type { PartAnnotation, PartMeta, PartProps, Vec3 } from '../types';
+import { BoardProbes, FocusRings } from './_board-bench';
 import { BakeBlock, BakeLayer, BakePart, BatchRoot } from './_gate-batch';
 import {
   ChipParts,
@@ -42,6 +43,10 @@ export interface UndocumentedBoardProps {
   power?: boolean;
   /** A 4-pin header soldered on J3 (the serial port found in lesson 52.3). */
   header?: boolean;
+  /** Part circled on the board: U1, U2, U3, U4, Y1, Q1, J1, J3 or J4. */
+  focus?: string;
+  /** Pad of J3 (1 to 4) with the red probe on it; 0 takes the probes away. */
+  probe?: number;
   /** Annotations with what each part turned out to be. */
   labels?: boolean;
 }
@@ -371,6 +376,19 @@ const chipItems = (): ChipItem[] =>
     return { at: [x, z], rot: c.deg ?? 0, size: c.size, kind: c.kind };
   });
 
+/** What a focus circles: centre, width, depth (mm). */
+const RINGS: Record<string, [Point, number, number]> = {
+  U1: [U1, 15, 15],
+  U2: [U2, 8, 9.4],
+  U3: [U3, 9, 10.4],
+  U4: [U4, 8, 9.4],
+  Y1: [Y1, 13.6, 7.4],
+  Q1: [QS[0]!, 5, 5.4],
+  J1: [J1, 11.4, 33.4],
+  J3: [J3, 13, 4.4],
+  J4: [J4, 4.2, 14],
+};
+
 const resolve = (props: PartProps) =>
   ({ ...meta.defaults, ...props }) as Required<UndocumentedBoardProps>;
 
@@ -393,10 +411,19 @@ export const meta: PartMeta = {
   category: 'placas',
   summary:
     'Placa de controle de 80 × 50 mm usada no módulo de engenharia reversa: microcontrolador, flash SPI, RS-485, regulador, cristal, quatro MOSFETs e as portas escondidas de serial e SWD.',
-  defaults: { power: false, header: false, labels: true },
+  defaults: { power: false, header: false, focus: 'nenhum', probe: 0, labels: true },
   controls: {
     power: { kind: 'toggle', label: 'Placa alimentada' },
     header: { kind: 'toggle', label: 'Barra de pinos soldada no J3' },
+    focus: {
+      kind: 'select',
+      label: 'Destacar',
+      options: [
+        { value: 'nenhum', label: 'Placa inteira' },
+        ...Object.keys(RINGS).map((value) => ({ value, label: value })),
+      ],
+    },
+    probe: { kind: 'number', label: 'Ponta de prova no pad do J3', min: 0, max: 4, step: 1 },
     labels: { kind: 'toggle', label: 'Anotações com o que cada peça é' },
   },
   annotations: (props) => {
@@ -422,10 +449,17 @@ export const meta: PartMeta = {
       p.header
         ? 'Uma barra de 4 pinos foi soldada nos furos J3, a serial de fábrica.'
         : 'Embaixo, quatro furos vazios em linha (J3); à direita, cinco pads dourados em coluna (J4).',
+      RINGS[p.focus] ? `Em destaque: ${p.focus}.` : '',
+      p.probe > 0
+        ? `A ponta de prova vermelha está no pad ${p.probe} do J3; a preta, no terra da placa.`
+        : '',
       p.power ? 'Placa alimentada: LED D1 aceso.' : 'Placa desligada.',
-    ].join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
   },
   view: [0.25, 1.35, 0.9],
+  stage: { margin: 0.95 },
 };
 
 export default function UndocumentedBoard(props: UndocumentedBoardProps) {
@@ -521,6 +555,15 @@ export default function UndocumentedBoard(props: UndocumentedBoardProps) {
           </BakeBlock>
         </BakeLayer>
       </BatchRoot>
+      {RINGS[p.focus] && (
+        <FocusRings rings={[RINGS[p.focus]!].map(([at, w, d]) => ({ at: s(at, 0.06), w, d }))} />
+      )}
+      {p.probe > 0 && (
+        <BoardProbes
+          red={s(J3_PADS[p.probe - 1] ?? J3_PADS[0]!, 0.05)}
+          black={s([3, 45.2], 0.05)}
+        />
+      )}
     </group>
   );
 }

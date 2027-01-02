@@ -19,6 +19,7 @@ seguranca: baixa-tensao
 ---
 
 import BancadaDoSensor from '../../../lessons/m39/BancadaDoSensor.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Numa entrevista para uma vaga de firmware, uma pergunta aparece com frequência, de um jeito ou de outro: "chegou uma placa nova e ela não funciona; o que você faz?". Quem responde "debugo o código" perde pontos. Quem descreve a ordem do bring-up, as medidas e o registro mostra que já esteve numa bancada. Esta oficina dá as duas coisas: prática de diagnóstico em seis placas com defeito, aqui na página, e um projeto de bring-up na sua própria placa, documentado para o portfólio.
 
@@ -38,7 +39,7 @@ Os três instrumentos da oficina, como você vai encontrá-los. O multímetro me
 
 ## Explore: seis placas na bancada
 
-<BancadaDoSensor client:visible />
+<BancadaDoSensor client:visible poster={getPoster('sensor-board')} />
 
 Para cada placa, trabalhe como no bring-up:
 

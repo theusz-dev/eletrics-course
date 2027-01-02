@@ -49,12 +49,19 @@ const part = new Box3();
 /**
  * Bounding box of the meshes that are drawn: unlike `Box3.setFromObject`, it
  * skips hidden objects (an inner piece shown only in the exploded view, a
- * magnet that appears with a prop) and materials turned off.
+ * magnet that appears with a prop) and materials turned off. It also skips
+ * groups marked `userData={{ noFrame: true }}`: cables and probes that come
+ * from outside the picture.
  */
 export function visibleBounds(root: Object3D, target: Box3): Box3 {
   target.makeEmpty();
   root.updateWorldMatrix(true, true);
-  root.traverseVisible((object) => {
+  const visit = (object: Object3D) => {
+    if (!object.visible || object.userData.noFrame) return;
+    measure(object);
+    object.children.forEach(visit);
+  };
+  const measure = (object: Object3D) => {
     if (!(object instanceof Mesh)) return;
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     if (!materials.some((m) => m?.visible !== false)) return;
@@ -72,7 +79,8 @@ export function visibleBounds(root: Object3D, target: Box3): Box3 {
     // Keep only what an axis-aligned cutaway plane leaves.
     for (const m of materials) for (const plane of m?.clippingPlanes ?? []) clipBox(part, plane);
     if (!part.isEmpty()) target.union(part);
-  });
+  };
+  visit(root);
   return target;
 }
 

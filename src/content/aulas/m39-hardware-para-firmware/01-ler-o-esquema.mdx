@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import EsquemaEPlaca from '../../../lessons/m39/EsquemaEPlaca.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Primeiro dia no emprego novo. Alguém põe uma placa na sua mesa e manda um PDF de doze páginas: "o hardware chegou, precisamos do firmware até sexta". Ninguém vai explicar qual pino acende o LED, se o botão lê 0 ou 1 quando apertado, nem qual é o cristal. Está tudo no <Term id="esquema-eletrico">esquema</Term>, e ler esse documento do ponto de vista do firmware é a primeira habilidade que separa quem escreve código para placa de quem escreve código para o computador.
 
@@ -58,7 +59,7 @@ Os cinco primeiros são "a infraestrutura": sem eles o chip nem roda. As aulas s
 
 A placa abaixo acompanha o módulo inteiro e volta na oficina da aula 39.9. É uma placa de sensor com um Cortex-M4 genérico de 48 pinos, parecido com os STM32 mais comuns, um sensor de temperatura e umidade e um LED.
 
-<EsquemaEPlaca client:visible />
+<EsquemaEPlaca client:visible poster={getPoster('sensor-board')} />
 
 <Steps>
   <Step title="Passeie pelos blocos">

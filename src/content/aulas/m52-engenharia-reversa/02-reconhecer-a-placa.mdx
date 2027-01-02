@@ -18,6 +18,7 @@ seguranca: baixa-tensao
 ---
 
 import MapaDaPlaca from '../../../lessons/m52/MapaDaPlaca.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Chega à bancada uma placa de controle de estufa: 80 por 50 mm, dois bornes, nenhum manual. Em cima dela, um chip quadrado grande, dois de oito pernas, um regulador e uma fileira de transistores pequenos. Antes de pensar em firmware, você precisa responder uma pergunta mais simples: **o que é cada peça e como elas se ligam?** Com isso, metade do trabalho de engenharia reversa está feito, porque o hardware limita o que o firmware pode fazer.
 
@@ -34,7 +35,7 @@ Com as fotos no computador, você pode espelhar a foto de baixo e sobrepor à de
 
 ## Explore: a placa em 3D
 
-<Model3D part="undocumented-board" annotations caption="A placa do módulo. Gire, afaste as camadas e leia as anotações. No modelo, os chips têm códigos genéricos; na placa real, a marcação é a do fabricante, como no mapa abaixo." />
+<Model3D part="undocumented-board" props={{ labels: false }} caption="A placa do módulo, sem nenhuma legenda, como chega à bancada. Gire e afaste as camadas. No modelo, os chips têm códigos genéricos; na placa real, a marcação é a do fabricante, como no mapa abaixo." />
 
 Repare em três coisas: o chip de 64 terminais no centro, para onde quase todas as trilhas correm; os quatro furos vazios em linha na borda de baixo (J3); e os cinco pads dourados à direita (J4). Peças que a fábrica usa e o cliente não, como esses pads, são as primeiras pistas de onde estão as portas de depuração.
 
@@ -89,9 +90,9 @@ Placas de duas camadas se seguem assim. Com quatro ou mais camadas, parte das tr
 
 ## Explore: mapeie a placa
 
-<MapaDaPlaca client:visible />
+<MapaDaPlaca client:visible poster={getPoster('undocumented-board')} />
 
-Toque em cada peça, leia a marcação e as pistas, e diga o que ela é. Comece pelo U1, o mais fácil, e deixe os pads para o fim. Quando todas estiverem identificadas, o widget mostra o diagrama de blocos. Confira se ele bate com o que você desenharia à mão.
+Escolha cada peça, leia a marcação e as pistas, e diga o que ela é. Comece pelo U1, o mais fácil, e deixe os pads para o fim. Quando todas estiverem identificadas, o widget mostra o diagrama de blocos. Confira se ele bate com o que você desenharia à mão.
 
 ## Exemplo resolvido: a memória U2
 

@@ -15,12 +15,13 @@ import {
   type Instrumento,
   type PontoId,
 } from './oficina';
+import Palco from '../embarcados/Palco';
 import LogSerial from './LogSerial';
 import '../m00/widget.css';
 import '../embarcados/embarcados.css';
 import './m39.css';
 
-export default function BancadaDoSensor() {
+export default function BancadaDoSensor({ poster }: { poster?: string }) {
   const id = useId();
   const [k, setK] = useState(0);
   const [inst, setInst] = useState<Instrumento>('ohm');
@@ -31,6 +32,15 @@ export default function BancadaDoSensor() {
   const placa = PLACAS[k]!;
   const certo = diag !== null && conferir(placa, diag);
   const leitura = ler(placa, inst, ponto);
+
+  const ligada = inst !== 'ohm';
+  const pisca = ligada && placa.defeito !== 'ponte-3v3' && placa.defeito !== 'led-invertido';
+  const defeito =
+    placa.defeito === 'led-invertido'
+      ? 'led-invertido'
+      : placa.defeito === 'ponte-3v3' && certo
+        ? 'ponte'
+        : 'nenhum';
 
   const medir = () => {
     const linha =
@@ -53,6 +63,23 @@ export default function BancadaDoSensor() {
         </p>
       </div>
       <div className="lw__body">
+        <Palco
+          part="sensor-board"
+          props={{
+            probe: inst === 'log' ? 'nenhum' : ponto,
+            cable: inst === 'log' ? 'swd' : ligada ? 'fonte' : 'nenhum',
+            fault: defeito,
+            led: pisca ? 1 : 0,
+          }}
+          label={`${placa.nome} na bancada`}
+          description="A placa do sensor em 3D, com as pontas de prova no ponto de teste escolhido, os fios da fonte quando ela está energizada ou a sonda no conector J2."
+          poster={poster}
+          caption={
+            inst === 'log'
+              ? 'A sonda SWD está no J2.'
+              : `${ligada ? 'Energizada' : 'Sem energia'}: ponta vermelha em ${PONTOS[ponto]}, preta no GND.`
+          }
+        />
         <label className="lw__field">
           <span className="lw__legend">Placa</span>
           <select

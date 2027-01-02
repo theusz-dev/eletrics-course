@@ -73,10 +73,11 @@ function specOf(p: PartProps): { spec: Spec; pins: number } {
       },
     };
   }
-  const pins = [32, 44, 64, 100].includes(Number(p.pins)) ? Number(p.pins) : 32;
+  const pins = [32, 44, 48, 64, 100].includes(Number(p.pins)) ? Number(p.pins) : 32;
   const table: Record<number, [number, number, number, [number, number], string]> = {
     32: [7, 0.8, 1.0, [3, 3], 'TQFP-32'],
     44: [10, 0.8, 1.0, [3.6, 3.6], 'TQFP-44'],
+    48: [7, 0.5, 1.4, [3.4, 3.4], 'LQFP-48'],
     64: [10, 0.5, 1.4, [4.4, 4.4], 'LQFP-64'],
     100: [14, 0.5, 1.4, [5.4, 5.4], 'LQFP-100'],
   };

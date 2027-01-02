@@ -17,6 +17,7 @@ seguranca: baixa-tensao
 ---
 
 import BringUpPassoAPasso from '../../../lessons/m39/BringUpPassoAPasso.tsx';
+import { getPoster } from '../../../three/catalog.ts';
 
 Cinco placas chegaram da montadora numa caixa antiestática. Elas custaram semanas de projeto e alguns milhares de reais, e ninguém sabe ainda se funcionam. O impulso é ligar o cabo USB, gravar o firmware completo e ver o que acontece. Se algo der errado (e no primeiro lote quase sempre dá), você não vai saber se o problema é a solda, o esquema, o cristal, o firmware ou tudo junto. E se houver um curto, pode perder uma das cinco placas no primeiro segundo.
 
@@ -48,7 +49,7 @@ A ordem do bring-up segue duas regras:
 
 **4. Medir as tensões.** Cada regulador na sua saída, o VDDA, a referência do ADC. Com a ponta preta no terra **da placa**, perto do ponto medido. Tensão certa com corrente certa é alimentação boa.
 
-**5. Conectar a sonda SWD.** A ferramenta de depuração (OpenOCD, STM32CubeProgrammer, pyOCD, J-Link) lê o identificador da porta de depuração (o IDCODE, `0x2BA01477` nos Cortex-M3 e M4) e o identificador do chip. Isso prova, de uma vez, que o chip está vivo, alimentado, com o reset solto e com os pinos SWD soldados. Se não conectar, olhe NRST, BOOT0, as tensões e o conector, nessa ordem.
+**5. Conectar a sonda SWD.** A ferramenta de depuração (OpenOCD, STM32CubeProgrammer, pyOCD, J-Link) lê o identificador da porta de depuração (o IDCODE: `0x2BA01477` na maioria dos Cortex-M4, `0x1BA01477` nos M3 mais comuns) e o identificador do chip. Isso prova, de uma vez, que o chip está vivo, alimentado, com o reset solto e com os pinos SWD soldados. Se não conectar, olhe NRST, BOOT0, as tensões e o conector, nessa ordem.
 
 **6. Conferir o clock.** O firmware de bring-up liga o cristal e o coloca num pino de saída de clock (o MCO, nos STM32). No osciloscópio, a frequência tem de bater com a do board.h. Se o cristal não partir, o firmware avisa em vez de travar (aula 39.3).
 
@@ -79,7 +80,7 @@ Com isso, qualquer pessoa da equipe (inclusive o técnico da linha de produção
 
 ## Explore: quatro placas do mesmo lote
 
-<BringUpPassoAPasso client:visible />
+<BringUpPassoAPasso client:visible poster={getPoster('sensor-board')} />
 
 <Steps>
   <Step title="Comece pela placa boa">

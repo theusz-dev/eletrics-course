@@ -48,8 +48,18 @@ export default function RegistradorTipado() {
         <p className="lw__note">
           <strong>A intenção:</strong> {c.intencao}.
         </p>
-        <CodeListing code={c.c} label="Linha em C" bad={lado === 'c' ? [1] : []} />
-        <CodeListing code={c.cpp} label="Linha em C++" bad={lado === 'cpp' ? [1] : []} />
+        <div className="emb__lang">
+          <p className="emb__lang-tag" aria-hidden="true">
+            C
+          </p>
+          <CodeListing code={c.c} label="Linha em C" bad={lado === 'c' ? [1] : []} />
+        </div>
+        <div className="emb__lang">
+          <p className="emb__lang-tag" aria-hidden="true">
+            C++
+          </p>
+          <CodeListing code={c.cpp} label="Linha em C++" bad={lado === 'cpp' ? [1] : []} />
+        </div>
         <div className="lw__controls lw__controls--cols">
           <button type="button" className="lw__btn" onClick={() => setLado('c')}>
             Compilar em C e gravar

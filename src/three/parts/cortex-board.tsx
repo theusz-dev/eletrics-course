@@ -15,9 +15,6 @@
 import { Anchor } from '../core/view';
 import { GlowSprite } from '../fx/glow';
 import { Material } from '../materials/Material';
-import { useDisposable } from '../shapes/Wire';
-import { mergeAll } from './_semi-geometry';
-import { Path, PlaneGeometry, Shape, ShapeGeometry } from 'three';
 import {
   boardPoint,
   type PcbLayout,
@@ -29,6 +26,7 @@ import {
 } from '../pcb/layout';
 import { PrintedCircuitBoard } from '../pcb/PrintedCircuitBoard';
 import type { PartAnnotation, PartMeta, PartProps, Vec3 } from '../types';
+import { FocusRings } from './_board-bench';
 import { BakeBlock, BakeLayer, BakePart, BatchRoot } from './_gate-batch';
 import {
   ChipParts,
@@ -666,7 +664,7 @@ export default function CortexBoard(props: CortexBoardProps) {
           </BakeBlock>
         </BakeLayer>
       </BatchRoot>
-      <FocusRings block={p.focus} />
+      <FocusRings rings={RINGS[p.focus].map(([at, w, d]) => ({ at: s(at, 0.06), w, d }))} />
     </group>
   );
 }
@@ -694,45 +692,6 @@ const RINGS: Record<CortexBlock, [Point, number, number][]> = {
   ],
   leds: [[LED_USER, 7, 6]],
 };
-
-/** A lit outline on the board around the block in focus; everything keeps its real color. */
-function FocusRings({ block }: { block: CortexBlock }) {
-  const geometry = useDisposable(
-    () =>
-      mergeAll(
-        RINGS[block].length
-          ? RINGS[block].map(([at, w, d]) => {
-              const shape = new Shape();
-              outline(shape, w, d, 2);
-              const hole = new Path();
-              outline(hole, w - 1.1, d - 1.1, 1.5);
-              shape.holes.push(hole);
-              return new ShapeGeometry(shape, 12)
-                .rotateX(-Math.PI / 2)
-                .translate(...spot(at, 0.06));
-            })
-          : [new PlaneGeometry(0.001, 0.001)],
-      ),
-    [block],
-  );
-  if (block === 'nenhum') return null;
-  return (
-    <mesh geometry={geometry} userData={{ noShadow: true }}>
-      <Material color="#ffb020" roughness={0.5} emissive="#ffb020" emissiveIntensity={1.6} />
-    </mesh>
-  );
-}
-
-function outline(path: Path, w: number, d: number, r: number) {
-  const x = w / 2;
-  const y = d / 2;
-  path.moveTo(x, y - r);
-  path.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
-  path.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
-  path.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
-  path.absarc(x - r, -y + r, r, Math.PI * 1.5, Math.PI * 2, false);
-  path.closePath();
-}
 
 /** 32,768 kHz crystal, 3,2 × 1,5 mm: ceramic base with a metal lid. */
 function WatchCrystal() {
